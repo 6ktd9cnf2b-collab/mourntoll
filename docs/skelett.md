@@ -40,14 +40,37 @@ Auf einer Skelettfigur lässt sich etwa `figure.anatomy.bones[&"Mandible"]`
 einzeln bewegen. Der Aufruf `figure.anatomy.detach(parent)` hängt alle
 Knochen unter einen separaten `Node3D` im Szenenbaum um und erhält ihre
 Welttransformationen. Die ursprüngliche Figur kann danach entfernt werden.
-Der Aufruf ist für den späteren Zerfall vorgesehen. Beim Tod läuft weiterhin
-die Fallanimation. Physikkörper oder Impulse entstehen dabei noch keine.
 
 Die [Modelltests](../tests/test_anatomy.gd) prüfen unter anderem Anzahl,
 Drehpunkte, unabhängige Bewegung und die Pose beim Lösen. Die
 [Figurentests](../tests/test_figure.gd) prüfen Waffenlängen, Handkontakt,
 Reichweite und Pfeilflug. Der [Gangtest](../tests/test_gait.gd) misst den
 Bodenkontakt an der Geometrie beider Füße.
+
+## Zerfall beim letzten Treffer
+
+Die [Animation](../art/collapse.gd) übernimmt alle 206 Knochen und die
+Waffe in der letzten Kampfpose. Auch der Helm und ein sichtbarer Pfeil
+fallen einzeln. Die Augen erlöschen und der Langbogen entspannt sich.
+Ein eigener Zufallsgenerator mischt die drei Varianten einmal pro Abstieg.
+Bei gleichem Seed bleibt die Zuordnung auch nach dem Laden erhalten.
+
+| Variante | Bewegung |
+| --- | --- |
+| Einknicken | Die Beine geben zuerst nach. Brustkorb und Schädel fallen auf einen engen Haufen. |
+| Rückstoß | Der Oberkörper fliegt in Schlagrichtung weiter als die Beine. |
+| Wirbel | Die Knochen steigen kurz auf und drehen sich in einem Bogen nach außen. |
+
+Die Teile drehen sich um ihre jeweilige Mitte. Die Waffe federt beim
+Aufprall schwächer zurück als die Knochen. Für die Landung berücksichtigt
+die Animation Bodenhöhe, Stufen und den verfügbaren Platz im Raum.
+Die einzelnen Teile kollidieren nicht miteinander und können sich überlagern.
+
+Die [Kampfszene](../game/duel.gd) hält den Zerfall in der Spielpause an.
+Knochen und Ausrüstung bleiben auch beim Wechsel der Gegnerwelle liegen.
+Sie blockieren keine Wege und zählen nicht als Beute. Beim Verlassen des
+Raums oder einem Neustart verschwinden sie. Die [Tests](../tests/test_collapse.gd)
+decken jede Waffe mit allen drei Varianten ab.
 
 ## Waffen und Maßstab
 

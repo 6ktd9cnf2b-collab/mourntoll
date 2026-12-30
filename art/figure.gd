@@ -9,6 +9,7 @@ const Stance = preload("res://art/stance.gd")
 const Sculpture = preload("res://art/sculpture.gd")
 const Wardrobe = preload("res://art/wardrobe.gd")
 const Anatomy = preload("res://art/anatomy.gd")
+const Collapse = preload("res://art/collapse.gd")
 const Bestiary = preload("res://art/bestiary.gd")
 const Gait = preload("res://art/gait.gd")
 const IVORY := Color("cbbfa4")
@@ -37,6 +38,7 @@ const ELBOW := Vector3(0.06, -0.15, -0.31)
 const GRIP := Vector3(0, -0.39, -0.27)
 
 var anatomy: Anatomy
+var _remains: Collapse
 var kind: String
 var height: float
 var _armor: Color
@@ -243,7 +245,27 @@ func _flinch() -> Vector3:
 	return Vector3(local.z, 0.48 * local.x, -local.x) * pulse
 
 
+func shatter(mode: int, seed_value: int, floor_height := Callable(), room: Collapse.Room = null) -> Collapse:
+	if not _remains:
+		_remains = Collapse.new()
+		add_child(_remains)
+		_remains.release(self, mode, seed_value, floor_height, room)
+	return _remains
+
+
 func reset(peaceful := false) -> void:
+	if anatomy and anatomy.bones.is_empty():
+		if is_instance_valid(_remains) and _remains.get_parent() == self:
+			_remains.free()
+		_remains = null
+		_hips.free()
+		_hips = Node3D.new()
+		add_child(_hips)
+		_legs.clear()
+		_boots.clear()
+		_feet.clear()
+		_forearms.clear()
+		Bestiary.build(self)
 	_peaceful = peaceful
 	_time = 0.0
 	_gait.reset()
@@ -258,6 +280,9 @@ func reset(peaceful := false) -> void:
 
 func pose(delta: float, walking: bool, windup: float, recovery: float, dead: bool,
 		distance := -1.0) -> void:
+	if anatomy and dead:
+		shatter(Collapse.Mode.CRUMPLE, 0).advance(delta)
+		return
 	_time += delta
 	_recoil = move_toward(_recoil, 0.0, delta * 5.0)
 	_fall = minf(_fall + delta * 2.4, 1.0) if dead else 0.0

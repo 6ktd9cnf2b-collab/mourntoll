@@ -52,8 +52,6 @@ static func pose(f, stride: float, windup: float, recovery: float, lift: float, 
 	rest.origin.z += stride * 0.045
 	var swing := smoothstep(0.52, 1.0, windup) if recovery < 0 else 1.0
 	var frame := rest.interpolate_with(high.interpolate_with(hit, swing), lift + contact)
-	var fallen := _hold(0.12, 0.18, -0.09, 0, PI / 2, 0)
-	frame = frame.interpolate_with(fallen, f._fall)
 	var axis := -frame.basis.z
 	_hold_with_hands(f, frame, Vector3.FORWARD * (0.36 if spear else 0.145), Vector3.ZERO, axis)
 
@@ -61,16 +59,14 @@ static func pose(f, stride: float, windup: float, recovery: float, lift: float, 
 static func _bow(f, stride: float, windup: float, recovery: float, aim: float) -> void:
 	var rest := _hold(-0.20, 0.27, -0.45 + stride * 0.045, 0.09, 0.05, -0.46)
 	var frame := rest.interpolate_with(_hold(0.105, 0.61, -0.77, 0, 0, -0.10), aim)
-	frame = frame.interpolate_with(_hold(-0.12, 0.28, -0.16, 0, 0, -PI / 2), f._fall)
 	var drawn: float = smoothstep(0.36, 0.74, windup) * (1.0 - f._relax) if recovery < 0 else aim
-	drawn *= 1.0 - f._fall
 	var pull := drawn * (1.0 - smoothstep(0.82, 0.88, windup)) if recovery < 0 else 0.0
 	f._weapon.set_blend_shape_value(0, pull)
 	# Die Sehne und der Pfeil teilen sich den Nockpunkt bis zum Lösen.
 	var nock := NOCK + Vector3.BACK * DRAW_LENGTH * pull
 	var draw := NOCK + Vector3.BACK * DRAW_LENGTH * drawn
 	_hold_with_hands(f, frame, Vector3.ZERO, draw, frame.basis.y)
-	f._arrow.visible = windup > 0.03 and windup < 1.0 and f._fall == 0.0 and not f._interrupted
+	f._arrow.visible = windup > 0.03 and windup < 1.0 and not f._interrupted
 	f._arrow.position = nock
 	if windup > 0.88 and f._arrow.visible:
 		var distance := minf(f.target_distance, Enemy.STATS[f.kind].reach)

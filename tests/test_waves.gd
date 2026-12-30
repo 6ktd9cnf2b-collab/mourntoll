@@ -71,6 +71,9 @@ func _charge(run: Descent, positions: Array[Vector2], check: Callable) -> void:
 		var occupied: Array[Vector2] = []
 		for i in game.enemies.size():
 			var foe := game.enemies[i]
+			if i == positions.size():
+				positions.append(foe.pos)
+				steps.append(Vector2.ZERO)
 			var step := positions[i].direction_to(foe.pos)
 			if step.dot(steps[i]) < -0.75:
 				reversal = true
@@ -85,6 +88,12 @@ func _charge(run: Descent, positions: Array[Vector2], check: Callable) -> void:
 			occupied.append(foe.pos)
 		warnings = maxi(warnings, active)
 	check.call(not reversal, "Die hintere Reihe pendelt bei blockiertem Weg nicht hin und her")
+	if game.room.hall:
+		var living := game.enemies.filter(func(e): return e.fighter.hp > 0)
+		check.call(living.size() >= 30 and living.size() <= 60,
+			"Nachschub während des ersten Ansturms, %d Gegner am Leben" % living.size())
+		check.call(living.all(func(e): return not game.room.path(game.hero_pos, e.pos).is_empty()),
+			"Alle Nachzügler erreichen den Pilger")
 	check.call(warnings == 1 and closest >= 0.8, "Ansturm mit Abstand und einer Warnung zugleich")
 	check.call(run.guarded() and run.ground().is_empty() and run.skills.xp == 0,
 		"Ein einzelner Angriff räumt den Eingang nicht")

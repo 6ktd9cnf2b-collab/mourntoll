@@ -20,6 +20,7 @@ const Village = preload("res://art/village.gd")
 const Loot = preload("res://game/loot.gd")
 const Soundscape = preload("res://audio/soundscape.gd")
 const CAMERA_OFFSET := Vector3(12, 14, 12)
+const VAULT_OFFSET := Vector3(12, 9.8, 12)
 const VIEW_SIZE := Vector2(18.56, 11.6)
 const DEFAULT_SEED := 1873
 
@@ -51,7 +52,7 @@ var _warning: Enemy
 var _follow_weight := 0.55
 var _pulse := 0.0
 @onready var camera: Camera3D = $Camera
-@onready var halo := _mark(0.58, Color("7dfbead9"))
+@onready var halo := _mark(0.58, Color("82cbdedd"), true)
 @onready var goal := _mark(0.32, Color("ffedac"))
 var threat := WarningArea.new()
 @onready var effect := _mark(1.0, Color("ffe6a5"))
@@ -173,7 +174,7 @@ func _show_village() -> void:
 	_town.hero_pos = Village.RETURN if journey.returned else Village.START
 	journey.inventory.apply_to(game.hero)
 	game.hero.hp = game.hero.max_hp
-	hero.reset()
+	hero.reset(true)
 	_dress()
 	hero.position = _world(game.hero_pos)
 	hero.look_at(_world(Village.STAIRS))
@@ -537,7 +538,8 @@ func _update_view(delta: float) -> void:
 		# In der vorderen Ecke Platz für Beutel oberhalb der Bedienleiste lassen.
 		var front := maxf(0.0, hero.position.x + hero.position.z - 10.0)
 		focus += Vector3(1, 0, 1) * front * 0.35
-	camera.position = focus + CAMERA_OFFSET
+	var offset := VAULT_OFFSET if descent else CAMERA_OFFSET
+	camera.position = focus + offset
 	camera.look_at(focus)
 	_update_marks()
 	var points: Array[Vector3] = [hero.position]
@@ -550,7 +552,7 @@ func _update_view(delta: float) -> void:
 			points.append(_world(point))
 		if goal.visible:
 			points.append(goal.position)
-		$Crypt.reveal(points, CAMERA_OFFSET, actors)
+		$Crypt.reveal(points, offset, actors)
 	_pulse = maxf(0.0, _pulse - delta)
 	effect.visible = _pulse > 0
 	if effect.visible:
@@ -581,13 +583,14 @@ func _world(point: Vector2) -> Vector3:
 	return Vector3(point.x, 0.0 if in_village() else $Crypt.floor_height(point), point.y)
 
 
-func _mark(radius: float, color: Color) -> MeshInstance3D:
+func _mark(radius: float, color: Color, pilgrim := false) -> MeshInstance3D:
 	var circle := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2.ONE * radius * 2.0 / 0.94
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://art/mark.gdshader")
 	material.set_shader_parameter("ink", color)
+	material.set_shader_parameter("pilgrim", pilgrim)
 	material.set_shader_parameter("width", 0.018 / radius)
 	plane.material = material
 	circle.mesh = plane

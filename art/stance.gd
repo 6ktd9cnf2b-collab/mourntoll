@@ -59,6 +59,13 @@ func _hold(x: float, y: float, z: float, pitch: float, yaw: float) -> Transform3
 	return Transform3D(Basis.from_euler(Vector3(pitch, yaw, 0)), Vector3(x, y, z))
 
 
+func carry(stride: float) -> Transform3D:
+	# Im Gespräch bleiben auch lange Spitzen vom Gegenüber abgewandt.
+	if two_handed:
+		return _hold(-0.19, 0.11, -0.37 + 0.04 * stride, 1.18, -PI / 2)
+	return _hold(-0.45, 0.06, -0.09 + 0.12 * stride, -0.96 + 0.06 * stride, 0.51)
+
+
 func grip(stride: float, windup: float, recovery: float, fall: float) -> Transform3D:
 	var rest := _ready
 	rest.origin.z += stride * _turn

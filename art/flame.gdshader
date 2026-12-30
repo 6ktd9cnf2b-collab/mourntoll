@@ -20,9 +20,19 @@ void fragment() {
 	float radius = length(vec2(x * (1.0 + 1.6 * p.y), height * 0.53));
 	float flame = 1.0 - smoothstep(0.025, 0.12 + (plume - 0.5) * 0.17, radius);
 	flame *= smoothstep(-0.09, -0.02, p.y);
-	vec3 glow = cold ? vec3(0.04, 0.65, 1.0) : vec3(1.0, 0.23, 0.018);
-	vec3 core = cold ? vec3(0.49, 0.91, 1.0) : vec3(1.0, 0.83, 0.32);
-	float halo = pow(max(0.0, 1.0 - 2.0 * length(p)), 3.0);
-	ALBEDO = mix(glow, core, flame) * flame * 5.2 + glow * halo * (0.7 + plume);
+	vec3 glow = cold ? vec3(0.06, 0.43, 0.75) : vec3(1.0, 0.13, 0.009);
+	vec3 core = cold ? vec3(0.66, 0.94, 1.0) : vec3(1.0, 0.74, 0.25);
+	float halo = pow(max(0.0, 1.0 - 2.0 * length(p)), 3.0) * smoothstep(-0.2, 0.08, p.y);
+	// Funken steigen im Luftzug auf, erkalten und treiben seitlich davon.
+	float sparks = 0.0;
+	for (int i = 0; i < 5; i++) {
+		float seed = phase + float(i) * 0.381;
+		float t = fract(seed + TIME * (0.68 + 0.25 * sin(seed * 19.0)));
+		vec2 trail = vec2(0.12 * sin(seed * 61.0 + t * 5.0) + 0.035 * t, 0.08 + 0.47 * t);
+		float ember = length((p - trail) * vec2(1.0, 0.48));
+		sparks += (1.0 - smoothstep(0.001, 0.009, ember)) * (1.0 - t);
+	}
+	float white = smoothstep(0.45, 0.97, flame - p.y + flicker * 0.21);
+	ALBEDO = mix(glow, core, white) * flame * 5.2 + glow * (halo * (0.39 + plume) + 2.6 * sparks);
 	ALPHA = 1.0;
 }

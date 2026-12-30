@@ -35,19 +35,26 @@ static func build(f, id: String) -> void:
 
 
 static func _haft(f, end: Vector3) -> void:
-	f._span(Vector3.BACK * 0.14, end, 0.05, 0.044, f.ASH)
+	f._span(Vector3.BACK * 0.14, end, 0.038, 0.034, f.ASH)
 	f._span(Vector3.BACK * 0.17, Vector3.BACK * 0.11, 0.057, 0.078, f.GOLD)
-	f._span(end + Vector3.BACK * 0.09, end, 0.062, 0.081, f.BRONZE)
+	f._span(end + Vector3.BACK * 0.09, end, 0.049, 0.065, f.BRONZE)
+	for i in 7:
+		var start := Vector3.BACK * (0.117 - i * 0.031)
+		f._span(start, start + Vector3.FORWARD * 0.027, 0.042, 0.045, f.LEATHER)
 
 
 static func _sword(f, id: String, tip: Vector3) -> void:
 	var guard := Vector3.FORWARD * (0.57 if id == "greatsword" else 0.12)
 	if id.is_empty():
-		f._span(Vector3.BACK * 0.17, guard, 0.045, 0.045, f.GOLD)
-		f._span(guard + Vector3.LEFT * 0.21, guard + Vector3.RIGHT * 0.21, 0.04, 0.04, f.GOLD)
+		_haft(f, guard)
+		for side: int in [-1, 1]:
+			var wing := guard + Vector3(side * 0.156, 0, 0.014)
+			f._span(guard, wing, 0.04, 0.018, f.GOLD)
+			f._span(wing, wing + Vector3(side * 0.052, 0, -0.024), 0.018, 0.033, f.BRONZE)
 		var point := tip + Vector3.BACK * 0.19
-		f._span(guard, point, 0.083, 0.058, EDGE, 0.4, 4)
-		f._span(point, tip, 0.058, 0.001, f.IVORY, 0.4, 4)
+		f._span(guard, point, 0.067, 0.047, EDGE, 0.34, 4)
+		f._span(point, tip, 0.047, 0.001, f.SILVER, 0.34, 4)
+		f._span(guard, point, 0.036, 0.018, f.STEEL, 0.94, 4)
 		return
 	_haft(f, guard)
 	var quillon := 0.34 if id == "greatsword" else 0.17
@@ -97,10 +104,12 @@ static func _bit(f, head: Vector3, width: float, drop: float, tint: Color, beard
 			var b: Vector2 = rim[i]
 			var p := head + Vector3(0, a.y * drop, -a.x * width)
 			var q := head + Vector3(0, b.y * drop, -b.x * width)
-			f._surface.set_color(EDGE if i in [3, 4, 5] else tint)
-			f._surface.add_vertex(cheek)
-			f._surface.add_vertex(p if side * drop < 0 else q)
-			f._surface.add_vertex(q if side * drop < 0 else p)
+			f._sculpture.surface.set_smooth_group(-1)
+			f._sculpture.surface.set_uv(f.Sculpture.METAL)
+			f._sculpture.surface.set_color(EDGE if i in [3, 4, 5] else tint)
+			f._sculpture.surface.add_vertex(cheek)
+			f._sculpture.surface.add_vertex(p if side * drop < 0 else q)
+			f._sculpture.surface.add_vertex(q if side * drop < 0 else p)
 
 
 static func _hammer(f, large: bool, tip: Vector3) -> void:
@@ -115,6 +124,9 @@ static func _hammer(f, large: bool, tip: Vector3) -> void:
 		f._span(neck, head, 0.17, 0.155, f.STEEL)
 		f._span(head, lip, 0.155, radius, f.BRONZE)
 		f._span(lip, lip + Vector3.DOWN * 0.09, radius, radius, f.GOLD)
+		for i in 12:
+			var axis := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 12)
+			f._span(head + axis * 0.15, lip + axis * 0.24, 0.016, 0.026, f.STEEL)
 		f._span(head + Vector3.LEFT * 0.18, head + Vector3.RIGHT * 0.18, 0.09, 0.09, f.GOLD, 1, 4)
 		return
 	for side: int in [-1, 1]:

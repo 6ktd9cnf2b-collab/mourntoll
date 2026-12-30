@@ -28,6 +28,8 @@ func run(check: Callable) -> void:
 	_click(tree.root, duel.menu.get_node("New").get_global_rect().get_center())
 	check.call(duel.in_village() and not duel.warden.visible and FileAccess.file_exists(save_path),
 		"Neues Spiel beginnt im sicheren Dorf")
+	check.call(duel.hero._weapon.global_basis.z.y > 0.6,
+		"Im Dorf zeigt das Schwert neben dem Gesprächspartner zu Boden")
 	await tree.process_frame
 	var stairs := camera.unproject_position(Vector3(Village.STAIRS.x, 0, Village.STAIRS.y))
 	_click(tree.root, stairs)
@@ -37,6 +39,7 @@ func run(check: Callable) -> void:
 			break
 	check.call(not duel.in_village() and duel.warden.visible and not duel.journey.spoke,
 		"Ein Klick auf die Treppe genügt ohne Gespräch oder Handel")
+	check.call(duel.hero._weapon.global_basis.z.y < 0.0, "Beim Abstieg hebt der Pilger die Klinge")
 	_click(tree.root, duel.get_node("HUD/Bag").get_global_rect().get_center())
 	check.call(duel.panel.visible and not duel.sound.is_processing(),
 		"Die Glocke wartet während der Inventarpause")

@@ -1,21 +1,45 @@
 shader_type spatial;
 
-// Körnung im Raum, Abrieb an den tatsächlichen Kanten jedes Bauteils.
+// Der Atlas wird als relatives Farb- und Höhenmuster gelesen. Die Grundfarbe
+// jedes Bauteils kommt in linearem Farbraum aus dem Netz.
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
-uniform sampler2D cracks : repeat_enable, filter_linear_mipmap;
-uniform int depth;
+uniform sampler2D surfaces : repeat_disable, filter_linear_mipmap;
+instance uniform bool ashlar = false;
+uniform int depth; // -1 auf dem Dorfplatz, 0 bis 2 im Gewölbe
 uniform vec2 feet[3];
 uniform vec4 blocks[3];
+uniform vec2 shift;
 varying vec3 world;
 varying vec3 local;
 varying vec3 dimensions;
 varying vec3 face;
+varying vec2 pattern;
+varying flat vec2 cell;
 
 void vertex() {
-	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	local = VERTEX;
 	dimensions = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
 	face = abs(NORMAL);
+	if (ashlar) {
+		// Sämtliche Steine teilen sich das Netz. Die Fase bleibt auch bei
+		// unterschiedlich langen Kanten auf höchstens 18 Millimeter begrenzt.
+		float radius = min(0.018, 0.14 * min(dimensions.x, min(dimensions.y, dimensions.z)));
+		VERTEX = sign(VERTEX) * (0.5 - (1.0 - face) * radius / dimensions);
+	}
+	local = VERTEX;
+	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec3 tint = COLOR.rgb;
+	bool wood = (depth == 1 || depth < 0) && tint.r > tint.g * 1.45 && tint.b < tint.g * 0.67;
+	cell = depth <= 0 ? vec2(0.0) : (depth == 1 ? vec2(1.0, 0.0) : vec2(0.0, 1.0));
+	// In der Mine läuft die Maserung längs der Bohlen und Stützen.
+	if (wood) {
+		cell = vec2(1.0);
+		vec3 p = VERTEX * dimensions;
+		pattern = (depth < 0 || dimensions.y > dimensions.x) ? vec2(p.y, p.x + p.z) : vec2(p.x, p.y + p.z);
+	} else {
+		pattern = world.xz + world.y * vec2(0.76, 0.93);
+	}
+	// Benachbarte Platten wurden aus verschiedenen Stellen gebrochen.
+	pattern += fract(MODEL_MATRIX[3].xz * vec2(0.383, 0.655)) * 2.37;
 }
 
 float contact(vec2 at) {
@@ -29,60 +53,87 @@ float footing(vec4 block) {
 }
 
 void fragment() {
-	vec2 plane = world.xz + world.y * vec2(0.51, 0.83);
+	vec2 plane = world.xz + world.y * vec2(0.51, 0.83) + shift;
 	float strata = texture(grain, plane * 0.16).r;
 	float grit = texture(grain, plane * 0.85).r;
 	float dirt = texture(grain, plane * 0.052).r;
+	// Gespiegelte Wiederholung mit Sicherheitsrand für die Mipmap-Stufen.
+	vec2 uv = abs(fract(pattern * 0.139 + strata * 0.012) * 2.0 - 1.0);
+	vec3 scan = texture(surfaces, cell * 0.5 + 0.017 + uv * 0.466).rgb;
+	vec3 average = mix(vec3(0.59, 0.53, 0.46), vec3(0.39), cell.x);
+	average = mix(average, mix(vec3(0.30, 0.27, 0.26), vec3(0.35, 0.27, 0.20), cell.x), cell.y);
+	vec3 relief = clamp(scan / average, vec3(0.12), vec3(1.9));
 	vec3 distances = (0.5 - abs(local)) * dimensions + face;
 	float edge = min(distances.x, min(distances.y, distances.z));
-	float bevel = 1.0 - smoothstep(0.0, 0.014 + 0.058 * grit, edge);
-	float raw = 0.24 + 0.66 * strata + 0.86 * grit;
+	float bevel = ashlar ? 1.0 - smoothstep(0.0, 0.015 + 0.045 * grit, edge) : 0.0;
 	vec3 tint = COLOR.rgb;
 	float hot = step(0.88, tint.r) * (1.0 - step(0.33, tint.g));
 	float salt = float(depth == 1) * smoothstep(0.18, 0.54, tint.g);
 	float iron = float(depth == 2);
-	// Beläge am Wandfuß, abgetretene Flächen entlang der Durchgänge.
 	vec2 gap = vec2(8.0, 7.0) - abs(world.xz);
-	float wall = 1.0 - smoothstep(0.0, 1.3, min(gap.x, gap.y));
+	float wall = 1.0 - smoothstep(0.0, 1.4, min(gap.x, gap.y));
 	float path = 1.0 - smoothstep(0.2, 1.25, min(abs(world.x), abs(world.z)));
 	float traffic = (0.10 * path - 0.16 * wall) * (1.0 - smoothstep(0.0, 0.45, world.y));
 	float wear = smoothstep(0.34, 0.68, dirt + 0.18 * (grit - 0.5) + traffic);
-	vec2 fissure_uv = plane * 0.123 + vec2(strata, grit) * vec2(0.023, 0.006);
-	float fissure = 1.0 - smoothstep(0.01, 0.055, texture(cracks, fissure_uv).r);
-	float split = fissure * smoothstep(0.41, 0.66, strata + 0.09 * grit);
-	vec3 surface = tint * raw * mix(0.36, 1.12, wear);
-	surface *= 1.0 - split * 0.75;
+	vec3 surface = tint * relief * relief * (0.56 + 0.53 * strata + 0.35 * grit);
+	surface *= mix(0.51, 1.09, wear);
 	surface += bevel * (0.013 + tint * 0.25) * smoothstep(0.26, 0.72, grit);
-	// Licht bricht sich an Unebenheiten und an ausgesplitterten Fugen.
-	float relief = 0.88 * grit + 0.31 * strata - 0.6 * split - 0.38 * bevel;
-	vec2 slope = clamp(vec2(dFdx(relief), dFdy(relief)), vec2(-0.34), vec2(0.34));
+	float height = 0.55 * relief.g + 0.29 * grit - 0.33 * bevel;
+	vec2 slope = clamp(vec2(dFdx(height), dFdy(height)), vec2(-0.31), vec2(0.31));
 	NORMAL = normalize(NORMAL + vec3(-slope, 0.0));
 	if (depth == 1) {
-		// Feine Salzsäume an Brüchen und am Fuß der Terrassen.
-		float vein = 1.0 - smoothstep(0.007, 0.042, abs(strata + 0.06 * grit - 0.54));
-		surface += vec3(0.06, 0.13, 0.14) * vein * (salt + 0.15);
-		surface += vec3(0.042, 0.065, 0.065) * (1.0 - wear) * (bevel + wall * grit);
+		// Salzkrusten am Fuß der Brüche.
+		surface += vec3(0.051, 0.067, 0.066) * (1.0 - wear) * (bevel + wall * grit);
 	} else if (depth == 2) {
 		// Ruß und Oxid in Vertiefungen, blank geriebene Kanten.
-		surface *= 0.58 + 0.46 * wear - 0.34 * wall * smoothstep(1.3, 3.2, world.y);
-		surface += vec3(0.054, 0.016, 0.004) * (1.0 - wear) * grit;
-		surface += vec3(0.06) * bevel * wear;
+		surface *= 0.63 + 0.41 * wear - 0.34 * wall * smoothstep(1.3, 3.2, world.y);
+		surface += vec3(0.031, 0.013, 0.004) * (1.0 - wear) * grit;
+		surface += vec3(0.038) * bevel * wear;
 	}
 	float shade = 0.0;
-	if (world.y < 0.35) {
+	float film = 0.0;
+	if (depth >= 0 && world.y < 0.35) {
 		shade = max(contact(feet[0]), max(contact(feet[1]), contact(feet[2])));
 		float occlusion = max(footing(blocks[0]), max(footing(blocks[1]), footing(blocks[2])));
-		surface *= 1.0 - max(occlusion, wall * 0.65) * 0.67;
+		surface *= 1.0 - max(occlusion, wall * 0.65) * 0.76;
+		// Unter dem Grabmal lagern sich Rotwachs und Schmutz ab, in den
+		// Werkstätten bleiben helle Salzränder bzw. schwarze Ölflecken.
+		vec2 spill = world.xz - blocks[0].xy;
+		float pools = min(length((spill - vec2(-0.74, 1.66)) * vec2(0.66, 1.1)),
+			length((spill - vec2(2.28, -1.32)) * vec2(1.0, 0.58)));
+		float stain = 0.49 - pools + 1.34 * (strata - 0.5) + 1.03 * (grit - 0.5);
+		film = smoothstep(-0.28, 0.23, stain) * (1.0 - smoothstep(0.0, 0.027, world.y));
+		vec3 residue = depth == 0 ? vec3(0.48, 0.066, 0.071) : vec3(0.095, 0.096, 0.11);
+		if (depth == 1) {
+			residue = vec3(1.54, 2.03, 2.15);
+		}
+		surface *= mix(vec3(1.0), residue, film);
 	}
-	// Hinter der begehbaren Kante fällt das Licht ins Dunkel des Schachts.
-	float distance_to_wall = min(gap.x, gap.y);
-	float rim = smoothstep(-1.65, 0.53, distance_to_wall);
-	float focus = 1.0 - smoothstep(2.2, 8.6, distance(world.xz, feet[0]));
-	float light = (0.17 + 0.66 * focus) * mix(0.09, 1.0, rim);
-	float damp = smoothstep(0.54, 0.68, dirt + 0.1 * strata - 0.04 * grit);
-	ALBEDO = surface * light * (1.0 - shade * 0.78);
-	METALLIC = iron * (0.33 + 0.28 * wear);
-	ROUGHNESS = clamp(0.93 - 0.16 * wear - 0.39 * damp - 0.36 * salt - 0.14 * iron - 0.13 * bevel, 0.2, 1.0);
-	float smelt = 1.15 + 1.65 * strata + 0.59 * grit;
-	EMISSION = tint * (hot * smelt + salt * 0.08) * (0.19 + 0.81 * rim);
+	// Nur die kamerafernen Mauern fangen oben noch Fackellicht ein.
+	float rear = smoothstep(-1.5, 0.34, min(world.x + 8.0, world.z + 7.0));
+	float front = smoothstep(-0.65, 1.82, min(8.0 - world.x, 7.0 - world.z));
+	front = max(front, 0.68 * smoothstep(0.25, 0.8, world.y));
+	float rim = rear * front;
+	float focus = 1.0 - smoothstep(1.85, 8.5, distance(world.xz, feet[0]));
+	rim = max(rim, focus * 0.79 * smoothstep(-0.2, 0.37, min(gap.x, gap.y)));
+	float light = (0.18 + 0.72 * focus) * mix(0.015, 1.0, rim);
+	if (depth < 0) {
+		light = 0.66 * (1.0 - 0.70 * smoothstep(5.0, 10.0, length(world.xz)));
+	}
+	float damp = max(film * 0.91, smoothstep(0.58, 0.75, dirt + 0.1 * strata - 0.04 * grit));
+	ALBEDO = surface * light * (1.0 - shade * 0.85);
+	METALLIC = iron * (0.29 + 0.25 * wear);
+	ROUGHNESS = clamp(0.94 - 0.14 * wear - 0.38 * damp - 0.33 * salt - 0.15 * iron - 0.12 * bevel, 0.27, 1.0);
+	SPECULAR = light * (0.38 + 0.3 * damp);
+	vec3 emission = tint * (hot * 2.65 + salt * 0.06);
+	if (depth == 2 && hot > 0.0) {
+		// In der Schmelze treiben dunkle Schlackenfilme über dem heißen Kern.
+		vec2 flow = plane * 0.36 + TIME * vec2(0.064, 0.119);
+		float heat = smoothstep(0.27, 0.77, texture(grain, flow).r + (grit - 0.5) * 0.34);
+		emission = mix(vec3(0.27, 0.009, 0.0), vec3(5.1, 1.12, 0.089), heat * heat);
+		if (world.y < 0.02) {
+			emission *= 0.47 * (1.0 - smoothstep(4.6, 6.96, abs(world.z)));
+		}
+	}
+	EMISSION = emission * rim;
 }

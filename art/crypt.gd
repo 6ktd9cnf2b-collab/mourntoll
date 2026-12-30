@@ -1,18 +1,22 @@
 extends Node3D
 
 const Room = preload("res://game/room.gd")
+const Figure = preload("res://art/figure.gd")
 const Pouch = preload("res://art/pouch.gd")
-const MASONRY = preload("res://art/masonry.gdshader")
 const FLAME = preload("res://art/flame.gdshader")
+const Ashlar = preload("res://art/ashlar.gd")
+const Relics = preload("res://art/relics.gd")
+const Bell = preload("res://art/bell.gd")
 const Tomb = preload("res://art/tomb.gd")
 const Mine = preload("res://art/mine.gd")
 const Foundry = preload("res://art/foundry.gd")
+const Architecture = preload("res://art/architecture.gd")
+const Outcrop = preload("res://art/outcrop.gd")
 const SLATE := Color("736655")
 const TRIM := Color("988771")
 const IRON := Color("232835")
 const BRASS := Color("ad7942")
 const EMBER := Color("ff802b")
-const BANNERS := [Color("702637"), Color("22515c"), Color("6b482a"), Color("44345e")]
 const STEP := Vector3(1.7, 0.04, 0.3)
 const STEPS := 7
 const SALT := 1
@@ -20,7 +24,9 @@ const FOUNDRY := 2
 const ICE := Color("71e4df")
 const COPPER := Color("bd6945")
 const YOKE := Vector3(-8.0, 3.42, 3.0)
+const EXIT_YOKE := Vector3(0, 2.67, Room.BOUNDS.position.y + 0.32)
 const RING_TIME := 2.4
+const LIGHT_OFFSET := Vector3(-1.32, 3.2, 0.58)
 
 var _depth := 0
 var _chamber := false
@@ -35,38 +41,20 @@ var _obstacles: Array[MultiMeshInstance3D] = []
 var _bounds: Array[AABB] = []
 var _fires: Array[OmniLight3D] = []
 var _loot: Node3D
-var _banner: Color
 var _stair_center := Vector2.INF
 var _treads: Array[AABB] = []
 var _time := 0.0
-var _masonry := ShaderMaterial.new()
+var _masonry := Ashlar.material()
 var _flame := ShaderMaterial.new()
 var _lantern: SpotLight3D
-static var _grain: ImageTexture
-static var _cracks: ImageTexture
+static var _ashlar: ArrayMesh
 
 
 func _init() -> void:
-	if not _grain:
-		var noise := FastNoiseLite.new()
-		noise.seed = 1873
-		noise.frequency = 0.052
-		noise.fractal_gain = 0.65
-		var grain := noise.get_seamless_image(512, 512)
-		grain.generate_mipmaps()
-		_grain = ImageTexture.create_from_image(grain)
-		noise.noise_type = FastNoiseLite.TYPE_CELLULAR
-		noise.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
-		noise.fractal_type = FastNoiseLite.FRACTAL_NONE
-		noise.frequency = 0.019
-		var cracks := noise.get_seamless_image(512, 512)
-		cracks.generate_mipmaps()
-		_cracks = ImageTexture.create_from_image(cracks)
-	_masonry.shader = MASONRY
-	_masonry.set_shader_parameter("grain", _grain)
-	_masonry.set_shader_parameter("cracks", _cracks)
+	if not _ashlar:
+		_ashlar = Ashlar.build()
 	_flame.shader = FLAME
-	_flame.set_shader_parameter("grain", _grain)
+	_flame.set_shader_parameter("grain", Ashlar.grain())
 
 
 func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 0, chamber := false) -> void:
@@ -79,17 +67,25 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 	_time = 0.0
 	_depth = depth
 	_masonry.set_shader_parameter("depth", depth)
+	_masonry.set_shader_parameter("shift", Vector2(room_seed % 37, room_seed % 13) * 0.091)
 	_flame.set_shader_parameter("cold", depth == SALT)
 	# Der Mobile-Renderer kann pro Mesh acht Punktlichter darstellen.
 	# Der breite Lichtkegel des Pilgers lässt diese Plätze für die Feuer frei.
 	_lantern = SpotLight3D.new()
 	_lantern.name = "Lantern"
-	_lantern.light_color = Color("ffe0b4")
-	_lantern.light_energy = 2.85
-	_lantern.spot_range = 5.2
-	_lantern.spot_angle = 72.0
+	_lantern.light_color = Color("ffe7c9")
+	_lantern.light_energy = 4.15
+	_lantern.spot_range = 6.4
+	_lantern.spot_angle = 63.0
+	_lantern.shadow_enabled = true
+	# Die Architektur wirft Schatten im gerichteten Licht. Beim Mitwandern
+	# durch Wände und Säulen wirft nur die Figurengruppe einen Schatten.
+	_lantern.shadow_caster_mask = Figure.SHADOW_LAYER
+	_lantern.shadow_blur = 1.65
+	_lantern.shadow_normal_bias = 0.7
+	_lantern.shadow_opacity = 0.82
 	_lantern.spot_angle_attenuation = 0.6
-	_lantern.basis = Basis.looking_at(Vector3(0.75, -2.45, -0.45))
+	_lantern.basis = Basis.looking_at(-LIGHT_OFFSET)
 	add_child(_lantern)
 	_chamber = chamber
 	_great_bell = null
@@ -98,7 +94,6 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 	_swing = 0.0
 	_rng.seed = room_seed
 	_stair_center = stairs
-	_banner = BANNERS[room.variant]
 	_loot = Node3D.new()
 	add_child(_loot)
 	_floor(room)
@@ -109,6 +104,7 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 		_stairs(stairs, is_exit)
 	if chamber:
 		_belfry()
+	Relics.arrange(self, room, depth, room_seed)
 	_foundations(room)
 	_wall_lights(room)
 	_batch()
@@ -118,14 +114,23 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 	elif depth == FOUNDRY:
 		_casting_channels()
 		if is_exit and stairs.is_finite() and not chamber:
-			_bell(Vector3(stairs.x, 1.8, Room.BOUNDS.position.y + 0.32))
+			_bell(EXIT_YOKE + Vector3.RIGHT * stairs.x)
 
 
 func _foundations(room: Room) -> void:
 	var blocks := PackedVector4Array()
+	var rubble := Architecture.Parts.new()
 	for rect: Rect2 in room.pillars + room.walls:
-		_wall_base(rect)
+		if _depth == SALT and rect in room.pillars:
+			# Die niedrige Abbruchkante bleibt auch bei freier Sicht bestehen.
+			var p := rect.get_center()
+			_box(Vector3(p.x, 0.091, p.y), Vector3(rect.size.x, 0.18, rect.size.y), Color("4c4033"))
+			Mine.rubble(rubble, _rng, rect)
+		else:
+			_wall_base(rect)
 		blocks.append(Vector4(rect.get_center().x, rect.get_center().y, rect.size.x * 0.5, rect.size.y * 0.5))
+	if not rubble.transforms.is_empty():
+		rubble.build(self, Outcrop.mesh(), _masonry)
 	while blocks.size() < 3:
 		blocks.append(Vector4(30, 30, 0, 0))
 	_masonry.set_shader_parameter("blocks", blocks)
@@ -136,6 +141,9 @@ func _wall_lights(room: Room) -> void:
 		var left := Vector3(-7.6, 1.65, 0 if _chamber and side == 1 else side * 4)
 		var back := Vector3(side * 4, 1.65, -6.6)
 		if _depth == 0:
+			# Die Halter sitzen hinter den Schalen in den Wandfugen.
+			_box(left - Vector3(0.39, 0.42, 0), Vector3(0.82, 0.12, 0.14), IRON)
+			_box(back - Vector3(0, 0.42, 0.39), Vector3(0.14, 0.12, 0.82), IRON)
 			_brazier(left)
 			_brazier(back)
 		else:
@@ -143,7 +151,7 @@ func _wall_lights(room: Room) -> void:
 			_light(back)
 	for wall in room.walls:
 		var z := wall.end.y - 0.45 if wall.position.y < 0 else wall.position.y + 0.45
-		_brazier(Vector3(wall.get_center().x, 0.7, z))
+		_brazier(Vector3(wall.get_center().x, 0.82, z))
 
 
 func _landmark(room: Room) -> Rect2:
@@ -174,10 +182,19 @@ func _obstacle_models(room: Room) -> void:
 		else:
 			_pillar(rect.get_center())
 		var group := _obstacle(rect)
+		if _depth == SALT and not landmark:
+			group.multimesh.mesh = Outcrop.mesh()
+			group.set_instance_shader_parameter("ashlar", false)
 		if landmark:
 			group.name = ["Sarcophagus", "Minecart", "Ladle"][_depth]
-			var glow := Vector3(-0.18, 1.28, 0.9) if _depth == FOUNDRY else Vector3(0.8, 1.65, 1.18)
-			_light(pivot + glow, group, 0.43 if _depth == 0 else 0.91)
+			var glow: Vector3 = [Vector3(1.34, 2.45, 0.31), Vector3(0.8, 1.65, 1.18),
+				Vector3(-0.18, 1.28, 0.9)][_depth]
+			_light(pivot + glow, group, 0.25 if _depth == 0 else 0.91)
+			if _depth == 0:
+				var statue := Tomb.mourner(pivot, _masonry)
+				group.add_child(statue)
+				var shape := statue.transform * statue.get_aabb()
+				_bounds[-1] = _bounds[-1].merge(shape.grow(0.1))
 		# Um die Mitte skalieren, damit der Aufbau über seinem Kollisionssockel bleibt.
 		group.scale = Vector3(rect.size.x, 1.5, rect.size.y) / 1.5
 		group.position = pivot - group.scale * pivot
@@ -231,7 +248,7 @@ func pick_floor(ground: Vector2, direction: Vector3) -> Vector2:
 func reveal(points: Array[Vector3], camera_direction: Vector3, actors := 0) -> void:
 	_lantern.visible = actors > 0
 	if actors:
-		_lantern.position = points[0] + Vector3(-0.75, 2.45, 0.45)
+		_lantern.position = points[0] + LIGHT_OFFSET
 	var feet := PackedVector2Array()
 	for i in 3:
 		feet.append(Vector2(points[i].x, points[i].z) if i < actors else Vector2(30, 30))
@@ -249,7 +266,7 @@ func reveal(points: Array[Vector3], camera_direction: Vector3, actors := 0) -> v
 func ring() -> void:
 	if _great_bell:
 		_swing = RING_TIME
-		_bronze.emission_energy_multiplier = 1.45
+		_bronze.emission_energy_multiplier = Bell.STRIKE
 
 
 func _process(delta: float) -> void:
@@ -260,34 +277,34 @@ func _process(delta: float) -> void:
 		var strength := _swing / RING_TIME
 		_great_bell.rotation.z = sin(phase) * 0.32 * strength
 		_clapper.rotation.z = -sin(phase * 1.5) * 0.51 * strength
-		_bronze.emission_energy_multiplier = 0.25 + 1.2 * strength ** 5
+		_bronze.emission_energy_multiplier = lerpf(Bell.IDLE, Bell.STRIKE, strength ** 5)
 	for i in _fires.size():
 		var t := _time * 7.0 + i * 2.5
-		_fires[i].light_energy = _fires[i].light_specular * (5.0 + 0.45 * sin(t) + 0.29 * sin(t * 3.4))
+		_fires[i].light_energy = _fires[i].light_specular * (4.4 + 0.41 * sin(t) + 0.23 * sin(t * 3.4))
 
 
 func _floor(room: Room) -> void:
 	var bounds := Room.BOUNDS
-	var tile: Color = [Color("706453"), Color("435353"), Color("544a42")][_depth]
+	var tile: Color = [Color("635745"), Color("564f43"), Color("544a42")][_depth]
 	if _depth == SALT:
 		_box(Vector3(0, -0.28, 0), Vector3(bounds.size.x, 0.55, bounds.size.y), tile)
 		_mine_track(room)
 		_scree(room)
 		return
 	_box(Vector3(0, -0.38, 0), Vector3(bounds.size.x, 0.55, bounds.size.y), Color("101825"))
-	var rows := 14 if _depth == FOUNDRY else 21
+	var rows := 14 if _depth == FOUNDRY else 24
 	var breadth := bounds.size.y / rows
 	for row in rows:
 		var z := bounds.position.y + row * breadth
 		var x := bounds.position.x
 		while x < bounds.end.x - 0.001:
-			var width := 1.6 if _rng.randf() < 0.25 and x + 1.6 <= bounds.end.x else 0.8
+			var width := 1.28 if _rng.randf() < 0.14 and x + 1.28 <= bounds.end.x else 0.64
 			if _depth == FOUNDRY:
 				width = 2.0
 				if absf(z + 0.5) > 4.5 or absf(x + 1) > 5.0:
 					_grate(Vector3(x + 1, 0, z + 0.5))
-			var tone := _rng.randf_range(0.72, 1.10)
-			_box(Vector3(x + width * 0.5, -0.083, z + breadth * 0.5), Vector3(width - 0.018, 0.16, breadth - 0.017),
+			var tone := _rng.randf_range(0.81, 1.10)
+			_box(Vector3(x + width * 0.5, -0.083, z + breadth * 0.5), Vector3(width - 0.009, 0.16, breadth - 0.01),
 				tile * tone)
 			x += width
 	if _depth == 0:
@@ -319,9 +336,13 @@ func _runner(axis: Vector2) -> void:
 	var frame := Basis(Vector3.UP, atan2(-axis.x, -axis.y))
 	var border := Vector3(axis.x * 8, 0, axis.y * 7)
 	var center := border + frame.z * 1.38
-	_stone(center, Vector3(1.34, 0.006, 2.66), Color("762331"), frame)
+	_stone(center, Vector3(1.34, 0.006, 2.66), Color("501823"), frame)
 	for side: int in [-1, 1]:
-		_stone(center + frame * Vector3(side * 0.56, 0.005, 0), Vector3(0.04, 0.002, 2.66), BRASS, frame)
+		for x: float in [0.46, 0.575]:
+			_stone(center + frame * Vector3(side * x, 0.005, 0), Vector3(0.023, 0.002, 2.66), BRASS, frame)
+		for i in 16:
+			var p := center + frame * Vector3(side * 0.515, 0.005, i * 0.16 - 1.2)
+			_stone(p, Vector3(0.057, 0.003, 0.057), TRIM, frame * Basis(Vector3.UP, PI / 4))
 	for i in 16:
 		var end := center + frame * Vector3(-0.61 + i * 0.082, 0, 1.34)
 		_stone(end, Vector3(0.042, 0.005, _rng.randf_range(0.08, 0.32)), BRASS, frame)
@@ -356,19 +377,26 @@ func _grate(center: Vector3) -> void:
 
 
 func _inlay(origin: Vector2) -> void:
-	# Eingelegte Messingbänder um das Fundament der alten Glocke.
+	# Fehlende Stücke geben den Blick auf das Pflaster unter der Einlage frei.
 	for i in 64:
+		if i in [3, 4, 17, 25, 26, 27, 44, 49, 50, 59]:
+			continue
 		var angle := TAU * i / 64
 		var axis := Vector3(sin(angle), 0, cos(angle))
-		var tick := Vector3(origin.x, 0.001, origin.y) + axis * 2.59
-		_box(tick - Vector3.UP * 0.003, Vector3(0.272, 0.003, 0.43), IRON, angle)
-		for radius: float in [2.4, 2.78]:
-			var center := Vector3(origin.x, 0.001, origin.y) + axis * radius
-			_box(center, Vector3(radius * 0.101, 0.005, 0.045), BRASS, angle)
+		var tick := Vector3(origin.x, 0.002, origin.y) + axis * 2.21
+		var patina := BRASS.darkened(0.15 + 0.12 * sin(i * 3.47))
+		_box(tick - Vector3.UP * 0.003, Vector3(0.225, 0.003, 0.29), Color("3c352d"), angle)
+		for side: int in [-1, 1]:
+			var center := tick + axis * (side * 0.127)
+			_box(center, Vector3(0.217 + side * 0.013, 0.005, 0.023), patina, angle)
 		if i % 4 == 0:
-			_box(tick, Vector3(0.16, 0.008, 0.16), BRASS, angle + PI / 4)
+			_box(tick, Vector3(0.138, 0.008, 0.138), patina, angle + PI / 4)
+			_box(tick + Vector3.UP * 0.005, Vector3(0.084, 0.006, 0.084), IRON, angle + PI / 4)
 		else:
-			_box(tick, Vector3(0.028, 0.006, 0.14), TRIM, angle)
+			for j in 2:
+				var slant := 0.7 if j == 0 else -0.7
+				var p := tick + axis * (0.051 if j == 0 else -0.051)
+				_box(p, Vector3(0.018, 0.008, 0.133), patina, angle + slant)
 
 
 # Flache Einlagen bleiben unter den Markierungen für Bewegung und Angriff.
@@ -387,94 +415,9 @@ func _salt_veins(room: Room) -> void:
 					ICE.darkened(0.32), -angle)
 				start = finish
 	if not _boxes.is_empty():
-		_shine("SaltVeins", ICE, 0.13)
-
-
-func _salt_rock(center: Vector3, frame: Basis, span: Vector3, color: Color) -> void:
-	# Schräg gebrochene Felsen bleiben selbst an Türen im vorgegebenen Volumen.
-	var cut := Basis.from_euler(Vector3(_rng.randf_range(-0.52, 0.52),
-		_rng.randf_range(-0.85, 0.85), _rng.randf_range(-0.82, 0.82)))
-	var extent := cut.x.abs() + cut.y.abs() + cut.z.abs()
-	_stone(center, Vector3.ONE, color, frame * Basis.from_scale(span / extent) * cut)
-
-
-func _salt_cliff(origin: Vector3, frame: Basis, at_door: bool) -> void:
-	var rise := _rng.randf_range(1.55, 4.95)
-	var width := 0.96 if at_door else _rng.randf_range(1.65, 2.66)
-	var depth := _rng.randf_range(1.55, 3.05)
-	_stone(origin + frame * Vector3(0, 0.53, -0.82), Vector3(1, 1.06, 1.2), IRON, frame)
-	_salt_rock(origin - frame.z * depth * 0.54 + Vector3.UP * rise * 0.45, frame,
-		Vector3(width, rise, depth), Color("284158"))
-	for i in 4:
-		var height := rise * _rng.randf_range(0.34, 0.78)
-		var shift := _rng.randf_range(-0.22, 0.22)
-		var point := origin + frame * Vector3(shift, height * 0.44, -0.65 + i * 0.10)
-		var tint := Color("304956").lightened(_rng.randf_range(0.0, 0.18))
-		_salt_rock(point, frame, Vector3(width - 2 * absf(shift), height, 1.32 - i * 0.2), tint)
-
-
-func _mine_edge(origin: Vector3, frame: Basis, length: int, jamb: int) -> void:
-	for i in length:
-		_salt_cliff(origin + frame.x * (i + 0.5), frame, i == jamb or i + 1 == jamb)
-	var spans := roundi(length / 5.5)
-	var spacing := float(length) / spans
-	for i in spans:
-		var center := origin + frame.x * ((i + 0.5) * spacing)
-		var side := 1 if _rng.randf() > 0.5 else -1
-		_mine_support(center - frame.x * side * 1.09, frame, spacing - 2.34)
-		_crystals(center + frame.x * side * (spacing * 0.5 - 1.1), frame)
-
-
-func _mine_support(origin: Vector3, frame: Basis, width: float) -> void:
-	var height := _rng.randf_range(2.14, 3.08)
-	var top := origin + frame * Vector3(0, height, -0.08)
-	var half := width * 0.5 - 0.36
-	_stone(top, Vector3(width, 0.33, 0.49), Color("a46a3c"), frame)
-	for side: int in [-1, 1]:
-		var joint := top + frame.x * side * half
-		var post := frame * Basis(Vector3.BACK, side * _rng.randf_range(0.018, 0.067))
-		_stone(joint - post.y * height * 0.5, Vector3(0.31, height, 0.34), Color("805132"), post)
-		var brace := joint + frame * Vector3(-side * 0.35, -0.43, 0.08)
-		_stone(brace, Vector3(0.2, 1.09, 0.21), Color("a46a3c"), frame * Basis(Vector3.BACK, side * 0.83))
-		for y: float in [0.35, height - 0.36]:
-			_stone(joint - post.y * y, Vector3(0.36, 0.12, 0.39), IRON, post)
-		for i in 3:
-			_stone(joint + frame.x * (i - 1) * 0.087, Vector3(0.064, 0.39, 0.53), Color("d3a768"), frame)
-	# Durchhängendes Hanfseil mit einer Grubenlampe am tiefsten Punkt.
-	var sag := _rng.randf_range(0.48, 0.91)
-	var start := top + frame * Vector3(-half, 0, 0.22)
-	for i in range(1, 9):
-		var t := i * 0.25 - 1.0
-		var end := top + frame * Vector3(t * half, (t * t - 1.0) * sag, 0.22)
-		var piece := end - start
-		var angle := atan2(piece.y, piece.dot(frame.x))
-		_stone(start.lerp(end, 0.5), Vector3(piece.length() + 0.02, 0.055, 0.055),
-			Color("d3a768"), frame * Basis(Vector3.BACK, angle))
-		start = end
-	var lamp := top + frame * Vector3(0, -sag - 0.23, 0.22)
-	_stone(lamp, Vector3(0.21, 0.37, 0.19), EMBER, frame)
-	for y: float in [-0.2, 0.2]:
-		_stone(lamp + Vector3.UP * y, Vector3(0.34, 0.09, 0.28), IRON, frame)
-
-
-func _crystals(origin: Vector3, frame: Basis) -> void:
-	var size := _rng.randf_range(2.3, 3.75)
-	var count := _rng.randi_range(5, 8)
-	for i in count:
-		var spread := 2.0 * i / (count - 1) - 1.0
-		var rise := size * (1.0 - 0.62 * absf(spread)) * _rng.randf_range(0.56, 1.0)
-		var axis := frame * Basis(Vector3.BACK, -spread * 0.35 + _rng.randf_range(-0.05, 0.05))
-		var base := origin + frame * Vector3(spread * 0.16, 0.1, -0.13 + absf(spread) * 0.18)
-		_salt_shard(base, axis, rise, _rng.randf_range(0.24, 0.43))
-
-
-func _salt_shard(base: Vector3, axis: Basis, rise: float, width: float) -> void:
-	var center := base + axis.y * rise * 0.5
-	var tint := ICE.darkened(_rng.randf_range(0.02, 0.35))
-	_stone(center, Vector3(width, rise, width * 0.72), tint, axis)
-	_stone(base + axis.y * rise, Vector3(width * 0.707, width * 0.707, width * 0.72),
-		tint.lightened(0.42), axis * Basis(Vector3.BACK, PI / 4))
-	_stone(center + axis * Vector3(-0.28, 0, 0.36) * width, Vector3(0.04, rise, 0.012), ICE, axis)
+		var veins := _batch()
+		veins.name = "SaltVeins"
+		veins.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _furnace(origin: Vector3, frame: Basis) -> void:
@@ -484,7 +427,7 @@ func _furnace(origin: Vector3, frame: Basis) -> void:
 		_stone(origin + frame * Vector3(0, y, -0.24), Vector3(1.28, 0.16, 0.59), COPPER, frame)
 	_stone(origin + frame * Vector3(0, 1.42, -0.17), Vector3(1.72, 2.04, 0.45), TRIM, frame)
 	for side: int in [-1, 1]:
-		var flank := origin + frame * Vector3(0.64 * side, 2.47, -0.17)
+		var flank := origin + frame * Vector3(0.57 * side, 2.47, -0.17)
 		_stone(flank, Vector3(0.62, 0.56, 0.45), TRIM, frame * Basis(Vector3.BACK, -side * 0.82))
 	var mouth := origin + frame * Vector3(0, 1.17, 0.07)
 	_stone(mouth, Vector3(1.45, 1.38, 0.09), IRON, frame)
@@ -493,12 +436,15 @@ func _furnace(origin: Vector3, frame: Basis) -> void:
 		var tilt := _rng.randf_range(-0.08, 0.08)
 		_stone(mouth + frame * Vector3(i * 0.26, 0, 0.09), Vector3(0.13, 1.28, 0.08),
 			IRON, frame * Basis(Vector3.BACK, tilt))
-	# Glut bricht durch die gesprungene Haube.
-	var crack := origin + frame * Vector3(_rng.randf_range(-0.36, 0.36), 1.86, 0.064)
-	for turn: float in [0.61, -0.84, 0.39]:
-		var axis := frame * Basis(Vector3.BACK, turn)
-		_stone(crack + axis.y * 0.12, Vector3(0.06, 0.28, 0.04), EMBER, axis)
-		crack += axis.y * 0.24
+	# Die Glut dringt nur an beschädigten Hauben bis zur Oberfläche.
+	if _rng.randf() < 0.56:
+		var crack := origin + frame * Vector3(_rng.randf_range(-0.26, 0.26), 1.86, 0.064)
+		for i in 7:
+			var axis := frame * Basis(Vector3.BACK, _rng.randf_range(-0.99, 0.99))
+			var piece := axis.y * _rng.randf_range(0.053, 0.119)
+			var width := 0.032 - i * 0.004
+			_stone(crack + piece * 0.5, Vector3(width, piece.length() + 0.014, 0.018), EMBER, axis)
+			crack += piece
 
 
 func _casting_mould(origin: Vector3, frame: Basis) -> void:
@@ -538,18 +484,6 @@ func _casting_channels() -> void:
 	grates.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
-func _shine(label: String, color: Color, strength: float) -> void:
-	var group := _batch()
-	group.name = label
-	var material := StandardMaterial3D.new()
-	group.multimesh.mesh.material = material
-	material.vertex_color_use_as_albedo = true
-	material.emission_enabled = true
-	material.emission = color
-	material.emission_energy_multiplier = strength
-	group.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-
-
 func _belfry() -> void:
 	# Die tiefe Nische lässt Platz für die schwingende Glocke.
 	_box(YOKE + Vector3(-1.6, -1.7, 0), Vector3(0.24, 3.8, 4.0), IRON)
@@ -567,51 +501,17 @@ func _belfry() -> void:
 
 
 func _bell(anchor: Vector3) -> void:
-	var bell := Node3D.new()
-	bell.name = "Bell"
+	var bell := Bell.new(Ashlar.grain())
 	add_child(bell)
 	bell.position = anchor
-	var bronze := StandardMaterial3D.new()
-	bronze.albedo_color = Color("f6ae45")
-	bronze.emission_enabled = true
-	bronze.emission = Color("ff902e")
-	bronze.emission_energy_multiplier = 0.52
-	var rim := StandardMaterial3D.new()
-	rim.albedo_color = COPPER
 	if _chamber:
 		_great_bell = bell
-		_bronze = bronze
-		bronze.albedo_color = Color("c48841")
-		bronze.emission_energy_multiplier = 0.25
+		_bronze = bell.bronze
+		_clapper = bell.clapper
 		bell.rotation = Vector3(-0.26, PI / 4.0, 0)
 		bell.scale = Vector3.ONE * 1.43
-		_clapper = Node3D.new()
-		_clapper.name = "Clapper"
-		_clapper.position.y = -1.32
-		bell.add_child(_clapper)
-	# Y-Koordinate und Radius von Klöppel, Schlagring, Flanke und Krone.
-	var profile := [Vector2(-0.88, 0.11), Vector2(-0.69, 0.16), Vector2(-0.58, 0.07),
-		Vector2(-0.57, 0.78), Vector2(-0.45, 0.78), Vector2(-0.29, 0.59),
-		Vector2(0.36, 0.47), Vector2(0.58, 0.32), Vector2(0.65, 0.11), Vector2(0.85, 0.11)]
-	for i in range(1, profile.size()):
-		var part := MeshInstance3D.new()
-		var ring := CylinderMesh.new()
-		ring.radial_segments = 12
-		ring.top_radius = profile[i].y
-		ring.bottom_radius = profile[i - 1].y
-		ring.height = profile[i].x - profile[i - 1].x
-		part.mesh = ring
-		part.material_override = rim if i in [1, 4, 7] else bronze
-		if _chamber and i <= 2:
-			# Der Klöppel pendelt am Aufhängepunkt innerhalb der Flanke.
-			ring.height *= 2.0
-			ring.top_radius *= 1.3
-			ring.bottom_radius *= 1.3
-			part.position.y = profile[i].x + profile[i - 1].x + 1.04
-			_clapper.add_child(part)
-		else:
-			part.position.y = (profile[i].x + profile[i - 1].x) / 2.0 - (0.96 if _chamber else 0.0)
-			bell.add_child(part)
+	else:
+		bell.rotation = Vector3(-0.2, 0.55, 0)
 
 
 func _edge(direction: Vector2i, opened: bool) -> void:
@@ -627,8 +527,7 @@ func _edge(direction: Vector2i, opened: bool) -> void:
 	for i in (2 if opened else 1):
 		var start := center + right * (-length * 0.5 if i == 0 else 1.0)
 		if tall:
-			var jamb := width if i == 0 else 0
-			_gallery(start, angle, width, jamb if opened else -1)
+			Architecture.new(self, start, Basis(Vector3.UP, angle)).build(width)
 		else:
 			var middle := start + right * (width * 0.5)
 			var size := Vector2(0.5, width) if direction.x else Vector2(width, 0.5)
@@ -640,12 +539,15 @@ func _edge(direction: Vector2i, opened: bool) -> void:
 
 func _foreground(start: Vector3, frame: Basis, width: int) -> void:
 	if _depth == SALT:
+		var rocks := Architecture.Parts.new()
 		for i in width * 4:
 			var p := start + frame * Vector3((i + 0.5) * 0.25, 0.09, -0.74)
 			var h := _rng.randf_range(0.43, 1.08)
 			var span := 0.25 if i == 0 or i == width * 4 - 1 else 0.73
-			_salt_rock(p, frame, Vector3(span, h, _rng.randf_range(0.74, 1.6)),
-				TRIM.darkened(_rng.randf_range(0.1, 0.7)))
+			var size := Vector3(span, h, _rng.randf_range(0.74, 1.6))
+			var tint := TRIM.darkened(_rng.randf_range(0.1, 0.7))
+			rocks.add(Transform3D(frame * Outcrop.cut(_rng, size), p), tint)
+		rocks.build(self, Outcrop.mesh(), _masonry)
 	elif _depth == FOUNDRY:
 		# Hinter der Brüstung ist der Höhenunterschied zum flüssigen Erz sichtbar.
 		var center := start + frame.x * width * 0.5
@@ -669,13 +571,15 @@ func _portal(origin: Vector3, angle: float, tall: bool) -> void:
 			_box(jamb + Vector3.UP * (0.25 + 0.5 * i), Vector3(0.44, 0.485, 0.77), TRIM, angle)
 		for y: float in [0.12, 0.48]:
 			_box(jamb + Vector3.UP * y, Vector3(0.47, 0.09, 0.81), BRASS, angle)
-		var offset := frame * Vector3(side * 0.12, 1.4 if tall else 0.55, 0.43 if tall else 0.0)
+		var offset := frame * Vector3(side * 0.12, 1.4 if tall else 1.0, 0.43 if tall else 0.0)
+		if tall:
+			_stone(jamb + frame * Vector3(0, 0.95, 0.34), Vector3(0.39, 0.11, 0.53), IRON, frame)
 		_brazier(jamb + offset, false)
 		var strip := origin + frame * Vector3(side * 0.8, 0.004, 0.58)
 		_box(strip, Vector3(0.045, 0.01, 1.85), BRASS, angle)
 	if tall:
 		if _depth == 0:
-			_arch(origin + frame * Vector3(0, 2.45, -0.18), frame, 1.22, BRASS)
+			Architecture.new(self, origin, frame).arch(Vector3(0, 2.45, -0.18), 1.22, 0.34, 0.48)
 		else:
 			_stone(origin + frame * Vector3(0, 2.69, -0.18), Vector3(3.12, 0.38, 0.77),
 				Color("a46a3c") if _depth == SALT else COPPER, frame)
@@ -703,7 +607,7 @@ func _stairs(point: Vector2, is_exit: bool) -> void:
 			_box(edge + Vector3.UP * 0.14, Vector3(0.195, 0.04, STEP.z), border)
 	if is_exit:
 		if _depth == FOUNDRY:
-			var yoke := Vector3(point.x, 2.67, Room.BOUNDS.position.y + 0.32)
+			var yoke := EXIT_YOKE + Vector3.RIGHT * point.x
 			_box(yoke, Vector3(1.86, 0.16, 0.34), IRON)
 			for side: int in [-1, 1]:
 				_box(yoke + Vector3.RIGHT * side * 0.76, Vector3(0.13, 0.21, 0.39), COPPER)
@@ -711,103 +615,8 @@ func _stairs(point: Vector2, is_exit: bool) -> void:
 			var post := origin + Vector3(0.95 * side, 0.4, -0.91)
 			_box(post, Vector3(0.28, 0.8, 0.28), TRIM)
 			_box(post + Vector3.UP * 0.16, Vector3(0.31, 0.06, 0.31), border)
-			_brazier(post + Vector3.UP * 0.4, false)
+			_brazier(post + Vector3.UP * 0.86, false)
 		_light(origin + Vector3(0, 1.3, -0.75))
-
-
-func _gallery(origin: Vector3, angle: float, length: int, jamb: int) -> void:
-	var frame := Basis(Vector3.UP, angle)
-	_stone(origin + frame * Vector3(length * 0.5, 0.17, -0.42), Vector3(length, 0.34, 0.9),
-		IRON, frame)
-	if _depth == SALT:
-		_mine_edge(origin, frame, length, jamb)
-		return
-	for i in length:
-		var anchor := origin + frame.x * (i + 0.5)
-		if _chamber and is_equal_approx(anchor.x, YOKE.x) and absf(anchor.z - YOKE.z) < 2.0:
-			continue
-		_stone(anchor + frame * Vector3(0, 1.8, -0.65), Vector3(1, 3.6, 0.6), IRON, frame)
-		_stone(anchor + frame * Vector3(0, 0.28, -0.36), Vector3(0.99, 0.22, 0.87), TRIM, frame)
-		if _depth == FOUNDRY:
-			_stone(anchor + frame * Vector3(0, 3.36, -0.21), Vector3(1, 0.26, 0.5), SLATE, frame)
-		else:
-			var cap := _rng.randf_range(3.55, 3.77)
-			_stone(anchor + frame * Vector3(0, cap, -0.44), Vector3(0.99, 0.37, 0.96), SLATE, frame)
-	# Bei ungerader Länge bleibt der schmale Streifen am Türpfosten frei.
-	var first := length % 2 if jamb == 0 else 0
-	var pattern := _rng.randi_range(0, 2)
-	for i in range(first, length - 1, 2):
-		var niche := origin + frame.x * (i + 1)
-		if _chamber and is_equal_approx(niche.x, YOKE.x) and absf(niche.z - YOKE.z) < 2.0:
-			continue
-		pattern = (pattern + 1) % 3
-		if _depth == FOUNDRY:
-			# Hinter der Glocke am Treppenausgang bleibt die Wand zurückgesetzt.
-			if _stair_center.y < 0 and is_equal_approx(niche.z, Room.BOUNDS.position.y) \
-					and absf(niche.x - _stair_center.x) < 1.95:
-				continue
-			for side: int in [-1, 1]:
-				var post := niche + frame * Vector3(side * 0.91, 1.8, -0.14)
-				_stone(post, Vector3(0.14, 3.0, 0.45), SLATE, frame)
-				_stone(post + frame * Vector3(-side * 0.31, 1.09, 0.08), Vector3(0.17, 1, 0.26),
-					TRIM, frame * Basis(Vector3.BACK, side * 0.8))
-			if pattern == 0:
-				_furnace(niche, frame)
-			else:
-				_casting_mould(niche, frame)
-		else:
-			_grave(niche, frame, pattern)
-
-
-func _grave(origin: Vector3, frame: Basis, pattern: int) -> void:
-	# Zwei Kreisbögen mit versetzten Mittelpunkten bilden einen Spitzbogen.
-	for side: int in [-1, 1]:
-		var post := origin + frame * Vector3(0.87 * side, 1.15, -0.12)
-		_stone(post, Vector3(0.18, 1.68, 0.39), SLATE, frame)
-		_stone(post + Vector3.UP * 0.76, Vector3(0.25, 0.15, 0.5), TRIM, frame)
-		for j in 4:
-			var a := (j + 0.5) * 0.273
-			var rib := Vector3(side * (cos(a) * 1.62 - 0.75), 1.96 + sin(a) * 1.62, -0.12)
-			_stone(origin + frame * rib, Vector3(0.23, 0.43, 0.43),
-				SLATE.lightened(j * 0.045), frame * Basis(Vector3.BACK, side * a))
-	if pattern == 0:
-		var banner := origin + frame * Vector3(0, 1.78, -0.21)
-		_stone(banner, Vector3(0.9, 2.04, 0.05), _banner, frame)
-		for side: int in [-1, 1]:
-			_stone(banner + frame * Vector3(0.36 * side, 0, 0.03), Vector3(0.03, 2.03, 0.02), BRASS, frame)
-		_stone(banner + frame.z * 0.035, Vector3(0.43, 0.43, 0.025), BRASS,
-			frame * Basis(Vector3.BACK, PI / 4))
-		_stone(banner + frame.z * 0.05, Vector3(0.06, 1.48, 0.04), BRASS, frame)
-		return
-	var broken := pattern == 2
-	var slab := origin + frame * Vector3(0, 1.31, -0.2)
-	if broken:
-		_stone(slab + Vector3.UP * 0.75, Vector3(1.16, 0.32, 0.2), SLATE, frame)
-		_stone(slab + frame * Vector3(-0.33, -0.18, 0.1), Vector3(0.56, 1.46, 0.22),
-			SLATE, frame * Basis(Vector3.BACK, -0.29))
-		_stone(slab + frame * Vector3(-0.1, -0.63, 0.21), Vector3(0.79, 0.36, 0.16),
-			TRIM, frame * Basis(Vector3.BACK, -0.24))
-	else:
-		_stone(slab, Vector3(1.16, 1.82, 0.2), SLATE, frame)
-		var head := slab + frame * Vector3(0, 0.65, 0.11)
-		_stone(head, Vector3(0.32, 0.36, 0.18), TRIM, frame * Basis(Vector3.BACK, PI / 4))
-		_stone(head - Vector3.UP * 0.69, Vector3(0.54, 0.91, 0.13), TRIM, frame)
-		for side: int in [-1, 1]:
-			var arm := head + frame * Vector3(0.18 * side, -0.48, 0.09)
-			_stone(arm, Vector3(0.12, 0.58, 0.1), SLATE, frame * Basis(Vector3.BACK, -side * 0.66))
-	for i in (2 if broken else 3):
-		var height := _rng.randf_range(0.14, 0.39)
-		var foot := origin + frame * Vector3(0.45 - i * 0.14, 0.39, 0.06)
-		_stone(foot + Vector3.UP * height * 0.5, Vector3(0.09, height, 0.09), Color("eed9a3"), frame)
-		_stone(foot + Vector3.UP * (height + 0.06), Vector3(0.06, 0.13, 0.06), EMBER, frame)
-
-
-func _arch(origin: Vector3, frame: Basis, radius: float, color: Color) -> void:
-	for j in 11:
-		var a := PI * (j + 0.5) / 11
-		var center := origin + frame * Vector3(cos(a), sin(a), 0) * radius
-		var size := Vector3(0.49 if j == 5 else 0.34, 0.26 * radius, 0.48)
-		_stone(center, size, TRIM if j == 5 else color, frame * Basis(Vector3.BACK, a))
 
 
 func _wall_base(rect: Rect2) -> void:
@@ -823,40 +632,28 @@ func _pillar(p: Vector2) -> void:
 	if _depth == FOUNDRY:
 		_crucible(Vector3(p.x, 0, p.y))
 		return
-	for j in 7:
-		var width := 1.02 if j > 0 and j < 6 else 1.4
-		_box(Vector3(p.x, 0.54 + j * 0.4, p.y), Vector3(width, 0.386, width), SLATE)
-	for y in [0.8, 2.64, 3.18]:
-		_box(Vector3(p.x, y, p.y), Vector3(1.3, 0.11, 1.3), BRASS)
-	for x in [-0.5, 0.5]:
-		for z in [-0.5, 0.5]:
-			_box(Vector3(p.x + x, 1.72, p.y + z), Vector3(0.22, 1.8, 0.22), TRIM)
-	_box(Vector3(p.x, 3.3, p.y), Vector3(1.53, 0.17, 1.53), TRIM)
-	_box(Vector3(p.x, 3.42, p.y), Vector3(1.08, 0.1, 1.08), IRON, PI / 4)
-	_box(Vector3(p.x, 3.48, p.y), Vector3(0.78, 0.03, 0.78), BRASS, PI / 4)
-	_box(Vector3(p.x, 3.5, p.y), Vector3(0.68, 0.03, 0.68), SLATE, PI / 4)
-	_box(Vector3(p.x, 3.54, p.y), Vector3(0.21, 0.08, 0.21), BRASS, PI / 4)
-	for direction: Vector3 in [Vector3.BACK, Vector3.RIGHT]:
-		var face := Vector3(p.x, 1.73, p.y) + direction * 0.52
-		_box(face, Vector3(0.065, 1.27, 0.065), BRASS)
-		_stone(face, Vector3(0.34, 0.34, 0.34), BRASS, Basis(direction, PI / 4))
-		_stone(face + direction * 0.07, Vector3(0.23, 0.23, 0.23), IRON, Basis(direction, PI / 4))
+	Tomb.column(self, Vector3(p.x, 0, p.y))
 
 
 func _salt_stack(base: Vector3) -> void:
-	_salt_rock(base + Vector3.UP * 0.74, Basis.IDENTITY, Vector3(1.5, 1.41, 1.5), IRON)
-	for i in 9:
-		var offset := Vector3(_rng.randf_range(-0.41, 0.41), 0.0, _rng.randf_range(-0.41, 0.41))
-		var height := _rng.randf_range(0.68, 2.22)
-		var span := Vector3(1.5 - 2 * absf(offset.x), height, 1.5 - 2 * absf(offset.z))
-		var tint := Color("30536c").lightened(_rng.randf_range(0.0, 0.17))
-		_salt_rock(base + offset + Vector3.UP * height * 0.52, Basis.IDENTITY, span, tint)
-	var turn := _rng.randf_range(-0.8, 0.8)
-	for i in range(-2, 3):
-		var axis := Basis(Vector3.UP, turn) * Basis(Vector3.BACK, -0.095 * i)
-		var foot := base + Vector3.UP * 0.55 + axis.x * i * 0.09
-		var rise := _rng.randf_range(2.24, 2.7) - 0.55 * absi(i)
-		_salt_shard(foot, axis, rise, 0.45 - 0.07 * absi(i))
+	# Versetzte Lagen Gestein mit einer hellen, schräg aufbrechenden Salzader.
+	var axis := Basis(Vector3.UP, _rng.randf_range(-PI, PI))
+	for layer in 5:
+		var y := 0.39 + layer * 0.34
+		var breadth := 1.5 - layer * 0.12
+		var tint := Color("584f47").lightened(_rng.randf_range(0.03, 0.17))
+		for i in 4:
+			var offset := Vector3(1 if i % 2 else -1, 0, 1 if i < 2 else -1) * breadth * 0.15
+			var at := base + offset + Vector3.UP * (y + _rng.randf_range(-0.15, 0.15))
+			var span := Vector3(breadth * 0.7, _rng.randf_range(0.98, 1.53), breadth * 0.7)
+			_stone(at, Vector3.ONE, tint, Outcrop.cut(_rng, span))
+	for i in 13:
+		var offset := axis.x * _rng.randf_range(-0.34, 0.34)
+		var rise := _rng.randf_range(1.0, 2.45) - offset.length()
+		var p := base + offset + Vector3.UP * (rise * 0.5 + 0.7)
+		var size := Vector3(0.57, rise, 0.58)
+		var tint := Color("658884").lightened(_rng.randf_range(0.0, 0.42))
+		_stone(p, Vector3.ONE, tint, Outcrop.cut(_rng, size))
 
 
 func _crucible(base: Vector3) -> void:
@@ -921,21 +718,29 @@ func _light(point: Vector3, parent: Node3D = self, strength := 1.0) -> void:
 	var light := OmniLight3D.new()
 	parent.add_child(light)
 	light.position = point
-	light.light_color = [Color("ff993c"), Color("86cace"), Color("ff6524")][_depth]
+	light.light_color = [Color("ff9d49"), Color("9cb5bd"), Color("ff6222")][_depth]
 	light.light_specular = strength
 	light.omni_range = 3.85
 	_fires.append(light)
 
 
 func _brazier(point: Vector3, illuminate := true) -> void:
-	_box(point - Vector3.UP * 0.24, Vector3(0.24, 0.48, 0.24), IRON)
-	_box(point, Vector3(0.5, 0.14, 0.5), BRASS, PI / 4)
-	for i in 4:
-		var angle := i * PI / 2
-		var prong := Vector3(sin(angle), 0, cos(angle)) * 0.27
-		_box(point + prong + Vector3.UP * 0.08, Vector3(0.09, 0.3, 0.09), IRON, PI / 4)
+	# Auf dem Schaft trägt ein genieteter Eisenkorb das Kohlebett.
+	for i in 2:
+		_box(point - Vector3.UP * 0.32, Vector3(0.14, 0.36, 0.14), IRON, i * PI / 4)
+		_box(point - Vector3.UP * 0.455, Vector3(0.29, 0.09, 0.29), BRASS, i * PI / 4)
+		_box(point - Vector3.UP * 0.214, Vector3(0.186, 0.055, 0.186), BRASS, i * PI / 4)
+	for i in 12:
+		var frame := Basis(Vector3.UP, i * TAU / 12)
+		var edge := point + frame.z * 0.265
+		_stone(edge, Vector3(0.147, 0.056, 0.038), BRASS, frame)
+		_stone(point + frame.z * 0.169 - frame.y * 0.083,
+			Vector3(0.136, 0.246, 0.057), IRON, frame * Basis(Vector3.RIGHT, 0.92))
+		if i % 2 == 0:
+			_stone(edge + frame.z * 0.025, Vector3.ONE * 0.034, TRIM, frame)
+	_box(point, Vector3(0.332, 0.04, 0.33), EMBER, PI / 4)
 	if illuminate:
-		_light(point + Vector3.UP * 0.45)
+		_light(point + Vector3.UP * 0.32)
 	var flame := MeshInstance3D.new()
 	var sheet := QuadMesh.new()
 	sheet.size = Vector2(1.7, 1.95)
@@ -943,8 +748,8 @@ func _brazier(point: Vector3, illuminate := true) -> void:
 	flame.mesh = sheet
 	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(flame)
-	flame.position = point + Vector3.UP * 0.41
-	flame.basis = Basis.looking_at(Vector3(-12, -14, -12))
+	flame.position = point + Vector3.UP * 0.31
+	flame.basis = Basis.looking_at(Vector3(-12, -9.8, -12))
 
 
 func _box(center: Vector3, size: Vector3, color: Color, angle := 0.0) -> void:
@@ -970,8 +775,10 @@ func _stone(center: Vector3, size: Vector3, color: Color, basis: Basis) -> void:
 func _batch() -> MultiMeshInstance3D:
 	var group := MultiMeshInstance3D.new()
 	var batch := MultiMesh.new()
-	batch.mesh = BoxMesh.new()
-	batch.mesh.material = _masonry
+	batch.mesh = _ashlar
+	group.material_override = _masonry
+	# Zylinder und Skulpturen nutzen dasselbe Material ohne die Quaderfasen.
+	group.set_instance_shader_parameter("ashlar", true)
 	batch.transform_format = MultiMesh.TRANSFORM_3D
 	batch.use_colors = true
 	batch.instance_count = _boxes.size()

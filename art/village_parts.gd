@@ -1,5 +1,7 @@
 extends Node3D
 
+const Ashlar = preload("res://art/ashlar.gd")
+
 # Eine Baugruppe arbeitet in ihrem eigenen Koordinatensystem, +Z ist die
 # Fassade. Alle Teile landen in zwei Netzen für feste und leuchtende Flächen.
 var _frame := Transform3D.IDENTITY
@@ -18,17 +20,18 @@ func _place(point: Vector2, angle := 0.0) -> void:
 
 
 func _finish() -> void:
+	var masonry := Ashlar.material()
+	masonry.set_shader_parameter("depth", -1)
+	var light := StandardMaterial3D.new()
+	light.vertex_color_use_as_albedo = true
+	light.vertex_color_is_srgb = true
+	light.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	light.albedo_color = Color(2.4, 2.4, 2.4)
 	for surface in [_solid, _lit]:
-		var material := StandardMaterial3D.new()
-		material.vertex_color_use_as_albedo = true
-		material.vertex_color_is_srgb = true
-		if surface == _lit:
-			material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			material.albedo_color = Color(2.4, 2.4, 2.4)
 		var part := MeshInstance3D.new()
 		surface.generate_normals()
 		part.mesh = surface.commit()
-		part.material_override = material
+		part.material_override = light if surface == _lit else masonry
 		add_child(part)
 		surface.clear()
 
@@ -38,7 +41,7 @@ func _box(point: Vector3, size: Vector3, tint: Color, rotation := Basis.IDENTITY
 	var mesh := _lit if glowing else _solid
 	var frame := _frame.basis * rotation * Basis.from_scale(size * 0.5)
 	var center := _frame * point
-	mesh.set_color(tint)
+	mesh.set_color(tint if glowing else tint.srgb_to_linear())
 	for axis in 3:
 		var u := frame[(axis + 1) % 3]
 		var v := frame[(axis + 2) % 3]
@@ -62,7 +65,7 @@ func _post(foot: Vector3, base: float, rim: float, height: float, color: Color,
 	var a := _frame * foot
 	var b := a + Vector3.UP * height
 	var previous := _frame.basis.x
-	mesh.set_color(color)
+	mesh.set_color(color if glowing else color.srgb_to_linear())
 	for i in range(1, sides + 1):
 		var radial := _frame.basis.x.rotated(Vector3.UP, TAU * i / sides)
 		var p := a + previous * base

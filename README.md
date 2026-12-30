@@ -32,8 +32,9 @@ offen, schließt **Esc** zuerst dieses Menü.
    Bahn auszuweichen. Greife danach erneut an. Erscheint **F** über dem
    Pilger, kannst du auch mit **F** oder **Rechtsklick** [parieren und
    kontern](docs/faehigkeiten.md#parade-und-konter). So lenkst du sogar
-   Pfeile zum Schützen zurück. **Q** löst den Wuchtstoß aus. Nach jedem
-   Sieg über ein Skelett wählst du per Klick das nächste. Erst das letzte
+   Pfeile zum Schützen zurück. **Q** löst den Wuchtstoß aus. **Halte die
+   linke Maustaste auf einem Gegner**, um nach jedem Sieg in Zeigerrichtung
+   weiterzukämpfen. Ein kurzer Klick bindet dich an ein Ziel. Erst das letzte
    gibt den Weg und den Fund frei.
 2. **Klicke auf den Fund** und vergleiche Schaden, Reichweite, Schlagabstand
    und Platz im Rucksack. Der Dolch trifft schnell, die Pike aus der Ferne.

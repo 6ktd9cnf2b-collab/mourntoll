@@ -34,10 +34,15 @@ func move(f, delta: float, walking: bool, distance: float, lift: float, fatigue:
 	var right := _ankle(f, 1, length)
 	var spin := 0.0
 	var air := 0.0
-	if f.follow_up and f._stance and not f._peaceful and f._fall == 0.0:
+	if (f.follow_up or f.combo == 3) and f._stance and not f._peaceful and f._fall == 0.0:
 		var planted: float = (1.0 - drive) * (1.0 - f._relax)
 		var press := smoothstep(0.1, 0.82, windup) if recovery < 0 else 1.0 - smoothstep(0.15, 0.85, recovery)
-		match f._stance.technique:
+		var motion: int = f._stance.technique
+		match f.combo:
+			2: motion = Stance.Move.SWEEP
+			3: motion = Stance.Move.SPIN
+			4: motion = Stance.Move.LEAP
+		match motion:
 			Stance.Move.SPIN:
 				spin = TAU * smoothstep(0.0, 0.86, recovery)
 				if windup >= 0.0:

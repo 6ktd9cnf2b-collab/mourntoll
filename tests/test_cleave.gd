@@ -55,3 +55,11 @@ func _chain(check: Callable) -> void:
 	game.move_to(Vector2(-4, 3))
 	game.advance(0.1)
 	check.call(not game.attacking and not game.route.is_empty(), "Laufen hat Vorrang")
+	game = Encounter.new()
+	game.warden_pos = game.hero_pos + Vector2.UP
+	game.attack()
+	game.hold(Vector2.UP)
+	for step in [1, 2, 3, 4, 1]:
+		game.advance(game.hero.windup)
+		check.call(game.combo == step, "Kombo erreicht Schritt %d" % step)
+		game.advance(game.hero.recovery)

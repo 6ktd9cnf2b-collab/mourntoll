@@ -357,6 +357,8 @@ func _paused() -> bool:
 
 
 func _pause() -> void:
+	if _paused() and descent:
+		game.release()
 	sound.suspend(_paused() and not mixer.visible)
 	$HUD.block_controls(_paused())
 
@@ -443,7 +445,18 @@ func _hit(index: int, cue: StringName = &"hit", audible := true) -> void:
 		sound.play(cue, game.enemies[index].pos)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and descent:
+		game.release()
+
+
 func _input(event: InputEvent) -> void:
+	if descent and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		game.release()
+	if descent and game.holding and event is InputEventMouseMotion:
+		var ray := camera.project_ray_origin(event.position)
+		var point: Vector3 = Plane(Vector3.UP).intersects_ray(ray, camera.project_ray_normal(event.position))
+		game.hold(Vector2(point.x, point.z) - game.hero_pos)
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
 	if mixer.visible:
@@ -510,6 +523,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		game.route = PackedVector2Array([goal_point])
 	elif index >= 0:
 		descent.attack(index)
+		game.hold(game.warden_pos - game.hero_pos)
 	elif target is Loot:
 		descent.collect(target)
 	elif target is int:
@@ -646,6 +660,7 @@ func _pose(figure: Figure, actor: Fighter, point: Vector2, rival: Vector2, delta
 	var repositioning := figure != hero and actor.phase == Fighter.Phase.RECOVERY and distance > 0.00001
 	var travel := direction
 	figure.follow_up = actor.follow_up
+	figure.combo = game.combo if figure == hero and actor.phase != Fighter.Phase.IDLE else 0
 	figure.guard = move_toward(figure.guard, 1.0 if defending else 0.0, delta * 14.0)
 	if figure == warden and figure.kind not in Enemy.BOWS:
 		var beat := 0.0

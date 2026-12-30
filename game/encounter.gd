@@ -16,6 +16,10 @@ var room: Room
 var hero: Fighter
 var enemies: Array[Enemy] = []
 var hits: Array[int] = []
+var combo := 0
+var holding := false
+var _direction := Vector2.ZERO
+var _sequence := 0
 var target_index := 0
 var horde := false
 var warden: Fighter:
@@ -45,6 +49,8 @@ func setup(kinds: Array, spawn: Vector2, formation: Array = []) -> void:
 	assert(kinds.size() == formation.size() if horde else kinds.size() in [1, 2])
 	_next_attacker = 0
 	enemies.clear()
+	release()
+	combo = 0
 	hits.clear()
 	target_index = 0
 	attacking = false
@@ -107,7 +113,34 @@ func move_to(goal: Vector2) -> bool:
 	guarding = false
 	attacking = false
 	route = path
+	release()
 	return true
+
+
+func hold(direction: Vector2) -> void:
+	holding = true
+	_direction = direction.normalized()
+
+
+func release() -> void:
+	holding = false
+	_sequence = 0
+
+
+func _continue_chain() -> void:
+	var best := INF
+	var next := -1
+	for i in enemies.size():
+		var foe := enemies[i]
+		if foe.fighter.hp == 0:
+			continue
+		var offset := foe.pos - hero_pos
+		var score := offset.length() - offset.normalized().dot(_direction) * 1.5
+		if score < best and not room.path(hero_pos, foe.pos).is_empty():
+			best = score
+			next = i
+	if next >= 0:
+		attack(next)
 
 
 func attack(index := -1) -> void:
@@ -150,6 +183,8 @@ func advance(delta: float) -> void:
 		return
 	if guarding and warden.phase != Fighter.Phase.WINDUP:
 		guarding = false
+	if holding and not attacking and warden.hp > 0:
+		_continue_chain()
 	if attacking and not guarding:
 		_approach_target((COUNTER_SPEED if hero.counter else HERO_SPEED) * delta)
 	elif not route.is_empty():
@@ -194,6 +229,8 @@ func _advance_strike(delta: float) -> void:
 	if target.hp == before:
 		return
 	hits.append(primary)
+	if holding and combo > 0:
+		_sequence = combo % 4
 	if reflected or hero.technique == Loot.Move.LUNGE:
 		return
 	var axis := hero_pos.direction_to(enemies[primary].pos)
@@ -209,7 +246,7 @@ func _advance_strike(delta: float) -> void:
 func _swept(axis: Vector2, offset: Vector2) -> bool:
 	if not hero.in_reach(offset.length()):
 		return false
-	if hero.circle or hero.technique == Loot.Move.LEAP:
+	if combo >= 3 or hero.circle or hero.technique == Loot.Move.LEAP:
 		return true
 	if axis.dot(offset) < 0:
 		return false
@@ -254,6 +291,9 @@ func _approach_target(step: float) -> void:
 		return
 	if _can_hit():
 		hero.begin_attack()
+		combo = _sequence + 1 if holding and not hero.counter else 0
+		if combo > 0:
+			hero.follow_up = combo % 2 == 0
 	else:
 		hero_pos = _follow(hero_pos, room.path(hero_pos, warden_pos), step)
 

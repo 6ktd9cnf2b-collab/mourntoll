@@ -47,6 +47,12 @@ Halbkreis, Zweihänder und Schlagwaffen ringsum. Stangenwaffen durchstoßen
 eine schmale Reihe. Der Dolch trifft mit schnellen Einzelstichen.
 Zurückgelenkte Pfeile treffen nur den Schützen. Deckung schützt bei jedem Hieb.
 
+Halte beim Angriff die linke Maustaste für eine Viererfolge aus Hieb,
+Rückhand, Drehung und Sprung. Die letzten beiden Schläge treffen ringsum,
+der Dolch bleibt beim Einzelstich. Bewege die Maus, um nach einem Sieg
+die Richtung vorzugeben. Loslassen beendet den automatischen Zielwechsel.
+Ein Bodenklick bricht den Angriff ab.
+
 | Waffen | Bewegung | Schritt beim Kontern |
 | --- | --- | --- |
 | Startklinge, Bronzeklinge, Zweihänder | Klingenwirbel | Mit einem kurzen Seitenschritt in den Hieb drehen. |

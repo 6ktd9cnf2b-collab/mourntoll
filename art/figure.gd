@@ -61,6 +61,7 @@ var _wardrobe: Wardrobe
 var _feet: Array[Node3D] = []
 var _hood: MeshInstance3D
 var follow_up := false
+var combo := 0
 var guard := 0.0
 var deflection := 0.0
 var shuffle := Vector2.ZERO
@@ -307,7 +308,7 @@ func trace(delta: float, actor: Fighter, reflection: bool) -> void:
 		trail = WeaponTrail.new()
 		add_child(trail)
 	var preparing := actor.phase == Fighter.Phase.WINDUP
-	var spin := follow_up and _stance and _stance.technique == Stance.Move.SPIN
+	var spin := combo == 3 or (combo == 0 and follow_up and _stance and _stance.technique == Stance.Move.SPIN)
 	var swinging := preparing and actor.progress() > (0.35 if kind == "hero" else 0.62)
 	var through := actor.phase == Fighter.Phase.RECOVERY and actor.progress() < (0.8 if spin else 0.23)
 	if not _interrupted and guard < 0.5 and (swinging or through):

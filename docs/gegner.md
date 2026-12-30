@@ -9,7 +9,7 @@ halten mehr aus.
 Die Raute über dem Kopf markiert dein Ziel. Oben siehst du dessen Leben
 und die Zahl der übrigen Skelette. Ein Ausrufezeichen zeigt, wer gerade
 ausholt. Nach einem tödlichen Treffer springt die Raute zur nächsten
-Wache. Klicke für den nächsten Angriff auf das gewünschte Skelett.
+Wache. Halte die linke Maustaste zum Weiterkämpfen oder klicke gezielt.
 Erst der Sieg über die ganze Horde bringt die Raumprämie.
 
 Gegen ein Paar markiert eine Raute unter dem Lebensbalken dein Ziel.

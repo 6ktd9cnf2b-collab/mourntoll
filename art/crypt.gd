@@ -27,7 +27,7 @@ func _ready() -> void:
 	_wall_base(Rect2(bounds.end.x, bounds.position.y, 0.5, bounds.size.y))
 	for rect: Rect2 in [Room.PILLAR] + Room.WALLS:
 		_wall_base(rect)
-		var height := 3.47 if rect == Room.PILLAR else 1.65
+		var height := 3.58 if rect == Room.PILLAR else 1.72
 		var corner := Vector3(rect.position.x, 0, rect.position.y)
 		_bounds.append(AABB(corner, Vector3(rect.size.x, height, rect.size.y)).grow(0.25))
 	_batch()
@@ -62,7 +62,7 @@ func _process(delta: float) -> void:
 
 
 func _floor() -> void:
-	_box(Vector3(0, -0.38, 0), Vector3(16, 0.55, 14), IRON)
+	_box(Vector3(0, -0.38, 0), Vector3(16, 0.55, 14), Color("101825"))
 	for z in range(-7, 7):
 		var x := -8
 		while x < 8:
@@ -76,10 +76,11 @@ func _floor() -> void:
 	for i in 64:
 		var angle := TAU * i / 64
 		var axis := Vector3(sin(angle), 0, cos(angle))
+		var tick := Vector3(origin.x, 0.001, origin.y) + axis * 2.59
+		_box(tick - Vector3.UP * 0.003, Vector3(0.272, 0.003, 0.43), IRON, angle)
 		for radius: float in [2.4, 2.78]:
 			var center := Vector3(origin.x, 0.001, origin.y) + axis * radius
-			_box(center, Vector3(radius * 0.101, 0.005, 0.045), BRASS.darkened(0.23), angle)
-		var tick := Vector3(origin.x, 0.001, origin.y) + axis * 2.59
+			_box(center, Vector3(radius * 0.101, 0.005, 0.045), BRASS, angle)
 		if i % 4 == 0:
 			_box(tick, Vector3(0.16, 0.008, 0.16), BRASS, angle + PI / 4)
 		else:
@@ -141,6 +142,14 @@ func _pillar() -> void:
 			_box(Vector3(p.x + x, 1.72, p.y + z), Vector3(0.22, 1.8, 0.22), TRIM)
 	_box(Vector3(p.x, 3.3, p.y), Vector3(1.53, 0.17, 1.53), TRIM)
 	_box(Vector3(p.x, 3.42, p.y), Vector3(1.08, 0.1, 1.08), IRON, PI / 4)
+	_box(Vector3(p.x, 3.48, p.y), Vector3(0.78, 0.03, 0.78), BRASS, PI / 4)
+	_box(Vector3(p.x, 3.5, p.y), Vector3(0.68, 0.03, 0.68), SLATE, PI / 4)
+	_box(Vector3(p.x, 3.54, p.y), Vector3(0.21, 0.08, 0.21), BRASS, PI / 4)
+	for direction: Vector3 in [Vector3.BACK, Vector3.RIGHT]:
+		var face := Vector3(p.x, 1.73, p.y) + direction * 0.52
+		_box(face, Vector3(0.065, 1.27, 0.065), BRASS)
+		_stone(face, Vector3(0.34, 0.34, 0.34), BRASS, Basis(direction, PI / 4))
+		_stone(face + direction * 0.07, Vector3(0.23, 0.23, 0.23), IRON, Basis(direction, PI / 4))
 
 
 func _partition(rect: Rect2) -> void:
@@ -151,11 +160,17 @@ func _partition(rect: Rect2) -> void:
 		for j in 3:
 			_box(Vector3(rect.get_center().x, 0.55 + j * 0.44, z), Vector3(0.6, 0.427, 0.98),
 				TRIM if j == 2 else SLATE)
+		_box(Vector3(rect.get_center().x, 1.23, z), Vector3(0.64, 0.06, 0.99), BRASS)
+		_box(Vector3(rect.get_center().x, 1.67, z), Vector3(0.72, 0.1, 0.98), SLATE)
 
 
 func _brazier(point: Vector3) -> void:
 	_box(point - Vector3.UP * 0.24, Vector3(0.24, 0.48, 0.24), IRON)
 	_box(point, Vector3(0.5, 0.14, 0.5), BRASS, PI / 4)
+	for i in 4:
+		var angle := i * PI / 2
+		var prong := Vector3(sin(angle), 0, cos(angle)) * 0.27
+		_box(point + prong + Vector3.UP * 0.08, Vector3(0.09, 0.3, 0.09), IRON, PI / 4)
 	var light := OmniLight3D.new()
 	add_child(light)
 	light.position = point + Vector3.UP * 0.45

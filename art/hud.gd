@@ -104,8 +104,12 @@ func _player() -> void:
 		action = "In Bewegung"
 	_text(bar + Vector2(0, 31), action, 16, GOLD)
 	var right := Vector2(size.x - 206, size.y - 59)
-	_text(right, "Boden anklicken zum Laufen", 18, PAPER)
-	_text(right + Vector2(0, 26), "Hüter anklicken zum Angreifen", 18, PAPER)
+	if _game.warden.phase == Fighter.Phase.WINDUP:
+		_text(right, "Klicke außerhalb des Kreises,", 18, PAPER)
+		_text(right + Vector2(0, 26), "um dem Schlag auszuweichen.", 18, PAPER)
+	else:
+		_text(right, "Klicke zum Laufen auf den Boden", 18, PAPER)
+		_text(right + Vector2(0, 26), "und zum Angriff auf den Hüter.", 18, PAPER)
 
 
 func _enemy() -> void:

@@ -171,7 +171,7 @@ func advance(delta: float) -> void:
 
 
 func _can_hit() -> bool:
-	return (reflecting() or hero_pos.distance_to(warden_pos) <= hero.reach) and room.clear(hero_pos, warden_pos)
+	return (reflecting() or hero.in_reach(hero_pos.distance_to(warden_pos))) and room.clear(hero_pos, warden_pos)
 
 
 func _advance_strike(delta: float) -> void:

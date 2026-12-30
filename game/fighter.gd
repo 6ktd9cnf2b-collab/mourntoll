@@ -92,8 +92,13 @@ func progress() -> float:
 	return _elapsed / (windup if phase == Phase.WINDUP else _rest)
 
 
+func in_reach(distance: float) -> bool:
+	# Die Drehung um das Ziel kann den Radius um wenige Mikrometer ändern.
+	return distance <= reach or is_equal_approx(distance, reach)
+
+
 func advance(delta: float, target: Fighter, distance: float, clear: bool) -> void:
-	advance_attack(delta, target, clear and distance <= reach)
+	advance_attack(delta, target, clear and in_reach(distance))
 
 
 func advance_attack(delta: float, target: Fighter, hits: bool) -> void:

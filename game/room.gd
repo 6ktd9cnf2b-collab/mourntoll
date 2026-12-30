@@ -11,6 +11,20 @@ const PILLAR_CENTERS := [
 	[Vector2(-3, 3), Vector2(2, -3)],
 	[Vector2(-3, -3), Vector2(-3, 3), Vector2(3, 3)],
 ]
+# Die versetzten Inseln brechen die Sichtachsen zwischen den Durchgängen.
+const SALT_ROCKS := [
+	[Rect2(-5.1, -3.0, 2.9, 2.4), Rect2(-0.4, -1.6, 1.8, 3.3), Rect2(2.7, 1.6, 2.4, 3.1)],
+	[Rect2(-5.3, -4.7, 1.8, 3.2), Rect2(1.4, 1.0, 3.2, 1.8), Rect2(-2.9, 2.4, 1.9, 2.5)],
+	[Rect2(-3.3, -2.9, 2.4, 1.8), Rect2(1.6, -4.1, 1.8, 3.4), Rect2(-2.4, 1.9, 1.6, 3.0)],
+	[Rect2(-1.9, -1.4, 3.5, 1.6), Rect2(-2.8, 2.2, 1.8, 2.4), Rect2(3.5, -2.1, 2.1, 3.3)],
+]
+# Seitliche Öfen lassen Platz für einen durchgehenden Mittelgang.
+const FOUNDRY_FURNACES := [
+	[Rect2(-5.3, -3.6, 1.9, 1.9), Rect2(3.4, -3.6, 1.9, 1.9), Rect2(3.4, 1.7, 1.9, 1.9)],
+	[Rect2(-5.4, -1, 2, 2), Rect2(3.4, -1, 2, 2)],
+	[Rect2(-5.4, -4.4, 2, 2), Rect2(3.4, 2.4, 2, 2)],
+	[Rect2(-5.2, -3.8, 1.8, 1.8), Rect2(-5.2, 1.6, 1.8, 1.8), Rect2(3.6, -0.9, 1.8, 1.8)],
+]
 
 var variant: int
 var pillars: Array[Rect2] = []
@@ -20,13 +34,17 @@ var _blocks: Array[AABB] = []
 var _graph := AStar2D.new()
 
 
-func _init(layout := 0, passages: Array[Vector2i] = []) -> void:
+func _init(layout := 0, passages: Array[Vector2i] = [], depth := 0) -> void:
 	variant = layout
 	doors = passages
-	if variant == 0:
-		walls.assign(WALLS)
-	for center: Vector2 in PILLAR_CENTERS[variant]:
-		pillars.append(Rect2(center - PILLAR.size * 0.5, PILLAR.size))
+	match depth:
+		1: pillars.assign(SALT_ROCKS[variant])
+		2: pillars.assign(FOUNDRY_FURNACES[variant])
+		_:
+			if variant == 0:
+				walls.assign(WALLS)
+			for center: Vector2 in PILLAR_CENTERS[variant]:
+				pillars.append(Rect2(center - PILLAR.size * 0.5, PILLAR.size))
 	# AABB unterstützt Streckenschnitte. Alle Wege liegen in der Ebene y = 0.
 	for rect in pillars + walls:
 		var origin := Vector3(rect.position.x, -1, rect.position.y)

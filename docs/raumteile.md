@@ -6,15 +6,15 @@ Eine Godot-Einheit entspricht einem Meter. Im [Grundriss](../game/room.gd)
 sind die beiden Koordinaten X und Z der Szene. Y gibt die Höhe an. Der
 Ursprung liegt in der Mitte des 16 × 14 Meter großen Raums.
 
-Die [Krypta](../art/crypt.gd) setzt den Boden aus einen Meter tiefen Platten zusammen.
-Die Lage der 1,5 Meter breiten Säulen, der Trennwand und der Durchgänge
-kommt aus demselben Grundriss wie die Wegsuche. An der Mitte jeder
+Die [Raumdarstellung](../art/crypt.gd) übernimmt Lage und Größe von
+Säulen, Felsen, Öfen, Trennwänden und Durchgängen aus demselben Grundriss
+wie die Wegsuche. An der Mitte jeder
 verbundenen Außenwand bleiben zwei Meter offen. Der Klickpunkt liegt
 60 Zentimeter vor der Schwelle. Die Steine dahinter zeigen die Richtung
 zum Nachbarraum. Der Übergang erfolgt am Klickpunkt.
 
 An den kamerafernen Mauern stehen die hohen Bauten. Vorne lassen niedrige
-Sockel den Blick auf die Wege frei. Verdeckt eine Säule oder Innenwand
+Sockel den Blick auf die Wege frei. Verdeckt ein Hindernis
 eine Figur, einen Fund oder das Laufziel, bleibt nur ihr Sockel stehen.
 Der Sockel zeigt weiterhin den gesperrten Bereich.
 
@@ -28,13 +28,14 @@ Tritts. Die Beutel erkennt man am gebundenen Hals und zwei hellen Rauten.
 
 | Ebene | Architektur | Boden |
 | --- | --- | --- |
-| Vorkrypta | Spitzbögen, gebrochene Grabplatten, Kerzen und viereckige Pfeiler | Abgegriffener Stein und Messingring |
-| Salzstollen | Gestaffelte Bruchflächen und Kristallfächer auf geschichteten Sockeln | Ungleich breite Platten und gebogene Salzadern |
-| Glutgießerei | Gesprungene Öfen, hängende Glockenformen und achteckige Tiegel | Genietete Randplatten, Lüftungsschlitze und Gussrinnen |
+| Vorkrypta | Spitzbögen, gebrochene Grabplatten, Kerzen und vierkantige Pfeiler | Steinplatten, Messingring und ausgefranste Läufer |
+| Salzstollen | Versetzte Felsinseln mit Kristallfächern, Grubenholz und Seillampen | Durchgehender Fels mit Salzadern und Gleisen zwischen den Inseln |
+| Glutgießerei | Offener Mittelgang, seitliche Öfen und hängende Glockenformen | Genietete Randplatten, Lüftungsschlitze und Gussrinnen |
 
 Die Einlagen liegen flach unter den Lauf- und Angriffsmarkierungen.
-Kristalle und Öfen sitzen an den kamerafernen Mauern. Die Formen
-unterscheiden die Ebenen auch ohne Farbe. Am letzten Ausgang hängt
+Vier Grundrisse je Ebene bestimmen die Laufwege. Begonnene Abstiege
+behalten die [Geometrie ihrer Generatorversion](spielstand.md).
+Am letzten Ausgang hängt
 über der Treppe eine Glocke am Joch. Ihr Umriss entsteht aus dem
 Querschnitt von Klöppel, Schlagring, Flanke und Krone.
 
@@ -72,17 +73,21 @@ je Raum eine Aufnahme ohne HUD, zusätzlich in Graustufen.
 
 Für die Messung mit eingeblendetem HUD und deaktiviertem VSync griff der
 Pilger von (0,55 m, 0,20 m) das erste Ziel bei (1,70 m, −1,15 m) an.
+Im Stollen liegt jetzt ein Fels an dieser Stelle. Dort startete der
+Pilger in beiden Durchläufen bei (0,25 m, −3,55 m) und griff das Ziel
+bei (1,04 m, −4,94 m) an.
 Nach 14 Bildern wurden 180 aufeinanderfolgende Zeitabstände zwischen
 `RenderingServer.frame_post_draw` erfasst. Die Simulation lief in Echtzeit
 ohne `--fixed-fps`. Die Tabelle zeigt das 95. Perzentil in Millisekunden.
 
 | Ebene | Eingang vorher | Eingang nachher | Ausgang vorher | Ausgang nachher |
 | --- | ---: | ---: | ---: | ---: |
-| Vorkrypta | 13,91 | 13,45 | 12,91 | 8,86 |
-| Salzstollen | 13,10 | 8,52 | 14,16 | 8,56 |
-| Glutgießerei | 13,12 | 8,63 | 13,44 | 15,21 |
+| Vorkrypta | 13,88 | 13,13 | 13,21 | 13,56 |
+| Salzstollen | 13,45 | 13,68 | 13,57 | 13,89 |
+| Glutgießerei | 13,43 | 14,57 | 12,77 | 13,30 |
 
-Alle sechs Stichproben blieben im Ziel von 16,7 ms für mindestens 95 %
-der Bilder. Das Ergebnis gilt für diese Szenen auf dem geprüften Rechner.
+Je nach Raum lagen nach dem Umbau 173 bis 179 von 180 Bildern bei
+höchstens 16,7 ms. Damit erreichten alle sechs Stichproben auf diesem Mac
+das Ziel von 95 %.
 Eine unabhängige KI-Sichtprüfung ordnete alle sechs unbeschrifteten Bilder
 anhand der Architektur richtig zu. Die menschliche Sichtprobe steht noch aus.

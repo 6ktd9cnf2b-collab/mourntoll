@@ -8,8 +8,8 @@ unten. Hinter dem letzten Tor liegt die Glockenkammer.
 | Ebene | In der Umgebung sichtbar | Wachen am Eingang | Wachen am Ausgang | Münzen pro Raumkampf |
 | --- | --- | --- | --- | ---: |
 | 1 · Vorkrypta | Steinplatten und goldene Intarsien | Glockenhüter | Glockenhüter | 8 |
-| 2 · Salzstollen | Kristalle und gebogene Salzadern | Ascheschütze, dann Gratspieß | Kantor | 12 |
-| 3 · Glutgießerei | Gussrinnen und Öfen | Wegschneider, dann Hetzer | Ascheschütze mit Hetzer, danach Gratspieß mit Kantor | 16 |
+| 2 · Salzstollen | Felsinseln, Holzstützen und Schienen | Ascheschütze, dann Gratspieß | Kantor | 12 |
+| 3 · Glutgießerei | Offene Mittelachse, seitliche Öfen und Gussrinnen | Wegschneider, dann Hetzer | Ascheschütze mit Hetzer, danach Gratspieß mit Kantor | 16 |
 
 Die Kampfregeln bleiben gleich. Die [Wachen](gegner.md) greifen erst an,
 wenn du näher kommst. Nach einem Sieg über eine Gruppe hast du wieder
@@ -42,15 +42,17 @@ der Rückkehr ins Dorf blieb der Stand bei 134 Münzen und 500 EP.
 
 [FloorState](../game/floor_state.gd) leitet für jede Ebene einen eigenen
 Seed ab. Ebene 1 nutzt den ursprünglichen Wert. Pro weiterer Ebene kommen
-104729 hinzu, nach 999999999 geht es bei 0 weiter. Der Raumgenerator
-verwendet weiterhin Version 1. Der [Spielstand](spielstand.md) enthält
+104729 hinzu, nach 999999999 geht es bei 0 weiter. Generator 2 variiert
+zusätzlich die Deckung je Ebene. Bereits begonnene Abstiege mit Generator 1
+behalten ihren alten Grundriss. Der [Spielstand](spielstand.md) enthält
 pro Ebene die bereits besuchten Räume und die noch liegenden Gegenstände.
 
 ## Lokale Prüfung mit Godot 4.8
 
 Der [Testpilger](../tests/pilgrim.gd) bewegt sich und greift an. Er kauft
-nichts, legt keine Beute an und nutzt keine Fähigkeit. Für die beiden Paare
-in der letzten Halle brauchte er bei Seed 13 etwa 36,7 Sekunden und traf
+nichts, legt keine Beute an und nutzt keine Fähigkeit. Mit Generator 1
+brauchte er für die beiden Paare in der letzten Halle bei Seed 13
+etwa 36,7 Sekunden und traf
 22 Ausweichentscheidungen. Die zwei Säulen stehen dort oben rechts und
 unten links. Bei Seed 42 waren es 29,9 Sekunden und 14 Entscheidungen.
 Die Zeiten sind Simulationswerte bei 60 Schritten pro Sekunde.

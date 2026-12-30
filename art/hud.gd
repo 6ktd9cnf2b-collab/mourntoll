@@ -286,7 +286,7 @@ func _map() -> void:
 		elif index == Dungeon.EXIT:
 			draw_circle(point, 4, GOLD)
 	_text(center + Vector2(0, 52), _destination(_run.current), 17, GOLD)
-	_text(center + Vector2(0, 73), "Seed %d  ·  v%d" % [_journey.seed_value, Dungeon.VERSION], 15, PAPER)
+	_text(center + Vector2(0, 73), "Seed %d  ·  v%d" % [_journey.seed_value, plan.version], 15, PAPER)
 
 
 func _finale() -> void:

@@ -77,6 +77,13 @@ Die Glockenkammer (`chamber`) lässt sich nur über das Glockentor auf der
 dritten Ebene betreten. Bis zum Sieg muss die Figur nach Betreten der
 Kammer dort bleiben.
 
+Die Karte zeigt beim Seed die Generatorversion des laufenden Abstiegs.
+Mit **v1** behalten auch der Salzstollen und die Glutgießerei die bisherigen
+Säulen und Trennwände. Alle Bodenfunde bleiben an ihren alten Positionen.
+Erst beim nächsten Aufbruch aus dem Dorf gilt **v2** mit versetzten
+Felsinseln im Salzstollen und einem freien Mittelgang zwischen den Öfen
+der Glutgießerei. Die Vorkrypta und die Glockenkammer bleiben unverändert.
+
 Spielstände der Versionen 1 und 2 setzen den bisherigen Abstieg auf Ebene
 eins fort. Besuchte Räume und Funde bleiben erhalten. Die beiden tieferen
 Ebenen entstehen mit ihren eigenen Funden. Bei Version 1 fehlen Angaben

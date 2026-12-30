@@ -1,7 +1,7 @@
 extends RefCounted
 
 const Room = preload("res://game/room.gd")
-const VERSION := 1
+const VERSION := 2
 const MAX_SEED := 999999999
 const ATTEMPTS := 16
 const START := Vector2(-3.7, 2.4)
@@ -10,13 +10,17 @@ const DIRECTIONS := [Vector2i.RIGHT, Vector2i.UP, Vector2i.LEFT, Vector2i.DOWN]
 enum { ENTRY, HUB, EXIT, CACHE, CHAMBER }
 
 var seed_value: int
+var version: int
+var _depth: int
 var cells: Array[Vector2i]
 var variants: Array[int]
 var fallback := false
 
 
-func _init(value: int) -> void:
+func _init(value: int, depth := 0, generator := VERSION) -> void:
 	seed_value = value
+	version = generator
+	_depth = depth
 	var rng := RandomNumberGenerator.new()
 	rng.seed = value
 	# Jede Zelle fasst genau einen Raum. Die drei Nachbarn der Wegscheide
@@ -58,7 +62,8 @@ func doors(index: int) -> Array[Vector2i]:
 func room(index: int) -> Room:
 	if index == CHAMBER:
 		return Room.new(1, [Vector2i.DOWN])
-	return Room.new(variants[index], doors(index))
+	# Generator 1 verwendete auf allen Ebenen die Grundrisse der Vorkrypta.
+	return Room.new(variants[index], doors(index), 0 if version == 1 else _depth)
 
 
 func guarded(index: int) -> bool:

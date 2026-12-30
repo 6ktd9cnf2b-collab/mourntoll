@@ -26,22 +26,23 @@ func run(check: Callable) -> void:
 	var corner := Vector2(7.5, -6.5)
 	check.call(_safe_route(room, start, corner, room.path(start, corner)), "Durch die Tür zur Ecke")
 	check.call(_safe_route(room, corner, start, room.path(corner, start)), "Rückweg durch die Tür")
-	_passages(check)
+	for depth in 3:
+		_passages(depth, check)
 
 
-func _passages(check: Callable) -> void:
+func _passages(depth: int, check: Callable) -> void:
 	var plan := Dungeon.new(13)
 	var doors: Array[Vector2i] = []
 	doors.assign(Dungeon.DIRECTIONS)
 	for variant in Room.PILLAR_CENTERS.size():
-		var room := Room.new(variant, doors)
+		var room := Room.new(variant, doors, depth)
 		var stairs := plan.stairs(Dungeon.ENTRY if variant == 0 else Dungeon.EXIT)
 		for side in room.doors:
 			var arrival := Room.arrival(side)
 			var door := Room.door_point(side)
 			check.call(_safe_route(room, arrival, stairs, room.path(arrival, stairs))
 				and _safe_route(room, stairs, door, room.path(stairs, door)),
-				"Raum %d verbindet Tür %s und Treppe in beide Richtungen" % [variant, side])
+				"Ebene %d, Raum %d verbindet Tür %s und Treppe in beide Richtungen" % [depth + 1, variant, side])
 
 
 func _safe_route(room: Room, start: Vector2, goal: Vector2, route: PackedVector2Array) -> bool:

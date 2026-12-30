@@ -18,8 +18,9 @@ class Probe extends "res://art/crypt.gd":
 		var cube := AABB(-Vector3.ONE * 0.5, Vector3.ONE)
 		for group in stones:
 			if group.visible:
+				var local := group.transform.affine_inverse() * point
 				for stone: Transform3D in stones[group]:
-					if cube.has_point(stone.affine_inverse() * point):
+					if cube.has_point(stone.affine_inverse() * local):
 						return true
 		return false
 
@@ -62,6 +63,7 @@ func run(check: Callable) -> void:
 		"Beim Wechsel in einen Raum ohne Treppe verschwinden alte Beutel und Stufen")
 	_depths(crypt, check)
 	_architecture(crypt, check)
+	_layouts(crypt, check)
 	_chamber(crypt, check)
 	crypt.free()
 
@@ -118,6 +120,27 @@ func _architecture(crypt: Probe, check: Callable) -> void:
 		crypt.stones.clear()
 		crypt.build(room, 13, stairs, false, depth)
 		check.call(layout == crypt.stones.values(), "Seed 13 reproduziert die Architektur auf Ebene %d" % (depth + 1))
+
+
+func _layouts(crypt: Probe, check: Callable) -> void:
+	for depth in [1, 2]:
+		for variant in 4:
+			var room := Room.new(variant, [Vector2i.LEFT], depth)
+			crypt.stones.clear()
+			crypt.build(room, 42, Vector2.INF, false, depth)
+			check.call(crypt.has_node("SaltVeins" if depth == 1 else "CastingChannels"),
+				"Jede neue Variante hat die Bodeneinlagen der Ebene")
+			for i in room.pillars.size():
+				var rect := room.pillars[i]
+				var center := rect.get_center()
+				var focus := Vector3(center.x, 0, center.y)
+				var obstacle := crypt._obstacles[i]
+				check.call((obstacle.transform * focus).is_equal_approx(focus)
+					and (obstacle.scale * 1.5).is_equal_approx(Vector3(rect.size.x, 1.5, rect.size.y)),
+					"Aufbau über dem tatsächlichen Hindernis bei %s" % center)
+				crypt.reveal([focus - Vector3(2, 0, 2)], Vector3(12, 14, 12))
+				check.call(not obstacle.visible and _base_matches(crypt, rect),
+					"Verdeckender Aufbau weicht, Sockel folgt dem Grundriss bei %s" % center)
 
 
 func _base_matches(crypt: Probe, rect: Rect2) -> bool:

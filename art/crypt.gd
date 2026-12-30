@@ -2,6 +2,7 @@ extends Node3D
 
 const Room = preload("res://game/room.gd")
 const Pouch = preload("res://art/pouch.gd")
+const MASONRY = preload("res://art/masonry.gdshader")
 const SLATE := Color("46515b")
 const TRIM := Color("66707b")
 const IRON := Color("232835")
@@ -34,6 +35,20 @@ var _banner: Color
 var _stair_center := Vector2.INF
 var _treads: Array[AABB] = []
 var _time := 0.0
+var _masonry := ShaderMaterial.new()
+static var _grain: ImageTexture
+
+
+func _init() -> void:
+	if not _grain:
+		var noise := FastNoiseLite.new()
+		noise.seed = 1873
+		noise.frequency = 0.07
+		var grain := noise.get_seamless_image(256, 256)
+		grain.generate_mipmaps()
+		_grain = ImageTexture.create_from_image(grain)
+	_masonry.shader = MASONRY
+	_masonry.set_shader_parameter("grain", _grain)
 
 
 func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 0, chamber := false) -> void:
@@ -45,6 +60,7 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 	_treads.clear()
 	_time = 0.0
 	_depth = depth
+	_masonry.set_shader_parameter("depth", depth)
 	_chamber = chamber
 	_great_bell = null
 	_clapper = null
@@ -118,7 +134,11 @@ func pick_floor(ground: Vector2, direction: Vector3) -> Vector2:
 	return ground
 
 
-func reveal(points: Array[Vector3], camera_direction: Vector3) -> void:
+func reveal(points: Array[Vector3], camera_direction: Vector3, actors := 0) -> void:
+	var feet := PackedVector2Array()
+	for i in 3:
+		feet.append(Vector2(points[i].x, points[i].z) if i < actors else Vector2(30, 30))
+	_masonry.set_shader_parameter("feet", feet)
 	# Die Sockel bleiben sichtbar. Ein Aufbau weicht nur dann, wenn er eine
 	# Figur oder deren Laufziel aus der Kameraperspektive verdeckt.
 	for i in _obstacles.size():
@@ -154,9 +174,18 @@ func _floor(room: Room) -> void:
 	var tile: Color = [SLATE, Color("315561"), Color("584841")][_depth]
 	_box(Vector3(0, -0.38, 0), Vector3(bounds.size.x, 0.55, bounds.size.y), Color("101825"))
 	for z in range(int(bounds.position.y), int(bounds.end.y)):
-		var x := int(bounds.position.x)
+		var x := bounds.position.x
 		while x < bounds.end.x:
-			var width := 2 if _rng.randf() < 0.33 and x + 2 <= bounds.end.x else 1
+			var width := 2.0 if _rng.randf() < 0.33 and x + 2 <= bounds.end.x else 1.0
+			if _depth == SALT:
+				# Versetzte Bruchkanten statt eines regelmäßigen Fugenrasters.
+				width = _rng.randf_range(0.78, 2.35)
+				if x + width > bounds.end.x - 0.6:
+					width = bounds.end.x - x
+			elif _depth == FOUNDRY:
+				width = 2.0
+				if absf(z + 0.5) > 4.5 or absf(x + 1) > 5.0:
+					_grate(Vector3(x + 1, 0, z + 0.5))
 			var tone := _rng.randf_range(0.72, 1.10)
 			_box(Vector3(x + width * 0.5, -0.083, z + 0.5), Vector3(width - 0.024, 0.16, 0.975),
 				tile * tone)
@@ -171,6 +200,16 @@ func _floor(room: Room) -> void:
 			continue
 		var size := _rng.randf_range(0.04, 0.2)
 		_box(edge, Vector3(size, size * 0.75, size * 1.8), TRIM, _rng.randf() * PI)
+
+
+func _grate(center: Vector3) -> void:
+	# Vernietete Randplatten mit schmalen Lüftungsschlitzen.
+	for side: int in [-1, 1]:
+		for end: int in [-1, 1]:
+			_box(center + Vector3(side * 0.89, 0, end * 0.39), Vector3(0.075, 0.013, 0.075), COPPER, PI / 4)
+	if _rng.randf() < 0.28:
+		for i in range(-3, 4):
+			_box(center + Vector3.RIGHT * i * 0.16, Vector3(0.09, 0.004, 0.54), Color("101321"))
 
 
 func _inlay(origin: Vector2) -> void:
@@ -207,26 +246,82 @@ func _salt_veins() -> void:
 	_shine("SaltVeins", ICE, 0.26)
 
 
+func _salt_cliff(origin: Vector3, frame: Basis, at_door: bool) -> void:
+	# Die vorderen Bruchflächen sind niedriger. Darüber ragt die nächste Schicht auf.
+	var height := _rng.randf_range(3.0, 4.65)
+	_stone(origin + frame * Vector3(0, height * 0.5, -0.93), Vector3(1, height, 0.86), IRON, frame)
+	# Am Türpfosten schließt der Schnitt senkrecht ab, auch oberhalb der Schwelle.
+	var width := 0.96 if at_door else 1.02
+	for i in 3:
+		var rise := height - i * 1.03 - _rng.randf_range(0.0, 0.48)
+		var tilt := _rng.randf_range(-0.2, 0.2)
+		var turn := _rng.randf_range(-0.2, 0.2)
+		var slab := frame if at_door else frame * Basis(Vector3.BACK, tilt) * Basis(Vector3.UP, turn)
+		var base := origin - frame.z * (0.66 - i * 0.215)
+		var tint := Color("365568").lightened(_rng.randf_range(0.0, 0.18))
+		_stone(base + slab.y * (rise * 0.5), Vector3(width, rise, 0.4), tint, slab)
+		_stone(base + slab.y * rise, Vector3(width, 0.08, 0.41), tint.lightened(0.3), slab)
+
+
 func _crystals(origin: Vector3, frame: Basis) -> void:
-	for i in range(-1, 2):
-		var height := 1.65 if i == 0 else 0.97 + 0.22 * i
-		var axis := frame * Basis(Vector3.BACK, -0.29 * i)
-		var base := origin + frame.x * i * 0.22
-		var tint := ICE.darkened(0.13 * (i + 1))
-		var peak := base + axis.y * height
-		_stone(base.lerp(peak, 0.5), Vector3(0.28, height, 0.27), tint, axis)
-		_stone(peak, Vector3(0.2, 0.2, 0.265), tint.lightened(0.22), axis * Basis(Vector3.BACK, PI / 4))
-		_stone(base.lerp(peak, 0.5) + axis.z * 0.14, Vector3(0.041, height, 0.01),
-			Color("c1fff8"), axis)
+	var size := _rng.randf_range(1.6, 2.85)
+	var count := _rng.randi_range(3, 5)
+	for i in count:
+		var spread := 2.0 * i / (count - 1) - 1.0
+		var rise := size * (1.0 - 0.58 * absf(spread)) * _rng.randf_range(0.78, 1.1)
+		var axis := frame * Basis(Vector3.BACK, -spread * 0.37 + _rng.randf_range(-0.09, 0.09))
+		var base := origin + frame * Vector3(spread * 0.19, 0.11, -0.05 + absf(spread) * 0.09)
+		var width := _rng.randf_range(0.19, 0.35)
+		var tint := ICE.darkened(_rng.randf_range(0.04, 0.4))
+		var center := base + axis.y * (rise * 0.5)
+		_stone(center, Vector3(width, rise, 0.24), tint, axis)
+		_stone(base + axis.y * rise, Vector3(width * 0.707, width * 0.707, 0.24),
+			tint.lightened(0.42), axis * Basis(Vector3.BACK, PI / 4))
+		_stone(center + axis * Vector3(-width * 0.28, 0, 0.12), Vector3(0.04, rise, 0.01), ICE, axis)
 
 
 func _furnace(origin: Vector3, frame: Basis) -> void:
-	_stone(origin + Vector3.UP * 0.84, Vector3(1.39, 1.68, 0.24), COPPER, frame)
-	_stone(origin + frame * Vector3(0, 0.85, 0.13), Vector3(1.17, 1.37, 0.05), IRON, frame)
+	var stack := _rng.randf_range(3.6, 4.55)
+	_stone(origin + frame * Vector3(0, stack * 0.5, -0.32), Vector3(1.06, stack, 0.48), SLATE, frame)
+	for y: float in [stack - 0.16, 2.75, 0.42]:
+		_stone(origin + frame * Vector3(0, y, -0.24), Vector3(1.28, 0.16, 0.59), COPPER, frame)
+	_stone(origin + frame * Vector3(0, 1.42, -0.17), Vector3(1.72, 2.04, 0.45), TRIM, frame)
+	for side: int in [-1, 1]:
+		var flank := origin + frame * Vector3(0.64 * side, 2.47, -0.17)
+		_stone(flank, Vector3(0.62, 0.56, 0.45), TRIM, frame * Basis(Vector3.BACK, -side * 0.82))
+	var mouth := origin + frame * Vector3(0, 1.17, 0.07)
+	_stone(mouth, Vector3(1.45, 1.38, 0.09), IRON, frame)
+	_stone(mouth + frame.z * 0.05, Vector3(1.25, 1.16, 0.04), EMBER, frame)
 	for i in range(-2, 3):
-		var center := origin + frame * Vector3(i * 0.22, 0.81, 0.17)
-		_stone(center, Vector3(0.095, 1.1 - absf(i) * 0.18, 0.035), EMBER, frame)
-	_stone(origin + Vector3.UP * 1.67, Vector3(1.46, 0.15, 0.47), BRASS, frame)
+		var tilt := _rng.randf_range(-0.08, 0.08)
+		_stone(mouth + frame * Vector3(i * 0.26, 0, 0.09), Vector3(0.13, 1.28, 0.08),
+			IRON, frame * Basis(Vector3.BACK, tilt))
+	# Glut bricht durch die gesprungene Haube.
+	var crack := origin + frame * Vector3(_rng.randf_range(-0.36, 0.36), 1.86, 0.064)
+	for turn: float in [0.61, -0.84, 0.39]:
+		var axis := frame * Basis(Vector3.BACK, turn)
+		_stone(crack + axis.y * 0.12, Vector3(0.06, 0.28, 0.04), EMBER, axis)
+		crack += axis.y * 0.24
+
+
+func _casting_mould(origin: Vector3, frame: Basis) -> void:
+	var links := _rng.randi_range(4, 8)
+	var top := origin + frame * Vector3(0, 3.17, -0.04)
+	for i in links:
+		var link := top - Vector3.UP * i * 0.18
+		if i % 2:
+			_stone(link, Vector3(0.06, 0.26, 0.17), SLATE, frame)
+		else:
+			_stone(link, Vector3(0.18, 0.25, 0.06), TRIM, frame)
+			_stone(link + frame.z * 0.035, Vector3(0.08, 0.15, 0.02), IRON, frame)
+	var mould := top - Vector3.UP * (links * 0.18 + 0.5)
+	_stone(mould, Vector3(1.13, 1.24, 0.32), COPPER, frame)
+	# Der Abdruck der Glocke weitet sich zum Schlagring hin.
+	for i in 4:
+		var inset := mould + frame * Vector3(0, 0.31 - i * 0.21, 0.16)
+		_stone(inset, Vector3(0.36 + i * i * 0.062, 0.22, 0.03), IRON, frame)
+	for side: int in [-1, 1]:
+		_stone(mould + Vector3.UP * side * 0.56, Vector3(1.28, 0.12, 0.39), SLATE, frame)
 
 
 func _casting_channels() -> void:
@@ -251,7 +346,9 @@ func _casting_channels() -> void:
 func _shine(label: String, color: Color, strength: float) -> void:
 	var group := _batch()
 	group.name = label
-	var material := group.multimesh.mesh.material as StandardMaterial3D
+	var material := StandardMaterial3D.new()
+	group.multimesh.mesh.material = material
+	material.vertex_color_use_as_albedo = true
 	material.emission_enabled = true
 	material.emission = color
 	material.emission_energy_multiplier = strength
@@ -400,43 +497,92 @@ func _stairs(point: Vector2, is_exit: bool) -> void:
 
 
 func _gallery(origin: Vector3, angle: float, length: int, jamb: int) -> void:
-	# Nischen aus Mauerwerk mit keilförmig angeordneten Bogensteinen.
-	var basis := Basis(Vector3.UP, angle)
-	_box(origin + basis * Vector3(length * 0.5, 0.17, -0.42), Vector3(length, 0.34, 0.9),
-		IRON, angle)
+	var frame := Basis(Vector3.UP, angle)
+	_stone(origin + frame * Vector3(length * 0.5, 0.17, -0.42), Vector3(length, 0.34, 0.9),
+		IRON, frame)
 	for i in length:
-		var anchor := origin + basis * Vector3(i + 0.5, 0, -0.43)
-		if _chamber and anchor.x < YOKE.x and absf(anchor.z - YOKE.z) < 2.0:
+		var anchor := origin + frame.x * (i + 0.5)
+		if _chamber and is_equal_approx(anchor.x, YOKE.x) and absf(anchor.z - YOKE.z) < 2.0:
 			continue
-		_box(anchor + Vector3.UP * 1.9, Vector3(1, 3.8, 0.6), IRON, angle)
-		for y in [0.19, 3.35]:
-			_box(anchor + Vector3.UP * y, Vector3(0.99, 0.37, 1), TRIM, angle)
-	for i in range(0, length + 1, 2):
-		var pier := origin + basis * Vector3(i, 0, -0.16)
-		if _chamber and pier.x < YOKE.x and absf(pier.z - 1.0 - YOKE.z) < 2.0:
-			continue
-		if i != jamb:
-			for j in 6:
-				var size := 0.6 if j == 0 or j == 4 else 0.42
-				_box(pier + Vector3.UP * (0.25 + 0.5 * j), Vector3(size, 0.485, size),
-					SLATE.lightened(0.035 * (j % 3)), angle)
-		if i + 2 > length:
-			break
-		_arch(pier + basis * Vector3(1, 2.1, 0), basis, 0.95, SLATE)
-		var niche := pier + basis * Vector3(1, 0.35, 0.04)
 		if _depth == SALT:
-			_crystals(niche, basis)
+			_salt_cliff(anchor, frame, i == jamb or i + 1 == jamb)
+			continue
+		_stone(anchor + frame * Vector3(0, 1.8, -0.65), Vector3(1, 3.6, 0.6), IRON, frame)
+		_stone(anchor + frame * Vector3(0, 0.28, -0.36), Vector3(0.99, 0.22, 0.87), TRIM, frame)
+		if _depth == FOUNDRY:
+			_stone(anchor + frame * Vector3(0, 3.36, -0.21), Vector3(1, 0.26, 0.5), SLATE, frame)
+		else:
+			var cap := _rng.randf_range(3.55, 3.77)
+			_stone(anchor + frame * Vector3(0, cap, -0.44), Vector3(0.99, 0.37, 0.96), SLATE, frame)
+	# Bei ungerader Länge bleibt der schmale Streifen am Türpfosten frei.
+	var first := length % 2 if jamb == 0 else 0
+	var pattern := _rng.randi_range(0, 2)
+	for i in range(first, length - 1, 2):
+		var niche := origin + frame.x * (i + 1)
+		if _chamber and is_equal_approx(niche.x, YOKE.x) and absf(niche.z - YOKE.z) < 2.0:
+			continue
+		pattern = (pattern + 1) % 3
+		if _depth == SALT:
+			_crystals(niche, frame)
 		elif _depth == FOUNDRY:
-			_furnace(niche, basis)
-		elif i % 4 == 2:
-			var banner := pier + basis * Vector3(1, 1.92, 0.12)
-			_box(banner, Vector3(0.86, 2.24, 0.05), _banner, angle)
-			for side in [-1, 1]:
-				_box(banner + basis * Vector3(0.35 * side, 0, 0.03),
-					Vector3(0.028, 2.23, 0.018), BRASS, angle)
-			_stone(banner + basis * Vector3(0, 0, 0.035), Vector3(0.42, 0.42, 0.025),
-				BRASS, basis * Basis(Vector3.BACK, PI / 4))
-			_box(banner + basis * Vector3(0, 0, 0.05), Vector3(0.06, 1.48, 0.04), BRASS, angle)
+			# Hinter der Glocke am Treppenausgang bleibt die Wand zurückgesetzt.
+			if _stair_center.y < 0 and is_equal_approx(niche.z, Room.BOUNDS.position.y) \
+					and absf(niche.x - _stair_center.x) < 1.95:
+				continue
+			for side: int in [-1, 1]:
+				var post := niche + frame * Vector3(side * 0.91, 1.8, -0.14)
+				_stone(post, Vector3(0.14, 3.0, 0.45), SLATE, frame)
+				_stone(post + frame * Vector3(-side * 0.31, 1.09, 0.08), Vector3(0.17, 1, 0.26),
+					TRIM, frame * Basis(Vector3.BACK, side * 0.8))
+			if pattern == 0:
+				_furnace(niche, frame)
+			else:
+				_casting_mould(niche, frame)
+		else:
+			_grave(niche, frame, pattern)
+
+
+func _grave(origin: Vector3, frame: Basis, pattern: int) -> void:
+	# Zwei Kreisbögen mit versetzten Mittelpunkten bilden einen Spitzbogen.
+	for side: int in [-1, 1]:
+		var post := origin + frame * Vector3(0.87 * side, 1.15, -0.12)
+		_stone(post, Vector3(0.18, 1.68, 0.39), SLATE, frame)
+		_stone(post + Vector3.UP * 0.76, Vector3(0.25, 0.15, 0.5), TRIM, frame)
+		for j in 4:
+			var a := (j + 0.5) * 0.273
+			var rib := Vector3(side * (cos(a) * 1.62 - 0.75), 1.96 + sin(a) * 1.62, -0.12)
+			_stone(origin + frame * rib, Vector3(0.23, 0.43, 0.43),
+				SLATE.lightened(j * 0.045), frame * Basis(Vector3.BACK, side * a))
+	if pattern == 0:
+		var banner := origin + frame * Vector3(0, 1.78, -0.21)
+		_stone(banner, Vector3(0.9, 2.04, 0.05), _banner, frame)
+		for side: int in [-1, 1]:
+			_stone(banner + frame * Vector3(0.36 * side, 0, 0.03), Vector3(0.03, 2.03, 0.02), BRASS, frame)
+		_stone(banner + frame.z * 0.035, Vector3(0.43, 0.43, 0.025), BRASS,
+			frame * Basis(Vector3.BACK, PI / 4))
+		_stone(banner + frame.z * 0.05, Vector3(0.06, 1.48, 0.04), BRASS, frame)
+		return
+	var broken := pattern == 2
+	var slab := origin + frame * Vector3(0, 1.31, -0.2)
+	if broken:
+		_stone(slab + Vector3.UP * 0.75, Vector3(1.16, 0.32, 0.2), SLATE, frame)
+		_stone(slab + frame * Vector3(-0.33, -0.18, 0.1), Vector3(0.56, 1.46, 0.22),
+			SLATE, frame * Basis(Vector3.BACK, -0.29))
+		_stone(slab + frame * Vector3(-0.1, -0.63, 0.21), Vector3(0.79, 0.36, 0.16),
+			TRIM, frame * Basis(Vector3.BACK, -0.24))
+	else:
+		_stone(slab, Vector3(1.16, 1.82, 0.2), SLATE, frame)
+		var head := slab + frame * Vector3(0, 0.65, 0.11)
+		_stone(head, Vector3(0.32, 0.36, 0.18), TRIM, frame * Basis(Vector3.BACK, PI / 4))
+		_stone(head - Vector3.UP * 0.69, Vector3(0.54, 0.91, 0.13), TRIM, frame)
+		for side: int in [-1, 1]:
+			var arm := head + frame * Vector3(0.18 * side, -0.48, 0.09)
+			_stone(arm, Vector3(0.12, 0.58, 0.1), SLATE, frame * Basis(Vector3.BACK, -side * 0.66))
+	for i in (2 if broken else 3):
+		var height := _rng.randf_range(0.14, 0.39)
+		var foot := origin + frame * Vector3(0.45 - i * 0.14, 0.39, 0.06)
+		_stone(foot + Vector3.UP * height * 0.5, Vector3(0.09, height, 0.09), Color("eed9a3"), frame)
+		_stone(foot + Vector3.UP * (height + 0.06), Vector3(0.06, 0.13, 0.06), EMBER, frame)
 
 
 func _arch(origin: Vector3, frame: Basis, radius: float, color: Color) -> void:
@@ -454,6 +600,12 @@ func _wall_base(rect: Rect2) -> void:
 
 
 func _pillar(p: Vector2) -> void:
+	if _depth == SALT:
+		_salt_stack(Vector3(p.x, 0, p.y))
+		return
+	if _depth == FOUNDRY:
+		_crucible(Vector3(p.x, 0, p.y))
+		return
 	for j in 7:
 		var width := 1.02 if j > 0 and j < 6 else 1.4
 		_box(Vector3(p.x, 0.54 + j * 0.4, p.y), Vector3(width, 0.386, width), SLATE)
@@ -474,16 +626,82 @@ func _pillar(p: Vector2) -> void:
 		_stone(face + direction * 0.07, Vector3(0.23, 0.23, 0.23), IRON, Basis(direction, PI / 4))
 
 
+func _salt_stack(base: Vector3) -> void:
+	# Schiefe Schichten um einen gewachsenen Kern.
+	for j in 6:
+		var width := 1.34 - 0.12 * j
+		var shade := Color("24475b").lerp(ICE, j * 0.096)
+		_box(base + Vector3.UP * (0.47 + j * 0.24), Vector3(width, 0.27, width), shade, j * 0.11)
+	for i in 7:
+		var axis := Basis(Vector3.UP, i * TAU / 6.0)
+		var central := i == 6
+		var foot := base + Vector3.UP * 0.64 + axis.z * (0.0 if central else 0.36)
+		var frame := axis * Basis(Vector3.RIGHT, 0.0 if central else 0.13)
+		var height := 2.68 if central else _rng.randf_range(0.65, 1.84)
+		var width := 0.55 if central else 0.28
+		var color := ICE.darkened(0.1 if central else _rng.randf_range(0.13, 0.44))
+		_stone(foot + frame.y * height * 0.5, Vector3(width, height, width), color, frame)
+		var cap := frame * Basis(Vector3.BACK, PI / 4)
+		_stone(foot + frame.y * height, Vector3(width * 0.7, width * 0.7, width),
+			color.lightened(0.31), cap)
+
+
+func _crucible(base: Vector3) -> void:
+	# Durchbrochene Ofenwand und umlaufende eiserne Spannbänder.
+	_box(base + Vector3.UP * 1.38, Vector3(0.73, 2.0, 0.73), EMBER, PI / 4)
+	for i in 8:
+		var frame := Basis(Vector3.UP, i * PI / 4)
+		var rim := base + frame.z * 0.57
+		_stone(rim + Vector3.UP * 1.44, Vector3(0.36, 2.2, 0.17), SLATE, frame)
+		_stone(rim + Vector3.UP * 1.66 + frame.z * 0.09, Vector3(0.09, 0.73, 0.02), EMBER, frame)
+		for y: float in [0.51, 1.09, 2.22, 2.51]:
+			_stone(rim + Vector3.UP * y, Vector3(0.56, 0.12, 0.25), COPPER, frame)
+			_stone(rim + Vector3.UP * y + frame.z * 0.14, Vector3.ONE * 0.075, TRIM, frame)
+		var crown := rim + Vector3.UP * (2.76 if i % 2 else 2.92)
+		_stone(crown, Vector3(0.45, 0.76, 0.17), IRON, frame * Basis(Vector3.RIGHT, -0.22))
+	_box(base + Vector3.UP * 2.74, Vector3(0.67, 0.12, 0.67), EMBER, PI / 4)
+	for i in range(-1, 2):
+		_box(base + Vector3(i * 0.22, 2.85, 0), Vector3(0.075, 0.11, 1.01), IRON)
+
+
 func _partition(rect: Rect2) -> void:
 	for i in int(rect.size.y):
 		var z := rect.position.y + i + 0.5
 		if absf(z - 1.0) < 2:
+			continue
+		var base := Vector3(rect.get_center().x, 0, z)
+		if _depth == SALT:
+			for j in 3:
+				var height := _rng.randf_range(0.42, 1.28)
+				var center := base + Vector3(0, 0.33 + height / 2, (j - 1) * 0.33)
+				_stone(center, Vector3(0.53, height, 0.32), ICE.darkened(j * 0.14 + 0.23),
+					Basis(Vector3.RIGHT, 0.12))
+			continue
+		if _depth == FOUNDRY:
+			_box(base + Vector3.UP * 0.9, Vector3(0.44, 1.18, 0.22), IRON)
+			for y: float in [0.47, 1.4]:
+				_box(base + Vector3.UP * y, Vector3(0.43, 0.15, 1.0), COPPER)
+			for side: int in [-1, 1]:
+				_stone(base + Vector3(0, 0.93, 0.25 * side), Vector3(0.26, 1.01, 0.12),
+					TRIM, Basis(Vector3.RIGHT, 0.49 * side))
 			continue
 		for j in 3:
 			_box(Vector3(rect.get_center().x, 0.55 + j * 0.44, z), Vector3(0.6, 0.427, 0.98),
 				TRIM if j == 2 else SLATE)
 		_box(Vector3(rect.get_center().x, 1.23, z), Vector3(0.64, 0.06, 0.99), BRASS)
 		_box(Vector3(rect.get_center().x, 1.67, z), Vector3(0.72, 0.1, 0.98), SLATE)
+
+
+func guide_to(target: Vector2) -> void:
+	var shaft := SpotLight3D.new()
+	shaft.name = "Guide"
+	add_child(shaft)
+	shaft.position = Vector3(target.x * 0.3, 5.4, target.y * 0.3)
+	shaft.look_at_from_position(shaft.position, Vector3(target.x, 0, target.y), Vector3.BACK)
+	shaft.light_color = [Color("ffdbaa"), Color("c2fbff"), Color("ffaf5e")][_depth]
+	shaft.spot_range = 11.0
+	shaft.spot_angle = 24.0
+	shaft.light_energy = 16.0
 
 
 func _light(point: Vector3) -> void:
@@ -545,11 +763,8 @@ func _stone(center: Vector3, size: Vector3, color: Color, basis: Basis) -> void:
 func _batch() -> MultiMeshInstance3D:
 	var group := MultiMeshInstance3D.new()
 	var batch := MultiMesh.new()
-	var stone := StandardMaterial3D.new()
-	stone.vertex_color_use_as_albedo = true
-	stone.roughness = 0.91
 	batch.mesh = BoxMesh.new()
-	batch.mesh.material = stone
+	batch.mesh.material = _masonry
 	batch.transform_format = MultiMesh.TRANSFORM_3D
 	batch.use_colors = true
 	batch.instance_count = _boxes.size()

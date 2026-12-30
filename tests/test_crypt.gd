@@ -6,17 +6,21 @@ const Room = preload("res://game/room.gd")
 # Der Headless-Renderer liefert für MultiMesh nur Identitätstransformationen.
 # Deshalb lesen wir die tatsächlichen Steine direkt vor der Übergabe an Godot.
 class Probe extends "res://art/crypt.gd":
-	var stones: Array[Transform3D] = []
+	var stones: Dictionary[MultiMeshInstance3D, Array] = {}
 
 	func _batch() -> MultiMeshInstance3D:
-		stones.append_array(_boxes)
-		return super._batch()
+		var shapes := _boxes.duplicate()
+		var group := super._batch()
+		stones[group] = shapes
+		return group
 
 	func has_stone(point: Vector3) -> bool:
 		var cube := AABB(-Vector3.ONE * 0.5, Vector3.ONE)
-		for stone in stones:
-			if cube.has_point(stone.affine_inverse() * point):
-				return true
+		for group in stones:
+			if group.visible:
+				for stone: Transform3D in stones[group]:
+					if cube.has_point(stone.affine_inverse() * point):
+						return true
 		return false
 
 
@@ -48,11 +52,6 @@ func run(check: Callable) -> void:
 		ground = Vector2(base.x, base.z)
 		check.call(crypt.pick_floor(ground, ray).is_equal_approx(Vector2(trim.x, trim.z)),
 			"Der sichtbare Rand der Stufe hat Vorrang vor dem Stein darunter")
-		var behind := room.pillars[0].get_center() - Vector2.ONE * 1.5
-		crypt.reveal([Vector3(behind.x, 0, behind.y)], Vector3(12, 14, 12))
-		check.call(not crypt._obstacles[0].visible, "Die Säule gibt den Blick frei")
-		crypt.reveal([], Vector3(12, 14, 12))
-		check.call(crypt._obstacles[0].visible, "Die Säule wird wieder sichtbar")
 		crypt.set_loot(PackedVector2Array([stairs]))
 		check.call(crypt._loot.get_child_count() == 1
 			and is_equal_approx(crypt._loot.get_child(0).position.y, crypt.floor_height(stairs)),
@@ -62,6 +61,7 @@ func run(check: Callable) -> void:
 	check.call(crypt._loot.get_child_count() == 0 and crypt.floor_height(Vector2(4.8, -3.8)) == 0,
 		"Beim Wechsel in einen Raum ohne Treppe verschwinden alte Beutel und Stufen")
 	_depths(crypt, check)
+	_architecture(crypt, check)
 	_chamber(crypt, check)
 	crypt.free()
 
@@ -74,8 +74,11 @@ func _depths(crypt: Probe, check: Callable) -> void:
 		crypt.build(room, 1873, stairs, true, depth)
 		for direction in room.doors:
 			var threshold := Room.door_point(direction) + Vector2(direction) * 0.7
-			check.call(not crypt.has_stone(Vector3(threshold.x, 0.19, threshold.y)),
-				"Ebene %d lässt den Durchgang %s frei" % [depth, direction])
+			for offset: float in [-0.86, 0.0, 0.86]:
+				var sample := threshold + Vector2(direction).orthogonal() * offset
+				for height: float in [0.19, 1.0, 1.8]:
+					check.call(not crypt.has_stone(Vector3(sample.x, height, sample.y)),
+						"Ebene %d lässt den Durchgang %s frei" % [depth + 1, direction])
 		check.call(crypt.has_node("SaltVeins") == (depth == 1)
 			and crypt.has_node("CastingChannels") == (depth == 2),
 			"Beim Ebenenwechsel wechseln auch die Bodeneinlagen")
@@ -84,6 +87,47 @@ func _depths(crypt: Probe, check: Callable) -> void:
 			"Grundriss und Treppenhöhe bleiben erhalten")
 	crypt.build(room, 1873, Vector2(-5.8, 3.8), false, 2)
 	check.call(not crypt.has_node("Bell"), "Die Eingangstreppe führt nicht zur Glockenkammer")
+
+
+func _architecture(crypt: Probe, check: Callable) -> void:
+	var room := Room.new(0, [Vector2i.UP])
+	var stairs := Vector2(-5.8, 3.8)
+	var blocks := room.pillars + room.walls
+	var forms := {}
+	for depth in 3:
+		crypt.stones.clear()
+		crypt.build(room, 13, stairs, false, depth)
+		var layout := crypt.stones.values()
+		if crypt._obstacles.size() != blocks.size():
+			check.call(false, "Jede Säule und Trennwand muss einzeln ausblendbar sein")
+			continue
+		for i in blocks.size():
+			var obstacle := crypt._obstacles[i]
+			var rect := blocks[i]
+			var behind := rect.get_center() - Vector2.ONE * 1.5
+			crypt.reveal([Vector3(behind.x, 0, behind.y)], Vector3(12, 14, 12))
+			check.call(not obstacle.visible and _base_matches(crypt, rect),
+				"Ebene %d gibt die Sicht frei und behält den Sockel bei %s" % [depth + 1, rect])
+			crypt.reveal([], Vector3(12, 14, 12))
+			var shape := crypt.stones[obstacle]
+			check.call(obstacle.visible and not shape.is_empty(), "Der Aufbau bei %s kehrt zurück" % rect.get_center())
+			var previous: Array = forms.get_or_add(rect, [])
+			check.call(shape not in previous,
+				"Ebene %d hat eine eigene Form bei %s" % [depth + 1, rect.get_center()])
+			previous.append(shape)
+		crypt.stones.clear()
+		crypt.build(room, 13, stairs, false, depth)
+		check.call(layout == crypt.stones.values(), "Seed 13 reproduziert die Architektur auf Ebene %d" % (depth + 1))
+
+
+func _base_matches(crypt: Probe, rect: Rect2) -> bool:
+	for side: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+		var edge := rect.get_center() + side * rect.size * 0.5
+		for offset: float in [-0.03, 0.03]:
+			var point := edge + side * offset
+			if Room.BOUNDS.has_point(point) and crypt.has_stone(Vector3(point.x, 0.14, point.y)) != (offset < 0):
+				return false
+	return true
 
 
 func _chamber(crypt: Probe, check: Callable) -> void:

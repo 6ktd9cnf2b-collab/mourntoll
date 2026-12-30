@@ -5,6 +5,8 @@ signal died
 enum Phase { IDLE, WINDUP, RECOVERY }
 
 const Fighter = preload("res://game/fighter.gd")
+const Loot = preload("res://game/loot.gd")
+const COUNTER_FACTOR := 1.5
 const HERO := {
 	"max_hp": 100, "damage": 15, "reach": 1.65, "windup": 0.22, "recovery": 0.65,
 }
@@ -19,6 +21,7 @@ var windup: float
 var recovery: float
 var hp: int
 var phase := Phase.IDLE
+var technique := Loot.Move.SPIN
 var follow_up := false
 var counter := false
 var _next_follow_up := false
@@ -32,12 +35,16 @@ func _init(stats: Dictionary) -> void:
 	reach = stats.reach
 	windup = stats.windup
 	recovery = stats.recovery
+	technique = stats.get("move", Loot.Move.SPIN)
 	hp = max_hp
 
 
 func set_attack(power: int, strike: Dictionary) -> void:
-	if power != damage or reach != strike.reach or windup != strike.windup or recovery != strike.recovery:
+	var form: Loot.Move = strike.get("move", Loot.Move.SPIN)
+	if (power != damage or reach != strike.reach or windup != strike.windup
+			or recovery != strike.recovery or technique != form):
 		reset_chain()
+	technique = form
 	damage = power
 	reach = strike.reach
 	windup = strike.windup
@@ -99,7 +106,7 @@ func advance_attack(delta: float, target: Fighter, hits: bool) -> void:
 		phase = Phase.RECOVERY
 		_next_follow_up = not follow_up
 		if hits:
-			target.take_damage(ceili(damage * 1.5) if counter else damage)
+			target.take_damage(ceili(damage * COUNTER_FACTOR) if counter else damage)
 	if phase == Phase.RECOVERY and _finished(_rest):
 		phase = Phase.IDLE
 		counter = false

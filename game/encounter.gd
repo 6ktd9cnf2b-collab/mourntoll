@@ -2,8 +2,10 @@ extends RefCounted
 
 const Enemy = preload("res://game/enemy.gd")
 const Fighter = preload("res://game/fighter.gd")
+const Loot = preload("res://game/loot.gd")
 const Room = preload("res://game/room.gd")
 const HERO_SPEED := 5.2
+const COUNTER_SPEED := HERO_SPEED * 1.65
 const ALERT_DISTANCE := 5.8
 const SPAWN_SPACING := 2.4
 const HORDE_SPACING := 1.1
@@ -144,7 +146,7 @@ func advance(delta: float) -> void:
 	if guarding and warden.phase != Fighter.Phase.WINDUP:
 		guarding = false
 	if attacking and not guarding:
-		_approach_target(HERO_SPEED * delta * (1.65 if hero.counter else 1.0))
+		_approach_target((COUNTER_SPEED if hero.counter else HERO_SPEED) * delta)
 	elif not route.is_empty():
 		hero_pos = _follow(hero_pos, route, HERO_SPEED * delta)
 
@@ -153,7 +155,7 @@ func advance(delta: float) -> void:
 		return
 
 	_prepare_enemies(delta)
-	hero.advance_attack(delta, warden, _can_hit())
+	_advance_strike(delta)
 	for enemy in enemies:
 		var defended := guarding and enemy.fighter == warden
 		var remaining := (1.0 - warden.progress()) * warden.windup if defended else 0.0
@@ -162,14 +164,55 @@ func advance(delta: float) -> void:
 			# der Konter direkt am Trefferzeitpunkt.
 			var rest := maxf(0.0, delta - remaining)
 			hero.prepare_counter()
-			_approach_target(rest * HERO_SPEED * 1.65)
-			hero.advance_attack(rest, warden, _can_hit())
+			_approach_target(rest * COUNTER_SPEED)
+			_advance_strike(rest)
 		if defended and enemy.fighter.phase != Fighter.Phase.WINDUP:
 			guarding = false
 
 
 func _can_hit() -> bool:
 	return (reflecting() or hero_pos.distance_to(warden_pos) <= hero.reach) and room.clear(hero_pos, warden_pos)
+
+
+func _advance_strike(delta: float) -> void:
+	if hero.counter and hero.phase == Fighter.Phase.WINDUP and not reflecting():
+		var point := _counter_step(delta)
+		if not point.is_equal_approx(hero_pos) and _can_counter_step(point):
+			hero_pos = point
+	hero.advance_attack(delta, warden, _can_hit())
+
+
+func _can_counter_step(point: Vector2) -> bool:
+	# Bei Platzmangel trifft die Waffe aus dem Stand. Nie hinter eine
+	# Säule gleiten oder einen zweiten Gegner durchqueren.
+	if not room.can_step(hero_pos, point) or not room.clear(point, warden_pos):
+		return false
+	for other in enemies:
+		if other.fighter == warden or other.fighter.hp == 0:
+			continue
+		var nearest := Geometry2D.get_closest_point_to_segment(other.pos, hero_pos, point)
+		if other.pos.distance_to(nearest) < Room.RADIUS * 2.0:
+			return false
+	return true
+
+
+func _counter_step(delta: float) -> Vector2:
+	var t := hero.progress()
+	var weight := smoothstep(0.0, 1.0, t + delta / hero.windup) - smoothstep(0.0, 1.0, t)
+	var offset := hero_pos - warden_pos
+	match hero.technique:
+		Loot.Move.LEAP:
+			return hero_pos.move_toward(warden_pos, minf(0.58 * weight, maxf(0.0, offset.length() - 0.9)))
+		Loot.Move.THRUST:
+			var room_for_step := maxf(0.0, hero.reach - 0.05 - offset.length())
+			return hero_pos + offset.normalized() * minf(0.68 * weight, room_for_step)
+	# Drehen um das Ziel hält den Klingenabstand auch im engen Duell.
+	var angle := -0.34
+	if hero.technique == Loot.Move.LUNGE:
+		angle = -0.68
+	elif hero.technique == Loot.Move.SWEEP:
+		angle = 0.39
+	return warden_pos + offset.rotated(angle * weight)
 
 
 func _approach_target(step: float) -> void:

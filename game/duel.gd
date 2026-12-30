@@ -350,7 +350,6 @@ func _dress() -> void:
 	var weapon: Loot = journey.inventory.equipped.get(Loot.WEAPON)
 	var armor: Loot = journey.inventory.equipped.get(Loot.ARMOR)
 	hero.equip(weapon.id if weapon else "", armor.id if armor else "")
-	$HUD.technique = Figure.Stance.TITLES[hero._stance.technique]
 
 
 func _paused() -> bool:
@@ -647,6 +646,11 @@ func _pose(figure: Figure, actor: Fighter, point: Vector2, rival: Vector2, delta
 	var travel := direction
 	figure.follow_up = actor.follow_up
 	figure.guard = move_toward(figure.guard, 1.0 if defending else 0.0, delta * 14.0)
+	# Der Konterschritt gehört zur Schlagpose. Ein zusätzlicher Laufschritt
+	# würde den Sprung abbrechen und am Kontakt den Blick seitwärts reißen.
+	if figure == hero and actor.follow_up and actor.phase != Fighter.Phase.IDLE and game.route.is_empty():
+		distance = 0.0
+		direction = Vector3.ZERO
 	if preparing or defending:
 		figure.target_distance = point.distance_to(rival if figure == hero else game.hero_pos)
 		direction = Vector3(rival.x - point.x, 0, rival.y - point.y)

@@ -14,6 +14,7 @@ const Dungeon = preload("res://game/dungeon.gd")
 const Loot = preload("res://game/loot.gd")
 const NAMES := ["Eingang", "Wegscheide", "Glockenschacht", "Grabkammer", "Glockenkammer"]
 const FLOORS := ["Vorkrypta", "Salzstollen", "Glutgießerei"]
+const TECHNIQUES := ["Klingenwirbel", "Tiefstich", "Sichelhieb", "Sprungschlag", "Fächerstoß"]
 
 const Enemy = preload("res://game/enemy.gd")
 const Encounter = preload("res://game/encounter.gd")
@@ -35,7 +36,6 @@ var _cast: Button
 var _pause: Button
 var _journey: Journey
 var save_failed := false
-var technique := ""
 var _run: Descent
 var _targets := {}
 var _enemy_bars: Array[Rect2] = []
@@ -430,7 +430,7 @@ func _player() -> void:
 	elif _game.hero.counter:
 		action = "Pfeil zurück" if _game.reflecting() else "Konter"
 	elif _game.hero.follow_up and _game.hero.phase != Fighter.Phase.IDLE:
-		action = technique
+		action = TECHNIQUES[_game.hero.technique]
 	elif _game.hero.phase == Fighter.Phase.RECOVERY:
 		action = "Erholung"
 	elif not _game.route.is_empty():
@@ -487,11 +487,12 @@ func _combat_tip(right: Vector2) -> void:
 		return
 	if _game.hero.counter:
 		_text(right, "Pariert!", 20, MINT)
-		var reply := "Pfeil zurück" if _game.reflecting() else technique
-		_text(right + Vector2(0, 26), reply + "   ·   1,5× Schaden", 17, PAPER)
+		var reply: String = "Pfeil zurück" if _game.reflecting() else TECHNIQUES[_game.hero.technique]
+		var factor := ("%.1f" % Fighter.COUNTER_FACTOR).replace(".", ",")
+		_text(right + Vector2(0, 26), reply + "   ·   " + factor + "× Schaden", 17, PAPER)
 		return
-	_text(right, "Klicke zum Laufen auf den Boden", 18, PAPER)
-	_text(right + Vector2(0, 26), "Parade kurz vor dem Treffer  [F]", 18, PAPER)
+	_text(right, "Gegner zum Angriff anklicken", 18, PAPER)
+	_text(right + Vector2(0, 26), "Boden zum Ausweichen · [F] Parade", 17, PAPER)
 
 
 func _parry_hint(right: Vector2, foe: Enemy) -> void:

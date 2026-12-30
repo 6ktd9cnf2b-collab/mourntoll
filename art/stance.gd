@@ -6,8 +6,7 @@ const Loot = preload("res://game/loot.gd")
 const ARM_LENGTH := 0.4
 const MAX_REACH := ARM_LENGTH * 2.0 - 0.024
 
-enum Move { SPIN, LUNGE, SWEEP, LEAP, THRUST }
-const TITLES := ["Klingenwirbel", "Tiefstich", "Sichelhieb", "Sprungschlag", "Fächerstoß"]
+const Move = Loot.Move
 
 var technique: Move
 var two_handed: bool
@@ -30,6 +29,7 @@ var _pole_length := 0.0
 
 func _init(id: String, follow_up := false) -> void:
 	two_handed = Weapon.two_handed(id)
+	technique = Loot.STRIKES[id].move if id else Move.SPIN
 	var reach := Weapon.grip_distance(id)
 	var style: StringName = Loot.STRIKES[id].impact if id != "" else &"blade"
 	cadence = 14.0
@@ -38,7 +38,6 @@ func _init(id: String, follow_up := false) -> void:
 	# Griffpunkte im Beckenraum. Die Spitze zeigt entlang der negativen Z-Achse.
 	_fallen = _hold(-0.41, 0.27, -0.07, 0, -PI / 2 if two_handed else PI / 2)
 	if style == &"thrust":
-		technique = Move.THRUST
 		cadence = 12.5
 		step = 0.70
 		_turn = 0.09
@@ -53,7 +52,6 @@ func _init(id: String, follow_up := false) -> void:
 		_contact = _hold(-0.095, 0.44, -reach, 0.02, -0.043)
 		_follow = _hold(-0.33, 0.33, -0.21, 0.04, -0.14)
 	elif two_handed:
-		technique = Move.SPIN if id == "greatsword" else Move.SWEEP
 		cadence = 11.0
 		step = 0.76
 		_turn = 0.11
@@ -63,7 +61,6 @@ func _init(id: String, follow_up := false) -> void:
 		_drive = Vector3(-0.25, 0.265, 0.12)
 		_ready = _hold(-0.25, 0.13, -0.35, 0.52, -1.12)
 		if id == "maul":
-			technique = Move.LEAP
 			_raised = _hold(-0.17, 0.776, -0.33, 1.73, 0.24)
 			_follow = _hold(0.04, 0.239, -0.47, -0.43, -0.22)
 			_arc = Vector3(-0.024, 0.1, -0.081)
@@ -75,7 +72,6 @@ func _init(id: String, follow_up := false) -> void:
 			_release = 0.43
 		_contact = _hold(-0.055, 0.459, -reach, -0.085, -0.06, 0.0 if id == "maul" else 0.5)
 	elif id == "dirk":
-		technique = Move.LUNGE
 		cadence = 15.5
 		step = 0.58
 		_release = 0.29
@@ -89,7 +85,6 @@ func _init(id: String, follow_up := false) -> void:
 		_follow = _hold(-0.041, 0.546, -0.585, 0.64, -0.46)
 	else:
 		var chop := style == &"heavy" or id in ["hatchet", "cleaver"]
-		technique = Move.LEAP if style == &"heavy" else Move.SWEEP if chop else Move.SPIN
 		cadence = 12.5 if style == &"heavy" else 14.0
 		_ready = _hold(-0.46, 0.2, -0.37, 0.7 if chop else 0.34, 0.46)
 		if chop:

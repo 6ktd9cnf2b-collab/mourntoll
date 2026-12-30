@@ -48,6 +48,8 @@ func run(check: Callable) -> void:
 	check.call(run.game.hero.hp == 124, "Zu Beginn des zweiten Kampfs ist das Leben aufgefüllt")
 	check.call(_fight(run) == 5, "Der Zweihänder verkürzt den zweiten Kampf auf fünf Treffer")
 	check.call(run.ground().is_empty(), "Seed 1873 lässt den letzten Wurf leer")
+	_visit(run, Dungeon.HUB, check)
+	_visit(run, Dungeon.ENTRY, check)
 	_visit(run, Descent.HOME, check)
 	check.call(run.returned and run.inventory.equipped.has(Loot.WEAPON), "Rückkehr mit Waffe")
 	trip.return_home()

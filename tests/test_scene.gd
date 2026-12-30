@@ -15,4 +15,46 @@ func run(check: Callable) -> void:
 	check.call(camera != null and camera.projection == Camera3D.PROJECTION_ORTHOGONAL,
 		"Die Kamera ist orthografisch")
 	check.call(duel.has_node("Hero") and duel.has_node("Warden"), "Beide Figuren sind im Raum")
+	duel.set_physics_process(false)
+	for resolution in [Vector2i(1280, 800), Vector2i(720, 1080), Vector2i(960, 540)]:
+		tree.root.size = resolution
+		await tree.process_frame
+		duel._physics_process(1.0 / 60)
+		var enemy := camera.unproject_position(duel.warden.position + Vector3.UP)
+		check.call(tree.root.get_visible_rect().has_point(enemy), "Hüter im Bild bei %s" % resolution)
+		_click(tree.root, camera.unproject_position(Vector3(-3.4, 0, -3.4)))
+		duel._physics_process(1.0 / 60)
+		check.call(duel.goal.visible and not duel.get_node("Crypt")._obstacles[0].visible,
+			"Zielmarke hinter der Säule sichtbar bei %s" % resolution)
+		var goal := Vector3(-5, 0, 3)
+		_click(tree.root, camera.unproject_position(goal))
+		duel._physics_process(1.0 / 60)
+		check.call(duel.goal.position.distance_to(goal) < 0.03,
+			"Klick wechselt zum richtigen Bodenziel bei %s" % resolution)
+		duel._restart()
+	for i in 3:
+		_click(tree.root, camera.unproject_position(duel.warden.position + Vector3.UP))
+		check.call(duel.game.attacking, "Derselbe Mausklick greift den Gegner an")
+		for tick in 500:
+			duel._physics_process(1.0 / 60)
+			if duel.game.finished():
+				break
+		check.call(duel.game.hero.hp == 0, "Duell endet mit Niederlage")
+		var key := InputEventKey.new()
+		key.keycode = KEY_R
+		key.pressed = true
+		tree.root.push_input(key)
+		check.call(duel.game.hero.hp == duel.game.hero.max_hp and not duel.game.alert
+			and duel.hero._recoil == 0.0 and duel.find_children("Warden*", "", false, false).size() == 1,
+			"R startet ohne alte Trefferreaktion oder doppelten Gegner neu")
 	duel.queue_free()
+
+
+func _click(window: Window, point: Vector2) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.position = window.get_final_transform() * point
+	event.pressed = true
+	window.push_input(event)
+	event.pressed = false
+	window.push_input(event)

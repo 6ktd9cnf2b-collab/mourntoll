@@ -4,11 +4,24 @@ var checks := 0
 var failures := 0
 
 
+# Ein GDScript-Laufzeitfehler beendet oft nur die betroffene Funktion.
+# Auch dann muss der Prozess einen Fehlerstatus an die Shell liefern.
+class ErrorLog extends Logger:
+	var failed := false
+
+	func _log_error(_function: String, _file: String, _line: int, _code: String,
+			_reason: String, _notify: bool, kind: int, _traces: Array[ScriptBacktrace]) -> void:
+		if kind != ERROR_TYPE_WARNING:
+			failed = true
+
+
 func _initialize() -> void:
 	_run.call_deferred()
 
 
 func _run() -> void:
+	var errors := ErrorLog.new()
+	OS.add_logger(errors)
 	for file in DirAccess.get_files_at("res://tests"):
 		if not (file.begins_with("test_") and file.ends_with(".gd")):
 			continue
@@ -21,6 +34,9 @@ func _run() -> void:
 		check(checks > before, file + " führte keine Prüfung aus")
 	if checks == 0:
 		check(false, "Keine Tests gefunden")
+	OS.remove_logger(errors)
+	if errors.failed:
+		check(false, "Godot meldet Laufzeit- oder Ladefehler")
 	print("%d Prüfungen, %d Fehler" % [checks, failures])
 	quit(1 if failures else 0)
 

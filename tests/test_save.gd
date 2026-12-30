@@ -72,7 +72,21 @@ func _old_generator(check: Callable) -> void:
 	var trip := Journey.new(13)
 	trip.depart()
 	var data := Checkpoint.encode(trip)
-	check.call(data.level.generator == 2, "Neue Abstiege verwenden Generator 2")
+	check.call(data.level.generator == 3, "Neue Abstiege verwenden Generator 3")
+	var hall := data.duplicate(true)
+	hall.level.floors[0].ground.push_front({
+		"place": "entry", "id": "tonic", "affix": "", "bonus": 0, "x": 12.0, "y": 0.0,
+	})
+	var restored := Checkpoint.decode(hall)
+	check.call(restored != null and Checkpoint.encode(restored) == hall,
+		"Ein Fund im neuen Seitenschiff bleibt nach dem Laden erhalten")
+	hall.level.generator = 2
+	check.call(Checkpoint.decode(hall) == null, "Der Fund liegt außerhalb der alten Raumgrenze")
+	hall.level.floors[0].ground[0].x = 6.0
+	restored = Checkpoint.decode(hall)
+	check.call(restored != null and Checkpoint.encode(restored) == hall
+		and not restored.run.game.room.walkable(Vector2(12, 0)),
+		"Generator 2 behält Raumgrenzen und Fundorte bis zur Rückkehr ins Dorf")
 	data.level.generator = 1
 	data.level.depth = 1
 	data.level.floors[0].visited = ["entry", "junction", "shaft"]
@@ -113,7 +127,7 @@ func _bad_levels(check: Callable) -> void:
 	var trip := Journey.new(42)
 	trip.depart()
 	var data := Checkpoint.encode(trip)
-	for pair in [["generator", 0], ["generator", 1.5], ["generator", 3],
+	for pair in [["generator", 0], ["generator", 1.5], ["generator", 4],
 			["depth", -1], ["depth", 0.5], ["depth", 3], ["depth", 1], ["floors", []],
 			["floors", [null, null, null]], ["floors", {}], ["room", "junction"]]:
 		var broken := data.duplicate(true)
@@ -182,7 +196,7 @@ func _finale(check: Callable) -> void:
 	check.call(trip.run == null and trip.returned and trip.completed,
 		"Das Dorf behält den Abschluss")
 	trip.depart()
-	check.call(Checkpoint.encode(trip).level.generator == 2, "Nach der Rückkehr gilt der neue Generator")
+	check.call(Checkpoint.encode(trip).level.generator == 3, "Nach der Rückkehr gilt der neue Generator")
 	trip = Checkpoint.decode(Checkpoint.encode(trip))
 	check.call(trip.run.completed and trip.run.guarded() and trip.inventory.gold == won.gold,
 		"Beim nächsten Abstieg bleibt der einmalige Sieg trotz unbesuchter Kammer gültig")

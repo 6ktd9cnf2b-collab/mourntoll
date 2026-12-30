@@ -20,9 +20,9 @@ func run(check: Callable) -> void:
 		shapes[plan.cells] = true
 	check.call(shapes.size() > 8, "Mehrere Grundrisse aus derselben Teilemenge")
 	var reference := Dungeon.new(1873)
-	check.call(Dungeon.VERSION == 2 and reference.variants == [0, 1, 2, 3]
+	check.call(Dungeon.VERSION == 3 and reference.variants == [0, 1, 2, 3]
 		and reference.cells == [Vector2i.ZERO, Vector2i.UP, Vector2i(1, -1), Vector2i(-1, -1)],
-		"Generator 2 behält die Vorkrypta für Seed 1873 bei")
+		"Generator 3 behält die Raumfolge für Seed 1873 bei")
 	_themes(check)
 	var fallback := Dungeon.new(2828)
 	check.call(fallback.fallback and _connected(fallback) and _walkable(fallback),

@@ -31,7 +31,7 @@ func run(check: Callable) -> void:
 
 
 func _passages(depth: int, check: Callable) -> void:
-	var plan := Dungeon.new(13)
+	var plan := Dungeon.new(13, 0, 2)
 	var doors: Array[Vector2i] = []
 	doors.assign(Dungeon.DIRECTIONS)
 	for variant in Room.PILLAR_CENTERS.size():

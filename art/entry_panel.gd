@@ -72,7 +72,7 @@ func talk(returned: bool) -> void:
 
 
 func _begin() -> void:
-	if not _detail.is_empty() and not _confirm:
+	if not _locked and not _detail.is_empty() and not _confirm:
 		_confirm = true
 		_layout()
 		_cancel.grab_focus()

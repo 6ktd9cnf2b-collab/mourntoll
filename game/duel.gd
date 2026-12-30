@@ -646,6 +646,15 @@ func _pose(figure: Figure, actor: Fighter, point: Vector2, rival: Vector2, delta
 	var travel := direction
 	figure.follow_up = actor.follow_up
 	figure.guard = move_toward(figure.guard, 1.0 if defending else 0.0, delta * 14.0)
+	if figure == warden and figure.kind not in Enemy.BOWS:
+		var beat := 0.0
+		if game.guarding and preparing:
+			beat = smoothstep(0.81, 1.0, actor.progress())
+		elif game.hero.counter and actor.phase == Fighter.Phase.RECOVERY:
+			beat = 1.0 - smoothstep(0.06, 0.34, actor.progress())
+		figure.deflection = move_toward(figure.deflection, beat, delta * 18.0)
+	else:
+		figure.deflection = move_toward(figure.deflection, 0.0, delta * 10.0)
 	# Der Konterschritt gehört zur Schlagpose. Ein zusätzlicher Laufschritt
 	# würde den Sprung abbrechen und am Kontakt den Blick seitwärts reißen.
 	if figure == hero and actor.follow_up and actor.phase != Fighter.Phase.IDLE and game.route.is_empty():

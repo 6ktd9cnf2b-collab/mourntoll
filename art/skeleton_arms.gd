@@ -63,6 +63,9 @@ static func pose(f, stride: float, windup: float, recovery: float, lift: float, 
 		var through := smoothstep(0.0, 0.22, recovery) * (1.0 - smoothstep(0.22, 0.78, recovery))
 		var angle := 1.22 if f.follow_up else -0.68
 		frame.basis = Basis(Vector3.UP, angle * through) * frame.basis
+	if f.deflection > 0.0:
+		# Beide Griffe folgen der beiseitegeschlagenen Waffe.
+		frame.basis = Basis(Vector3.UP, 0.8 * f.deflection) * frame.basis
 	var axis := -frame.basis.z
 	_hold_with_hands(f, frame, Vector3.FORWARD * (0.36 if spear else 0.145), Vector3.ZERO, axis)
 

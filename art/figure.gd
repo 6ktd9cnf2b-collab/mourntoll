@@ -62,6 +62,7 @@ var _feet: Array[Node3D] = []
 var _hood: MeshInstance3D
 var follow_up := false
 var guard := 0.0
+var deflection := 0.0
 var shuffle := Vector2.ZERO
 var trail: WeaponTrail
 var _second: Stance
@@ -284,6 +285,7 @@ func reset(peaceful := false) -> void:
 	_peaceful = peaceful
 	follow_up = false
 	guard = 0.0
+	deflection = 0.0
 	shuffle = Vector2.ZERO
 	if trail:
 		trail.reset()
@@ -369,6 +371,7 @@ func pose(delta: float, walking: bool, windup: float, recovery: float, dead: boo
 			run.y = 0.11 * stride
 		turn = _stance.torso(windup, recovery) * (1.0 - _relax)
 		turn = turn.lerp(Vector3(-0.15, 0.26, 0.12), guard)
+	turn += Vector3(0.18, 0.25, -0.13) * deflection
 	_chest.rotation = (run + turn + _flinch()) * (1.0 - _fall)
 	if _head:
 		_head.rotation = Vector3(-0.74 * _chest.rotation.x, -0.82 * _chest.rotation.y, 0.038 * stride)
@@ -400,7 +403,7 @@ func _enemy_pose(stride: float, lift: float, fatigue: float) -> void:
 			_draw_bow(lift, fatigue, stride)
 		"lancer":
 			_weapon_arm.rotation.x = 0.59 - 1.24 * lift + 0.52 * fatigue - 0.08 * stride
-			_weapon_arm.rotation.y = _fall * PI / 2.0
+			_weapon_arm.rotation.y = _fall * PI / 2.0 + 0.56 * deflection
 			# Die Spitze bleibt trotz Vorbeugen auf der angekündigten Stoßbahn.
 			var level := -_chest.rotation.x - _weapon_arm.rotation.x
 			_weapon.rotation.x = level * (lift + fatigue)
@@ -421,7 +424,11 @@ func _armed_pose(stride: float, windup: float, recovery: float) -> void:
 	var grip := _stance.carry(stride) if _peaceful else _stance.grip(stride, windup, recovery, _fall)
 	if _relax > 0.0:
 		grip = grip.interpolate_with(_stance.grip(stride, -1.0, -1.0, 0.0), _relax)
-	grip = grip.interpolate_with(_stance.guard(), guard)
+	if guard > 0.0:
+		grip = grip.interpolate_with(_stance.guard(), guard)
+	if deflection > 0.0:
+		grip.origin.x -= 0.27 * deflection
+		grip.basis = Basis(Vector3.UP, deflection) * grip.basis
 	var slide := _stance.slide(target_distance, windup, recovery) * (1.0 - _relax) * (1.0 - guard)
 	if slide > 0.0:
 		grip = _stance.aim(grip, slide)

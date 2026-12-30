@@ -19,7 +19,8 @@ func run(check: Callable) -> void:
 		var trip := Journey.new(1873)
 		trip.depart()
 		var run := trip.run
-		run.game.warden.hp = 0
+		for foe in run.game.enemies:
+			foe.fighter.take_damage(foe.fighter.hp)
 		run.game.hero_pos = origin
 		var focus := Vector3(origin.x, 0, origin.y)
 		camera.look_at_from_position(focus + Duel.VAULT_OFFSET, focus)
@@ -61,7 +62,8 @@ func _corner_clicks(tree: SceneTree, check: Callable) -> void:
 	tree.root.add_child(duel)
 	duel.sound.muted = true
 	duel.journey.depart()
-	duel.game.warden.hp = 0
+	for foe in duel.game.enemies:
+		foe.fighter.take_damage(foe.fighter.hp)
 	duel.game.hero_pos = Vector2(7.5, 6.5)
 	duel._begin()
 	duel.set_physics_process(false)

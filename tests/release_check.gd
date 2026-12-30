@@ -68,7 +68,9 @@ func _start(short: bool) -> bool:
 	await _wait_frames(4)
 	_click_button(hud, "Restart")
 	await _wait_frames(4)
-	if duel.game.hero.hp != 100 or duel.game.warden.hp != 100:
+	if duel.game.hero.hp != 100 or duel.game.enemies.size() != 12:
+		return false
+	if not duel.game.enemies.all(func(e): return e.fighter.hp == e.fighter.max_hp):
 		return false
 	print("Niederlage und Neustart")
 	for depth in 3:

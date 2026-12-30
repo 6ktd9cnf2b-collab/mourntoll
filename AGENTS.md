@@ -7,15 +7,19 @@ Diese Hinweise gelten für das gesamte Repository. Lies vor Änderungen die
 
 1. Prüfe mit `git status --short --branch` den Ausgangszustand. Bewahre fremde
    Änderungen. Kläre vor der Umsetzung, woran sich der Erfolg beobachten lässt.
-2. Bearbeite die Aufgabe in kleinen, nachvollziehbaren Schritten. Ändere nur
+2. Erstelle für jedes Issue einen eigenen Branch vom aktuellen `main`.
+   Bearbeite die Aufgabe in kleinen, nachvollziehbaren Schritten. Ändere nur
    betroffene Dateien. Lass bei neuen Werkzeugen und Bibliotheken den konkreten
    Nutzen und die Folgekosten in die Entscheidung einfließen.
 3. Verwende die tatsächlich im Projekt verfügbaren lokalen Prüfungen. Richte
    keine CI-Pipeline ein. Setze keine globale Konfiguration und erteile keine
    pauschalen Freigaben für Hooks.
-4. Prüfe den vollständigen Diff einschließlich neuer Dateien. Berichte auf
-   Deutsch über Ergebnis, ausgeführte Prüfungen und verbleibende Risiken.
-   Nenne bei nicht ausgeführten Prüfungen den Grund.
+4. Befolge für jedes Issue den [Git-Ablauf](CONTRIBUTING.md#git-und-abschluss-pro-issue).
+   Führe ein Review des vollständigen Diffs einschließlich neuer Dateien durch.
+   Merge nach erfolgreichem Review in `main`, prüfe den Stand und pushe `main`
+   nach `origin`. Lösche erst nach bestätigtem Push den lokalen Issue-Branch.
+5. Berichte auf Deutsch über Ergebnis, Review, ausgeführte Prüfungen und
+   verbleibende Risiken. Nenne bei nicht ausgeführten Prüfungen den Grund.
 
 ## ECC in Codex
 

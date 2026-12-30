@@ -1,0 +1,116 @@
+extends RefCounted
+
+const Inventory := preload("res://game/inventory.gd")
+const Loot := preload("res://game/loot.gd")
+const Fighter := preload("res://game/fighter.gd")
+const GRID := Vector2i(6, 4)
+const NO_SPACE := Vector2i(-1, -1)
+
+var bag: Dictionary[Loot, Vector2i] = {}
+var equipped: Dictionary[String, Loot] = {}
+
+
+func copy() -> Inventory:
+	# Funde werden nach dem Wurf nicht verändert. Nur ihre Plätze wechseln.
+	var other := Inventory.new()
+	other.bag = bag.duplicate()
+	other.equipped = equipped.duplicate()
+	return other
+
+
+func preview(item: Loot) -> Inventory:
+	# Die Vorschau verwendet dieselben Platz- und Tauschregeln wie das Anlegen.
+	var result := copy()
+	var fits := result.equip(item) if bag.has(item) else result.unequip(item)
+	return result if fits else null
+
+
+func free_cells() -> int:
+	var free := GRID.x * GRID.y
+	for item in bag:
+		free -= item.size.x * item.size.y
+	return free
+
+
+func pickup(item: Loot) -> bool:
+	if not item or bag.has(item) or equipped.get(item.slot) == item:
+		return false
+	var cell := _space(item)
+	if cell == NO_SPACE:
+		return false
+	bag[item] = cell
+	return true
+
+
+func move_item(item: Loot, cell: Vector2i) -> bool:
+	if not bag.has(item) or not _fits(item, cell, item):
+		return false
+	bag[item] = cell
+	return true
+
+
+func equip(item: Loot, slot := "") -> bool:
+	if not bag.has(item) or (slot != "" and item.slot != slot):
+		return false
+	var old: Loot = equipped.get(item.slot)
+	if old:
+		# Erst beide Plätze prüfen, dann den Tausch in einem Schritt ausführen.
+		var cell := _space(old, item)
+		if cell == NO_SPACE:
+			return false
+		bag[old] = cell
+	bag.erase(item)
+	equipped[item.slot] = item
+	return true
+
+
+func unequip(item: Loot) -> bool:
+	if not item or equipped.get(item.slot) != item:
+		return false
+	var cell := _space(item)
+	if cell == NO_SPACE:
+		return false
+	equipped.erase(item.slot)
+	bag[item] = cell
+	return true
+
+
+func drop(item: Loot) -> bool:
+	if bag.erase(item):
+		return true
+	return item != null and equipped.get(item.slot) == item and equipped.erase(item.slot)
+
+
+func damage() -> int:
+	var weapon: Loot = equipped.get(Loot.WEAPON)
+	return Fighter.HERO.damage + (weapon.damage if weapon else 0)
+
+
+func max_hp() -> int:
+	var armor: Loot = equipped.get(Loot.ARMOR)
+	return Fighter.HERO.max_hp + (armor.life if armor else 0)
+
+
+func apply_to(hero: Fighter) -> void:
+	hero.damage = damage()
+	hero.max_hp = max_hp()
+	hero.hp = mini(hero.hp, hero.max_hp)
+
+
+func _space(item: Loot, outgoing: Loot = null) -> Vector2i:
+	for y in GRID.y:
+		for x in GRID.x:
+			var cell := Vector2i(x, y)
+			if _fits(item, cell, outgoing):
+				return cell
+	return NO_SPACE
+
+
+func _fits(item: Loot, cell: Vector2i, outgoing: Loot) -> bool:
+	var rect := Rect2i(cell, item.size)
+	if not Rect2i(Vector2i.ZERO, GRID).encloses(rect):
+		return false
+	for other in bag:
+		if other != outgoing and rect.intersects(Rect2i(bag[other], other.size)):
+			return false
+	return true

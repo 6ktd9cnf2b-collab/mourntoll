@@ -5,25 +5,49 @@ const BOUNDS := Rect2(-8, -7, 16, 14)
 const PILLAR := Rect2(-1.75, -1.75, 1.5, 1.5)
 const WALLS := [Rect2(3.2, -7, 0.6, 7), Rect2(3.2, 2, 0.6, 5)]
 const RADIUS := 0.38
+const PILLAR_CENTERS := [
+	[Vector2(-1, -1)],
+	[Vector2(-3, -3), Vector2(3, 3)],
+	[Vector2(-3, 3), Vector2(2, -3)],
+	[Vector2(-3, -3), Vector2(-3, 3), Vector2(3, 3)],
+]
 
+var variant: int
+var pillars: Array[Rect2] = []
+var walls: Array[Rect2] = []
+var doors: Array[Vector2i]
 var _blocks: Array[AABB] = []
 var _graph := AStar2D.new()
 
 
-func _init() -> void:
+func _init(layout := 0, passages: Array[Vector2i] = []) -> void:
+	variant = layout
+	doors = passages
+	if variant == 0:
+		walls.assign(WALLS)
+	for center: Vector2 in PILLAR_CENTERS[variant]:
+		pillars.append(Rect2(center - PILLAR.size * 0.5, PILLAR.size))
 	# AABB unterstützt Streckenschnitte. Alle Wege liegen in der Ebene y = 0.
-	for rect: Rect2 in [PILLAR] + WALLS:
+	for rect in pillars + walls:
 		var origin := Vector3(rect.position.x, -1, rect.position.y)
 		_blocks.append(AABB(origin, Vector3(rect.size.x, 2, rect.size.y)))
 
 	# Ein Zentimeter Abstand verhindert, dass die eigene Ecke den Weg sperrt.
-	for rect: Rect2 in [PILLAR] + WALLS:
+	for rect in pillars + walls:
 		var padded := rect.grow(RADIUS + 0.01)
 		for x in [padded.position.x, padded.end.x]:
 			for z in [padded.position.y, padded.end.y]:
 				var corner := Vector2(x, z)
 				if walkable(corner):
 					_connect_visible(corner)
+
+
+static func door_point(direction: Vector2i) -> Vector2:
+	return Vector2(direction) * (BOUNDS.size * 0.5 - Vector2.ONE * 0.6)
+
+
+static func arrival(direction: Vector2i) -> Vector2:
+	return door_point(direction) - Vector2(direction) * 1.2
 
 
 func walkable(point: Vector2) -> bool:

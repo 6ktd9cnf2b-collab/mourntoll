@@ -1,0 +1,107 @@
+extends RefCounted
+
+const Fighter := preload("res://game/fighter.gd")
+const Inventory := preload("res://game/inventory.gd")
+const InventoryPanel := preload("res://art/inventory_panel.gd")
+const Loot := preload("res://game/loot.gd")
+
+
+func run(check: Callable) -> void:
+	_test_grid(check)
+	_test_full_bag(check)
+	_test_stats(check)
+	_test_panel(check)
+
+
+func _test_grid(check: Callable) -> void:
+	var pack := Inventory.new()
+	var blade := Loot.make("bronze")
+	var mail := Loot.make("mail")
+	check.call(pack.pickup(blade) and pack.pickup(mail), "Zwei Funde passen ins Raster")
+	check.call(not pack.pickup(blade), "Ein Fund wird nur einmal aufgenommen")
+	check.call(not pack.move_item(mail, Vector2i.ZERO) and not pack.move_item(mail, Vector2i(5, 3)),
+		"Überlappung und Überstand blockieren den Zug")
+	check.call(pack.move_item(mail, Vector2i(4, 1)) and pack.bag[mail] == Vector2i(4, 1),
+		"Rüstung lässt sich an eine freie Stelle verschieben")
+	check.call(not pack.equip(mail, Loot.WEAPON) and pack.bag.size() == 2, "Falscher Platz bleibt leer")
+	var copy := pack.copy()
+	check.call(pack.drop(blade) and not pack.drop(blade) and copy.bag.size() == 2,
+		"Einmaliges Fallenlassen verändert den vorigen Abstieg nicht")
+
+
+func _test_full_bag(check: Callable) -> void:
+	var pack := Inventory.new()
+	var sword := Loot.make("greatsword")
+	pack.pickup(sword)
+	pack.equip(sword)
+	var blade := Loot.make("bronze")
+	pack.pickup(blade)
+	for i in 11:
+		pack.pickup(Loot.make("bronze"))
+	check.call(not pack.pickup(Loot.make("bronze")) and pack.bag.size() == 12,
+		"Ein volles Raster nimmt nichts mehr auf")
+	check.call(not pack.unequip(sword), "Volles Raster hält die Waffe am Körper")
+	check.call(pack.preview(blade) == null, "Die Vorschau warnt schon vor einem unmöglichen Tausch")
+	check.call(not pack.equip(blade) and pack.equipped[Loot.WEAPON] == sword
+		and pack.bag.has(blade) and pack.bag.size() == 12, "Gescheiterter Tausch bleibt verlustfrei")
+	pack.drop(sword)
+	pack.equip(blade)
+	var other := Loot.make("bronze", "sharp", 3)
+	pack.pickup(other)
+	var preview := pack.preview(other)
+	check.call(preview.damage() == pack.damage() + 3 and preview.free_cells() == 0
+		and pack.equipped[Loot.WEAPON] == blade, "Die Vorschau zeigt den Unterschied ohne Tausch")
+	check.call(pack.equip(other) and pack.bag.has(blade) and pack.bag.size() == 12,
+		"Beim Tausch darf die alte Waffe den frei werdenden Platz nutzen")
+
+
+func _test_stats(check: Callable) -> void:
+	var pack := Inventory.new()
+	var hero := Fighter.new(Fighter.HERO)
+	hero.hp = 63
+	for item in [Loot.make("bronze"), Loot.make("mail")]:
+		pack.pickup(item)
+		for i in 3:
+			pack.equip(item)
+			pack.apply_to(hero)
+			pack.apply_to(hero)
+			check.call(hero.damage == Fighter.HERO.damage + item.damage and hero.hp == 63
+				and hero.max_hp == Fighter.HERO.max_hp + item.life, "Bonus wirkt einmal ohne Heilung")
+			pack.unequip(item)
+			pack.apply_to(hero)
+			check.call(hero.damage == Fighter.HERO.damage and hero.max_hp == Fighter.HERO.max_hp
+				and hero.hp == 63 and pack.bag.has(item), "Ablegen stellt Grundwerte wieder her")
+
+
+func _test_panel(check: Callable) -> void:
+	var pack := Inventory.new()
+	var blade := Loot.make("bronze")
+	pack.pickup(blade)
+	var panel := InventoryPanel.new()
+	var tree: SceneTree = Engine.get_main_loop()
+	tree.root.add_child(panel)
+	panel.open(pack, blade)
+	_click(panel.get_node("Close"))
+	check.call(not panel.visible and pack.bag.has(blade), "Abbruch der Vorschau verändert nichts")
+	panel.open(pack, blade)
+	_click(panel.get_node("Cell31"))
+	check.call(pack.bag[blade] == Vector2i(3, 1), "Ein freies Feld wird zur neuen linken oberen Ecke")
+	_click(panel.get_node("Equip"))
+	check.call(pack.equipped.get(Loot.WEAPON) == blade, "Ein Klick legt den Fund an")
+	var ground := []
+	panel.dropped.connect(func(item): ground.append(item))
+	_click(panel.get_node("Drop"))
+	check.call(ground == [blade] and pack.equipped.is_empty() and pack.bag.is_empty(),
+		"Abgelegter Gegenstand erscheint einmal am Boden")
+	panel.free()
+
+
+func _click(button: Button) -> void:
+	var window := button.get_window()
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.position = window.get_final_transform() * button.get_global_rect().get_center()
+	event.pressed = true
+	window.push_input(event)
+	event.pressed = false
+	window.push_input(event)

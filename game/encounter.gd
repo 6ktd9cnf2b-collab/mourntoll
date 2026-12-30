@@ -6,8 +6,8 @@ const HERO_SPEED := 5.2
 const WARDEN_SPEED := 2.6
 const ALERT_DISTANCE := 5.8
 
-var room := Room.new()
-var hero := Fighter.new(Fighter.HERO)
+var room: Room
+var hero: Fighter
 var warden := Fighter.new(Fighter.WARDEN)
 var hero_pos := Vector2(-3.7, 2.4)
 var warden_pos := Vector2(1.25, -3.4)
@@ -16,12 +16,17 @@ var attacking := false
 var route := PackedVector2Array()
 
 
+func _init(layout := Room.new(), player := Fighter.new(Fighter.HERO)) -> void:
+	room = layout
+	hero = player
+
+
 func finished() -> bool:
 	return hero.hp == 0 or warden.hp == 0
 
 
 func move_to(goal: Vector2) -> bool:
-	if finished():
+	if hero.hp == 0:
 		return false
 	var path := room.path(hero_pos, goal)
 	if path.is_empty():
@@ -39,12 +44,16 @@ func attack() -> void:
 
 
 func advance(delta: float) -> void:
-	if finished():
+	if hero.hp == 0:
 		return
 	if attacking:
 		hero_pos = _engage(hero, hero_pos, warden_pos, HERO_SPEED * delta)
 	elif not route.is_empty():
 		hero_pos = _follow(hero_pos, route, HERO_SPEED * delta)
+
+	if warden.hp == 0:
+		hero.advance(delta, warden, INF, false)
+		return
 
 	# Der Hüter hört auch Schritte hinter der Säule.
 	if hero_pos.distance_to(warden_pos) <= ALERT_DISTANCE:
@@ -56,6 +65,9 @@ func advance(delta: float) -> void:
 	var clear := room.clear(hero_pos, warden_pos)
 	hero.advance(delta, warden, distance, clear)
 	warden.advance(delta, hero, distance, clear)
+	if warden.hp == 0:
+		attacking = false
+		alert = false
 
 
 func _engage(actor: Fighter, origin: Vector2, target: Vector2, step: float) -> Vector2:

@@ -1,6 +1,13 @@
 extends Control
 
 signal restart
+signal bag_requested
+signal sound_requested
+
+const Descent = preload("res://game/descent.gd")
+const Dungeon = preload("res://game/dungeon.gd")
+const Loot = preload("res://game/loot.gd")
+const NAMES := ["Vorkrypta", "Wegscheide", "Glockenschacht", "Grabkammer", "Rückkehr"]
 
 const Encounter = preload("res://game/encounter.gd")
 const Fighter = preload("res://game/fighter.gd")
@@ -13,7 +20,15 @@ const MINT := Color("74dfc9")
 var _game: Encounter
 var _camera: Camera3D
 var _serif := SystemFont.new()
-var _button := Button.new()
+var _button: Button
+var _sound: Button
+var _bag: Button
+var _run: Descent
+var _targets := {}
+var _notice_until := 0
+var _message := ""
+var _changed := 0
+var _rang := 0
 var _shade := GradientTexture2D.new()
 var _miss := Vector2.ZERO
 var _until := 0
@@ -29,28 +44,86 @@ func _ready() -> void:
 	_shade.fill_to = Vector2(1.0, 1.0)
 	_shade.width = 512
 	_shade.height = 512
-	add_child(_button)
-	_button.text = "Erneut kämpfen   [R]"
-	_button.custom_minimum_size = Vector2(240, 52)
-	_button.set_anchors_and_offsets_preset(PRESET_CENTER)
-	_button.position.y += 68
-	_button.add_theme_font_size_override("font_size", 19)
-	_button.add_theme_color_override("font_color", PAPER)
+	_button = _control("Restart", "Neuer Abstieg   [R]", Vector2(268, 52))
+	_button.pressed.connect(func(): restart.emit())
+	_bag = _control("Bag", "Inventar   [I]", Vector2(158, 48))
+	_bag.pressed.connect(func(): bag_requested.emit())
+	_sound = _control("Sound", "", Vector2(142, 48))
+	_sound.pressed.connect(func(): sound_requested.emit())
+	set_muted(false)
+	resized.connect(_layout)
+	_layout()
+
+
+func _layout() -> void:
+	_button.position = (size - _button.size) * 0.5 + Vector2.DOWN * 96
+	_bag.position = Vector2(size.x * 0.5 - 158, size.y - 78)
+	_sound.position = _bag.position + Vector2(174, 0)
+
+
+func _control(key: String, caption: String, dimensions: Vector2) -> Button:
+	var button := Button.new()
+	button.name = key
+	button.text = caption
+	button.size = dimensions
+	button.add_theme_font_size_override("font_size", 18)
+	button.add_theme_color_override("font_color", PAPER)
 	for state in ["normal", "hover", "pressed", "focus"]:
 		var panel := StyleBoxFlat.new()
-		panel.bg_color = Color("493120") if state != "normal" else Color("261d18")
+		panel.bg_color = INK if state == "normal" else Color("493120")
 		panel.border_color = PAPER if state == "focus" else GOLD
 		panel.set_border_width_all(2 if state == "focus" else 1)
-		_button.add_theme_stylebox_override(state, panel)
-	_button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-	_button.pressed.connect(func(): restart.emit())
+		if state == "focus":
+			panel.bg_color = Color.TRANSPARENT
+		button.add_theme_stylebox_override(state, panel)
+	button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+	add_child(button)
+	return button
 
 
-func reset(game: Encounter, camera: Camera3D) -> void:
-	_game = game
+func reset(run: Descent, camera: Camera3D) -> void:
+	_run = run
+	_game = run.game
 	_camera = camera
+	_targets.clear()
 	_button.hide()
+	_sound.show()
+	_bag.show()
 	_until = 0
+	_rang = 0
+	_notice_until = 0
+	_changed = Time.get_ticks_msec()
+
+
+func set_muted(muted: bool) -> void:
+	_sound.text = "Ton aus   [M]" if muted else "Ton an   [M]"
+
+
+func notice(message: String) -> void:
+	_message = message
+	_notice_until = Time.get_ticks_msec() + 2600
+
+
+func ring() -> void:
+	_rang = Time.get_ticks_msec()
+
+
+func target_at(cursor: Vector2) -> Variant:
+	for target in _targets:
+		if _targets[target].has_point(cursor):
+			return target
+	for item: Loot in _run.ground():
+		if cursor.distance_to(_screen(_run.ground()[item])) < 42:
+			return item
+	if not _run.guarded():
+		for index in _run.connections():
+			if cursor.distance_to(_screen(_run.threshold(index))) < 64:
+				return index
+	return null
+
+
+func _screen(point: Vector2) -> Vector2:
+	return _camera.unproject_position(Vector3(point.x, 0, point.y))
 
 
 func reject(point: Vector2) -> void:
@@ -62,10 +135,19 @@ func _draw() -> void:
 	draw_texture_rect(_shade, Rect2(Vector2.ZERO, size), false)
 	_title()
 	_player()
-	if _game.finished():
+	if _run.finished():
 		_outcome()
 		return
-	_enemy()
+	_targets.clear()
+	_map()
+	_landmarks()
+	if _run.guarded():
+		_enemy()
+	var now := Time.get_ticks_msec()
+	if now < _notice_until:
+		_text(Vector2(size.x * 0.5, size.y - 119), _message, 20, PAPER)
+	if now - _changed < 230:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.05, 0.65 * (1.0 - (now - _changed) / 230.0)))
 	if Time.get_ticks_msec() < _until:
 		for d in [Vector2(9, 9), Vector2(-9, 9)]:
 			draw_line(_miss - d, _miss + d, PAPER, 3, true)
@@ -75,7 +157,74 @@ func _title() -> void:
 	var p := Vector2(162, 46)
 	_text(p, "M O U R N T O L L", 25, GOLD, _serif)
 	_rule(p + Vector2(0, 14), 112)
-	_text(p + Vector2(0, 41), "Die Vorkrypta", 19, PAPER, _serif)
+	_text(p + Vector2(0, 41), NAMES[_run.current], 21, PAPER, _serif)
+
+
+func _map() -> void:
+	var center := Vector2(size.x - 117, 73)
+	var plan := _run.plan
+	for index in plan.cells.size():
+		var axis := plan.cells[index] - plan.cells[Dungeon.HUB]
+		var point := center + Vector2(axis.x - axis.y, axis.x + axis.y) * Vector2(38, 24)
+		if index != Dungeon.HUB:
+			draw_line(center.move_toward(point, 11), point, GOLD, 2, true)
+		_diamond(point, 11, GOLD if index in _run.visited else Color("93877a"))
+		_diamond(point, 9, INK)
+		if index == _run.current:
+			_diamond(point, 6, MINT)
+			draw_arc(point, 15, 0, TAU, 28, PAPER, 1.5, true)
+		elif index == Dungeon.EXIT:
+			draw_circle(point, 4, GOLD)
+	_text(center + Vector2(0, 62), "Seed %d  ·  v%d" % [plan.seed_value, Dungeon.VERSION], 15, PAPER)
+
+
+func _landmarks() -> void:
+	var forward := _run.forward()
+	var elapsed := (Time.get_ticks_msec() - _rang) / 1000.0
+	if _rang > 0 and elapsed < 1.8:
+		var point := _screen(_run.threshold(forward)).clamp(Vector2.ONE * 35, size - Vector2.ONE * 35)
+		var wave := GOLD
+		wave.a = 1.0 - elapsed / 1.8
+		for radius in [14, 23]:
+			draw_arc(point, radius + elapsed * 42, 0, TAU, 48, wave, 2.5, true)
+	for item: Loot in _run.ground():
+		var bonus := "+%d Schaden" % item.damage if item.damage else "+%d Leben" % item.life
+		_label(item, _run.ground()[item], item.title + "   " + bonus, MINT)
+	if not _run.guarded():
+		for index in _run.connections():
+			var text: String = NAMES[index]
+			if index == Dungeon.CACHE and index not in _run.visited:
+				text += "  ·  Rüstung"
+			_label(index, _run.threshold(index), text, GOLD if index == forward else PAPER)
+
+
+func _label(key: Variant, point: Vector2, caption: String, color: Color) -> void:
+	var foot := _screen(point)
+	var w := ThemeDB.fallback_font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 40
+	var rect := _label_rect(foot, w)
+	_targets[key] = rect
+	draw_line(rect.get_center(), foot, Color(color, 0.65), 1.5, true)
+	_diamond(foot, 5, color)
+	draw_rect(rect, INK)
+	draw_rect(rect, color, false, 2 if rect.has_point(get_local_mouse_position()) else 1)
+	_text(rect.get_center() + Vector2.DOWN * 6, caption, 17, color)
+
+
+func _label_rect(foot: Vector2, width: float) -> Rect2:
+	var player := Rect2(_screen(_game.hero_pos) - Vector2(48, 128), Vector2(96, 142))
+	var x := clampf(foot.x - width * 0.5, 12, size.x - width - 12)
+	var y := clampf(foot.y - 96, 146, size.y - 158)
+	# Zuerst über dem Ziel, dann in benachbarten Zeilen. Die Figur und
+	# bereits platzierte Namen bleiben frei, auch bei mehreren abgelegten Funden.
+	for i in 28:
+		var row := ceili(i * 0.5) * (-1 if i % 2 else 1)
+		var rect := Rect2(Vector2(x, y + row * 44).round(), Vector2(width, 38))
+		if rect.position.y < 146 or rect.end.y > size.y - 110 or rect.intersects(player):
+			continue
+		if not _targets.values().any(func(r: Rect2): return r.grow(3).intersects(rect)):
+			return rect
+	return Rect2(Vector2(x, y), Vector2(width, 38))
+
 
 
 func _player() -> void:
@@ -95,16 +244,26 @@ func _player() -> void:
 	_health(bar, 230, 15, _game.hero, MINT)
 	_text(bar + Vector2(-88, -16), "Leben", 19, PAPER, _serif)
 	_text(bar + Vector2(70, -16), _score(_game.hero), 17, PAPER)
-	if _game.finished():
+	if _run.finished():
 		return
 	var action := "Angriff" if _game.attacking else "Bereit"
 	if _game.hero.phase == Fighter.Phase.RECOVERY:
 		action = "Erholung"
 	elif not _game.route.is_empty():
 		action = "In Bewegung"
-	_text(bar + Vector2(0, 31), action, 16, GOLD)
+	_text(bar + Vector2(0, 31), "%d Schaden   ·   %s" % [_game.hero.damage, action], 16, GOLD)
 	var right := Vector2(size.x - 206, size.y - 59)
-	if _game.warden.phase == Fighter.Phase.WINDUP:
+	if not _run.guarded():
+		var tip := "Folge dem Läuten."
+		if not _run.ground().is_empty():
+			tip = "Klicke auf den Fund."
+		elif _run.current == Dungeon.HUB:
+			tip = "Das Läuten führt zum Schacht."
+		elif _run.current == Dungeon.EXIT:
+			tip = "Die Treppe führt zurück."
+		_text(right, tip, 19, GOLD)
+		_text(right + Vector2(0, 26), "Klicke auf ein Ziel, um weiterzugehen.", 16, PAPER)
+	elif _game.warden.phase == Fighter.Phase.WINDUP:
 		_text(right, "Klicke außerhalb des Kreises,", 18, PAPER)
 		_text(right + Vector2(0, 26), "um dem Schlag auszuweichen.", 18, PAPER)
 	else:
@@ -149,12 +308,19 @@ func _health(center: Vector2, width: float, height: float, actor: Fighter, color
 func _outcome() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color("04070b99"))
 	var center := size * 0.5
-	var won := _game.hero.hp > 0
-	_text(center + Vector2(0, -44), "Sieg" if won else "Niederlage", 54, GOLD, _serif)
-	_rule(center + Vector2(0, -19), 220)
-	var line := "Der Glockenhüter ist gefallen." if won else "Weiche vor dem Hammerschlag aus."
-	_text(center + Vector2(0, 16), line, 22, PAPER)
+	var won := _run.returned
+	_text(center + Vector2(0, -64), "Zurück im Licht" if won else "Niederlage", 50, GOLD, _serif)
+	_rule(center + Vector2(0, -39), 220)
+	var line := "Weiche vor dem Hammerschlag aus."
+	if won:
+		line = "Deine Ausrüstung bleibt beim nächsten Abstieg erhalten."
+	_text(center, line, 22, PAPER)
+	_text(center + Vector2(0, 38), "Seed %d    ·    %d Schaden    ·    %d Leben" % [
+		_run.plan.seed_value, _game.hero.damage, _game.hero.max_hp], 18, GOLD)
 	if not _button.visible:
+		_bag.hide()
+		_sound.hide()
+		_button.text = "Neuer Abstieg   [R]" if won else "Erneut versuchen   [R]"
 		_button.show()
 		_button.grab_focus()
 

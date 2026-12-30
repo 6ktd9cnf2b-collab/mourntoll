@@ -10,7 +10,7 @@ func run(check: Callable) -> void:
 	for kind in ["skeleton_sword", "skeleton_axe", "skeleton_pike"]:
 		var foe := Figure.new(true, kind)
 		tree.root.add_child(foe)
-		var anatomy = foe.get("anatomy")
+		var anatomy := foe.anatomy
 		check.call(anatomy != null and anatomy.bones.size() == 206, kind + " hat 206 Einzelknochen")
 		if anatomy != null and anatomy.bones.size() == 206:
 			_parts(anatomy.bones, check)
@@ -44,10 +44,11 @@ func _parts(bones: Dictionary, check: Callable) -> void:
 		check.call(bones["Talus" + side].get_parent().get_child_count() == 26, "26 Fußknochen")
 
 
-func _detach(foe, other, check: Callable) -> void:
+func _detach(foe: Figure, other: Figure, check: Callable) -> void:
 	foe.position = Vector3(3, 0, -4)
 	foe.rotation.y = 0.9
 	foe.pose(0.1, false, 0.4, -1.0, false)
+	var attachments := foe._head.get_child_count() - 28
 	var before := {}
 	for bone in foe.anatomy.bones.values():
 		before[bone] = bone.global_transform
@@ -59,7 +60,7 @@ func _detach(foe, other, check: Callable) -> void:
 	var stable: bool = loose.get_child_count() == 206 and foe.anatomy.bones.is_empty()
 	for bone in before:
 		stable = stable and bone.get_parent() == loose and bone.global_transform.is_equal_approx(before[bone])
-	check.call(stable and foe.is_ancestor_of(foe._weapon), "Nur die Knochen lösen sich in der aktuellen Pose")
+	check.call(stable and foe._head.get_child_count() == attachments, "Nur die Knochen lösen sich in der aktuellen Pose")
 	var jaw := loose.get_node("Mandible")
 	var skull := loose.get_node("Frontal")
 	var second: MeshInstance3D = other.anatomy.bones.Mandible

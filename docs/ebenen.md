@@ -13,8 +13,8 @@ unten. Hinter dem letzten Tor liegt die Glockenkammer.
 
 Auf einem vollständigen Abstieg triffst du alle zwölf Gegnertypen vor
 dem Boss. Der Seed bestimmt, welches Skelett zuerst Wache hält. Bei
-Seed 1873 trägt es Schwert und Schild. Am Glockentor folgen Pike und
-Doppelaxt. Die Reihenfolge bleibt beim Laden erhalten. Auch in älteren
+Seed 1873 beginnt die Knochenwache. Am Glockentor folgen Grabwache und
+Hornwache. Die Reihenfolge bleibt beim Laden erhalten. Auch in älteren
 Spielständen gilt die neue Besetzung für noch bewachte Räume.
 
 Die Kampfregeln bleiben gleich. Die [Wachen](gegner.md) greifen erst an,
@@ -59,7 +59,7 @@ pro Ebene die bereits besuchten Räume und die noch liegenden Gegenstände.
 
 Der [Testpilger](../tests/pilgrim.gd) bewegt sich und greift an. Er kauft
 nichts, legt keine Beute an und nutzt keine Fähigkeit. Die
-[Wellentests](../tests/test_waves.gd) prüfen die Skelettwaffen mit den
+[Wellentests](../tests/test_waves.gd) prüfen die Skelettwachen mit den
 Seeds 1872, 1873, 1874 und 999999999. Mit Seed 1873 erreichte der Pilger
 im Metal-Fenster nach beiden Paaren die Glockenkammer mit 102 Münzen
 und 500 EP.

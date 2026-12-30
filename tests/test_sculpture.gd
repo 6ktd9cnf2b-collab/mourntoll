@@ -11,7 +11,7 @@ func run(check: Callable) -> void:
 	check.call(hero._hood.mesh.get_aabb().size.x < 0.36, "Kapuze folgt dem Kopf")
 	check.call(hero._chest.mesh == second._chest.mesh and hero._material != second._material,
 		"Gleiches Netz, unabhängige Trefferreaktion")
-	var arrays := hero._chest.mesh.surface_get_arrays(0)
+	var arrays: Array = hero._chest.mesh.surface_get_arrays(0)
 	var finishes := {}
 	if arrays[Mesh.ARRAY_TEX_UV] != null:
 		for uv: Vector2 in arrays[Mesh.ARRAY_TEX_UV]:

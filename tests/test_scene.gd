@@ -146,7 +146,11 @@ func run(check: Callable) -> void:
 		"Nach dem Ablegen beider Teile trägt der Pilger wieder die Grundausstattung")
 	_click(tree.root, resumed.panel.get_node("Equip").get_global_rect().get_center())
 	resumed.panel.close()
-	for tick in 600:
+	# Den kürzer reichenden Skeletten ohne Gegenangriff entgegenlaufen.
+	check.call(resumed.descent.move_to(resumed.game.warden_pos), "Der Pilger lässt die Wache zuschlagen")
+	for tick in 900:
+		if resumed.game.hero.hp == 0:
+			break
 		resumed._physics_process(1.0 / 60)
 	check.call(resumed.game.hero.hp == 0, "Niederlage im geladenen zweiten Kampf")
 	check.call(resumed.hero.weapon_id == "" and resumed.hero.armor_id == "buckler"

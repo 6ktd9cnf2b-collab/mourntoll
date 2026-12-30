@@ -28,9 +28,19 @@ func run(check: Callable) -> void:
 		figure.free()
 
 
+func _sole(foot: Node3D) -> PackedVector3Array:
+	if foot is MeshInstance3D:
+		return foot.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var vertices := PackedVector3Array()
+	for bone: MeshInstance3D in foot.get_children():
+		var points: PackedVector3Array = bone.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		vertices.append_array(bone.transform * points)
+	return vertices
+
+
 func _motion(f: Figure, distance: float, check: Callable) -> void:
 	var label := f.weapon_id if f.weapon_id else f.kind
-	var vertices: PackedVector3Array = f._feet[0].mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var soles := [_sole(f._feet[0]), _sole(f._feet[1])]
 	var previous := [Transform3D.IDENTITY, Transform3D.IDENTITY]
 	var planted := [false, false]
 	var contacts := [0, 0]
@@ -51,7 +61,7 @@ func _motion(f: Figure, distance: float, check: Callable) -> void:
 			knees_forward = knees_forward and high.cross(low).x < 0
 			flex = maxf(flex, high.angle_to(low))
 			var bottom := INF
-			for point in vertices:
+			for point: Vector3 in soles[i]:
 				bottom = minf(bottom, (current * point).y)
 			lowest = minf(lowest, bottom)
 			if moving and bottom <= 0.003 and planted[i]:

@@ -461,7 +461,7 @@ func _combat_tip(right: Vector2) -> void:
 		var hint := "Verlasse den Kreis."
 		match foe.kind:
 			"archer": hint = "Weiche dem Pfeil seitlich aus."
-			"lancer", "skeleton_pike": hint = "Geh dem Spieß aus der Bahn."
+			"lancer": hint = "Geh dem Spieß aus der Bahn."
 			"cantor": hint = "Im inneren Kreis bist du sicher."
 			"stalker": hint = "Wechsle die Laufrichtung."
 			"hound", "gnome": hint = "Geh einen Schritt zurück."

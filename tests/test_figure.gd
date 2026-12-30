@@ -34,21 +34,19 @@ func run(check: Callable) -> void:
 
 
 func _skeletons(check: Callable) -> void:
-	var weapons := []
 	var tree: SceneTree = Engine.get_main_loop()
 	for kind in ["skeleton_sword", "skeleton_pike", "skeleton_axe"]:
 		var foe := Figure.new(true, kind)
 		tree.root.add_child(foe)
-		var shape := foe._weapon.mesh.get_faces()
-		check.call(not shape.is_empty() and shape not in weapons, "Eigene Skelettwaffe für " + kind)
-		weapons.append(shape)
-		for phase in [0.0, 0.6, 1.0]:
-			foe.pose(0.0, false, phase, -1.0, false)
-			check.call(_grips(foe, kind != "skeleton_sword"), "Griff am Schaft oder Schild für " + kind)
+		check.call(foe._weapon == null and foe._worn == null and foe.weapon_id.is_empty(),
+			"Freie Hände ohne Waffe und Schild für " + kind)
+		foe.pose(0.0, false, 1.0, -1.0, false)
 		var tip := 0.0
-		for vertex in shape:
-			tip = maxf(tip, -(foe._weapon.global_transform * vertex).z)
-		check.call(absf(tip - Enemy.STATS[kind].reach) < 0.22, "Sichtbare Waffenreichweite für " + kind)
+		for side in ["_L", "_R"]:
+			var finger: MeshInstance3D = foe.anatomy.bones["FingerDistal3" + side]
+			tip = maxf(tip, -finger.global_position.z)
+		check.call(absf(tip - Enemy.STATS[kind].reach) < 0.15,
+			"Finger erreichen beim Schlag die Warnkante für %s (%.3f m)" % [kind, tip])
 		foe.free()
 
 

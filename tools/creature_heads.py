@@ -3,29 +3,11 @@
 from math import cos, sin, tau
 
 from characters import rgb
-from faces import _Head, _point, _tone, revenant
+from faces import _Head, _point, _tone
 
 BONE = "d5c6a9"
 GOLD = "b1804e"
 MOSS = "736f5c"
-
-
-def skull(m):
-    # Die bestehende knöcherne Front nach hinten zum freien Schädel schließen.
-    revenant(m)
-    for i, tint in enumerate(m.colors):
-        if m.is_bone(i):
-            m.tone(i, _tone(tint, 1.54))
-    m.oval((0, .185, .018), (.123, .135, .134), BONE, "bone", 28, 16)
-    m.oval((0, .095, -.05), (.077, .081, .064), "2e201a", "dark")
-    for s in (-1, 1):
-        m.oval((s*.049, .15, -.113), (.048, .04, .022), "130f0d", "dark")
-        m.tube([(s*.094, .145, .01), (s*.085, .062, -.007), (s*.056, .031, -.054),
-                (s*.03, .028, -.111)], [.021, .016, .018, .013], BONE, "bone")
-        m.tube([(s*.105, .135, -.013), (s*.116, .121, -.054), (s*.084, .115, -.103)],
-               [.019, .012, .021], BONE, "bone")
-        for i in range(4):
-            m.oval((s*.066, .062, -.089+i*.013), (.007, .01, .006), BONE, "bone", 7, 5)
 
 
 def helm(m, horns):

@@ -10,7 +10,7 @@ sys.dont_write_bytecode = True
 FOLDER = Path(__file__).resolve().parent
 sys.path.insert(0, str(FOLDER))
 from characters import Mesh, rgb
-from creature_heads import BONE, GOLD, MOSS, gnome, helm, skull, troll, vampire
+from creature_heads import BONE, GOLD, MOSS, gnome, helm, troll, vampire
 
 HIDE = "583225"
 IRON = "47444a"
@@ -40,75 +40,14 @@ def belt(m, y, w, d):
     m.oval((0, y, -d-.018), (.042, .039, .017), IRON, "iron", 8)
 
 
-def ribcage(m):
-    # Die einzelnen Rippen laufen vom Wirbelbogen nach vorn zum Brustbein.
-    for i in range(16):
-        m.oval((0, .04+i*.045, .052-.00087*(i-7)**2), (.045, .032, .046), BONE, "bone")
-    m.tube([(0, .31, -.151), (0, .47, -.158), (0, .56, -.104)],
-           [.016, .03, .038], BONE, "bone")
-    for s in (-1, 1):
-        m.tube([(s*.011, .54, -.096), (s*.137, .582, -.085), (s*.26, .546, 0)],
-               [.034, .024, .044], BONE, "bone")
-        m.tube([(s*.07, .367, .119), (s*.148, .49, .113), (s*.241, .537, .033)],
-               [.014, .079, .032], "c2ad8b", "bone", flat=.38)
-        m.tube([(0, -.024, .015), (s*.145, .062, .03), (s*.151, -.003, -.06),
-                (s*.064, -.111, -.103), (0, -.102, -.1)],
-               [.067, .099, .054, .029, .028], BONE, "bone")
-        for i in range(6):
-            y = .538 - .057*i
-            w = .161 + .044*sin(i*.58)
-            path = []
-            for j in range(15-i//5*3):
-                a = pi*j/14
-                path.append((s*(.024 + w*sin(a)), y-.046*sin(a)+.002*i*j,
-                             (.115+.019*sin(i*.66))*cos(a)-.024))
-            m.tube(path, [.016+.003*cos(j*.6) for j in range(len(path))], BONE, "bone", 8, .83)
-    m.oval((.236, .54, .02), (.126, .078, .144), IRON, "iron", 10)
-    for j in range(-1, 2):
-        m.tube([(.24, .589, .074*j), (.314, .708-.028*abs(j), .11*j)],
-               [.033, .002], BONE, "bone", 6)
-    belt(m, .067, .243, .156)
-    # Zwei zerrissene Leinenbahnen lassen die Oberschenkel frei.
-    for s in (-1, 1):
-        strips = [[(.116*u, .05-t*(.374-.068*u*u+.058*cos(10*u)), s*(.145+.11*t+.022*cos(8*u)))
-                   for u in [j/12 for j in range(-12, 13)]] for t in (0, .3, .7, .99, 1)]
-        m.grid(strips, "692320", "cloth", closed=False, flip=s < 0)
-        m.grid(strips, "411f1e", "cloth", closed=False, flip=s > 0)
-
-
-def bone(m, end, pair=False):
-    for side in (-1, 1) if pair else (0,):
-        path = []
-        for i in range(9):
-            t = i/8
-            x, y, z = (v*t for v in end)
-            path.append((x+side*(.015+.01*sin(pi*t)), y, z))
-        r = .021 if pair else .035
-        m.tube(path, [r*v for v in (1.55, 1.26, 1, .9, .88, .91, 1, 1.25, 1.5)], BONE, "bone", 10)
-    r = .058 if end[1] else .05
-    m.oval(end, (r, r, r if end[1] else r*2.35), "d9c6a5", "bone")
-
-
-def bone_hand(m):
-    bone(m, (0, 0, -1), True)
-    for z in (-.62, -.7, -.78):
-        m.tube([(0, 0, z), (0, 0, z-.066)], [.058, .053], HIDE, "leather", 10)
-    for i in range(-2, 2):
-        x = .027*(i+.5)
-        m.tube([(x*.53, 0, -.948), (x, .045, -1.02), (x, .024, -1.144),
-                (x, -.026, -1.127), (x, -.033, -1.02)],
-               [.012, .016, .014, .012, .009], BONE, "bone", 7)
-
-
-def foot(m, undead):
-    hue, finish = (BONE, "bone") if undead else (MOSS, "skin")
-    w = .06 if undead else .109
-    m.oval((0, 0, -.026), (w, .07, .102), hue, finish)
+def foot(m):
+    w = .109
+    m.oval((0, 0, -.026), (w, .07, .102), MOSS, "skin")
     for i in range(-2, 3):
         x = i*w*.41
         m.tube([(0, .005, -.025), (x, -.02, -.151), (1.1*x, -.032, -.216+.012*abs(i))],
-               [.024, .015, .013] if undead else [.068, .048, .032], hue, finish)
-        m.oval((x*1.1, -.041, -.222+.012*abs(i)), (.015 if undead else .022, .018, .035),
+               [.068, .048, .032], MOSS, "skin")
+        m.oval((x*1.1, -.041, -.222+.012*abs(i)), (.022, .018, .035),
                BONE, "bone", 8, 6)
 
 
@@ -299,15 +238,8 @@ def export():
         mesh.build(name)
 
     bpy.ops.object.select_all(action="DESELECT")
-    make("BoneHead", skull)
     make("HornHelm", helm, True)
     make("SpireHelm", helm, False)
-    make("BoneBody", ribcage)
-    make("BoneArm", bone, (0, 0, -1))
-    make("BoneHand", bone_hand)
-    make("BoneThigh", bone, (0, -.415, -.05))
-    make("BoneShin", bone, (0, -.397, .055), True)
-    make("BoneFoot", foot, True)
     make("GnomeHead", gnome)
     make("GnomeBody", coat, False)
     make("VampireHead", vampire)
@@ -321,7 +253,7 @@ def export():
     make("TrollHand", troll_limb, True, True)
     make("TrollThigh", troll_limb, False, False)
     make("TrollShin", troll_limb, False, True)
-    make("TrollFoot", foot, False)
+    make("TrollFoot", foot)
     make("TrollClub", club)
     bpy.ops.export_scene.gltf(filepath=str(FOLDER.parent / "art" / "bestiary.glb"),
                               use_selection=True, export_materials="NONE", export_animations=False,

@@ -35,7 +35,7 @@ func _init(id: String) -> void:
 		cadence = 11.0
 		step = 0.76
 		_turn = 0.11
-		_ready = _hold(-0.27, 0.15, -0.37, 0.75, -0.85)
+		_ready = _hold(-0.25, 0.13, -0.35, 0.52, -1.12)
 		_raised = _hold(-0.17, 0.75, -0.32, 1.65, 0.35)
 		_contact = _hold(-0.06, 0.48, -reach, -0.08, -0.04)
 		_follow = _hold(0.03, 0.24, -0.45, -0.36, -0.41)

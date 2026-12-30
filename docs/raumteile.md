@@ -155,3 +155,24 @@ innerhalb des Bildschirms.
 
 Die neue Sichtprobe umfasst die sechs Räume in Graustufen ohne HUD.
 Die Zuordnung aller sechs Bilder durch eine Testperson steht noch aus.
+
+### Kampf mit Blender-Figuren
+
+Die [neuen Figuren](gegner.md#herkunft-und-prüfung) wurden im gleichen
+Aufbau mit `4cc5583` verglichen. Die Kamera, die Kampfregeln und die
+Positionen blieben unverändert. Die Zeitwerte sind das 95. Perzentil in
+Millisekunden bei 1280 × 800 auf dem M2 Pro.
+
+| Ebene | Seed | Vorher | Nachher | Bis 16,7 ms nachher |
+| --- | ---: | ---: | ---: | ---: |
+| Vorkrypta | 13 | 12,78 | 12,90 | 178/180 |
+| Vorkrypta | 42 | 13,54 | 13,27 | 179/180 |
+| Salzstollen | 13 | 13,32 | 13,11 | 179/180 |
+| Salzstollen | 42 | 13,64 | 11,01 | 178/180 |
+| Glutgießerei | 13 | 13,37 | 11,15 | 178/180 |
+| Glutgießerei | 42 | 13,39 | 13,96 | 176/180 |
+
+Im Vollbild mit 3456 × 2168 lagen alle 1080 Zeitabstände unter 16,7 ms.
+Das 95. Perzentil lag je nach Szene zwischen 5,87 und 6,76 ms.
+Die Stichprobe misst Abstände zwischen gerenderten Bildern ohne VSync.
+Sie sagt nichts über die Bildwiederholrate des Displays aus.

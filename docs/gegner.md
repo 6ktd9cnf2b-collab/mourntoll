@@ -22,18 +22,44 @@ Reaktionshinweis und die Erholung sind auch ohne Ton erkennbar.
 
 ## Herkunft und Prüfung
 
-Die [Figuren](../art/figure.gd) bestehen aus eigenen, beweglichen
-[Körperteilen](../art/sculpture.gd). Modelle einer Rolle teilen sich
-die Netze. Für Stahl, Leder und Stoff speichert jeder Eckpunkt Rauheit
-und Metallanteil. Die Körnung im [Shader](../art/raiment.gdshader)
-bewegt sich mit den Gliedmaßen. Die Bewegungen folgen der
-Kampfphase. Beim Wechsel vom Ausholen zur Erholung erreicht die Figur ihre
-Trefferpose. Es gibt keine importierten Figurmodelle oder Animationen.
+Die [Figuren](../art/figure.gd) verbinden [bewegliche Gliedmaßen](../art/sculpture.gd)
+mit 26 eigenen Modellteilen aus Blender. Die [Aufhängung](../art/wardrobe.gd)
+teilt Netze zwischen Instanzen. Blickrichtung, Lidschlag, Faltenwurf
+und Trefferlicht bleiben für jede Figur unabhängig. Die Schulterplatten
+folgen der Drehung der Oberarme und behalten ihre Größe. Beim Übergang
+vom Ausholen zur Erholung erreicht die Waffe die Trefferpose.
+
+[Gesichter und Schädelmasken](../tools/faces.py), [Platten und Wams](../tools/harness.py)
+sowie [Helme, Kapuze und Mäntel](../tools/headgear.py) lassen sich mit
+Blender 5.3.1 aus dem Projektordner neu erzeugen.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 --python tools/characters.py
+"$GODOT" --headless --path . --import
+```
+
+Der [Export](../tools/characters.py) ersetzt [characters.glb](../art/characters.glb).
+Jedes Teil hat sein lokales Gelenk im Ursprung. Die Quellen verwenden Meter,
+Y nach oben und −Z nach vorn. Der Export rechnet für Blender nach Z oben um.
+Eckpunktfarben liefern den Grundton, die UV-Koordinaten nach dem Import
+Rauheit und Metallanteil. Der [Shader](../art/raiment.gdshader) legt die
+Körnung in lokalen Koordinaten auf die Oberfläche. Die Formschlüssel
+`Blink` und `Billow` schließen die Lider und heben den Mantelsaum.
+
+Die [Schrittsteuerung](../art/gait.gd) berechnet die Fußstellung aus der
+zurückgelegten Strecke und löst die Kniebeugung über die beiden Beinlängen.
+Beim Anhalten setzen die Füße nacheinander auf. Im Geradeauslauf des Pilgers
+bei 5,2 m/s über 240 Schritte der Simulation mit 60 Hz sank der größte
+Versatz von Absatz oder Spitze zwischen zwei aufeinanderfolgenden Bildern
+mit Bodenkontakt von 213,3 auf 1,94 mm. Als Kontakt gelten höchstens 3 mm
+Bodenabstand. Die Messung gilt für ebenen Boden und gleichbleibende Richtung.
+
 [warning.gd](../art/warning.gd) zeichnet die Warnung mit den Abmessungen,
 die [enemy.gd](../game/enemy.gd) beim Ausholen festlegt und beim Treffer
 auswertet.
 
 Die lokalen Tests prüfen [Kampf und Ausweichen](../tests/test_enemies.gd),
-[Posen](../tests/test_figure.gd), [Bogenhand und Trefferlicht](../tests/test_sculpture.gd),
+[Posen](../tests/test_figure.gd), [Fußkontakt und Abbremsen](../tests/test_gait.gd),
+[Gesichter, Gelenke und Mantelsaum](../tests/test_portraits.gd), [Bogenhand und Trefferlicht](../tests/test_sculpture.gd),
 [Warnflächen](../tests/test_warning.gd)
 und [Reihenfolge und Belohnungen](../tests/test_waves.gd).

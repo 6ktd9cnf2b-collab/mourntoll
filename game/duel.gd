@@ -569,14 +569,14 @@ func _pose(figure: Figure, actor: Fighter, point: Vector2, rival: Vector2, delta
 	figure.position = _world(point)
 	var direction := figure.position - previous
 	direction.y = 0.0
-	var walking := not direction.is_zero_approx()
+	var distance := direction.length()
 	var preparing := actor.phase == Fighter.Phase.WINDUP
 	if preparing:
 		direction = Vector3(rival.x - point.x, 0, rival.y - point.y)
 	if not direction.is_zero_approx():
 		figure.look_at(figure.position + direction)
-	figure.pose(delta, walking, actor.progress() if preparing else -1.0,
-		actor.progress() if actor.phase == Fighter.Phase.RECOVERY else -1.0, actor.hp == 0)
+	figure.pose(delta, distance > 0.00001, actor.progress() if preparing else -1.0,
+		actor.progress() if actor.phase == Fighter.Phase.RECOVERY else -1.0, actor.hp == 0, distance)
 
 
 func _world(point: Vector2) -> Vector3:

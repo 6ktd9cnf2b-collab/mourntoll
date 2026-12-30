@@ -108,6 +108,17 @@ func _files(data: Dictionary, check: Callable) -> void:
 		"Beschädigte Datei lädt die vorige Sicherung mit Hinweis")
 	check.call(store.write(second) and store.read().inventory.gold == 90, "Sichern nach Wiederherstellung")
 	var future := '{"version":99,"future":true}'
+	_write(path + ".bak", future)
+	store.read()
+	check.call(store.locked and not store.message.is_empty()
+		and not store.write(data) and FileAccess.get_file_as_string(path + ".bak") == future,
+		"Neuere Sicherung ist schon im Startmenü geschützt")
+	_write(path + ".bak", JSON.stringify(data))
+	var newer_plan := '{"version":2,"level":{"generator":42}}'
+	_write(path, newer_plan)
+	store.read()
+	check.call(store.locked and not store.write(data) and FileAccess.get_file_as_string(path) == newer_plan,
+		"Neuere Generatorversion wird auch bei gültiger Sicherung geschützt")
 	_write(path, future)
 	check.call(store.read() == null and store.locked and not store.write(data)
 		and FileAccess.get_file_as_string(path) == future, "Neuere Fassung wird niemals überschrieben")

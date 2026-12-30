@@ -15,6 +15,7 @@ const DETOURS := [PI / 6, -PI / 6, PI / 3, -PI / 3]
 var room: Room
 var hero: Fighter
 var enemies: Array[Enemy] = []
+var hits: Array[int] = []
 var target_index := 0
 var horde := false
 var warden: Fighter:
@@ -44,6 +45,7 @@ func setup(kinds: Array, spawn: Vector2, formation: Array = []) -> void:
 	assert(kinds.size() == formation.size() if horde else kinds.size() in [1, 2])
 	_next_attacker = 0
 	enemies.clear()
+	hits.clear()
 	target_index = 0
 	attacking = false
 	guarding = false
@@ -76,6 +78,8 @@ func _spawn_position(spawn: Vector2) -> Vector2:
 
 
 func _enemy_defeated() -> void:
+	if warden.hp > 0:
+		return
 	hero.cancel_attack()
 	guarding = false
 	attacking = false
@@ -141,6 +145,7 @@ func reflecting() -> bool:
 
 
 func advance(delta: float) -> void:
+	hits.clear()
 	if hero.hp == 0:
 		return
 	if guarding and warden.phase != Fighter.Phase.WINDUP:
@@ -179,7 +184,36 @@ func _advance_strike(delta: float) -> void:
 		var point := _counter_step(delta)
 		if not point.is_equal_approx(hero_pos) and _can_counter_step(point):
 			hero_pos = point
-	hero.advance_attack(delta, warden, _can_hit())
+	# Das Todessignal kann schon beim ersten Treffer das Ziel wechseln.
+	var primary := target_index
+	var target := warden
+	var before := target.hp
+	var reflected := reflecting()
+	var power := ceili(hero.damage * Fighter.COUNTER_FACTOR) if hero.counter else hero.damage
+	hero.advance_attack(delta, target, _can_hit())
+	if target.hp == before:
+		return
+	hits.append(primary)
+	if reflected or hero.technique == Loot.Move.LUNGE:
+		return
+	var axis := hero_pos.direction_to(enemies[primary].pos)
+	for i in enemies.size():
+		var foe := enemies[i]
+		if i == primary or foe.fighter.hp == 0:
+			continue
+		if _swept(axis, foe.pos - hero_pos) and room.clear(hero_pos, foe.pos):
+			hits.append(i)
+			foe.fighter.take_damage(power)
+
+
+func _swept(axis: Vector2, offset: Vector2) -> bool:
+	if not hero.in_reach(offset.length()):
+		return false
+	if hero.circle or hero.technique == Loot.Move.LEAP:
+		return true
+	if axis.dot(offset) < 0:
+		return false
+	return hero.technique != Loot.Move.THRUST or absf(axis.cross(offset)) <= Room.RADIUS
 
 
 func _can_counter_step(point: Vector2) -> bool:

@@ -436,10 +436,11 @@ func _cast() -> void:
 		effect.position = _figures[selected].position + Vector3.UP * 0.1
 
 
-func _hit(index: int, cue: StringName = &"hit") -> void:
+func _hit(index: int, cue: StringName = &"hit", audible := true) -> void:
 	var push := game.enemies[index].pos - game.hero_pos
 	_figures[index].hit(Vector3(push.x, 0.0, push.y), cue)
-	sound.play(cue, game.enemies[index].pos)
+	if audible:
+		sound.play(cue, game.enemies[index].pos)
 
 
 func _input(event: InputEvent) -> void:
@@ -547,8 +548,6 @@ func _physics_process(delta: float) -> void:
 	var before := game
 	var hp := game.hero.hp
 	var selected := game.target_index
-	var target := game.warden
-	var enemy_hp := target.hp
 	var swinging := game.hero.phase == Fighter.Phase.WINDUP
 	var defending := game.guarding
 	if in_village():
@@ -571,9 +570,11 @@ func _physics_process(delta: float) -> void:
 		hero.hit(Vector3(push.x, 0.0, push.y), cue)
 		if game.hero.hp > 0:
 			sound.play(&"hit", game.hero_pos)
-	if target.hp < enemy_hp:
+	if descent and not game.hits.is_empty():
 		var weapon: Loot = journey.inventory.equipped.get(Loot.WEAPON)
-		_hit(selected, Loot.STRIKES[weapon.id].impact if weapon else &"blade")
+		for i in game.hits:
+			_hit(i, Loot.STRIKES[weapon.id].impact if weapon else &"blade", i == game.hits[0])
+		game.hits.clear()
 	_update_view(delta)
 
 

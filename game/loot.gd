@@ -48,7 +48,7 @@ const STRIKES := {
 	"cleaver": {"reach": 1.45, "windup": 0.25, "recovery": 0.55, "impact": &"blade", "move": Move.SWEEP},
 	"mallet": {"reach": 1.40, "windup": 0.25, "recovery": 0.50, "impact": &"heavy", "move": Move.LEAP},
 	"maul": {"reach": 1.85, "windup": 0.40, "recovery": 0.65, "impact": &"heavy", "move": Move.LEAP},
-	"greatsword": {"reach": 2.00, "windup": 0.30, "recovery": 0.60, "impact": &"blade", "move": Move.SPIN},
+	"greatsword": {"reach": 2.00, "windup": 0.30, "recovery": 0.60, "impact": &"blade", "move": Move.SPIN, "circle": true},
 	"mace": {"reach": 1.50, "windup": 0.25, "recovery": 0.60, "impact": &"heavy", "move": Move.LEAP},
 	"pike": {"reach": 2.85, "windup": 0.30, "recovery": 0.65, "impact": &"thrust", "move": Move.THRUST},
 	"fork": {"reach": 2.45, "windup": 0.30, "recovery": 0.60, "impact": &"thrust", "move": Move.THRUST},

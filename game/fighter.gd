@@ -22,6 +22,7 @@ var recovery: float
 var hp: int
 var phase := Phase.IDLE
 var technique := Loot.Move.SPIN
+var circle := false
 var follow_up := false
 var counter := false
 var _next_follow_up := false
@@ -36,6 +37,7 @@ func _init(stats: Dictionary) -> void:
 	windup = stats.windup
 	recovery = stats.recovery
 	technique = stats.get("move", Loot.Move.SPIN)
+	circle = stats.get("circle", false)
 	hp = max_hp
 
 
@@ -45,6 +47,7 @@ func set_attack(power: int, strike: Dictionary) -> void:
 			or recovery != strike.recovery or technique != form):
 		reset_chain()
 	technique = form
+	circle = strike.get("circle", false)
 	damage = power
 	reach = strike.reach
 	windup = strike.windup

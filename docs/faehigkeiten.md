@@ -42,7 +42,10 @@ dir die [Übersicht der Wachen](gegner.md).
 
 Jeder zweite Schlag der normalen Angriffsfolge nutzt die besondere Bewegung
 deiner Waffe. Beim Kontern setzt du sie sofort ein und änderst im Nahkampf
-auch deine Position, soweit Platz ist. Jeder Schlag trifft ein Ziel.
+auch deine Position, soweit Platz ist. Schwert und Axt treffen im vorderen
+Halbkreis, Zweihänder und Schlagwaffen ringsum. Stangenwaffen durchstoßen
+eine schmale Reihe. Der Dolch trifft mit schnellen Einzelstichen.
+Zurückgelenkte Pfeile treffen nur den Schützen. Deckung schützt bei jedem Hieb.
 
 | Waffen | Bewegung | Schritt beim Kontern |
 | --- | --- | --- |

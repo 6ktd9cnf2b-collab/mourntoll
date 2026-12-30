@@ -10,6 +10,7 @@ const Fighter = preload("res://game/fighter.gd")
 const WarningArea = preload("res://art/warning.gd")
 const Enemy = preload("res://game/enemy.gd")
 const Figure = preload("res://art/figure.gd")
+const Collapse = preload("res://art/collapse.gd")
 const AudioPanel = preload("res://art/audio_panel.gd")
 const EntryPanel = preload("res://art/entry_panel.gd")
 const InventoryPanel = preload("res://art/inventory_panel.gd")
@@ -49,6 +50,7 @@ var _target := Vector2.INF
 var _resume: Journey
 var _safe := {}
 var _falls: Array[float] = [0.0]
+var _remains: Array[Collapse] = []
 var _warning: Enemy
 var _follow_weight := 0.55
 var _overview := 0.0
@@ -163,6 +165,7 @@ func _town_sound() -> void:
 
 
 func _show_village() -> void:
+	_clear_remains()
 	_overview = 0.0
 	threat.fit_floor(null, halo.mesh, goal.mesh)
 	village.commemorate(journey.completed)
@@ -246,6 +249,7 @@ func _win(gold: int, xp: int, explanation: String) -> void:
 
 
 func _enter_room() -> void:
+	_clear_remains()
 	var index := descent.current
 	var plan := descent.plan
 	var chamber := index == Dungeon.CHAMBER
@@ -270,6 +274,22 @@ func _enter_room() -> void:
 	sound.listen(game.hero_pos)
 	_resize()
 	_update_view(0.0)
+
+
+func _clear_remains() -> void:
+	for pieces in _remains:
+		pieces.free()
+	_remains.clear()
+
+
+func _shatter(figure: Figure) -> void:
+	var index := Descent.SKELETONS.find(figure.kind)
+	var mode := Collapse.order(journey.seed_value)[index]
+	var pieces := figure.shatter(mode, journey.seed_value + index, $Crypt.floor_height, game.room)
+	# Die nächste Welle ersetzt die Figuren. Die Einzelteile gehören zum Raum.
+	pieces.reparent(self, true)
+	_remains.append(pieces)
+	figure.hide()
 
 
 func _spawn() -> void:
@@ -551,12 +571,19 @@ func _update_view(delta: float) -> void:
 	if descent:
 		for i in game.enemies.size():
 			var foe := game.enemies[i]
+			if not _figures[i].visible:
+				continue
 			if foe.fighter.hp == 0:
+				if _figures[i].anatomy:
+					_shatter(_figures[i])
+					continue
 				_falls[i] += delta
 				if _falls[i] > 0.65:
 					_figures[i].hide()
 			if _figures[i].visible:
 				_pose(_figures[i], foe.fighter, foe.pos, foe.aim, delta)
+		for pieces in _remains:
+			pieces.advance(delta)
 	if descent and not descent.guarded():
 		_follow_weight = move_toward(_follow_weight, 0.28, delta * 0.6)
 	var focus := Vector3.UP * 0.5

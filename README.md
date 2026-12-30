@@ -47,7 +47,9 @@ offen, schließt **Esc** zuerst dieses Menü.
    erhalten. Sichtbare Wellen zeigen auch stumm die Richtung der Glocke.
 5. **Besiege das Skelett am Glockenschacht.** Achte auf seine Waffe.
    Beim Zweihänder tritt aus dem Kreis. Beim Speer oder Langbogen
-   weiche seitlich aus der markierten Bahn.
+   weiche seitlich aus der markierten Bahn. Beim letzten Treffer
+   [zerfällt das Skelett](docs/skelett.md#zerfall-beim-letzten-treffer).
+   Seine Waffe bleibt bei den Knochen liegen. Beute erkennst du am Beutel.
    Die Treppe führt in den Salzstollen zu Grubengnomen und einem Steintroll.
    Die Wegweiser nennen das Ziel. Die Karte zeigt die aktuelle Ebene und den Raum.
    In der Glutgießerei entziehen dir Vampire Leben. Am Glockentor kämpfen

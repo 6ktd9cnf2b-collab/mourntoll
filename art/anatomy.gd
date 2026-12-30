@@ -3,6 +3,7 @@ extends RefCounted
 const MODEL = preload("res://art/skeleton.glb")
 
 var hands: Array[Node3D] = []
+var helmet: MeshInstance3D
 var bones: Dictionary[StringName, MeshInstance3D] = {}
 
 

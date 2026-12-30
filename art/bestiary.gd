@@ -26,6 +26,7 @@ static func build(f) -> void:
 		if f.kind != "skeleton_sword":
 			var helm := "HornHelm" if f.kind == "skeleton_axe" else "SpireHelm"
 			var piece := Wardrobe.attach(f._head, helm, f._material)
+			f.anatomy.helmet = piece
 			piece.scale = Vector3.ONE * 0.64
 			piece.position = Vector3(0, -0.048, -0.021)
 		return

@@ -99,6 +99,6 @@ verdeckte Köpfe und überlappende Lebensbalken am Kartenrand. Die
 Bewegungstests erfassten den Abstand der Keule zum Trollkopf und den
 Bodenkontakt. In den großen Hallen lassen sich beide entfernten Gegner
 über ihre Balken anwählen. Beim Herauszoomen verschwinden die Pfeile,
-sobald die Figuren im Bild sind. Unter Godot 4.8 liefen alle 4.160
+sobald die Figuren im Bild sind. Unter Godot 4.8 liefen alle 4.283
 Prüfungen fehlerfrei. Die Anzeige wurde bei 1280 × 800, 1728 × 800
 und 1280 × 1280 geprüft, die Kämpfe im Metal-Fenster bei 1600 × 1000.

@@ -5,6 +5,7 @@ const Room = preload("res://game/room.gd")
 const NAMES := {
 	"warden": "Glockenhüter", "archer": "Ascheschütze", "lancer": "Gratspieß",
 	"cantor": "Kantor", "stalker": "Wegschneider", "hound": "Hetzer",
+	"boss": "Erzgießer",
 }
 const STATS := {
 	"warden": Fighter.WARDEN,
@@ -13,9 +14,11 @@ const STATS := {
 	"cantor": {"max_hp": 68, "damage": 28, "reach": 3.8, "windup": 1.2, "recovery": 1.5},
 	"stalker": {"max_hp": 64, "damage": 23, "reach": 4.1, "windup": 0.85, "recovery": 1.3},
 	"hound": {"max_hp": 46, "damage": 14, "reach": 1.3, "windup": 0.6, "recovery": 0.95},
+	"boss": {"max_hp": 210, "damage": 44, "reach": 2.5, "windup": 1.15, "recovery": 1.55},
 }
 const SPEED := {
 	"warden": 2.6, "archer": 2.0, "lancer": 2.9, "cantor": 1.7, "stalker": 3.3, "hound": 4.4,
+	"boss": 2.4,
 }
 
 var kind: String
@@ -27,6 +30,7 @@ var end: Vector2
 var radius: float
 var inner := 0.0
 var line := false
+var _next_line := false
 
 
 func _init(type: String, spawn: Vector2) -> void:
@@ -50,21 +54,26 @@ func begin_attack(target: Vector2, goal: Vector2, room: Room) -> void:
 	# Die Warnung bleibt bis zum Treffer fest in der Welt.
 	aim = target
 	center = pos
+	if kind == "boss":
+		# Der zweite Schlag reicht über den Rückzugsort des ersten hinaus.
+		line = _next_line
+		_next_line = not line
+		radius = 0.95 if line else fighter.reach
 	if line:
-		end = _line_end(room)
+		end = _line_end(room, 4.8 if kind == "boss" else fighter.reach)
 	elif kind == "stalker":
 		center = target.move_toward(goal, 3.25)
 		aim = center
 
 
-func _line_end(room: Room) -> Vector2:
+func _line_end(room: Room, length: float) -> Vector2:
 	var direction := pos.direction_to(aim) if aim != pos else Vector2.RIGHT
-	var tip := pos + direction * fighter.reach
+	var tip := pos + direction * length
 	if room.clear(pos, tip):
 		return tip
 	# Die runde Spitze an der ersten Wand abschneiden, auf etwa 1 cm genau.
 	var near := 0.0
-	var far := fighter.reach
+	var far := length
 	while far - near > 0.01:
 		var middle := (near + far) * 0.5
 		if room.clear(pos, pos + direction * middle):

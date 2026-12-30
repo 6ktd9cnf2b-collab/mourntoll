@@ -17,6 +17,27 @@ volles Leben und volle Kraft für die nächste. Eine Waffe am Eingang und
 eine Rüstung in der freiwilligen Grabkammer sind garantiert. Besiegte
 Wachen und aufgehobene Funde bleiben bei der Rückkehr verschwunden.
 
+## Die Glockenkammer
+
+Das Glockentor führt zum verschütteten Stollen. Der Erzgießer, einst der
+letzte Glöckner, schlägt für vier Vermisste die Glocke. Sie schwingt bei
+jedem Ausholen. Der erste Schlag trifft im Kreis, der zweite entlang der
+markierten Bahn. Beide wechseln sich ab. Klicke bei der geraden Bahn
+seitlich auf den Boden. Nach jedem Schlag kannst du zum Gegenangriff
+übergehen. Nach einer Niederlage beginnt **R** vor diesem Kampf.
+
+Die Namenstafel beansprucht keinen Platz im Rucksack. Der erste Sieg
+bringt außerdem 32 Münzen bis zur Obergrenze von 9.999. Vom Glockentor
+aus kannst du wieder in die Kammer gehen. Die Treppe dort führt direkt
+ins Dorf. Am Brunnen stehen nun die Namen. Odo erinnert sich an die vier
+Verschütteten. Die Glocke schweigt auch beim nächsten Abstieg.
+
+Der [Kampftest](../tests/test_boss.gd) prüft den Zeitpunkt der Treffer,
+die sichtbare und hörbare Warnung, den Neustart und die einmalige Belohnung.
+Im Metal-Fenster mit Seed 13 gelang nach einer absichtlichen Niederlage
+der Sieg mit der Startwaffe. Nach dem erneuten Betreten der Kammer und
+der Rückkehr ins Dorf blieb der Stand bei 134 Münzen und 500 EP.
+
 ## Reproduzierbare Wege
 
 [FloorState](../game/floor_state.gd) leitet für jede Ebene einen eigenen

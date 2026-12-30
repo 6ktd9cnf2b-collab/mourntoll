@@ -62,6 +62,7 @@ func run(check: Callable) -> void:
 	check.call(crypt._loot.get_child_count() == 0 and crypt.floor_height(Vector2(4.8, -3.8)) == 0,
 		"Beim Wechsel in einen Raum ohne Treppe verschwinden alte Beutel und Stufen")
 	_depths(crypt, check)
+	_chamber(crypt, check)
 	crypt.free()
 
 
@@ -83,3 +84,27 @@ func _depths(crypt: Probe, check: Callable) -> void:
 			"Grundriss und Treppenhöhe bleiben erhalten")
 	crypt.build(room, 1873, Vector2(-5.8, 3.8), false, 2)
 	check.call(not crypt.has_node("Bell"), "Die Eingangstreppe führt nicht zur Glockenkammer")
+
+
+func _chamber(crypt: Probe, check: Callable) -> void:
+	var room := Room.new(1, [Vector2i.DOWN])
+	var stairs := Vector2(-5.8, 3.8)
+	crypt.stones.clear()
+	crypt.build(room, 1873, stairs, false, 2, true)
+	check.call(not crypt.has_stone(Vector3(0, 0.19, 7.1)) and crypt.floor_height(stairs) > 0,
+		"Die Glockenkammer bewahrt Rückweg und Treppe")
+	var bell: Node3D = crypt.get_node("Bell")
+	var clapper: Node3D = bell.get_node("Clapper")
+	var resting := bell.transform
+	var neutral := clapper.transform
+	crypt.ring()
+	crypt._process(0.2)
+	check.call(bell.transform != resting and clapper.transform != neutral,
+		"Beim Angriff schwingen Glocke und Klöppel")
+	crypt._process(4.0)
+	check.call(bell.transform.is_equal_approx(resting) and clapper.transform.is_equal_approx(neutral),
+		"Glocke und Klöppel kommen wieder zur Ruhe")
+	crypt.ring()
+	crypt.build(room, 1873, stairs, false, 2)
+	crypt._process(0.1)
+	check.call(not crypt.has_node("Bell"), "Raumwechsel beendet den Glockenschlag")

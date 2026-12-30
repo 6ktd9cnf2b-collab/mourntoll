@@ -91,10 +91,14 @@ func _set_volume(player: AudioStreamPlayer3D) -> void:
 
 
 func _process(delta: float) -> void:
-	if not _active:
+	if not _active or not _source.is_finite():
 		return
 	_ring_in -= delta
 	if _ring_in <= 0.0:
 		_ring_in = 10.0 - 2.0 * _depth
-		play(&"bell", _source)
-		bell.emit()
+		strike(_source)
+
+
+func strike(source: Vector2) -> void:
+	play(&"bell", source)
+	bell.emit()

@@ -33,7 +33,11 @@ Schmied Raban und Krämerin Enna.
    Wegweiser nennen das Ziel. Die Karte zeigt die aktuelle Ebene und
    den Raum. Die Gegner stellen sich einzeln vor, bevor am Glockentor
    zwei Paare kämpfen.
-6. **Kehre ins Dorf zurück.** Gehe über die Wegscheide zum Eingang jeder
+6. **Betritt die Glockenkammer.** Wenn die Glocke ausschlägt, verlasse
+   den Kreis oder weiche der geraden Schlagbahn seitlich aus. Klicke in
+   der Erholung wieder auf den Erzgießer. Nach dem Sieg erhältst du
+   die Namenstafel. Die Treppe in der Kammer führt direkt ins Dorf.
+7. **Kehre über die Ebenen zurück.** Gehe über die Wegscheide zum Eingang jeder
    Ebene. Die Treppe mit dem Pfeil nach oben führt zurück. Erst im Dorf
    endet der Abstieg. Mitgebrachte Ausrüstung bleibt dir erhalten.
    **Esc** schließt das offene Menü.
@@ -85,7 +89,7 @@ spielbare Ersatzplan samt erwarteter Warnung aus dem Testlauf aufrufen.
 - [Dorfplatz](docs/dorf.md) und [Raumteile im Gewölbe](docs/raumteile.md)
 - [Pilger und Fähigkeiten](docs/faehigkeiten.md) und [Wachen im Gewölbe](docs/gegner.md)
 - [Beute, Handel und Inventar](docs/beute.md)
-- [Drei Ebenen und geprüfte Wege](docs/ebenen.md)
+- [Drei Ebenen, Glockenkammer und geprüfte Wege](docs/ebenen.md)
 - [Klänge und Richtungsprüfung](docs/klang.md)
 - [Dorf und dauerhafter Fortschritt in M3](docs/m3-pruefung.md)
 - [Erster Abstieg in M2](docs/m2-pruefung.md) und [erstes Duell in M1](docs/m1-pruefung.md)

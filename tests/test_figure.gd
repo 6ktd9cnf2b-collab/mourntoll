@@ -5,11 +5,13 @@ const Figure = preload("res://art/figure.gd")
 
 func run(check: Callable) -> void:
 	var silhouettes: Array[Vector3] = []
-	for kind: String in ["hero", "warden", "archer", "lancer", "cantor", "stalker", "hound"]:
+	for kind: String in ["hero", "warden", "archer", "lancer", "cantor", "stalker", "hound", "boss"]:
 		var figure := Figure.new(kind != "hero") if kind in ["hero", "warden"] else Figure.new(true, kind)
 		var tree: SceneTree = Engine.get_main_loop()
 		tree.root.add_child(figure)
 		var bounds := _bounds(figure)
+		if kind == "boss":
+			check.call(bounds.end.y > 2.8 and bounds.size.x > 2.2, "Die Krone überragt den Glockenhüter")
 		check.call(figure.kind == kind and absf(bounds.end.y - figure.height) < 0.25,
 			"%s hat eine zur Figur passende Zielhöhe" % kind)
 		check.call(absf(bounds.position.y) < 0.15, "%s steht auf dem Boden" % kind)

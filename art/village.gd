@@ -19,6 +19,7 @@ const MOSS := Color("3c5143")
 
 var _rng := RandomNumberGenerator.new()
 var _motes := Node3D.new()
+var _memorial := Node3D.new()
 
 
 static func walkable(point: Vector2) -> bool:
@@ -56,7 +57,13 @@ func _ready() -> void:
 
 
 func _sync_visibility() -> void:
-	set_process(is_visible_in_tree())
+	set_process(is_visible_in_tree() and not _memorial.visible)
+
+
+func commemorate(completed: bool) -> void:
+	_memorial.visible = completed
+	_motes.visible = not completed
+	_sync_visibility()
 
 
 func _process(delta: float) -> void:
@@ -290,6 +297,30 @@ func _well() -> void:
 	_post(Vector3(0.8, 1.42, 0), 0.15, 0.21, 0.34, WOOD)
 	_light(Vector3(0, 1.08, 0.55), Color("57f1dc"), 2.7, 3.6)
 	_bronze_dust()
+	_plaque()
+
+
+func _plaque() -> void:
+	_memorial.name = "Memorial"
+	_memorial.transform = _frame
+	_memorial.hide()
+	add_child(_memorial)
+	var plate := MeshInstance3D.new()
+	var board := BoxMesh.new()
+	board.size = Vector3(2.07, 0.62, 0.09)
+	var bronze := StandardMaterial3D.new()
+	bronze.albedo_color = Color("613819")
+	board.material = bronze
+	plate.mesh = board
+	plate.position = Vector3(0, 1.65, 0.31)
+	_memorial.add_child(plate)
+	var names := Label3D.new()
+	names.text = "MARA  ·  VEIT\nILSE  ·  JON"
+	names.font_size = 34
+	names.pixel_size = 0.008
+	names.modulate = Color("ffe6a5")
+	names.position = plate.position + Vector3.BACK * 0.055
+	_memorial.add_child(names)
 
 
 func _bronze_dust() -> void:

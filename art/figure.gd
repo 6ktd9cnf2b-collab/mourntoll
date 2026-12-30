@@ -15,7 +15,7 @@ const JADE := Color("89ffca")
 const SILVER := Color("b2c8e1")
 const HEIGHTS := {
 	"hero": 1.89, "warden": 2.31, "archer": 2.03, "lancer": 2.44,
-	"cantor": 2.40, "stalker": 2.03, "hound": 1.25,
+	"cantor": 2.40, "stalker": 2.03, "hound": 1.25, "boss": 3.04,
 }
 const ELBOW := Vector3(0.06, -0.15, -0.31)
 const GRIP := Vector3(0, -0.39, -0.27)
@@ -72,6 +72,10 @@ func _humanoid() -> void:
 			scale = Vector3(1.38, 1.18, 1.26)
 			_trim = BRONZE
 			_cloth = RUST
+		"boss":
+			scale = Vector3(1.63, 1.36, 1.45)
+			_armor = Color("372c32")
+			_cloth = Color("9a1532")
 		"archer":
 			_armor = Color("604838")
 			_cloth = ASH
@@ -98,6 +102,10 @@ func _humanoid() -> void:
 	_weapon_arm = _joint(_chest, Vector3(-0.34, 0.55, 0), _arm.bind(true))
 	_off_arm = _joint(_chest, Vector3(0.34, 0.55, 0), _arm.bind(false))
 	match kind:
+		"boss":
+			for side: int in [-1, 1]:
+				_glow(_weapon_arm, Vector3(side * 0.37, -0.39, -1.32),
+					Vector3(0.025, 0.14, 0.14), Color("ff5718"))
 		"archer":
 			_string = _joint(_weapon_arm, Vector3(0.28, 0, -0.54), _bowstring)
 			_arrow = _joint(_weapon_arm, Vector3.ZERO, _shaft)
@@ -129,7 +137,7 @@ func pose(delta: float, walking: bool, windup: float, recovery: float, dead: boo
 	_recoil = move_toward(_recoil, 0.0, delta * 5.0)
 	_fall = minf(_fall + delta * 2.4, 1.0) if dead else 0.0
 	_material.emission_energy_multiplier = _recoil * _recoil
-	var cadence := 9.0 if kind == "warden" else 14.0
+	var cadence := 9.0 if kind in ["warden", "boss"] else 14.0
 	var stride := sin(_time * cadence) if walking and not dead else 0.0
 	# Die Endpose des Angriffs ist zugleich das erste Bild der Erholung.
 	var strike := smoothstep(0.55 if kind == "hero" else 0.84, 1.0, windup)
@@ -171,6 +179,11 @@ func pose(delta: float, walking: bool, windup: float, recovery: float, dead: boo
 			_off_arm.rotation.z += 0.67
 		"stalker":
 			_conjure(lift, fatigue, stride)
+		"boss":
+			_swing(lift, fatigue, stride)
+			_chest.rotation.y += 0.25 * lift
+			_weapon_arm.rotation.x += 0.17 * lift + 0.16 * fatigue
+			_off_arm.rotation.z += 0.39 + 0.92 * lift
 		_:
 			_swing(lift, fatigue, stride)
 
@@ -233,6 +246,8 @@ func _torso() -> void:
 	match kind:
 		"warden":
 			_bell_helm()
+		"boss":
+			_crown()
 		"archer":
 			_quiver()
 		"lancer":
@@ -249,6 +264,24 @@ func _bell_helm() -> void:
 	_band(0.88, 0.92, 0.34, 0.31, BRONZE)
 	_band(1.1, 1.22, 0.2, 0.075, BRONZE)
 	_band(1.2, 1.28, 0.055, 0.065, STEEL)
+
+
+func _crown() -> void:
+	_band(0.7, 0.8, 0.21, 0.32, BRONZE)
+	_band(0.88, 1.14, 0.34, 0.23, _armor)
+	_band(0.88, 0.95, 0.35, 0.33, GOLD)
+	_band(1.1, 1.2, 0.28, 0.28, BRONZE)
+	for i in 8:
+		var ray := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 8.0)
+		var peak := 1.58 if i % 2 == 0 else 1.42
+		_span(Vector3.UP * 1.11 + ray * 0.24, Vector3.UP * peak + ray * 0.39,
+			0.115, 0.005, GOLD, 0.65, 4)
+	for side: int in [-1, 1]:
+		var bend := Vector3(side * 0.53, 1.07, 0)
+		_span(Vector3(side * 0.24, 0.99, 0), bend, 0.137, 0.102, BRONZE)
+		_span(bend, Vector3(side * 0.7, 1.44, 0.11), 0.107, 0.005, IVORY)
+		_span(Vector3(0, 0.21, -0.26), Vector3(side * 0.29, 0.58, -0.21), 0.041, 0.071, GOLD)
+	_span(Vector3(0, 0.5, -0.28), Vector3(0, 0.5, -0.37), 0.117, 0.061, RUST, 1.3, 4)
 
 
 func _quiver() -> void:
@@ -331,6 +364,13 @@ func _arm(armed: bool) -> void:
 	_span(Vector3.ZERO, Vector3(0, -0.36, -0.21), 0.11, 0.1, DARK)
 	_span(Vector3(0, -0.24, -0.1), Vector3(0, -0.4, -0.27), 0.13, 0.095, STEEL)
 	match kind:
+		"boss":
+			_band(-0.15, 0.04, 0.29, 0.32, BRONZE)
+			_band(0.04, 0.18, 0.33, 0.18, _armor)
+			_band(0.16, 0.23, 0.18, 0.12, GOLD)
+			if armed:
+				_forge_hammer()
+			return
 		"lancer":
 			if not armed:
 				_shield()
@@ -359,6 +399,20 @@ func _arm(armed: bool) -> void:
 		_span(guard + Vector3.LEFT * 0.21, guard + Vector3.RIGHT * 0.21, 0.04, 0.04, GOLD)
 		_span(guard, tip, 0.083, 0.058, Color("dceffd"), 0.4, 4)
 		_span(tip, tip + Vector3.FORWARD * 0.19, 0.058, 0.001, IVORY, 0.4, 4)
+
+
+func _forge_hammer() -> void:
+	var head := Vector3(0, -0.39, -1.32)
+	_span(head, GRIP + Vector3.BACK * 0.38, 0.068, 0.063, BRONZE)
+	_span(head, head + Vector3.FORWARD * 0.45, 0.24, 0.004, GOLD, 1.0, 4)
+	for side: int in [-1, 1]:
+		var axis := Vector3.UP * side
+		_span(head, head + axis * 0.2, 0.32, 0.27, _armor, 1.0, 6)
+		_span(head + axis * 0.18, head + axis * 0.33, 0.29, 0.36, BRONZE, 1.0, 6)
+		_span(head + axis * 0.33, head + axis * 0.39, 0.36, 0.34, GOLD, 1.0, 6)
+		var boss := head + Vector3.RIGHT * side * 0.29
+		_span(boss, boss + Vector3.RIGHT * side * 0.08, 0.19, 0.13, GOLD, 1.0, 4)
+	_span(head - Vector3.UP * 0.032, head + Vector3.UP * 0.032, 0.325, 0.325, RUST, 1.0, 6)
 
 
 func _bow(armed: bool) -> void:

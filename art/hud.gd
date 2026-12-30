@@ -11,7 +11,7 @@ const Journey = preload("res://game/journey.gd")
 const Descent = preload("res://game/descent.gd")
 const Dungeon = preload("res://game/dungeon.gd")
 const Loot = preload("res://game/loot.gd")
-const NAMES := ["Eingang", "Wegscheide", "Glockenschacht", "Grabkammer"]
+const NAMES := ["Eingang", "Wegscheide", "Glockenschacht", "Grabkammer", "Glockenkammer"]
 const FLOORS := ["Vorkrypta", "Salzstollen", "Glutgießerei"]
 
 const Enemy = preload("res://game/enemy.gd")
@@ -210,6 +210,8 @@ func _draw() -> void:
 
 
 func place(run: Descent) -> String:
+	if run.current == Dungeon.CHAMBER:
+		return NAMES[Dungeon.CHAMBER]
 	return "%d  ·  %s" % [run.depth + 1, FLOORS[run.depth]]
 
 
@@ -238,9 +240,14 @@ func _title() -> void:
 
 func _village() -> void:
 	var p := Vector2(size.x - 212, 48)
-	_text(p, "Finde die Quelle des Läutens", 22, GOLD, _serif)
-	_text(p + Vector2(0, 30), "Die Treppe führt ins Gewölbe.", 17, PAPER)
-	_waves(Village.STAIRS)
+	if _journey.completed:
+		_text(p, "Die Glocke schweigt", 23, GOLD, _serif)
+		_text(p + Vector2(0, 30), "Die Namen stehen wieder am Brunnen.", 17, PAPER)
+		_text(p + Vector2(0, 57), "Reise abgeschlossen", 17, MINT)
+	else:
+		_text(p, "Finde die Quelle des Läutens", 22, GOLD, _serif)
+		_text(p + Vector2(0, 30), "Die Treppe führt ins Gewölbe.", 17, PAPER)
+		_waves(Village.STAIRS)
 	_label(Village.STAIRS, Village.landmark(Village.STAIRS), "↓   Ins Gewölbe", GOLD)
 	_label(Village.SMITH, Village.landmark(Village.SMITH), "Schmied Raban", PAPER)
 	_label(Village.MERCHANT, Village.landmark(Village.MERCHANT), "Krämerin Enna", PAPER)
@@ -248,6 +255,12 @@ func _village() -> void:
 
 
 func _map() -> void:
+	if _run.current == Dungeon.CHAMBER:
+		if _run.completed:
+			_finale()
+		else:
+			_text(Vector2(size.x - 178, 53), "Die Namen im Erz", 23, GOLD, _serif)
+		return
 	var center := Vector2(size.x - 134, 68)
 	var plan := _run.plan
 	for index in plan.cells.size():
@@ -266,6 +279,16 @@ func _map() -> void:
 	_text(center + Vector2(0, 73), "Seed %d  ·  v%d" % [_journey.seed_value, Dungeon.VERSION], 15, PAPER)
 
 
+func _finale() -> void:
+	var p := Vector2(size.x * 0.5, 68)
+	var plate := Rect2(p - Vector2(330, 53), Vector2(660, 119))
+	draw_rect(plate, INK)
+	draw_rect(plate, GOLD, false)
+	_text(p + Vector2(0, -16), "Die Namen der Vermissten", 25, GOLD, _serif)
+	_text(p + Vector2(0, 15), "Der Erzgießer war der letzte Glöckner. Er läutete für die Verschütteten.", 18, PAPER)
+	_text(p + Vector2(0, 43), "Die Tafel trägt vier Namen. Mara, Veit, Ilse und Jon.", 18, PAPER)
+
+
 func _waves(source: Vector2) -> void:
 	var elapsed := (Time.get_ticks_msec() - _rang) / 1000.0
 	if _rang > 0 and elapsed < 1.8:
@@ -278,7 +301,8 @@ func _waves(source: Vector2) -> void:
 
 func _landmarks() -> void:
 	var forward := _run.forward()
-	_waves(_run.threshold(forward))
+	if not _run.completed:
+		_waves(_game.warden_pos if _run.current == Dungeon.CHAMBER else _run.threshold(forward))
 	for item: Loot in _run.ground():
 		var bonus := "+%d Schaden" % item.damage if item.damage else "+%d Leben" % item.life
 		if item.healing:
@@ -296,11 +320,15 @@ func _label(key: Variant, point: Vector2, caption: String, color: Color) -> void
 	var foot := _screen(point)
 	var w := ThemeDB.fallback_font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 40
 	var rect := _label_rect(foot, w)
-	_targets[key] = rect
 	# Im Dorf endet der Zeiger über dem Kopf der angesprochenen Person.
 	var pin := foot
 	if not _run and key != Village.STAIRS:
 		pin = _camera.unproject_position(Vector3(point.x, 2.1, point.y))
+	elif not _run and _journey.completed:
+		# Den Wegweiser über den Querbalken setzen, damit die Namen lesbar bleiben.
+		pin = _camera.unproject_position(Vector3(point.x, 2.7, point.y))
+		rect.position.y = maxf(12.0, pin.y - 62)
+	_targets[key] = rect
 	draw_line(rect.get_center(), pin, Color(color, 0.65), 1.5, true)
 	_diamond(pin, 5, color)
 	draw_rect(rect, INK)
@@ -359,13 +387,13 @@ func _player() -> void:
 		_text(right, "Klicke zum Laufen auf den Boden", 17, PAPER)
 		_text(right + Vector2(0, 26), "oder wähle ein Ziel.", 17, PAPER)
 	elif not _run.guarded():
-		var tip := "Folge dem Läuten."
+		var tip := "Die Glocke schweigt." if _run.completed else "Folge dem Läuten."
 		if not _run.ground().is_empty():
 			tip = "Klicke auf den Fund."
 		elif _run.current == Dungeon.HUB:
 			tip = "Zum Glockentor." if _run.depth == Descent.DEPTHS - 1 else "Das Läuten führt zum Schacht."
 		elif _run.current == Dungeon.EXIT:
-			tip = "Die Treppe führt tiefer." if _run.forward() == Descent.DOWN else "Die Treppe führt zurück."
+			tip = "Die Treppe führt tiefer." if _run.forward() == Descent.DOWN else "Zur Glockenkammer."
 		_text(right, tip, 19, GOLD)
 		_text(right + Vector2(0, 26), "Klicke auf ein Ziel, um weiterzugehen.", 16, PAPER)
 	else:
@@ -386,6 +414,7 @@ func _combat_tip(right: Vector2) -> void:
 			"cantor": hint = "Im inneren Kreis bist du sicher."
 			"stalker": hint = "Wechsle die Laufrichtung."
 			"hound": hint = "Geh einen Schritt zurück."
+			"boss": hint = "Weiche seitlich aus." if foe.line else "Verlasse den Kreis."
 		_text(right, Enemy.NAMES[foe.kind] + " holt aus", 18, GOLD)
 		_text(right + Vector2(0, 26), hint, 18, PAPER)
 		return
@@ -401,6 +430,8 @@ func _enemy() -> void:
 		if enemy.hp == 0:
 			continue
 		var height := 1.8 if foe.kind == "hound" else 3.1
+		if foe.kind == "boss":
+			height = 3.8
 		var p := _camera.unproject_position(Vector3(foe.pos.x, height, foe.pos.y))
 		p.y = maxf(76, p.y - 14)
 		p.x = clampf(p.x, 114, size.x - 114)

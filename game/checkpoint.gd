@@ -7,9 +7,9 @@ const Inventory = preload("res://game/inventory.gd")
 const Journey = preload("res://game/journey.gd")
 const Loot = preload("res://game/loot.gd")
 const Skills = preload("res://game/skills.gd")
-const VERSION := 3
+const VERSION := 4
 const MAX_GROUND := 64
-const ROOMS := ["entry", "junction", "shaft", "tomb"]
+const ROOMS := ["entry", "junction", "shaft", "tomb", "chamber"]
 
 
 static func encode(trip: Journey) -> Dictionary:
@@ -20,7 +20,7 @@ static func encode(trip: Journey) -> Dictionary:
 	for item in bag.bag:
 		items.append(_item(item, "bag", Vector2(bag.bag[item])))
 	var result := {
-		"version": VERSION, "hero": "pilgrim", "quest": "find_bell",
+		"version": VERSION, "hero": "pilgrim", "quest": "find_bell", "completed": trip.completed,
 		"returned": trip.returned, "spoke": trip.spoke, "seed": trip.seed_value,
 		"xp": trip.skills.xp, "active": trip.skills.active, "gold": bag.gold,
 		"items": items, "level": null,
@@ -61,11 +61,13 @@ static func decode(source: Variant) -> Journey:
 	if data.version == 1:
 		data.active = "smash"
 		data.spoke = false
+	if data.version < 4:
+		data.completed = false
 	if not data.get("hero") is String or not data.get("quest") is String:
 		return null
 	if data.hero != "pilgrim" or data.quest != "find_bell" or not data.has("level"):
 		return null
-	if not data.get("returned") is bool or not data.get("spoke") is bool:
+	if not data.get("returned") is bool or not data.get("spoke") is bool or not data.get("completed") is bool:
 		return null
 	if not _int_in(data.get("seed"), 0, Dungeon.MAX_SEED) or not _int_in(data.get("gold"), 0, Inventory.MAX_GOLD):
 		return null
@@ -74,6 +76,7 @@ static func decode(source: Variant) -> Journey:
 	if not Skills.valid_selection(int(data.xp), data.active):
 		return null
 	var trip := Journey.new(int(data.seed))
+	trip.completed = data.completed
 	trip.returned = data.returned
 	trip.spoke = data.spoke
 	trip.inventory.gold = int(data.gold)
@@ -141,7 +144,8 @@ static func _restore_level(trip: Journey, level: Variant, version: int) -> bool:
 	var reachable := true
 	for i in floors.size():
 		var state := run.floors[i]
-		if not _restore_floor(state, floors[i]):
+		var has_chamber := version >= 4 and i == Descent.DEPTHS - 1
+		if not _restore_floor(state, floors[i], has_chamber):
 			return false
 		if not reachable and not state.visited.is_empty():
 			return false
@@ -152,11 +156,18 @@ static func _restore_level(trip: Journey, level: Variant, version: int) -> bool:
 		return false
 	if level.guarded and (not run.plan.guarded(index) or (index == Dungeon.ENTRY and run.visited.size() != 1)):
 		return false
+	# Die Kammer lässt sich erst nach dem Sieg verlassen. Auf späteren
+	# Abstiegen bleibt der Auftrag auch vor dem ersten Besuch erfüllt.
+	if Dungeon.CHAMBER in run.floors[-1].visited:
+		if level.guarded and (index != Dungeon.CHAMBER or trip.completed):
+			return false
+		if not level.guarded and not trip.completed:
+			return false
 	run.restore(index, run.visited, level.guarded, int(level.hp))
 	return true
 
 
-static func _restore_floor(state: FloorState, data: Variant) -> bool:
+static func _restore_floor(state: FloorState, data: Variant, has_chamber: bool) -> bool:
 	if not data is Dictionary or not data.get("visited") is Array or data.visited.size() > ROOMS.size():
 		return false
 	if not data.get("ground") is Array or data.ground.size() > MAX_GROUND:
@@ -170,6 +181,8 @@ static func _restore_floor(state: FloorState, data: Variant) -> bool:
 		return false
 	if state.visited.size() > 1 and Dungeon.HUB not in state.visited:
 		return false
+	if Dungeon.CHAMBER in state.visited and (not has_chamber or Dungeon.EXIT not in state.visited):
+		return false
 	for items in state.items:
 		items.clear()
 	for row in data.ground:
@@ -178,6 +191,8 @@ static func _restore_floor(state: FloorState, data: Variant) -> bool:
 			return false
 		var point := Vector2(row.x, row.y)
 		var room_index := ROOMS.find(row.place)
+		if room_index == Dungeon.CHAMBER and room_index not in state.visited:
+			return false
 		if not point.is_finite() or not state.plan.room(room_index).walkable(point):
 			return false
 		state.items[room_index][item] = point

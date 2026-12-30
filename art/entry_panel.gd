@@ -14,6 +14,7 @@ var _status := ""
 var _detail := ""
 var _story := false
 var _returned := false
+var _completed := false
 var _confirm := false
 var _locked := false
 
@@ -63,7 +64,8 @@ func show_title(detail: String, status: String, locked: bool) -> void:
 	(_new if detail.is_empty() else _resume).grab_focus()
 
 
-func talk(returned: bool) -> void:
+func talk(returned: bool, completed := false) -> void:
+	_completed = completed
 	_story = true
 	_returned = returned
 	show()
@@ -137,7 +139,10 @@ func _dialogue() -> void:
 	_line(p + Vector2(-395, -62), "Odo  ·  Laternenwart", 29, GOLD, _serif)
 	var lines := ["„Seit hundert Jahren ist der Glockenstuhl leer. Heute hat es geläutet.",
 		"Der Brunnen ist aufgesprungen. Auf den Stufen liegt Bronzestaub.“"]
-	if _returned:
+	if _completed:
+		lines = ["„Mara, Veit, Ilse und Jon. Mein Vater kannte ihre Namen noch.",
+			"Jetzt stehen sie wieder am Brunnen. Der Glöckner darf ruhen.“"]
+	elif _returned:
 		lines = ["„Du hast den Schacht gesehen? Früher stand dort unser Gießerhaus.",
 			"Die Glocke muss noch tiefer liegen. Folge ihrem Klang.“"]
 	for i in lines.size():

@@ -11,6 +11,7 @@ func run(check: Callable) -> void:
 	_key(tree.root, KEY_ESCAPE)
 	check.call(scene.menu.visible, "Esc lässt die Spielauswahl offen")
 	scene._begin()
+	scene.get_node("HUD/Bag").grab_focus()
 	var button: Button = scene.get_node_or_null("HUD/Pause")
 	check.call(button != null and button.is_visible_in_tree() and "Esc" in button.text,
 		"Die Pause ist ab dem Dorf mit Taste sichtbar")
@@ -23,12 +24,18 @@ func run(check: Callable) -> void:
 	var back: Button = menu.get_node("Resume")
 	check.call(menu.visible and back.has_focus() and scene.sound.score.current.stream_paused,
 		"Fortsetzen erhält Fokus und Musik wartet")
+	_key(tree.root, KEY_M)
+	_key(tree.root, KEY_M)
+	var room: AudioStreamPlayer3D = scene.sound.get_node("room")
+	check.call(not room.playing or room.stream_paused, "Stumm aufheben wahrt die Pause")
 	_key(tree.root, KEY_T)
 	check.call(scene.mixer.visible and not menu.visible and scene._paused(), "Ton aus der Pause öffnen")
 	_key(tree.root, KEY_ESCAPE)
 	check.call(menu.visible and not scene.mixer.visible and back.has_focus(), "Zurück bleibt in der Pause")
 	_key(tree.root, KEY_ESCAPE)
-	check.call(not scene._paused() and not scene.sound.score.current.stream_paused, "Esc setzt das Spiel fort")
+	check.call(not scene._paused() and not scene.sound.score.current.stream_paused and room.playing,
+		"Esc setzt das Spiel fort")
+	check.call(scene.get_node("HUD/Bag").has_focus(), "Fokus kehrt aus dem Untermenü zurück")
 	_key(tree.root, KEY_I)
 	_key(tree.root, KEY_ESCAPE)
 	check.call(not scene._paused() and not scene.panel.visible, "Esc schließt nur das aktive Menü")
@@ -54,7 +61,10 @@ func run(check: Callable) -> void:
 	for i in 100:
 		scene._physics_process(1.0 / 60)
 	check.call(not scene._paused() and scene.game.hero.hp < before[2], "Der unterbrochene Angriff läuft weiter")
+	var path: String = scene.sound.levels.path
 	scene.free()
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(path)
 	await tree.process_frame
 
 

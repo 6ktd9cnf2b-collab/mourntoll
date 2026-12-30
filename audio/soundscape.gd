@@ -44,7 +44,7 @@ func apply_levels() -> void:
 	if muted:
 		_silence()
 		return
-	if _active and not _players[&"room"].playing:
+	if _active and is_processing() and not _players[&"room"].playing:
 		_players[&"room"].play()
 	for player in _players.values():
 		if player.playing:
@@ -56,6 +56,8 @@ func suspend(paused: bool) -> void:
 	score.suspend(paused)
 	for player in _players.values():
 		player.stream_paused = paused
+	if not paused:
+		apply_levels()
 
 
 func enter_room(bell_position: Vector2, place := 0) -> void:

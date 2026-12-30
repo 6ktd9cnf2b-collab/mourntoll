@@ -1,0 +1,108 @@
+extends RefCounted
+
+const Journey = preload("res://game/journey.gd")
+const Loot = preload("res://game/loot.gd")
+
+
+class Probe extends "res://art/hud.gd":
+	var lines: Dictionary[String, Rect2] = {}
+
+	func _text(center: Vector2, content: String, height: int, color: Color,
+			font: Font = ThemeDB.fallback_font) -> void:
+		var extent := font.get_string_size(content, HORIZONTAL_ALIGNMENT_LEFT, -1, height)
+		var baseline := Vector2(extent.x * 0.5, font.get_ascent(height))
+		lines[content] = Rect2(center - baseline, extent)
+		super._text(center, content, height, color, font)
+
+
+func run(check: Callable) -> void:
+	var tree: SceneTree = Engine.get_main_loop()
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(1280, 800)
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	tree.root.add_child(viewport)
+	var camera := Camera3D.new()
+	viewport.add_child(camera)
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.position = Vector3(12, 14.5, 12)
+	camera.look_at(Vector3.UP * 0.5)
+	var hud := Probe.new()
+	viewport.add_child(hud)
+	var trip := Journey.new(42)
+	trip.depart()
+	trip.run.game.setup(["hound"], Vector2(7.4, 6.3))
+	hud.reset(trip, trip.run.game, camera)
+	var pause: Button = hud.get_node_or_null("Pause")
+	check.call(pause != null and hud.has_signal("pause_requested"), "Das HUD bietet eine Pausentaste")
+	if pause:
+		_keyboard(hud, pause, viewport, check)
+	hud.set_muted(true)
+	var item := Loot.make("maul", "sharp", 4)
+	trip.run.ground()[item] = Vector2(6.5, 6)
+	var message := "+8 Münzen   ·   +100 EP   ·   " + trip.skills.gain(100)
+	for extent in [Vector2(1280, 800), Vector2(1728, 800), Vector2(1280, 1280)]:
+		viewport.size = Vector2i(extent)
+		camera.size = maxf(11.6, 18.56 / extent.aspect())
+		hud.size = extent
+		hud.lines.clear()
+		hud.notice(message)
+		hud.queue_redraw()
+		await tree.process_frame
+		await tree.process_frame
+		check.call(hud.lines.has(message) and hud._targets.has(item), "Meldung und Beute sind sichtbar")
+		var cast: Button = hud.get_node("Cast")
+		check.call(cast.visible and cast.text.contains(trip.skills.title()), "Aktive Fähigkeit bleibt lesbar")
+		var score := hud.lines[hud._score(trip.run.game.warden)]
+		check.call(score.end.y < cast.position.y and not score.intersects(hud._targets[item]),
+			"Die Lebenspunkte des Hetzers bleiben über der Leiste und neben der Beute")
+		_layout(hud, extent, message, check)
+	hud.defeat()
+	check.call(hud.get_node("Restart").has_focus() and (not pause or not pause.visible),
+		"Bei Niederlage weicht Pause dem Neustart")
+	viewport.free()
+
+
+func _keyboard(hud: Probe, pause: Button, root: Viewport, check: Callable) -> void:
+	var requests := []
+	hud.connect("pause_requested", func(): requests.append(true))
+	check.call(pause.text == "Pause [Esc]" and hud.get_node("Sound").find_next_valid_focus() == pause,
+		"Tab erreicht Pause in der sichtbaren Reihenfolge")
+	pause.grab_focus()
+	var key := InputEventKey.new()
+	key.keycode = KEY_ENTER
+	key.pressed = true
+	root.push_input(key)
+	key.pressed = false
+	root.push_input(key)
+	check.call(requests.size() == 1, "Eingabe fordert die Pause genau einmal an")
+	hud.block_controls(true)
+	check.call(pause.focus_mode == Control.FOCUS_NONE and not pause.has_focus(),
+		"Die Pausentaste erhält hinter einem Menü keinen Fokus")
+	hud.block_controls(false)
+	check.call(pause.focus_mode == Control.FOCUS_ALL, "Nach dem Schließen ist Pause wieder erreichbar")
+
+
+func _layout(hud: Probe, extent: Vector2, message: String, check: Callable) -> void:
+	var area := Rect2(Vector2.ZERO, extent)
+	var occupied: Array[Rect2] = []
+	for button in hud.get_children():
+		if not button.visible:
+			continue
+		var rect: Rect2 = button.get_rect()
+		check.call(area.encloses(rect) and rect.size.x >= button.get_combined_minimum_size().x,
+			"Die Beschriftung von %s passt bei %s" % [button.name, extent])
+		for other in occupied:
+			check.call(not other.intersects(rect), "Schaltflächen sind getrennt")
+		occupied.append(rect)
+	for caption in hud.lines:
+		var line := hud.lines[caption]
+		check.call(area.encloses(line) and not occupied.any(func(r: Rect2): return r.grow(6).intersects(line)),
+			"Freier Platz für %s bei %s" % [caption, extent])
+	if hud.lines.has(message):
+		var notice := hud.lines[message].grow(5)
+		for rect in hud._targets.values():
+			check.call(area.encloses(rect) and not notice.intersects(rect), "Fundname neben der Meldung")
+		var foot := Vector2(extent.x * 0.5 - 340, extent.y - 20)
+		var label := hud._label_rect(foot, 280)
+		check.call(not notice.intersects(label),
+			"Auch vorne bleiben Fundnamen neben der Meldung lesbar")

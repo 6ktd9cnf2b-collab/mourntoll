@@ -4,11 +4,15 @@ const Descent = preload("res://game/descent.gd")
 const Dungeon = preload("res://game/dungeon.gd")
 const Fighter = preload("res://game/fighter.gd")
 const Loot = preload("res://game/loot.gd")
+const Journey = preload("res://game/journey.gd")
+const Checkpoint = preload("res://game/checkpoint.gd")
 
 
 func run(check: Callable) -> void:
 	_full_bag(check)
-	var run := Descent.new(1873)
+	var trip := Journey.new(1873)
+	trip.depart()
+	var run := trip.run
 	check.call(not run.travel(Dungeon.HUB), "Der Hüter bewacht den Weg zur Wegscheide")
 	check.call(_fight(run) == 7, "Sieben Treffer mit der Startwaffe besiegen den ersten Hüter")
 	check.call(run.ground().size() == 1, "Genau ein Fund nach einem besiegten Hüter")
@@ -46,18 +50,25 @@ func run(check: Callable) -> void:
 	check.call(run.ground().is_empty(), "Seed 1873 lässt den letzten Wurf leer")
 	_visit(run, Descent.HOME, check)
 	check.call(run.returned and run.inventory.equipped.has(Loot.WEAPON), "Rückkehr mit Waffe")
-	var next := run.next_descent()
+	trip.return_home()
+	trip = Checkpoint.decode(Checkpoint.encode(trip))
+	check.call(trip.run == null and trip.returned and trip.seed_value == 1874
+		and trip.skills.xp == 200 and trip.inventory.gold == 46, "Dorf nach zwei Siegen gespeichert")
+	trip.depart()
+	var next := trip.run
+	var safe := Checkpoint.encode(trip)
 	check.call(next.plan.cells != run.plan.cells and next.game.hero.damage == base + blade.damage,
 		"Andere Ebene mit derselben Ausrüstung")
-	next.inventory.drop(blade)
+	var carried: Loot = next.inventory.equipped[Loot.WEAPON]
+	next.inventory.drop(carried)
 	next.apply_gear()
-	next.drop(blade)
+	next.drop(carried)
 	# Ohne Gegenwehr kann der Hüter auch den zusätzlichen Schutz überwinden.
 	next.move_to(Vector2(1, 0))
 	for i in 600:
 		next.advance(1.0 / 60)
 	check.call(next.game.hero.hp == 0, "Ein weiterer Abstieg kann mit einer Niederlage enden")
-	var again := next.retry()
+	var again := Checkpoint.decode(safe).run
 	check.call(again.game.hero.hp == again.game.hero.max_hp and again.guarded()
 		and again.ground().is_empty() and again.game.hero.damage == base + blade.damage
 		and again.game.hero.max_hp == 124 and again.inventory.equipped.size() == 2,
@@ -65,7 +76,10 @@ func run(check: Callable) -> void:
 
 
 func _full_bag(check: Callable) -> void:
-	var run := Descent.new(1873)
+	var trip := Journey.new(1873)
+	trip.depart()
+	var safe := Checkpoint.encode(trip)
+	var run := trip.run
 	_fight(run)
 	var blade: Loot = run.ground().keys()[0]
 	for i in 12:
@@ -74,7 +88,7 @@ func _full_bag(check: Callable) -> void:
 	_wait(run)
 	check.call(run.ground().has(blade) and run.inventory.bag.size() == 12,
 		"Volles Inventar lässt den Fund am Boden")
-	var retry := run.retry()
+	var retry := Checkpoint.decode(safe).run
 	check.call(retry.inventory.bag.is_empty() and retry.ground().is_empty(),
 		"Neustart entfernt ungesicherte Funde und den alten Raumzustand")
 	_fight(retry)

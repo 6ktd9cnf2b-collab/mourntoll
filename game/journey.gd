@@ -21,8 +21,6 @@ func depart() -> void:
 	if run:
 		return
 	run = Descent.new(seed_value, inventory, skills)
-	inventory = run.inventory
-	skills = run.skills
 
 
 func return_home() -> void:

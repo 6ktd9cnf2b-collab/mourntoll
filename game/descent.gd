@@ -25,8 +25,6 @@ var skills: Skills
 var current := Dungeon.ENTRY
 var returned := false
 var visited: Array[int] = []
-var _initial: Inventory
-var _starting_skills: Skills
 var _items: Array[Dictionary] = []
 var _destination := NONE
 var _target: Loot
@@ -34,10 +32,8 @@ var _target: Loot
 
 func _init(value: int, carried := Inventory.new(), learned := Skills.new()) -> void:
 	plan = Dungeon.new(value)
-	_starting_skills = learned.copy()
-	skills = learned.copy()
-	_initial = carried.copy()
-	inventory = carried.copy()
+	skills = learned
+	inventory = carried
 	for i in plan.cells.size():
 		_items.append({})
 	var armor := Loot.roll(_loot_seed(Dungeon.CACHE), Loot.ARMOR)
@@ -60,14 +56,6 @@ func _enter(index: int, spawn: Vector2, hero: Fighter) -> void:
 	if index not in visited:
 		visited.append(index)
 	entered.emit()
-
-
-func retry() -> Descent:
-	return Descent.new(plan.seed_value, _initial, _starting_skills)
-
-
-func next_descent() -> Descent:
-	return Descent.new((plan.seed_value + 1) % (Dungeon.MAX_SEED + 1), inventory, skills)
 
 
 func restore(index: int, known: Array[int], guarded_room: bool, hp: int) -> void:

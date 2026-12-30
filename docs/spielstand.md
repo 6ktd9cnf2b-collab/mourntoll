@@ -10,9 +10,9 @@ neue Reise im Dorf den bisherigen Fortschritt ersetzt.
 | --- | --- |
 | Neues Spiel | Dorfplatz mit Startausrüstung, Wuchtstoß und 30 Münzen |
 | Im Dorf | Nach Gespräch, Handel und Änderungen im Inventar oder an der Fähigkeit |
-| Abstieg und Raumwechsel | Am sicheren Eintrittspunkt des jeweiligen Raums |
+| Raum- oder Ebenenwechsel | Am sicheren Eintrittspunkt des jeweiligen Raums |
 | Während eines laufenden Kampfes | Stand vor dem Kampf, einschließlich der damals vorhandenen Heilmittel |
-| Sieg | Besiegter Hüter, Erfahrung, Münzen und gegebenenfalls ein Fund am Boden |
+| Sieg über die letzte Gruppe im Raum | Geräumter Raum, Erfahrung, Münzen und gegebenenfalls ein Fund am Boden |
 | Nach einem Kampf | Auch Änderungen an Beute, Ausrüstung, Rucksack und Fähigkeitsauswahl |
 | Rückkehr | Am Dorfbrunnen mit allem, was du trägst. Der nächste Abstieg hat einen neuen Seed. |
 
@@ -20,8 +20,13 @@ Du kannst das Fenster schließen. Das Spiel schreibt bei den genannten
 Ereignissen. Es speichert keine laufende Bewegung oder Schlaganimation.
 Nach einer Niederlage stellt **R** den letzten sicheren Stand im Speicher
 wieder her. Nach dem Beenden lädt **Fortsetzen** den letzten erfolgreich
-geschriebenen Stand. Mitgebrachte Ausrüstung und besiegte Hüter bleiben
-erhalten. Was nach der Rückkehr noch im alten Gewölbe liegt, bleibt zurück.
+geschriebenen Stand. Bei mehreren Gegnergruppen beginnt der Kampf wieder
+mit der ersten Gruppe im Raum.
+
+Auf dem Rückweg durch die drei Ebenen bleiben besiegte Wachen fort.
+Liegen gelassene Funde kannst du später abholen, auch nach dem Laden.
+Erst bei der Rückkehr ins Dorf endet der Abstieg und alle Gegenstände
+am Boden bleiben im alten Gewölbe zurück.
 
 ## Dateien und Fehler
 
@@ -46,19 +51,23 @@ passende Spielfassung. **Ohne Speichern spielen** lässt die Dateien unberührt.
 
 ## Datenformat
 
-[Version 2](../game/checkpoint.gd) ist JSON. `hero` bezeichnet den Pilger
+[Version 3](../game/checkpoint.gd) ist JSON. `hero` bezeichnet den Pilger
 (`pilgrim`), `quest` den Auftrag (`find_bell`). `returned` und `spoke`
 beschreiben Rückkehr und Gespräch. `xp` bestimmt die freigeschalteten
 Fähigkeiten. `active` ist die ID der gewählten Fähigkeit. `gold` enthält
 die Münzen. Jeder Gegenstand speichert Vorlage, Zusatz und Bonus sowie
 Ausrüstungsplatz oder Rasterposition. Kampfwerte werden daraus berechnet.
 
-Im Dorf ist `level` leer. Unter der Erde sichern Seed und Generatorversion
-den Plan. Raum-IDs, besuchte Räume, die verbleibende Wache, Lebenspunkte
-und Bodenfunde bestimmen den Zustand. Beim Laden prüft das Spiel unter
-anderem Wertebereiche, bekannte IDs, belegte Felder und begehbare Orte.
+Im Dorf ist `level` leer. Unter der Erde bestimmen der Seed und
+`level.generator` die drei Grundrisse. `level.depth` zählt die Ebenen von
+0 bis 2. `room`, `guarded` und `hp` halten den aktuellen Raum, die
+verbleibende Wache und die Lebenspunkte fest. Jeder der drei Einträge in
+`level.floors` enthält die besuchten Räume (`visited`) und die Bodenfunde
+(`ground`) der jeweiligen Ebene. Das Spiel prüft beim Laden unter anderem
+die Verbindungen zwischen den Ebenen und die Fundorte im jeweiligen Raum.
 
-Die unterstützte Vorversion 1 enthält noch keine Felder für die aktive
-Fähigkeit und das Gespräch. Beim Laden gelten Wuchtstoß und ein ausstehendes
-Gespräch. Erst beim nächsten Speichern entsteht Version 2. M2 hatte noch
-keine Spielstanddatei.
+Spielstände der Versionen 1 und 2 setzen den bisherigen Abstieg auf Ebene
+eins fort. Besuchte Räume und Funde bleiben erhalten. Die beiden tieferen
+Ebenen entstehen mit ihren eigenen Funden. Bei Version 1 fehlen Angaben
+zur aktiven Fähigkeit und zum Gespräch. Dann gelten Wuchtstoß und ein
+ausstehendes Gespräch. Erst beim nächsten Speichern entsteht Version 3.

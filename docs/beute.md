@@ -18,8 +18,9 @@ und deinen neuen Kontostand, bevor du mit der Schaltfläche rechts bestätigst.
 Mit **Esc** kehrst du direkt ins Dorf zurück. Beide Händler kaufen Funde aus
 dem Rucksack an. Angelegte Ausrüstung bleibt geschützt.
 
-Du startest mit 30 Münzen und erhältst für jeden Raumkampf 8 weitere
-bis zur Grenze von 9.999 Münzen. Der Verkauf bringt den halben Grundpreis
+Du startest mit 30 Münzen und erhältst pro gewonnenem Raumkampf
+8 Münzen in der Vorkrypta, 12 im Salzstollen und 16 in der Glutgießerei.
+Bei 9.999 Münzen ist der Beutel voll. Der Verkauf bringt den halben Grundpreis
 zuzüglich einer Münze pro Zusatzpunkt. Fehlt Geld oder zusammenhängender
 Platz, findet kein Tausch statt.
 
@@ -45,8 +46,8 @@ zeigen den Zusammenhang zwischen Platzbedarf und Wirkung.
 | `tonic` | Heiltrank | 1 | heilt 24 Leben | – |
 | `resin` | Mondharz | 2 × 1 | heilt 72 Leben | – |
 
-Der erste Hüter hinterlässt eine Waffe. In der Grabkammer liegt eine
-Rüstung. Beim letzten Hüter bleibt der Wurf mit 25 % Wahrscheinlichkeit
+Der erste Raumkampf jeder Ebene bringt eine Waffe. In der Grabkammer
+liegt eine Rüstung. Am jeweiligen Ausgang bleibt der Wurf mit 25 % Wahrscheinlichkeit
 leer. Alle für den Wurf passenden Vorlagen sind gleich wahrscheinlich.
 Gefundene Ausrüstung ist mit 25 % Wahrscheinlichkeit selten. Nur Waffen können
 „Scharf“ (`sharp`, +2 bis +4 Schaden) erhalten, nur Rüstung „Gefüttert“
@@ -55,7 +56,7 @@ Rüstung erhöht das Maximum. Vor einem neuen Kampf wird das Leben aufgefüllt.
 Wiederholtes Anlegen heilt keine Wunden.
 
 Jeder Wurf hat einen eigenen Zufallsgenerator.
-[Descent](../game/descent.gd) leitet seinen Startwert aus dem Seed der Ebene
+[FloorState](../game/floor_state.gd) leitet seinen Startwert aus dem Seed der Ebene
 und dem Raum ab. Die Reihenfolge der Besuche beeinflusst weder Funde noch
 Grundriss. Zwei gleiche Würfe erzeugen getrennte Gegenstände. Die Vorschau
 prüft den Tausch auf einer Kopie des [Inventars](../game/inventory.gd).

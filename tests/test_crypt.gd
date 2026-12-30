@@ -61,4 +61,25 @@ func run(check: Callable) -> void:
 	check.call(crypt.pick_floor(ground, ray) == ground, "Die alte Treppe fängt keine Klicks mehr ab")
 	check.call(crypt._loot.get_child_count() == 0 and crypt.floor_height(Vector2(4.8, -3.8)) == 0,
 		"Beim Wechsel in einen Raum ohne Treppe verschwinden alte Beutel und Stufen")
+	_depths(crypt, check)
 	crypt.free()
+
+
+func _depths(crypt: Probe, check: Callable) -> void:
+	var room := Room.new(1, [Vector2i.UP, Vector2i.LEFT, Vector2i.DOWN, Vector2i.RIGHT])
+	var stairs := Vector2(4.8, -3.8)
+	for depth in [1, 2, 0]:
+		crypt.stones.clear()
+		crypt.build(room, 1873, stairs, true, depth)
+		for direction in room.doors:
+			var threshold := Room.door_point(direction) + Vector2(direction) * 0.7
+			check.call(not crypt.has_stone(Vector3(threshold.x, 0.19, threshold.y)),
+				"Ebene %d lässt den Durchgang %s frei" % [depth, direction])
+		check.call(crypt.has_node("SaltVeins") == (depth == 1)
+			and crypt.has_node("CastingChannels") == (depth == 2),
+			"Beim Ebenenwechsel wechseln auch die Bodeneinlagen")
+		check.call(crypt.has_node("Bell") == (depth == 2), "Nur der letzte Ausgang trägt die Glocke")
+		check.call(crypt._obstacles.size() == room.pillars.size() and is_equal_approx(crypt.floor_height(stairs), 0.16),
+			"Grundriss und Treppenhöhe bleiben erhalten")
+	crypt.build(room, 1873, Vector2(-5.8, 3.8), false, 2)
+	check.call(not crypt.has_node("Bell"), "Die Eingangstreppe führt nicht zur Glockenkammer")

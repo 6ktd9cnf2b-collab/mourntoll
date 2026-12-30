@@ -28,14 +28,15 @@ Schmied Raban und Krämerin Enna.
    in der Grabkammer eine Rüstung holen oder direkt zum Glockenschacht gehen.
    Vor jedem neuen Kampf füllt sich dein Leben. **M** schaltet den Ton um.
    Sichtbare Wellen zeigen auch stumm die Richtung der Glocke.
-5. **Besiege den zweiten Hüter** und wähle **Rückkehr** an der Treppe.
-   Wieder im Dorf kannst du Funde verkaufen, Heilmittel kaufen oder direkt
-   mit deiner Ausrüstung erneut absteigen. **Esc** schließt das offene Menü.
-
-Ab dem zweiten Abstieg lernst du fünf weitere Wachen zunächst einzeln
-kennen. Erst danach greifen Paare an. Jede neue Gruppe beginnt mit vollem
-Leben und voller Kraft. Belohnung und Speicherpunkt folgen nach dem
-letzten Gegner des Raums.
+5. **Besiege den zweiten Hüter.** Die Treppe am Glockenschacht führt
+   in den Salzstollen, von dort geht es weiter zur Glutgießerei. Die
+   Wegweiser nennen das Ziel. Die Karte zeigt die aktuelle Ebene und
+   den Raum. Die Gegner stellen sich einzeln vor, bevor am Glockentor
+   zwei Paare kämpfen.
+6. **Kehre ins Dorf zurück.** Gehe über die Wegscheide zum Eingang jeder
+   Ebene. Die Treppe mit dem Pfeil nach oben führt zurück. Erst im Dorf
+   endet der Abstieg. Mitgebrachte Ausrüstung bleibt dir erhalten.
+   **Esc** schließt das offene Menü.
 
 ## Die Reise fortsetzen
 
@@ -84,6 +85,7 @@ spielbare Ersatzplan samt erwarteter Warnung aus dem Testlauf aufrufen.
 - [Dorfplatz](docs/dorf.md) und [Raumteile im Gewölbe](docs/raumteile.md)
 - [Pilger und Fähigkeiten](docs/faehigkeiten.md) und [Wachen im Gewölbe](docs/gegner.md)
 - [Beute, Handel und Inventar](docs/beute.md)
+- [Drei Ebenen und geprüfte Wege](docs/ebenen.md)
 - [Klänge und Richtungsprüfung](docs/klang.md)
 - [Dorf und dauerhafter Fortschritt in M3](docs/m3-pruefung.md)
 - [Erster Abstieg in M2](docs/m2-pruefung.md) und [erstes Duell in M1](docs/m1-pruefung.md)

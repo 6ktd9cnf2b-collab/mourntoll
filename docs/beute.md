@@ -1,34 +1,60 @@
-# Funde im ersten Abstieg
+# Funde und Handel
 
 Ein Klick auf einen Fund öffnet nach der Aufnahme die Vorschau. **Anlegen**
 tauscht den Gegenstand mit der bisherigen Ausrüstung. **Ablegen** bringt ihn
-zurück in den Rucksack. **Auf den Boden** lässt ihn im Raum liegen. Mit **I**
-oder **Esc** schließt du die Vorschau ohne weitere Änderungen.
+zurück in den Rucksack. Mit **Auf den Boden** lässt du ihn im Gewölbe
+liegen. Mit **I** oder **Esc** schließt du die Vorschau ohne weitere Änderungen.
 
 Der Rucksack hat sechs Spalten und vier Reihen. Klicke einen Gegenstand an,
 dann ein freies Feld als neue linke obere Ecke. Ein erneuter Klick auf den
 Gegenstand hebt die Auswahl auf. Für einen Tausch muss die bisherige
 Ausrüstung ins Raster passen. Die frei werdenden Felder zählen dabei mit.
 
-## Werte und Würfe
+## Im Dorf handeln
 
-| Vorlagen-ID | Fund | Felder | Grundbonus | Selten mit Zusatz |
+Ein Klick auf **Schmied Raban** oder **Krämerin Enna** öffnet den Handel.
+Wähle unter **Kaufen** oder **Verkaufen** einen Gegenstand. Prüfe den Preis
+und deinen neuen Kontostand, bevor du mit der Schaltfläche rechts bestätigst.
+Mit **Esc** kehrst du direkt ins Dorf zurück. Beide Händler kaufen Funde aus
+dem Rucksack an. Angelegte Ausrüstung bleibt geschützt.
+
+Du startest mit 30 Münzen und erhältst für jeden besiegten Hüter 8 weitere
+bis zur Grenze von 9.999 Münzen. Der Verkauf bringt den halben Grundpreis
+zuzüglich einer Münze pro Zusatzpunkt. Fehlt Geld oder zusammenhängender
+Platz, findet kein Tausch statt.
+
+Raban verkauft drei Waffen und drei Rüstungsteile für den Einstieg. Stärkere
+Ausrüstung und seltene Varianten gibt es nur in der Tiefe. Enna verkauft
+sechs Heilmittel. Bei einer Verwundung wählst du im Inventar ein Heilmittel
+und klickst auf **Verwenden**. Die Vorschau zeigt die tatsächliche Heilung.
+Bei vollem Leben behältst du den Gegenstand.
+
+## Katalog und Würfe
+
+Der [Katalog](../game/loot.gd) umfasst zwölf Waffen, zwölf Rüstungsteile und
+sechs Heilmittel. Jede Vorlage hat eine feste ID und ein [eigenes Symbol](../art/item_icon.gd).
+Alle Rüstungsteile teilen sich einen Ausrüstungsplatz. Einige Beispiele
+zeigen den Zusammenhang zwischen Platzbedarf und Wirkung.
+
+| Vorlagen-ID | Fund | Felder | Wirkung | Selten mit Zusatz |
 | --- | --- | --- | --- | --- |
 | `bronze` | Bronzeklinge | 1 × 2 | +5 Schaden | +7 bis +9 |
 | `greatsword` | Zweihänder | 1 × 3 | +7 Schaden | +9 bis +11 |
 | `mail` | Ringhemd | 2 × 2 | +24 max. Leben | +30 bis +36 |
 | `plate` | Brustpanzer | 2 × 3 | +36 max. Leben | +42 bis +48 |
+| `tonic` | Heiltrank | 1 | heilt 24 Leben | – |
+| `resin` | Mondharz | 2 × 1 | heilt 72 Leben | – |
 
 Der erste Hüter hinterlässt eine Waffe. In der Grabkammer liegt eine
 Rüstung. Beim letzten Hüter bleibt der Wurf mit 25 % Wahrscheinlichkeit
 leer. Alle für den Wurf passenden Vorlagen sind gleich wahrscheinlich.
-Jeder Fund ist mit 25 % Wahrscheinlichkeit selten. Nur Waffen können
+Gefundene Ausrüstung ist mit 25 % Wahrscheinlichkeit selten. Nur Waffen können
 „Scharf“ (`sharp`, +2 bis +4 Schaden) erhalten, nur Rüstung „Gefüttert“
 (`lined`, +6 bis +12 maximales Leben). Die Grenzen sind eingeschlossen.
 Rüstung erhöht das Maximum. Vor einem neuen Kampf wird das Leben aufgefüllt.
 Wiederholtes Anlegen heilt keine Wunden.
 
-[Loot](../game/loot.gd) benutzt einen eigenen Zufallsgenerator je Wurf.
+Jeder Wurf hat einen eigenen Zufallsgenerator.
 [Descent](../game/descent.gd) leitet seinen Startwert aus dem Seed der Ebene
 und dem Raum ab. Die Reihenfolge der Besuche beeinflusst weder Funde noch
 Grundriss. Zwei gleiche Würfe erzeugen getrennte Gegenstände. Die Vorschau

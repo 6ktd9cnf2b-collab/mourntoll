@@ -9,27 +9,36 @@ und die Entwicklung der Spielfigur durch Ausrüstung und Fähigkeiten.
 
 ## Den ersten Abstieg spielen
 
-Du beginnst an der Treppe in der Vorkrypta. Folge der Glocke durch das
-Gewölbe und erreiche die Rückkehrtreppe im Glockenschacht.
+Wähle **Neues Spiel**. Auf dem Dorfplatz hörst du den ersten Glockenschlag.
+Klicke beim aufgebrochenen Brunnen auf **Ins Gewölbe**. Die Treppe ist
+auch stumm sichtbar. Wenn du möchtest, sprich vorher mit Odo oder besuche
+Schmied Raban und Krämerin Enna.
 
 1. **Klicke auf den Boden**, um zu laufen. **Klicke auf den Glockenhüter**,
    um dich zu nähern und wiederholt zuzuschlagen. Sobald er ausholt, klicke
    außerhalb des Warnkreises auf den Boden. Greife in seiner Erholung erneut an.
+   Mit **Q** kannst du zusätzlich den Wuchtstoß einsetzen.
 2. **Klicke auf den Fund** und vergleiche Schaden und Platz im Rucksack.
    Wähle **Anlegen**, um die Waffe zu benutzen. **I** öffnet und schließt
-   das Inventar. Solange es offen ist, pausiert das Spiel. **Esc** schließt es ebenfalls.
-3. **Klicke auf den Namen eines Durchgangs.** An der Wegscheide kannst du
+   das Inventar. Solange es offen ist, pausiert das Spiel.
+3. **Wähle mit K eine Fähigkeit.** Nach dem ersten Sieg kannst du zum
+   Beispiel den Bannschlag wählen. Drücke **Q**, sobald der nächste Hüter
+   ausholt, um seinen Schlag zu unterbrechen. Alle Fähigkeiten sind freiwillig.
+4. **Klicke auf den Namen eines Durchgangs.** An der Wegscheide kannst du
    in der Grabkammer eine Rüstung holen oder direkt zum Glockenschacht gehen.
    Vor jedem neuen Kampf füllt sich dein Leben. **M** schaltet den Ton um.
    Sichtbare Wellen zeigen auch stumm die Richtung der Glocke.
-4. **Besiege den zweiten Hüter** und wähle **Rückkehr** an der Treppe.
-   Mit **R** beginnst du einen neuen Abstieg mit deiner Ausrüstung und
-   dem Inhalt des Rucksacks. Nach einer Niederlage wiederholt **R** den
-   gescheiterten Abstieg mit dem Besitz vom Beginn dieses Versuchs.
+5. **Besiege den zweiten Hüter** und wähle **Rückkehr** an der Treppe.
+   Wieder im Dorf kannst du Funde verkaufen, Heilmittel kaufen oder direkt
+   mit deiner Ausrüstung erneut absteigen. **Esc** schließt das offene Menü.
 
-Der Fortschritt bleibt bis zum Schließen des Spiels erhalten. Das Dorf
-und dauerhafte Spielstände folgen später. Das [Spielkonzept](docs/spielkonzept.md)
-beschreibt die geplante Demo.
+## Die Reise fortsetzen
+
+Mourntoll speichert automatisch. **Fortsetzen** lädt nach einem Neustart
+den letzten sicheren Stand. Nach einer Niederlage beginnt **R** den
+aktuellen Kampf von vorn. Ein vorhandener Spielstand wird bei **Neues
+Spiel** erst nach Bestätigung ersetzt. Einzelheiten stehen unter
+[Spielstand und Wiederherstellung](docs/spielstand.md).
 
 ## Lokal starten und testen
 
@@ -55,8 +64,8 @@ Alternativ im Projektmanager [project.godot](project.godot) importieren
 und mit F5 starten. Der Testlauf ohne Editor führt alle `tests/test_*.gd`
 aus und liefert bei Fehlern einen von null verschiedenen Status.
 
-Die Karte oben rechts zeigt den Seed und die Generatorversion. Der erste
-Abstieg startet mit `1873`. Für einen bestimmten Grundriss übergib nach
+Die Karte im Gewölbe zeigt den Seed und die Generatorversion. Der erste
+Abstieg startet mit `1873`. Für den ersten Grundriss eines neuen Spiels übergib nach
 `--` eine Zahl mit einer bis neun Ziffern. Mit `2828` lässt sich der
 spielbare Ersatzplan samt erwarteter Warnung aus dem Testlauf aufrufen.
 
@@ -66,9 +75,12 @@ spielbare Ersatzplan samt erwarteter Warnung aus dem Testlauf aufrufen.
 
 ## Spielinhalte und Prüfergebnisse
 
-- [Raumteile, Maßstab und Licht](docs/raumteile.md)
-- [Beute, Inventar und Werte](docs/beute.md)
+- [Spielkonzept und Umfang der geplanten Demo](docs/spielkonzept.md)
+- [Dorfplatz](docs/dorf.md) und [Raumteile im Gewölbe](docs/raumteile.md)
+- [Pilger und Fähigkeiten](docs/faehigkeiten.md)
+- [Beute, Handel und Inventar](docs/beute.md)
 - [Klänge und Richtungsprüfung](docs/klang.md)
+- [Dorf und dauerhafter Fortschritt in M3](docs/m3-pruefung.md)
 - [Erster Abstieg in M2](docs/m2-pruefung.md) und [erstes Duell in M1](docs/m1-pruefung.md)
 
 ## Mit dem Projekt arbeiten

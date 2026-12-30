@@ -3,27 +3,70 @@ extends RefCounted
 const Loot := preload("res://game/loot.gd")
 const WEAPON := "weapon"
 const ARMOR := "armor"
+const CONSUMABLE := "consumable"
+
+# Die Reihenfolge ist Teil der reproduzierbaren Würfe in bestehenden Dungeons.
 const TEMPLATES := {
-	"bronze": {"slot": WEAPON, "size": Vector2i(1, 2), "value": 5},
-	"greatsword": {"slot": WEAPON, "size": Vector2i(1, 3), "value": 7},
-	"mail": {"slot": ARMOR, "size": Vector2i(2, 2), "value": 24},
-	"plate": {"slot": ARMOR, "size": Vector2i(2, 3), "value": 36},
+	"bronze": {"slot": WEAPON, "size": Vector2i(1, 2), "value": 5, "price": 28, "symbol": 0},
+	"dirk": {"slot": WEAPON, "size": Vector2i(1, 1), "value": 3, "price": 14, "symbol": 1},
+	"hatchet": {"slot": WEAPON, "size": Vector2i(1, 2), "value": 4, "price": 20, "symbol": 3},
+	"greataxe": {"slot": WEAPON, "size": Vector2i(2, 3), "value": 9, "price": 56, "symbol": 4},
+	"cleaver": {"slot": WEAPON, "size": Vector2i(1, 2), "value": 6, "price": 34, "symbol": 5},
+	"mallet": {"slot": WEAPON, "size": Vector2i(1, 2), "value": 5, "price": 26, "symbol": 6},
+	"maul": {"slot": WEAPON, "size": Vector2i(2, 3), "value": 10, "price": 62, "symbol": 7},
+	"greatsword": {"slot": WEAPON, "size": Vector2i(1, 3), "value": 7, "price": 40, "symbol": 2},
+	"mace": {"slot": WEAPON, "size": Vector2i(1, 2), "value": 7, "price": 44, "symbol": 8},
+	"pike": {"slot": WEAPON, "size": Vector2i(1, 3), "value": 6, "price": 32, "symbol": 9},
+	"fork": {"slot": WEAPON, "size": Vector2i(1, 3), "value": 8, "price": 46, "symbol": 10},
+	"halberd": {"slot": WEAPON, "size": Vector2i(1, 4), "value": 11, "price": 66, "symbol": 11},
+	"jerkin": {"slot": ARMOR, "size": Vector2i(2, 2), "value": 18, "price": 26, "symbol": 12},
+	"plate": {"slot": ARMOR, "size": Vector2i(2, 3), "value": 36, "price": 54, "symbol": 13},
+	"mail": {"slot": ARMOR, "size": Vector2i(2, 2), "value": 24, "price": 36, "symbol": 14},
+	"cap": {"slot": ARMOR, "size": Vector2i(1, 1), "value": 10, "price": 12, "symbol": 15},
+	"helm": {"slot": ARMOR, "size": Vector2i(2, 1), "value": 16, "price": 24, "symbol": 16},
+	"mask": {"slot": ARMOR, "size": Vector2i(1, 2), "value": 22, "price": 34, "symbol": 17},
+	"buckler": {"slot": ARMOR, "size": Vector2i(1, 2), "value": 14, "price": 20, "symbol": 18},
+	"kite": {"slot": ARMOR, "size": Vector2i(2, 2), "value": 28, "price": 44, "symbol": 19},
+	"tower": {"slot": ARMOR, "size": Vector2i(2, 3), "value": 40, "price": 60, "symbol": 20},
+	"shawl": {"slot": ARMOR, "size": Vector2i(1, 2), "value": 20, "price": 30, "symbol": 21},
+	"cape": {"slot": ARMOR, "size": Vector2i(2, 2), "value": 26, "price": 40, "symbol": 22},
+	"shroud": {"slot": ARMOR, "size": Vector2i(2, 3), "value": 32, "price": 48, "symbol": 23},
+	"tonic": {"slot": CONSUMABLE, "size": Vector2i(1, 1), "value": 24, "price": 8, "symbol": 24},
+	"elixir": {"slot": CONSUMABLE, "size": Vector2i(1, 1), "value": 36, "price": 14, "symbol": 25},
+	"nectar": {"slot": CONSUMABLE, "size": Vector2i(1, 1), "value": 60, "price": 26, "symbol": 26},
+	"salve": {"slot": CONSUMABLE, "size": Vector2i(1, 1), "value": 12, "price": 4, "symbol": 27},
+	"balm": {"slot": CONSUMABLE, "size": Vector2i(2, 1), "value": 44, "price": 16, "symbol": 28},
+	"resin": {"slot": CONSUMABLE, "size": Vector2i(2, 1), "value": 72, "price": 28, "symbol": 29},
 }
 const AFFIXES := {
 	"sharp": {"slot": WEAPON, "min": 2, "max": 4},
 	"lined": {"slot": ARMOR, "min": 6, "max": 12},
 }
 const NAMES := {
-	"bronze": "Bronzeklinge", "greatsword": "Zweihänder",
-	"mail": "Ringhemd", "plate": "Brustpanzer",
+	"bronze": "Bronzeklinge", "dirk": "Grabdolch", "greatsword": "Zweihänder",
+	"hatchet": "Handbeil", "greataxe": "Doppelaxt", "cleaver": "Spalter",
+	"mallet": "Schlägel", "maul": "Glockenbrecher", "mace": "Streitkolben",
+	"pike": "Eisenpike", "fork": "Gruftgabel", "halberd": "Hellebarde",
+	"jerkin": "Lederwams", "mail": "Ringhemd", "plate": "Brustpanzer",
+	"cap": "Eisenkappe", "helm": "Topfhelm", "mask": "Totenmaske",
+	"buckler": "Faustschild", "kite": "Spitzschild", "tower": "Turmschild",
+	"shawl": "Wolltuch", "cape": "Aschenmantel", "shroud": "Trauerflor",
+	"tonic": "Heiltrank", "elixir": "Wurzelelixier", "nectar": "Goldnektar",
+	"salve": "Moossalbe", "balm": "Wundbalsam", "resin": "Mondharz",
 }
 
 var id: String
 var slot: String
 var size: Vector2i
 var title: String
+var symbol: int
+var price: int
+var resale: int:
+	get: return floori(price * 0.5)
+var affix: String
 var damage := 0
 var life := 0
+var healing := 0
 var bonus := 0
 var rare: bool:
 	get: return bonus > 0
@@ -42,11 +85,14 @@ static func make(template_id: String, affix := "", extra := 0) -> Loot:
 	item.title = NAMES[template_id]
 	item.size = base.size
 	item.slot = base.slot
+	item.symbol = base.symbol
+	item.price = base.price + extra * 2
+	item.affix = affix
 	item.bonus = extra
-	if item.slot == WEAPON:
-		item.damage = base.value + extra
-	else:
-		item.life = base.value + extra
+	match item.slot:
+		WEAPON: item.damage = base.value + extra
+		ARMOR: item.life = base.value + extra
+		CONSUMABLE: item.healing = base.value
 	return item
 
 
@@ -62,7 +108,7 @@ static func roll(seed_value: int, guaranteed_slot := "", table: Array = TEMPLATE
 	if options.is_empty():
 		return null
 	var key := options[rng.randi_range(0, options.size() - 1)]
-	if rng.randi_range(0, 3) != 0:
+	if TEMPLATES[key].slot == CONSUMABLE or rng.randi_range(0, 3) != 0:
 		return make(key)
 	var affix := "sharp" if TEMPLATES[key].slot == WEAPON else "lined"
 	var rule: Dictionary = AFFIXES[affix]

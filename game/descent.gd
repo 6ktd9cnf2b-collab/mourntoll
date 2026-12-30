@@ -7,6 +7,7 @@ const Fighter = preload("res://game/fighter.gd")
 const Inventory = preload("res://game/inventory.gd")
 const Loot = preload("res://game/loot.gd")
 const Room = preload("res://game/room.gd")
+const Skills = preload("res://game/skills.gd")
 const HOME := 4
 const NONE := -1
 
@@ -15,23 +16,24 @@ signal ground_changed
 signal picked_up(item: Loot)
 signal bag_full
 signal ended
+signal victory(gold: int, xp: int, explanation: String)
 
 var plan: Dungeon
 var game: Encounter
 var inventory: Inventory
+var skills: Skills
 var current := Dungeon.ENTRY
 var returned := false
 var visited: Array[int] = []
-var _initial: Inventory
 var _items: Array[Dictionary] = []
 var _destination := NONE
 var _target: Loot
 
 
-func _init(value: int, carried := Inventory.new()) -> void:
+func _init(value: int, carried := Inventory.new(), learned := Skills.new()) -> void:
 	plan = Dungeon.new(value)
-	_initial = carried.copy()
-	inventory = carried.copy()
+	skills = learned
+	inventory = carried
 	for i in plan.cells.size():
 		_items.append({})
 	var armor := Loot.roll(_loot_seed(Dungeon.CACHE), Loot.ARMOR)
@@ -46,6 +48,7 @@ func _enter(index: int, spawn: Vector2, hero: Fighter) -> void:
 	apply_gear()
 	if index not in visited and plan.guarded(index):
 		game.warden_pos = plan.enemy(index)
+		skills.reset()
 		# Vor jedem neuen Kampf einmal erholen, auch mit frisch angelegter Rüstung.
 		hero.hp = hero.max_hp
 	else:
@@ -55,12 +58,20 @@ func _enter(index: int, spawn: Vector2, hero: Fighter) -> void:
 	entered.emit()
 
 
-func retry() -> Descent:
-	return Descent.new(plan.seed_value, _initial)
+func restore(index: int, known: Array[int], guarded_room: bool, hp: int) -> void:
+	visited = known.duplicate()
+	if guarded_room:
+		visited.erase(index)
+	var spawn := Dungeon.START
+	if index != Dungeon.ENTRY:
+		var previous := Dungeon.ENTRY if index == Dungeon.HUB else Dungeon.HUB
+		spawn = Room.arrival(plan.cells[previous] - plan.cells[index])
+	_enter(index, spawn, Fighter.new(Fighter.HERO))
+	game.hero.hp = hp
 
 
-func next_descent() -> Descent:
-	return Descent.new((plan.seed_value + 1) % (Dungeon.MAX_SEED + 1), inventory)
+func room_items(index: int) -> Dictionary:
+	return _items[index]
 
 
 func finished() -> bool:
@@ -152,18 +163,35 @@ func drop(item: Loot) -> void:
 func advance(delta: float) -> void:
 	if finished():
 		return
+	skills.advance(delta)
 	var fighting := guarded()
 	game.advance(delta)
 	if game.hero.hp == 0:
 		ended.emit()
 	elif fighting and not guarded():
-		var guarantee := Loot.WEAPON if current == Dungeon.ENTRY else ""
-		var item := Loot.roll(_loot_seed(current), guarantee)
-		if item != null:
-			ground()[item] = game.warden_pos
-			ground_changed.emit()
+		_reward()
 	elif game.route.is_empty():
 		_arrive()
+
+
+func cast() -> String:
+	var failure := skills.use(game)
+	if failure.is_empty() and not guarded():
+		_reward()
+	return failure
+
+
+func _reward() -> void:
+	var guarantee := Loot.WEAPON if current == Dungeon.ENTRY else ""
+	var item := Loot.roll(_loot_seed(current), guarantee)
+	if item != null:
+		ground()[item] = game.warden_pos
+		ground_changed.emit()
+	var coins := mini(8, Inventory.MAX_GOLD - inventory.gold)
+	inventory.gold += coins
+	var xp := mini(Skills.XP_STEP, Skills.MAX_XP - skills.xp)
+	var explanation := skills.gain(xp)
+	victory.emit(coins, xp, explanation)
 
 
 func _arrive() -> void:

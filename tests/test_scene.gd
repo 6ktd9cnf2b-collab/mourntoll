@@ -1,5 +1,8 @@
 extends RefCounted
 
+const Village = preload("res://art/village.gd")
+const Dungeon = preload("res://game/dungeon.gd")
+
 
 func run(check: Callable) -> void:
 	var path: String = ProjectSettings.get_setting("application/run/main_scene")
@@ -8,6 +11,8 @@ func run(check: Callable) -> void:
 		return
 	var scene: PackedScene = load(path)
 	var duel := scene.instantiate()
+	var save_path := "user://test-scene-%d-%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
+	duel.store.path = save_path
 	var tree: SceneTree = Engine.get_main_loop()
 	tree.root.add_child(duel)
 	await tree.process_frame
@@ -16,6 +21,19 @@ func run(check: Callable) -> void:
 		"Die Kamera ist orthografisch")
 	check.call(duel.has_node("Hero") and duel.has_node("Warden"), "Beide Figuren sind im Raum")
 	duel.set_physics_process(false)
+	check.call(duel.menu.visible and not FileAccess.file_exists(save_path), "Startmenü speichert nichts")
+	_click(tree.root, duel.menu.get_node("New").get_global_rect().get_center())
+	check.call(duel.in_village() and not duel.warden.visible and FileAccess.file_exists(save_path),
+		"Neues Spiel beginnt im sicheren Dorf")
+	await tree.process_frame
+	var stairs := camera.unproject_position(Vector3(Village.STAIRS.x, 0, Village.STAIRS.y))
+	_click(tree.root, stairs)
+	for tick in 200:
+		duel._physics_process(1.0 / 60)
+		if not duel.in_village():
+			break
+	check.call(not duel.in_village() and duel.warden.visible and not duel.journey.spoke,
+		"Ein Klick auf die Treppe genügt ohne Gespräch oder Handel")
 	_click(tree.root, duel.get_node("HUD/Bag").get_global_rect().get_center())
 	check.call(duel.panel.visible and not duel.sound.is_processing(),
 		"Die Glocke wartet während der Inventarpause")
@@ -51,6 +69,9 @@ func run(check: Callable) -> void:
 		check.call(duel.game.hero.hp == 0, "Duell endet mit Niederlage")
 		check.call(duel.sound.get_node("hit").playing and not duel.sound.get_node("room").playing,
 			"Der letzte Treffer ist hörbar und die Raumkulisse endet")
+		await tree.process_frame
+		check.call(not duel.get_node("HUD/Skills").visible and not duel.get_node("HUD/Cast").visible,
+			"Nach einer Niederlage ist nur der Neustart aktiv")
 		var key := InputEventKey.new()
 		key.keycode = KEY_R
 		key.pressed = true
@@ -59,10 +80,64 @@ func run(check: Callable) -> void:
 		check.call(duel.game.hero.hp == duel.game.hero.max_hp and not duel.game.alert
 			and duel.hero._recoil == 0.0 and duel.find_children("Warden*", "", false, false).size() == 1,
 			"R startet ohne alte Trefferreaktion oder doppelten Gegner neu")
+	# Am zweiten Kampf beenden, neu laden und verlieren. Der erste Sieg muss einmalig bleiben.
+	duel.game.warden_pos = duel.game.hero_pos + Vector2.UP
+	duel.game.warden.hp = 1
+	duel._cast()
+	for destination in [Dungeon.HUB, Dungeon.EXIT]:
+		duel.descent.travel(destination)
+		for i in 300:
+			duel._physics_process(1.0 / 60)
+			if duel.descent.current == destination:
+				break
 	duel.sound.stop()
 	duel.queue_free()
+	await tree.process_frame
+	var resumed := scene.instantiate()
+	resumed.store.path = save_path
+	tree.root.add_child(resumed)
+	resumed.set_physics_process(false)
+	await tree.process_frame
+	_click(tree.root, resumed.menu.get_node("New").get_global_rect().get_center())
+	check.call(resumed.menu.visible and resumed.menu.get_node("Back").visible,
+		"Neues Spiel ersetzt einen Spielstand erst nach Bestätigung")
+	_click(tree.root, resumed.menu.get_node("Back").get_global_rect().get_center())
+	_click(tree.root, resumed.menu.get_node("Continue").get_global_rect().get_center())
+	check.call(resumed.descent.current == Dungeon.EXIT and resumed.journey.skills.xp == 100,
+		"Fortsetzen startet wieder vor dem zweiten Kampf")
+	resumed.descent.attack()
+	for tick in 600:
+		resumed._physics_process(1.0 / 60)
+	check.call(resumed.game.hero.hp == 0, "Niederlage im geladenen zweiten Kampf")
+	resumed._restart()
+	check.call(resumed.descent.current == Dungeon.EXIT and resumed.journey.inventory.gold == 38
+		and resumed.journey.skills.xp == 100 and resumed.descent.room_items(Dungeon.ENTRY).size() == 1,
+		"Neustart am Schacht ohne Verdopplung von Münzen, EP und Bodenfund")
+	resumed.game.warden.hp = 1
+	resumed.game.warden_pos = resumed.game.hero_pos + Vector2.UP
+	resumed._cast()
+	resumed.descent.travel(resumed.descent.HOME)
+	for step in 300:
+		resumed._physics_process(1.0 / 60)
+		if resumed.in_village():
+			break
+	check.call(resumed.in_village() and resumed.store.read().returned
+		and resumed.journey.inventory.gold == 46, "Sichere Rückkehr aktualisiert den lokalen Spielstand")
+	resumed.shop.open(resumed.journey.inventory, 1)
+	_click(tree.root, resumed.shop.get_node("Trade").get_global_rect().get_center())
+	var inventory_key := InputEventKey.new()
+	inventory_key.pressed = true
+	inventory_key.keycode = KEY_I
+	tree.root.push_input(inventory_key)
+	check.call(resumed.panel.visible and not resumed.shop.visible and resumed.store.read().inventory.bag.size() == 1,
+		"Nach dem Kauf öffnet I wie angekündigt direkt den Rucksack mit dem gesicherten Fund")
+	resumed.sound.stop()
+	resumed.queue_free()
 	# Der Audiothread gibt gestoppte Wiedergaben beim nächsten Mischvorgang frei.
 	await tree.create_timer(0.1).timeout
+	for suffix in ["", ".bak", ".tmp"]:
+		if FileAccess.file_exists(save_path + suffix):
+			DirAccess.remove_absolute(save_path + suffix)
 
 
 func _click(window: Window, point: Vector2) -> void:

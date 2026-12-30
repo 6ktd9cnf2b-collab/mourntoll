@@ -5,9 +5,11 @@ const Loot := preload("res://game/loot.gd")
 const Fighter := preload("res://game/fighter.gd")
 const GRID := Vector2i(6, 4)
 const NO_SPACE := Vector2i(-1, -1)
+const MAX_GOLD := 9999
 
 var bag: Dictionary[Loot, Vector2i] = {}
 var equipped: Dictionary[String, Loot] = {}
+var gold := 30
 
 
 func copy() -> Inventory:
@@ -15,6 +17,7 @@ func copy() -> Inventory:
 	var other := Inventory.new()
 	other.bag = bag.duplicate()
 	other.equipped = equipped.duplicate()
+	other.gold = gold
 	return other
 
 
@@ -50,7 +53,7 @@ func move_item(item: Loot, cell: Vector2i) -> bool:
 
 
 func equip(item: Loot, slot := "") -> bool:
-	if not bag.has(item) or (slot != "" and item.slot != slot):
+	if not bag.has(item) or item.slot == Loot.CONSUMABLE or (slot != "" and item.slot != slot):
 		return false
 	var old: Loot = equipped.get(item.slot)
 	if old:
@@ -79,6 +82,16 @@ func drop(item: Loot) -> bool:
 	if bag.erase(item):
 		return true
 	return item != null and equipped.get(item.slot) == item and equipped.erase(item.slot)
+
+
+func consume(item: Loot, hero: Fighter) -> bool:
+	if not hero or hero.hp <= 0 or hero.hp >= hero.max_hp:
+		return false
+	if not bag.has(item) or item.slot != Loot.CONSUMABLE:
+		return false
+	hero.hp = mini(hero.hp + item.healing, hero.max_hp)
+	bag.erase(item)
+	return true
 
 
 func damage() -> int:

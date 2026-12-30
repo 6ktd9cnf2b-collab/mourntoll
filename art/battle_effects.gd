@@ -7,6 +7,7 @@ const BLOOD := Color("a31423")
 const OCHRE := Color("e6ad64")
 const LIMIT := 64
 var active: Array[Dictionary] = []
+var bright := true
 var marks: Array[Dictionary] = []
 var _batch := ImmediateMesh.new()
 
@@ -53,6 +54,7 @@ func mark(origin: Vector3, color: Color) -> void:
 
 
 func advance(delta: float) -> void:
+	material_override.albedo_color = Color.WHITE if bright else Color(0.65, 0.65, 0.65, 0.68)
 	if active.is_empty():
 		return
 	_batch.clear_surfaces()
@@ -75,6 +77,13 @@ func advance(delta: float) -> void:
 func _draw_event(event: Dictionary, t: float) -> void:
 	var origin: Vector3 = event.origin
 	var direction: Vector3 = event.dir
+	if event.kind == "dust":
+		for i in 16:
+			var ray := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4)
+			var puff := origin + ray * (0.32 + t * (1.0 + 0.45 * sin(i)))
+			puff.y += 0.06 + t * 0.38
+			_soft(puff, SIDE, HIGH * 0.64, 0.22 + t * 0.59, Color(Color("d4b28d"), 0.6 * (1 - t)))
+		return
 	if event.kind == "vampire":
 		_bats(origin, t)
 		return

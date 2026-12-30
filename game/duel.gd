@@ -55,6 +55,7 @@ var _warning: Enemy
 var _follow_weight := 0.55
 var _overview := 0.0
 var _pulse := 0.0
+var _shock := 0.0
 @onready var camera: Camera3D = $Camera
 @onready var halo := _mark(0.58, Color("82cbdedd"), true)
 @onready var goal := _mark(0.32, Color("ffedac"))
@@ -88,6 +89,9 @@ func _ready() -> void:
 	$HUD.sound_requested.connect(_open_mixer)
 	if not sound.levels.load_settings():
 		sound.levels.master = 0.0
+	pause_menu.settings = sound.levels
+	pause_menu.changed.connect(_change_effects)
+	bursts.bright = sound.levels.bright
 	sound.apply_levels()
 	$HUD.set_muted(sound.muted)
 	$HUD.skills_requested.connect(_toggle_skills)
@@ -278,6 +282,7 @@ func _enter_room() -> void:
 
 
 func _clear_remains() -> void:
+	_shock = 0.0
 	bursts.reset()
 	for pieces in _remains:
 		pieces.free()
@@ -410,12 +415,18 @@ func _mix_changed() -> void:
 	$HUD.set_muted(sound.muted)
 
 
+func _change_effects() -> void:
+	bursts.bright = sound.levels.bright
+	_levels_dirty = true
+	_save_levels()
+
+
 func _save_levels() -> void:
 	if not _levels_dirty:
 		return
 	_levels_dirty = not sound.levels.save_settings()
 	if _levels_dirty:
-		$HUD.notice("Toneinstellungen konnten nicht gespeichert werden.")
+		$HUD.notice("Einstellungen konnten nicht gespeichert werden.")
 
 
 func _exit_tree() -> void:
@@ -449,10 +460,17 @@ func _cast() -> void:
 		effect.position = _figures[selected].position + Vector3.UP * 0.1
 
 
+func _impact(at: Vector3) -> void:
+	_shock = 0.18
+	bursts.add("dust", at, Vector3.ZERO, 0.55)
+
+
 func _hit(index: int, cue: StringName = &"hit", audible := true) -> void:
 	var push := game.enemies[index].pos - game.hero_pos
 	_figures[index].hit(Vector3(push.x, 0.0, push.y), cue)
 	var figure := _figures[index]
+	if audible and (cue == &"heavy" or (cue != &"hit" and game.combo == 4)):
+		_impact(figure.position)
 	var killed := game.enemies[index].fighter.hp == 0
 	bursts.impact(figure.kind, figure.position, figure._impulse.normalized(), killed)
 	if killed and figure.kind == "gnome":
@@ -582,6 +600,10 @@ func _physics_process(delta: float) -> void:
 		Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 		return
 	var before := game
+	var real_delta := delta
+	# Der gesamte Kampf einschließlich der Warnzeiten verlangsamt sich gemeinsam.
+	delta -= minf(delta, maxf(0.0, _shock - 0.13)) * 0.72
+	_shock = maxf(0.0, _shock - real_delta)
 	var hp := game.hero.hp
 	var selected := game.target_index
 	var swinging := game.hero.phase == Fighter.Phase.WINDUP
@@ -605,6 +627,8 @@ func _physics_process(delta: float) -> void:
 		var heavy := attacker.kind in ["boss", "warden", "troll", "skeleton_sword"]
 		var cue: StringName = &"heavy" if heavy else &"hit"
 		hero.hit(Vector3(push.x, 0.0, push.y), cue)
+		if heavy:
+			_impact(hero.position)
 		if game.hero.hp > 0:
 			sound.play(&"hit", game.hero_pos)
 	if descent and not game.hits.is_empty():
@@ -651,6 +675,8 @@ func _update_view(delta: float) -> void:
 		var front := maxf(0.0, hero.position.x + hero.position.z - 10.0)
 		focus += Vector3(1, 0, 1) * front * 0.35
 	var offset := VAULT_OFFSET if descent else CAMERA_OFFSET
+	if _shock > 0 and sound.levels.shake:
+		focus += Vector3(sin(125 * _shock), cos(86 * _shock), 0) * 0.11 * (_shock / 0.18) ** 2
 	camera.position = focus + offset * (1.0 + _overview)
 	camera.look_at(focus)
 	_update_marks()
@@ -687,6 +713,7 @@ func _pose(figure: Figure, actor: Fighter, point: Vector2, rival: Vector2, delta
 	var repositioning := figure != hero and actor.phase == Fighter.Phase.RECOVERY and distance > 0.00001
 	var travel := direction
 	figure.follow_up = actor.follow_up
+	figure.bright = sound.levels.bright
 	figure.combo = game.combo if figure == hero and actor.phase != Fighter.Phase.IDLE else 0
 	figure.guard = move_toward(figure.guard, 1.0 if defending else 0.0, delta * 14.0)
 	if figure == warden and figure.kind not in Enemy.BOWS:

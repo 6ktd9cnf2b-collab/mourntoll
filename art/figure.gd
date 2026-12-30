@@ -62,6 +62,7 @@ var _feet: Array[Node3D] = []
 var _hood: MeshInstance3D
 var follow_up := false
 var combo := 0
+var bright := true
 var death_mode := -1
 var guard := 0.0
 var deflection := 0.0
@@ -309,6 +310,7 @@ func trace(delta: float, actor: Fighter, reflection: bool) -> void:
 	if not trail:
 		trail = WeaponTrail.new()
 		add_child(trail)
+	trail.material_override.albedo_color = Color.WHITE if bright else Color(0.6, 0.6, 0.6, 0.62)
 	var preparing := actor.phase == Fighter.Phase.WINDUP
 	var spin := combo == 3 or (combo == 0 and follow_up and _stance and _stance.technique == Stance.Move.SPIN)
 	var swinging := preparing and actor.progress() > (0.35 if kind == "hero" else 0.62)
@@ -326,7 +328,7 @@ func pose(delta: float, walking: bool, windup: float, recovery: float, dead: boo
 	_time += delta
 	_recoil = move_toward(_recoil, 0.0, delta * 5.0)
 	_fall = minf(_fall + delta * 2.4, 1.0) if dead else 0.0
-	_material.set_shader_parameter("flash", _recoil * _recoil)
+	_material.set_shader_parameter("flash", _recoil * _recoil if bright else 0.0)
 	var moving := walking and not dead
 	if _interrupted and recovery >= 0.0 and not dead:
 		# Beim Bannschlag die letzte Pose direkt in die Deckung überblenden.

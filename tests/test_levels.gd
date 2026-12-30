@@ -32,6 +32,17 @@ func run(check: Callable) -> void:
 	check.call(other.save_settings() and levels.load_settings() and not levels.muted
 		and levels.master == 1.0, "Nach dem Fehler ist erneutes Speichern möglich")
 	_bad_files(path, saved, check)
+	var old: Dictionary = JSON.parse_string(saved)
+	old.erase("bright")
+	old.erase("shake")
+	_write(path, JSON.stringify(old))
+	check.call(other.load_settings() and other.bright and other.shake and other.muted,
+		"Frühere Tondateien erhalten beide Standardschalter")
+	old.shake = "nein"
+	old.bright = 1
+	_write(path, JSON.stringify(old))
+	check.call(other.load_settings() and not other.shake and not other.bright and other.muted,
+		"Fehlerhafte Schalter aktivieren keine intensiven Effekte")
 	DirAccess.remove_absolute(path)
 
 

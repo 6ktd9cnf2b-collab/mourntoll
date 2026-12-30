@@ -32,7 +32,7 @@ func release(f, mode: int, seed_value: int, floor_height: Callable, room: Room) 
 	global_transform = Transform3D(Basis.IDENTITY, f.global_position)
 	_floor = floor_height
 	_material = f._material
-	_flash = f._recoil
+	_flash = f._recoil if f.bright else 0.0
 	f.anatomy.detach(self)
 	if f.anatomy.helmet:
 		f.anatomy.helmet.reparent(self, true)

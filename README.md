@@ -23,8 +23,10 @@ Bei einem älteren Spielstand erreichst du die neuen Hallen beim nächsten
 Aufbruch aus dem Dorf.
 
 **Pause** oder **Esc** unterbricht das Spiel auch mitten im Kampf. Mit
-**Fortsetzen** oder erneut **Esc** geht es weiter. Ist bereits ein Menü
-offen, schließt **Esc** zuerst dieses Menü.
+**Fortsetzen** oder erneut **Esc** geht es weiter. Im Pausenmenü kannst du
+Kamerabeben ausschalten und das Kampflicht dämpfen. Beides bleibt nach dem
+Neustart erhalten. Schwere Treffer bremsen kurz den ganzen Kampf ab.
+Ist bereits ein Menü offen, schließt **Esc** zuerst dieses Menü.
 
 1. **Klicke auf ein Skelett**, um dich zu nähern und zuzuschlagen. Am Eingang
    warten zwölf Skelette. Im Ansturm rücken 24 weitere nach. Die Raute

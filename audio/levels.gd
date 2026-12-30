@@ -17,6 +17,8 @@ var effects := 1.0:
 		if is_finite(value):
 			effects = clampf(value, 0.0, 1.0)
 var muted := false
+var shake := true
+var bright := true
 var _locked := false
 
 
@@ -38,6 +40,9 @@ func load_settings() -> bool:
 	music = data.music
 	effects = data.effects
 	muted = data.muted
+	# Die optionalen Schalter fehlen bei älteren Einstellungen.
+	shake = data.get("shake", true) if data.get("shake", true) is bool else false
+	bright = data.get("bright", true) if data.get("bright", true) is bool else false
 	return true
 
 
@@ -47,7 +52,7 @@ func save_settings() -> bool:
 	if _locked:
 		return false
 	var text := JSON.stringify({"version": VERSION, "master": master, "music": music,
-		"effects": effects, "muted": muted}, "", true, true)
+		"effects": effects, "muted": muted, "shake": shake, "bright": bright}, "", true, true)
 	var temp := path + ".tmp"
 	var file := FileAccess.open(temp, FileAccess.WRITE)
 	if not file:

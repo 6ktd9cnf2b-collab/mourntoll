@@ -1,14 +1,19 @@
 extends Control
 
 signal sound_requested
+signal changed
 
 const GOLD := Color("e6c084")
 const PAPER := Color("fff3dc")
-const FRAME := Vector2(448, 316)
+const FRAME := Vector2(448, 414)
+const Levels = preload("res://audio/levels.gd")
 
 var _serif := SystemFont.new()
 var _resume: Button
 var _sound: Button
+var _shake: Button
+var _light: Button
+var settings: Levels
 var _previous: Control
 
 
@@ -18,10 +23,12 @@ func _ready() -> void:
 	_serif.font_names = PackedStringArray(["Palatino", "Georgia", "DejaVu Serif"])
 	_resume = _button("Resume", "Fortsetzen   [Esc]", close)
 	_sound = _button("Sound", "Lautstärke   [T]", func(): sound_requested.emit())
-	for button in [_resume, _sound]:
-		var other: Button = _sound if button == _resume else _resume
-		button.focus_next = button.get_path_to(other)
-		button.focus_previous = button.focus_next
+	_shake = _button("Shake", "", _toggle.bind("shake"))
+	_light = _button("Light", "", _toggle.bind("bright"))
+	var buttons := [_resume, _sound, _shake, _light]
+	for i in buttons.size():
+		buttons[i].focus_next = buttons[i].get_path_to(buttons[(i + 1) % buttons.size()])
+		buttons[i].focus_previous = buttons[i].get_path_to(buttons[i - 1])
 	resized.connect(_layout)
 	_layout()
 
@@ -49,7 +56,19 @@ func _button(key: String, caption: String, action: Callable) -> Button:
 	return button
 
 
+func _toggle(key: String) -> void:
+	settings.set(key, not settings.get(key))
+	_labels()
+	changed.emit()
+
+
+func _labels() -> void:
+	_shake.text = "Kamerabeben   ·   " + ("An" if settings.shake else "Aus")
+	_light.text = "Kampflicht   ·   " + ("Stark" if settings.bright else "Gedämpft")
+
+
 func open() -> void:
+	_labels()
 	if not is_instance_valid(_previous):
 		_previous = get_viewport().gui_get_focus_owner()
 	show()
@@ -65,7 +84,9 @@ func close() -> void:
 
 func _layout() -> void:
 	_resume.position = ((size - FRAME) * 0.5).round() + Vector2(64, 142)
-	_sound.position = _resume.position + Vector2(0, 68)
+	_sound.position = _resume.position + Vector2(0, 62)
+	_shake.position = _sound.position + Vector2(0, 62)
+	_light.position = _shake.position + Vector2(0, 62)
 
 
 func _draw() -> void:

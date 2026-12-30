@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Soundscape = preload("res://audio/soundscape.gd")
+const Effects = preload("res://audio/effects.gd")
 
 
 func run(check: Callable) -> void:
@@ -26,6 +27,7 @@ func run(check: Callable) -> void:
 			sound.play(cue, Vector2.ZERO)
 		check.call(sound.get_node(NodePath(cue)).playing, "Geräusch für %s" % cue)
 	_check_mix(sound, check)
+	_check_impacts(sound, check)
 	for depth in [1, 2]:
 		sound.enter_room(Vector2(5, -5), depth)
 		sound.listen(Vector2.ZERO)
@@ -39,6 +41,7 @@ func run(check: Callable) -> void:
 		"Beim Wechsel bleibt nur die neue Raumkulisse")
 	sound.muted = true
 	sound.play(&"warn", Vector2.ONE)
+	sound.play(&"heavy", Vector2.ONE)
 	sound._process(1.0)
 	check.call(rings.size() == 1 and _playing(sound) == 0, "Die stumme Glocke meldet sich weiterhin")
 	sound.muted = false
@@ -64,6 +67,48 @@ func _playing(sound: Soundscape) -> int:
 		if player is AudioStreamPlayer3D and player.playing:
 			count += 1
 	return count
+
+
+func _check_impacts(sound: Soundscape, check: Callable) -> void:
+	var hit: AudioStreamPlayer3D = sound.get_node("hit")
+	var warn: AudioStreamPlayer3D = sound.get_node("warn")
+	var brightness := {}
+	sound.listen(Vector2.ZERO)
+	sound.play(&"warn", Vector2.RIGHT)
+	var warning_level := warn.volume_linear
+	for cue in [&"blade", &"thrust", &"heavy"]:
+		sound.play(cue, Vector2.LEFT)
+		check.call(hit.playing and hit.position == Vector3.LEFT and hit.stream == Effects.clip(cue),
+			"Treffer %s erklingt am Ziel" % cue)
+		check.call(warn.playing and is_equal_approx(warn.volume_linear, warning_level),
+			"Treffer %s unterbricht oder dämpft die Warnung nicht" % cue)
+		brightness[cue] = _impact_brightness(hit.stream, cue, check)
+	check.call(brightness[&"blade"] > brightness[&"thrust"] and brightness[&"thrust"] > brightness[&"heavy"],
+		"Die Klinge klingt heller als der Stoß, der Hammer am dunkelsten")
+	sound.play(&"hit", Vector2.ZERO)
+	check.call(hit.stream == Effects.clip(&"hit"), "Eigener Schaden behält seinen vertrauten Klang")
+
+
+func _impact_brightness(clip: AudioStreamWAV, cue: StringName, check: Callable) -> float:
+	var samples := clip.data
+	var peak := 0
+	var onset := 0
+	var energy := 0.0
+	var changes := 0.0
+	var previous := 0
+	for offset in range(0, samples.size(), 2):
+		var value := samples.decode_s16(offset)
+		peak = maxi(peak, absi(value))
+		if offset < clip.mix_rate * 0.005 * 2:
+			onset = peak
+		energy += value * value
+		changes += (value - previous) ** 2
+		previous = value
+	check.call(peak > 0 and onset >= 0.5 * peak and clip.get_length() <= 0.35,
+		"Treffer %s setzt innerhalb von fünf Millisekunden ein und klingt kurz aus" % cue)
+	check.call(peak <= roundi(Effects.PROFILE[&"hit"][1] * 32767),
+		"Treffer %s bleibt im Pegel der gemeinsamen Trefferstimme" % cue)
+	return changes / maxf(energy, 1.0)
 
 
 func _check_mix(sound: Soundscape, check: Callable) -> void:

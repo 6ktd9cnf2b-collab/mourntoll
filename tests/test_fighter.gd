@@ -1,6 +1,8 @@
 extends RefCounted
 
 const Fighter = preload("res://game/fighter.gd")
+const Loot = preload("res://game/loot.gd")
+const Inventory = preload("res://game/inventory.gd")
 
 
 func run(check: Callable) -> void:
@@ -8,6 +10,27 @@ func run(check: Callable) -> void:
 	_test_miss_and_cancel(check)
 	_test_death(check)
 	_test_time_steps(check)
+	_test_weapon_contact(check)
+
+
+func _test_weapon_contact(check: Callable) -> void:
+	for id in ["dirk", "pike", "maul"]:
+		var hero := Fighter.new(Fighter.HERO)
+		var target := Fighter.new(Fighter.WARDEN)
+		var pack := Inventory.new()
+		var item := Loot.make(id)
+		pack.pickup(item)
+		pack.equip(item)
+		pack.apply_to(hero)
+		for clear in [false, true]:
+			hero.begin_attack()
+			hero.advance(hero.windup, target, hero.reach + (0.001 if clear else 0.0), clear)
+			check.call(target.hp == 100, "Keine Treffer durch Deckung oder außerhalb der Reichweite für " + id)
+			hero.advance(hero.recovery, target, 0.0, true)
+		hero.begin_attack()
+		hero.advance(hero.windup, target, hero.reach, true)
+		check.call(target.hp == 100 - hero.damage and hero.phase == Fighter.Phase.RECOVERY,
+			"Treffer am Ende des Ausholens an der Reichweitengrenze für " + id)
 
 
 func _test_hit_and_recovery(check: Callable) -> void:

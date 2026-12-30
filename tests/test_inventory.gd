@@ -10,7 +10,35 @@ func run(check: Callable) -> void:
 	_test_grid(check)
 	_test_full_bag(check)
 	_test_stats(check)
+	_test_weapons(check)
 	_test_panel(check)
+
+
+func _test_weapons(check: Callable) -> void:
+	var pack := Inventory.new()
+	var hero := Fighter.new(Fighter.HERO)
+	var profiles := {}
+	for id: String in Loot.TEMPLATES:
+		var item := Loot.make(id)
+		if item.slot != Loot.WEAPON:
+			continue
+		pack.pickup(item)
+		var preview := pack.preview(item)
+		pack.equip(item)
+		pack.apply_to(hero)
+		check.call(hero.damage == preview.damage() and hero.reach == preview.reach()
+			and is_equal_approx(hero.windup + hero.recovery, preview.attack_time()),
+			"Vorschau und ausgerüstete Waffe stimmen überein für " + id)
+		profiles[id] = [hero.damage, hero.reach, preview.attack_time()]
+		pack.unequip(item)
+		pack.apply_to(hero)
+		check.call(hero.reach == Fighter.HERO.reach and hero.windup == Fighter.HERO.windup
+			and hero.recovery == Fighter.HERO.recovery, "Grundwerte nach Ablegen von " + id)
+		pack.drop(item)
+	check.call(profiles.size() == 12 and profiles.dirk[2] < profiles.pike[2]
+		and profiles.pike[2] < profiles.maul[2] and profiles.pike[1] > profiles.maul[1]
+		and profiles.maul[1] > profiles.dirk[1] and profiles.maul[0] > profiles.pike[0]
+		and profiles.pike[0] > profiles.dirk[0], "Dolch, Pike und Hammer haben verschiedene Stärken")
 
 
 func _test_grid(check: Callable) -> void:

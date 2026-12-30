@@ -391,9 +391,9 @@ func _cast() -> void:
 		effect.position = _figures[selected].position + Vector3.UP * 0.1
 
 
-func _hit(index: int) -> void:
+func _hit(index: int, cue: StringName = &"hit") -> void:
 	_figures[index].hit()
-	sound.play(&"hit", game.enemies[index].pos)
+	sound.play(cue, game.enemies[index].pos)
 
 
 func _input(event: InputEvent) -> void:
@@ -509,7 +509,8 @@ func _physics_process(delta: float) -> void:
 		if game.hero.hp > 0:
 			sound.play(&"hit", game.hero_pos)
 	if enemy_hp != target.hp:
-		_hit(selected)
+		var weapon: Loot = journey.inventory.equipped.get(Loot.WEAPON)
+		_hit(selected, Loot.STRIKES[weapon.id].impact if weapon else &"blade")
 	_update_view(delta)
 
 

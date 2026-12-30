@@ -154,19 +154,21 @@ func _details() -> void:
 			_text(578, 386, "Dein Kauf liegt im Rucksack. Öffne ihn mit I.", 17, MUTED)
 		return
 	var item := _selected
-	_icon(Vector2(633, 265), item, 104)
-	_text(708, 251, item.title, 28, PAPER, _serif)
-	_text(708, 291, _footprint(item), 18, MUTED)
-	var effect := "Heilt bis zu %d Leben" % item.healing
+	_icon(Vector2(633, 237), item, 96)
+	_text(708, 225, item.title, 28, PAPER, _serif)
 	if item.slot == Loot.WEAPON:
-		effect = "Schaden  +%d" % item.damage
-	elif item.slot == Loot.ARMOR:
-		effect = "Max. Leben  +%d" % item.life
-	_text(578, 370, effect, 24, MINT)
-	draw_line(Vector2(578, 401), Vector2(1000, 401), EDGE)
+		_text(708, 265, _footprint(item) + "  ·  +%d Schaden" % item.damage, 18, MUTED)
+		_comparison(314, "Beim Anlegen", _weapon_values(item), item.slot)
+	else:
+		_text(708, 265, _footprint(item), 18, MUTED)
+		var effect := "Heilt bis zu %d Leben" % item.healing
+		if item.slot == Loot.ARMOR:
+			effect = "Max. Leben  +%d" % item.life
+		_text(578, 370, effect, 24, MINT)
+	draw_line(Vector2(578, 444), Vector2(1000, 444), EDGE)
 	var problem := _problem()
 	if not problem.is_empty():
-		_text(578, 457, problem, 21, Color("ffbf76"))
+		_text(578, 482, problem, 21, Color("ffbf76"))
 	else:
 		var balance := _pack.gold + (item.resale if _selling else -item.price)
-		_text(578, 457, "Danach hast du %s." % _coins(balance), 20, PAPER)
+		_text(578, 482, "Danach hast du %s." % _coins(balance), 20, PAPER)

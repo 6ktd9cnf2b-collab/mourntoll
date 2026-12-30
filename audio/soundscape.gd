@@ -6,6 +6,7 @@ const Effects = preload("res://audio/effects.gd")
 
 const Levels = preload("res://audio/levels.gd")
 const Score = preload("res://audio/score.gd")
+const WEAPON_HITS := [&"blade", &"thrust", &"heavy"]
 
 var levels := Levels.new()
 var score := Score.new()
@@ -30,9 +31,13 @@ func _ready() -> void:
 	_listener.rotation.y = PI / 4
 	add_child(_listener)
 	for cue: StringName in Effects.PROFILE:
+		var clip := Effects.clip(cue)
+		# Alle Treffer sind vorbereitet und teilen sich eine Stimme im Mix.
+		if cue in WEAPON_HITS:
+			continue
 		var player := AudioStreamPlayer3D.new()
 		player.name = cue
-		player.stream = Effects.clip(cue)
+		player.stream = clip
 		player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
 		player.max_polyphony = 1
 		add_child(player)
@@ -105,7 +110,9 @@ func play(cue: StringName, source: Vector2) -> void:
 		return
 	if cue == &"warn":
 		score.warn()
-	var player := _players[cue]
+	var player := _players[&"hit" if cue in WEAPON_HITS else cue]
+	if player == _players[&"hit"]:
+		player.stream = Effects.clip(cue)
 	player.position = Vector3(source.x, 0, source.y)
 	_set_volume(player)
 	player.play()

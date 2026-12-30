@@ -89,6 +89,42 @@ func _text(x: float, y: float, text: String, height: int, color: Color,
 	draw_string(font, Vector2(x, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, height, color)
 
 
+func _weapon_values(weapon: Loot) -> Inventory:
+	# Nur zum Vergleichen, auch wenn der Tausch gerade nicht ins Raster passt.
+	var result := _pack.copy()
+	if weapon:
+		result.equipped[Loot.WEAPON] = weapon
+	else:
+		result.equipped.erase(Loot.WEAPON)
+	return result
+
+
+func _comparison(y: int, action: String, after: Inventory, slot: String) -> int:
+	_text(578, y, action, 19, GOLD)
+	_text(756, y, "Jetzt", 16, MUTED)
+	_text(840, y, "Dann", 16, MUTED)
+	draw_line(Vector2(578, y + 12), Vector2(1000, y + 12), EDGE)
+	_row(y + 42, "Schaden", _pack.damage(), after.damage())
+	if slot == Loot.WEAPON:
+		_row(y + 76, "Reichweite", _pack.reach(), after.reach(), "m")
+		_row(y + 110, "Schlagabstand", _pack.attack_time(), after.attack_time(), "s", true)
+		return y + 144
+	return y + 76
+
+
+func _row(y: int, label: String, current: float, after: float,
+		unit := "", lower_is_better := false) -> void:
+	var pattern := "%d" if unit.is_empty() else "%.2f " + unit
+	_text(578, y, label, 19, PAPER)
+	_text(756, y, (pattern % current).replace(".", ","), 19, MUTED)
+	_text(840, y, (pattern % after).replace(".", ","), 19, PAPER)
+	if not is_equal_approx(current, after):
+		var change := after - current
+		var delta := "%+d" % change if unit.is_empty() else ("%+.2f" % change).replace(".", ",")
+		var improved := change < 0 if lower_is_better else change > 0
+		_text(930, y, delta, 19, MINT if improved else Color("ffae91"))
+
+
 func _icon(p: Vector2, item: Loot, height: float) -> void:
 	_icons.draw(item.symbol, _origin() + p, height)
 	draw_set_transform(_origin())

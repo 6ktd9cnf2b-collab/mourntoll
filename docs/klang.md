@@ -25,7 +25,7 @@ Beim Ausholen eines Gegners senkt er sie kurzfristig auf 32 Prozent ab.
 ## Geräusche
 
 Die [Klangsynthese](../audio/effects.gd) erzeugt alle Geräusche im Spiel
-aus Schwingungen und gefiltertem Rauschen. Die sechs Effekte verwenden
+aus Schwingungen und gefiltertem Rauschen. Die neun Effekte verwenden
 Seed 1873. Für die fünf Umgebungen kommt der jeweilige Ortsindex von −1 bis
 3 hinzu. Godot hält die Monosignale mit 22.050 Hz und 16 Bit im Speicher.
 Vom knisternden Dorfherd geht es durch die hallende Krypta, vorbei an den
@@ -33,8 +33,13 @@ Tropfen im Stollen und dem Dampf der Gießerei bis zum Luftzug in der Kammer.
 
 Die [Tonsteuerung](../audio/soundscape.gd) setzt die Glocke an den
 weiterführenden Weg. Beim Vorbeilaufen wandert das Läuten im Stereobild.
-Schritt, Schwertschwung, Warnung, Treffer und Fund haben je eine eigene
+Schritt, Schwung, Warnung, Treffer und Fund haben je eine eigene
 Stimme. In der Kammer schlägt der Gegner selbst die Glocke an.
+
+Beim Treffer klingt die Klinge hell nach. Beim Stoß knackt der Schaft,
+der schwere Schlag klingt tief und dumpf. Die drei Klänge werden beim
+Start vorbereitet und teilen sich die Trefferstimme mit dem Geräusch für
+erlittenen Schaden. Die Warnung läuft dabei in unveränderter Lautstärke weiter.
 
 ## Manuelle Abnahme
 
@@ -49,8 +54,11 @@ Läutens und die Hörbarkeit der Warnsignale im Vergleich zum stummen Spiel.
    Schlag kommt nach 0,7 Sekunden, weitere folgen in der Vorkrypta alle
    zehn Sekunden. Im Salzstollen sind es acht, in der Glutgießerei sechs
    Sekunden. Bei gleicher Entfernung klingt die Glocke dort jeweils näher.
-2. Beim Ausholen des Hüters auf das Schaben achten. Mit **M** stummschalten. Den Kampf
-   allein mit Warnkreis und Text spielen.
+2. Nacheinander mit Grabdolch, Eisenpike und Glockenbrecher denselben Hüter
+   angreifen. Trefferklang und Lebensabzug vergleichen. Bei abgebrochenem
+   Schlag darf nur der Schwung zu hören sein. Das Schaben beim Ausholen
+   des Hüters muss auch während eines Treffers erkennbar bleiben. Mit
+   **M** stummschalten und den Kampf allein mit Warnkreis und Text spielen.
 3. Während des Läutens mehrfach den Raum wechseln. Beim Wechsel endet der
    alte Nachhall. Nach dem Einschalten bleiben zurückliegende Treffer stumm.
 
@@ -59,5 +67,6 @@ Läutens und die Hörbarkeit der Warnsignale im Vergleich zum stummen Spiel.
    liegen getrennt vom Spielstand in `user://audio.json`. Im Tonmenü läuft
    der Ton zur Kontrolle weiter, im Inventar pausiert er.
 
-Die [Mischpulttests](../tests/test_mix.gd) und die [lokalen Tests](../tests/test_sound.gd) prüfen unter anderem Raumwechsel,
-Stummschaltung, Signalrichtung und Spitzenpegel.
+Die [Mischpulttests](../tests/test_mix.gd) und die [lokalen Tests](../tests/test_sound.gd)
+prüfen unter anderem Raumwechsel, Stummschaltung, Signalrichtung und Spitzenpegel
+sowie Einsatz und Höhenanteil der Trefferklänge.

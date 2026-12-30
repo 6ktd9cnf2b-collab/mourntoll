@@ -88,6 +88,16 @@ func _draw_event(event: Dictionary, t: float) -> void:
 		return
 	var origin: Vector3 = event.origin
 	var direction: Vector3 = event.dir
+	if event.kind == "arc":
+		var prev := origin
+		for i in range(1, 13):
+			var u := i / 12.0
+			var point := origin + direction * u
+			point += HIGH * sin(PI * u) * sin(17.0 * i + t * 7) * 0.28
+			stroke(prev, point, 0.079, Color(0.46, 0.28, 1.54, 0.45 * (1 - t)))
+			stroke(prev, point, 0.024, Color(Color.WHITE, 1.0 - t))
+			prev = point
+		return
 	if event.kind == "dust":
 		for i in 16:
 			var ray := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4)

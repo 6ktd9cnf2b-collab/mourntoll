@@ -25,6 +25,13 @@ der Pilger die Spitze gleich wieder zurück. Steht der Gegner schon nahe,
 greift er an Pike, Gruftgabel und Hellebarde weiter vorn am Schaft.
 Reichweite, Schaden und Erholungszeit bleiben gleich.
 
+Bronzeklinge und Äxte ziehen Flammen und Funken hinter sich her.
+Grabdolch und Stangenwaffen hinterlassen Frostsplitter. Bei Zweihänder
+und Schlagwaffen springen Blitze zwischen den getroffenen Gegnern über.
+Diese Effekte zeigen den Angriff ohne zusätzlichen Elementarschaden.
+Seltene Funde erzeugen dichtere, längere Spuren. Konter leuchten golden.
+Unter **Pause** lässt sich das Kampflicht dämpfen.
+
 Die drei Schilde sitzen am freien Arm. Bei Doppelaxt, Glockenbrecher,
 Zweihänder, Eisenpike, Gruftgabel und Hellebarde wandert der Schild auf
 den Rücken. Sein Lebensbonus bleibt dabei erhalten. Kappe, Helm und Maske

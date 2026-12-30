@@ -366,6 +366,7 @@ func _dress() -> void:
 	var weapon: Loot = journey.inventory.equipped.get(Loot.WEAPON)
 	var armor: Loot = journey.inventory.equipped.get(Loot.ARMOR)
 	hero.equip(weapon.id if weapon else "", armor.id if armor else "")
+	hero.rare_weapon = weapon != null and weapon.rare
 
 
 func _paused() -> bool:
@@ -648,8 +649,13 @@ func _physics_process(delta: float) -> void:
 			sound.play(&"hit", game.hero_pos)
 	if descent and not game.hits.is_empty():
 		var weapon: Loot = journey.inventory.equipped.get(Loot.WEAPON)
+		var source := hero.position
 		for i in game.hits:
 			_hit(i, Loot.STRIKES[weapon.id].impact if weapon else &"blade", i == game.hits[0])
+			if hero.trail.element == "storm":
+				var target := _figures[i].position
+				bursts.add("arc", source + Vector3.UP, target - source, 0.32 if hero.rare_weapon else 0.21)
+				source = target
 		game.hits.clear()
 	_update_view(delta)
 

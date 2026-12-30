@@ -63,6 +63,7 @@ var _hood: MeshInstance3D
 var follow_up := false
 var combo := 0
 var bright := true
+var rare_weapon := false
 var death_mode := -1
 var guard := 0.0
 var deflection := 0.0
@@ -310,6 +311,8 @@ func trace(delta: float, actor: Fighter, reflection: bool) -> void:
 	if not trail:
 		trail = WeaponTrail.new()
 		add_child(trail)
+	if kind == "hero":
+		trail.imbue(weapon_id, rare_weapon)
 	trail.material_override.albedo_color = Color.WHITE if bright else Color(0.6, 0.6, 0.6, 0.62)
 	var preparing := actor.phase == Fighter.Phase.WINDUP
 	var spin := combo == 3 or (combo == 0 and follow_up and _stance and _stance.technique == Stance.Move.SPIN)

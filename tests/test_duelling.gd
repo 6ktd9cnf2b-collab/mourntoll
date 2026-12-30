@@ -292,6 +292,25 @@ func _scene(check: Callable) -> void:
 	check.call(scene.game.reflecting() and scene.hero.trail.visible, "Rechtsklick lenkt den Pfeil um")
 	scene._physics_process(0.18)
 	check.call(scene.game.warden.hp == 61 and scene.game.hero.hp == 100, "Der Pfeil trifft den Schützen")
+	for kind in ["skeleton_sword", "skeleton_pike", "lancer", "gnome"]:
+		scene.game.setup([kind], Vector2(4, 0))
+		scene.game.warden_pos = scene.game.hero_pos + Vector2.UP
+		scene._spawn()
+		scene._physics_process(scene.game.warden.windup - 0.18)
+		tree.root.push_input(key)
+		for i in 12:
+			scene._physics_process(DT)
+		var foe: Figure = scene.warden
+		var tip := Vector3.FORWARD * -foe._weapon.mesh.get_aabb().position.z
+		var diverted := foe.to_local(foe._weapon.to_global(tip))
+		var reference := Figure.new(true, kind)
+		tree.root.add_child(reference)
+		reference.pose(0.0, false, 1.0, -1.0, false)
+		var direct := reference.to_local(reference._weapon.to_global(tip))
+		reference.free()
+		check.call(absf(diverted.x - direct.x) > 0.4 and scene.game.hero.hp == 100
+			and scene.game.warden.hp == scene.game.warden.max_hp,
+			"Die Parade lenkt die Waffe vor dem Gegentreffer seitlich ab bei " + kind)
 	scene.sound.stop()
 	scene.queue_free()
 	await tree.process_frame

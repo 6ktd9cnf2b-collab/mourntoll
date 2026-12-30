@@ -5,6 +5,7 @@ const Loot = preload("res://game/loot.gd")
 
 
 func run(check: Callable) -> void:
+	_chain(check)
 	for id in ["bronze", "greatsword", "hatchet", "maul", "dirk", "pike"]:
 		var game := Encounter.new()
 		game.hero_pos = Vector2(-4, 2)
@@ -33,3 +34,24 @@ func run(check: Callable) -> void:
 	blocked.hero.begin_attack()
 	blocked._advance_strike(1.0)
 	check.call(blocked.warden.hp > 0, "Der Rundumschlag endet an der Wand")
+
+
+func _chain(check: Callable) -> void:
+	var game := Encounter.new()
+	game.hero_pos = Vector2(-4, 2)
+	game.setup(["skeleton_sword", "skeleton_sword", "skeleton_sword"], Vector2.ZERO,
+		[Vector2(-3, 2), Vector2(-5, 2), Vector2(-2, 2)])
+	game.hero.set_attack(20, Loot.STRIKES.dirk)
+	game.attack(0)
+	game.hold(Vector2.RIGHT)
+	game.advance(0.15)
+	game.advance(0.41)
+	check.call(game.attacking and game.target_index == 2, "Beim Halten zählt die Angriffsrichtung")
+	game.release()
+	for i in 60:
+		game.advance(1.0 / 60)
+	check.call(not game.attacking and game.warden.hp > 0, "Loslassen beendet den Zielwechsel")
+	game.hold(Vector2.LEFT)
+	game.move_to(Vector2(-4, 3))
+	game.advance(0.1)
+	check.call(not game.attacking and not game.route.is_empty(), "Laufen hat Vorrang")

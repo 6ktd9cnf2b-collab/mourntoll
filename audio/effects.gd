@@ -13,12 +13,84 @@ const PROFILE := {
 }
 
 static var _cache: Dictionary[StringName, AudioStreamWAV] = {}
+static var _rooms: Dictionary[int, AudioStreamWAV] = {}
 
 
 static func clip(cue: StringName) -> AudioStreamWAV:
+	if cue == &"room":
+		return ambience(0)
 	if not _cache.has(cue):
 		_cache[cue] = _render(cue, PROFILE[cue][0], PROFILE[cue][1])
 	return _cache[cue]
+
+
+static func ambience(place: int) -> AudioStreamWAV:
+	# Die erste Anfrage beim Spielstart bereitet auch die späteren Ortswechsel vor.
+	if _rooms.is_empty():
+		var profile: Array = PROFILE[&"room"]
+		for index in range(-1, 4):
+			var samples := _environment(index, roundi(profile[0] * RATE))
+			_rooms[index] = _wave(samples, profile[1], true)
+	return _rooms.get(place, _rooms[0])
+
+
+static func _environment(place: int, frames: int) -> PackedFloat32Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1873 + place
+	var samples := PackedFloat32Array()
+	var overlap := roundi(RATE * 0.18)
+	samples.resize(frames + overlap)
+	var air := 0.0
+	var rumble := 0.0
+	var draft := 0.0
+	var ember := 0.0
+	for i in samples.size():
+		var t := float(i) / RATE
+		var noise := rng.randf_range(-1.0, 1.0)
+		air = lerpf(air, noise, 0.24)
+		rumble = lerpf(rumble, air, 0.035)
+		match place:
+			-1: # Windböen und kurzes Knacken am Dorfherd.
+				ember = 0.22 if rng.randf() < 0.00032 else ember * 0.992
+				var gust := 0.58 + 0.23 * sin(2.33 * t) + 0.13 * sin(4.65 * t)
+				samples[i] = (rumble + air * 0.14) * gust + ember * (noise - air)
+			0: # Leicht anschwellender Hall in der Krypta.
+				samples[i] = rumble * (1.0 + 0.3 * sin(TAU * t * 0.37)) + air * 0.05
+			1:
+				samples[i] = rumble * 0.38 + air * 0.035
+			2: # Glutbett und eine Wolke Dampf aus der Ferne.
+				ember = 0.18 if rng.randf() < 0.00065 else ember * 0.997
+				var steam := smoothstep(1.7, 2.0, t) * smoothstep(4.5, 2.0, t)
+				samples[i] = rumble * 0.7 + air * (0.08 + ember) + (noise - air) * 0.11 * steam
+			3: # Gedämpfter Luftzug in der Glockenkammer.
+				draft = lerpf(draft, rumble, 0.015)
+				samples[i] = draft * (1.0 + 0.45 * sin(1.16 * t)) + rumble * 0.12
+	if place == 1:
+		_drops(samples, rng)
+	# Überhang und Anfang mit gleicher Leistung überblenden, ohne Pause am Schleifenrand.
+	for i in overlap:
+		var weight := smoothstep(0.0, overlap, i)
+		samples[i] = samples[frames + i] * sqrt(1.0 - weight) + samples[i] * sqrt(weight)
+	samples.resize(frames)
+	return samples
+
+
+static func _drops(samples: PackedFloat32Array, rng: RandomNumberGenerator) -> void:
+	# Eine platzende Luftblase klingt kurz auf, gefolgt von zwei leisen Reflexionen.
+	var first := roundi(0.054 * RATE)
+	var second := roundi(0.13 * RATE)
+	for start: float in [0.82, 2.41, 2.69, 4.77]:
+		var offset := roundi(start * RATE)
+		var pitch := rng.randf_range(680.0, 1150.0)
+		var gain := rng.randf_range(0.11, 0.18)
+		for i in mini(roundi(0.17 * RATE), samples.size() - second - offset):
+			var t := float(i) / RATE
+			var splash := rng.randf_range(-0.45, 0.45) * exp(-270.0 * t)
+			var drop := sin(TAU * t * (pitch + 2800.0 * t)) * exp(-48.0 * t)
+			var wave := gain * (splash + drop)
+			samples[offset + i] += wave
+			samples[offset + i + first] += wave * 0.32
+			samples[offset + i + second] += wave * 0.15
 
 
 static func _render(cue: StringName, duration: float, gain: float) -> AudioStreamWAV:
@@ -26,7 +98,6 @@ static func _render(cue: StringName, duration: float, gain: float) -> AudioStrea
 	rng.seed = 1873
 	var samples := PackedFloat32Array()
 	samples.resize(roundi(duration * RATE))
-	var peak := 0.0
 	var air := 0.0
 	var rumble := 0.0
 	for i in samples.size():
@@ -36,17 +107,23 @@ static func _render(cue: StringName, duration: float, gain: float) -> AudioStrea
 		rumble = lerpf(rumble, air, 0.035)
 		var edge := smoothstep(0.0, 0.002, t) * smoothstep(0.0, 0.025, duration - t)
 		samples[i] = edge * _sample(cue, t, noise, air, rumble)
-		peak = maxf(peak, absf(samples[i]))
+	return _wave(samples, gain)
 
+
+static func _wave(samples: PackedFloat32Array, gain: float, loop := false) -> AudioStreamWAV:
+	var peak := 0.0
+	for value in samples:
+		peak = maxf(peak, absf(value))
+	var scale := gain * 32767 / peak
 	var data := PackedByteArray()
 	data.resize(samples.size() * 2)
 	for i in samples.size():
-		data.encode_s16(i * 2, roundi(samples[i] * gain * 32767 / peak))
+		data.encode_s16(i * 2, roundi(samples[i] * scale))
 	var stream := AudioStreamWAV.new()
 	stream.format = AudioStreamWAV.FORMAT_16_BITS
 	stream.mix_rate = RATE
 	stream.data = data
-	if cue == &"room":
+	if loop:
 		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		stream.loop_end = samples.size()
 	return stream
@@ -55,8 +132,6 @@ static func _render(cue: StringName, duration: float, gain: float) -> AudioStrea
 static func _sample(cue: StringName, t: float, noise: float, air: float, rumble: float) -> float:
 	var phase := TAU * t
 	match cue:
-		&"room":
-			return rumble * (1.0 + 0.3 * sin(phase * 0.37)) + air * 0.05
 		&"bell":
 			# Leicht versetzte Schwingungen der Bronze schweben gegeneinander.
 			var body := sin(phase * 109) + 0.44 * sin(phase * 109.74)

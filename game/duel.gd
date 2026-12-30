@@ -10,6 +10,7 @@ const Fighter = preload("res://game/fighter.gd")
 const WarningArea = preload("res://art/warning.gd")
 const Enemy = preload("res://game/enemy.gd")
 const Figure = preload("res://art/figure.gd")
+const AudioPanel = preload("res://art/audio_panel.gd")
 const EntryPanel = preload("res://art/entry_panel.gd")
 const InventoryPanel = preload("res://art/inventory_panel.gd")
 const ShopPanel = preload("res://art/shop_panel.gd")
@@ -32,6 +33,8 @@ var _figures: Array[Figure] = [Figure.new(true)]
 var warden: Figure:
 	get: return _figures[game.target_index]
 var sound := Soundscape.new()
+var mixer := AudioPanel.new()
+var _levels_dirty := false
 var panel := InventoryPanel.new()
 var menu := EntryPanel.new()
 var shop := ShopPanel.new()
@@ -59,6 +62,10 @@ func _ready() -> void:
 	warden.name = "Warden"
 	for node in [village, hero, warden, sound, menu, threat]:
 		add_child(node)
+	$HUD.add_child(mixer)
+	mixer.visibility_changed.connect(_pause)
+	mixer.changed.connect(_mix_changed)
+	mixer.closed.connect(_save_levels)
 	for window in [panel, shop, skills]:
 		$HUD.add_child(window)
 		window.visibility_changed.connect(_pause)
@@ -66,7 +73,11 @@ func _ready() -> void:
 	menu.visibility_changed.connect(_pause)
 	$HUD.restart.connect(_restart)
 	$HUD.bag_requested.connect(_toggle_bag)
-	$HUD.sound_requested.connect(_toggle_sound)
+	$HUD.sound_requested.connect(_open_mixer)
+	if not sound.levels.load_settings():
+		sound.levels.master = 0.0
+	sound.apply_levels()
+	$HUD.set_muted(sound.muted)
 	$HUD.skills_requested.connect(_toggle_skills)
 	$HUD.cast_requested.connect(_cast)
 	sound.bell.connect($HUD.ring)
@@ -138,7 +149,7 @@ func in_village() -> bool:
 
 
 func _town_sound() -> void:
-	sound.enter_room(Vector2.INF if journey.completed else Village.STAIRS)
+	sound.enter_room(Vector2.INF if journey.completed else Village.STAIRS, -1)
 	sound.listen(game.hero_pos)
 
 
@@ -208,6 +219,7 @@ func _win(gold: int, xp: int, explanation: String) -> void:
 	var text := "+%d Münzen" % gold
 	if descent.current == Dungeon.CHAMBER:
 		text = "Namenstafel geborgen   ·   " + text
+		sound.enter_room(Vector2.INF, descent.depth)
 	if xp > 0:
 		text += "   ·   +%d EP" % xp
 	if not explanation.is_empty():
@@ -233,7 +245,8 @@ func _enter_room() -> void:
 	if plan.fallback:
 		$HUD.notice("Ersatzplan für Seed %d auf Ebene %d" % [journey.seed_value, descent.depth + 1])
 	var silence := chamber or journey.completed
-	sound.enter_room(Vector2.INF if silence else descent.threshold(descent.forward()), descent.depth)
+	var source := Vector2.INF if silence else descent.threshold(descent.forward())
+	sound.enter_room(source, 3 if chamber and not descent.completed else descent.depth)
 	sound.listen(game.hero_pos)
 	_resize()
 	_update_view(0.0)
@@ -291,11 +304,11 @@ func _change() -> void:
 
 
 func _paused() -> bool:
-	return menu.visible or shop.visible or skills.visible or panel.visible
+	return mixer.visible or menu.visible or shop.visible or skills.visible or panel.visible
 
 
 func _pause() -> void:
-	sound.set_process(not _paused())
+	sound.suspend(_paused() and not mixer.visible)
 	$HUD.block_controls(_paused())
 
 
@@ -315,9 +328,34 @@ func _toggle_skills() -> void:
 		skills.open(journey.skills)
 
 
-func _toggle_sound() -> void:
-	sound.muted = not sound.muted
+func _open_mixer() -> void:
+	if not _paused() and (in_village() or not descent.finished()):
+		mixer.open(sound.levels)
+
+
+func _mix_changed() -> void:
+	_levels_dirty = true
+	sound.apply_levels()
 	$HUD.set_muted(sound.muted)
+
+
+func _save_levels() -> void:
+	if not _levels_dirty:
+		return
+	_levels_dirty = not sound.levels.save_settings()
+	if _levels_dirty:
+		$HUD.notice("Toneinstellungen konnten nicht gespeichert werden.")
+
+
+func _exit_tree() -> void:
+	if _levels_dirty:
+		sound.levels.save_settings()
+
+
+func _toggle_sound() -> void:
+	sound.levels.muted = not sound.muted
+	_mix_changed()
+	_save_levels()
 
 
 func _cast() -> void:
@@ -346,6 +384,11 @@ func _hit(index: int) -> void:
 func _input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
+	if mixer.visible:
+		if event.keycode == KEY_M:
+			mixer.toggle_mute()
+			get_viewport().set_input_as_handled()
+		return
 	if event.keycode == KEY_ESCAPE:
 		for window in [panel, skills, menu, shop]:
 			if window.visible:
@@ -357,6 +400,8 @@ func _input(event: InputEvent) -> void:
 		_toggle_skills()
 	elif event.keycode == KEY_Q:
 		_cast()
+	elif event.keycode == KEY_T:
+		_open_mixer()
 	elif event.keycode == KEY_M:
 		_toggle_sound()
 	elif event.keycode == KEY_R and descent and descent.finished():

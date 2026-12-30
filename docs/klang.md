@@ -1,18 +1,40 @@
-# Der Klang der Vorkrypta
+# Der Klang von Mourntoll
 
-Alle sieben Geräusche sind Eigenproduktionen für Mourntoll. Die
-[Klangsynthese](../audio/effects.gd) erzeugt sie aus Schwingungen und
-gefiltertem Rauschen mit festem Seed 1873. Es gibt keine fremden Aufnahmen,
-Samples oder zusätzlichen Lizenzbedingungen. Godot hält die erzeugten
-Monosignale mit 22.050 Hz und 16 Bit im Speicher.
+## Musik und Herkunft
 
-Zwei leicht gegeneinander verstimmte Schwingungen lassen die Bronze der
-Glocke nach dem Schlag pulsieren. Die [Tonsteuerung](../audio/soundscape.gd)
-setzt die Glocke an den weiterführenden Weg. Beim Vorbeilaufen wandert das
-Läuten im Stereobild. Der Luftzug im Gewölbe bleibt leise und mittig.
-Schritt, Schwertschwung, Schaben des Hammers, Treffer und Fund haben je
-eine eigene Stimme. Das Schaben ist das lauteste Signal. Die Summe aller
-Spitzenpegel bleibt unter Vollaussteuerung.
+Die fünf Instrumentalstücke wurden für Mourntoll mit OpenAI Sound erzeugt.
+Es wurden keine fremden Aufnahmen, Samples oder musikalischen Vorlagen
+eingesetzt. Für die Nutzung der generierten Ausgabe gelten die Bedingungen
+des verwendeten OpenAI-Kontos. Der Build enthält nur die folgenden eigenen
+Bearbeitungen im Ordner [audio/music](../audio/music).
+
+| Ort | Datei | Abschnitt der Aufnahme | Verstärkung |
+| --- | --- | --- | --- |
+| Dorf | village.mp3 | 0–24 s | 4,5 dB |
+| Vorkrypta | crypt.mp3 | 24–48 s | 15 dB |
+| Salzstollen | salt.mp3 | 48–72 s | 16,9 dB |
+| Glutgießerei | foundry.mp3 | 72–96 s | 11,2 dB |
+| Glockenkammer | bell.mp3 | 96–120 s | 11,9 dB |
+
+Die Abschnitte wurden mit FFmpeg auf vergleichbare Lautstärke gebracht,
+über 90 ms ein- und 450 ms ausgeblendet und mit libmp3lame als Stereo-MP3
+mit 48 kHz und 160 kbit/s gespeichert. Godot wiederholt sie per Importvorgabe.
+Der [Musikspieler](../audio/score.gd) wechselt die Musik über 1,4 Sekunden.
+Beim Ausholen eines Gegners senkt er sie kurzfristig auf 32 Prozent ab.
+
+## Geräusche
+
+Die [Klangsynthese](../audio/effects.gd) erzeugt alle Geräusche im Spiel
+aus Schwingungen und gefiltertem Rauschen. Die sechs Effekte verwenden
+Seed 1873. Für die fünf Umgebungen kommt der jeweilige Ortsindex von −1 bis
+3 hinzu. Godot hält die Monosignale mit 22.050 Hz und 16 Bit im Speicher.
+Vom knisternden Dorfherd geht es durch die hallende Krypta, vorbei an den
+Tropfen im Stollen und dem Dampf der Gießerei bis zum Luftzug in der Kammer.
+
+Die [Tonsteuerung](../audio/soundscape.gd) setzt die Glocke an den
+weiterführenden Weg. Beim Vorbeilaufen wandert das Läuten im Stereobild.
+Schritt, Schwertschwung, Warnung, Treffer und Fund haben je eine eigene
+Stimme. In der Kammer schlägt der Gegner selbst die Glocke an.
 
 ## Lokal prüfen
 
@@ -21,11 +43,15 @@ Spitzenpegel bleibt unter Vollaussteuerung.
    Schlag kommt nach 0,7 Sekunden, weitere folgen in der Vorkrypta alle
    zehn Sekunden. Im Salzstollen sind es acht, in der Glutgießerei sechs
    Sekunden. Bei gleicher Entfernung klingt die Glocke dort jeweils näher.
-2. Beim Ausholen des Hüters auf das Schaben achten. Mit **M** oder der
-   Schaltfläche **Ton an** bzw. **Ton aus** stummschalten. Den Kampf
+2. Beim Ausholen des Hüters auf das Schaben achten. Mit **M** stummschalten. Den Kampf
    allein mit Warnkreis und Text spielen.
 3. Während des Läutens mehrfach den Raum wechseln. Beim Wechsel endet der
    alte Nachhall. Nach dem Einschalten bleiben zurückliegende Treffer stumm.
 
-Die [lokalen Tests](../tests/test_sound.gd) prüfen unter anderem Raumwechsel,
+4. Mit **T** die Musik auf null setzen. Nach dem Neustart muss nur die
+   Geräuschkulisse zu hören sein. Die drei Regler und die Stummschaltung
+   liegen getrennt vom Spielstand in `user://audio.json`. Im Tonmenü läuft
+   der Ton zur Kontrolle weiter, im Inventar pausiert er.
+
+Die [Mischpulttests](../tests/test_mix.gd) und die [lokalen Tests](../tests/test_sound.gd) prüfen unter anderem Raumwechsel,
 Stummschaltung, Signalrichtung und Spitzenpegel.

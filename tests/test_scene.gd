@@ -14,6 +14,7 @@ func run(check: Callable) -> void:
 	var duel := scene.instantiate()
 	var save_path := "user://test-scene-%d-%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
 	duel.store.path = save_path
+	duel.sound.levels.path = duel.store.path + ".audio"
 	var tree: SceneTree = Engine.get_main_loop()
 	tree.root.add_child(duel)
 	await tree.process_frame
@@ -108,6 +109,7 @@ func run(check: Callable) -> void:
 	await tree.process_frame
 	var resumed := scene.instantiate()
 	resumed.store.path = save_path
+	resumed.sound.levels.path = resumed.store.path + ".audio"
 	tree.root.add_child(resumed)
 	resumed.set_physics_process(false)
 	await tree.process_frame

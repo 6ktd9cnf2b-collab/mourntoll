@@ -33,6 +33,7 @@ func _defeat_and_restart(trip: Journey, check: Callable) -> Journey:
 	var scene := preload("res://game/duel.tscn").instantiate()
 	var tree: SceneTree = Engine.get_main_loop()
 	scene.store.path = "user://test-boss-%d-%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
+	scene.sound.levels.path = scene.store.path + ".audio"
 	tree.root.add_child(scene)
 	scene.set_physics_process(false)
 	scene._resume = trip

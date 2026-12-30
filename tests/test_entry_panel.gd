@@ -59,6 +59,7 @@ func _open(path: String) -> Duel:
 	var scene: PackedScene = load(ProjectSettings.get_setting("application/run/main_scene"))
 	var game: Duel = scene.instantiate()
 	game.store.path = path
+	game.sound.levels.path = game.store.path + ".audio"
 	game.sound.muted = true
 	var tree: SceneTree = Engine.get_main_loop()
 	tree.root.add_child(game)

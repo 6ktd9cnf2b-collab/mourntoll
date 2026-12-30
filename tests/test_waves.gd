@@ -48,6 +48,9 @@ func _horde(check: Callable) -> void:
 			check.call(foe.kind in Descent.SKELETONS and not game.room.path(game.hero_pos, foe.pos).is_empty()
 				and positions.all(func(p: Vector2): return p.distance_to(foe.pos) >= 1.6),
 				"Jedes Skelett hat einen eigenen erreichbaren Platz am Eingang")
+			var hp := 15 if foe.kind == "skeleton_pike" else 12
+			check.call(foe.fighter.hp == hp and foe.fighter.max_hp == hp and hp <= game.hero.damage,
+				"%s hat am Eingang %d Leben und fällt mit einem Treffer der Startklinge" % [foe.kind, hp])
 			positions.append(foe.pos)
 		run.advance(1.0)
 		check.call(positions.size() == 12 and not game.alert, "Alle zwölf Skelette warten auf Abstand")
@@ -96,6 +99,8 @@ func _skeletons(check: Callable) -> void:
 		check.call(Pilgrim.fight(run) and Pilgrim.visit(run, Dungeon.HUB)
 			and Pilgrim.visit(run, Dungeon.EXIT), "Schacht für Seed %d erreichbar" % value)
 		var guard := run.game.enemies[0].kind
+		check.call(run.game.warden.hp > run.game.hero.damage,
+			"Die einzelne Wache am Glockenschacht übersteht einen Treffer der Startklinge")
 		first[guard] = true
 		var restored := Checkpoint.decode(Checkpoint.encode(trip))
 		check.call(restored.run.game.enemies[0].kind == guard, "Gleiche Wache nach dem Laden")

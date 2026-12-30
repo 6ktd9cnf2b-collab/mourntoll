@@ -2,8 +2,8 @@
 
 Am Eingang der Vorkrypta stehen fünf Knochenwachen, vier Speerwachen und
 drei Hornschützen. Sobald du dich einer Wache näherst, stürmt die Horde
-los. Mit der Startwaffe brauchst du einen Treffer gegen Schwertträger
-oder Schützen und zwei gegen Speerträger. Die späteren Skelettwachen
+los. Mit der Startklinge besiegst du jedes der zwölf Skelette mit einem
+Treffer. Die Wache am Glockenschacht und die späteren Skelettwachen
 halten mehr aus.
 
 Die Raute über dem Kopf markiert dein Ziel. Oben siehst du dessen Leben

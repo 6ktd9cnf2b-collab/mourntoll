@@ -48,8 +48,8 @@ func _init(type: String, spawn: Vector2, in_horde := false) -> void:
 	kind = type
 	fighter = Fighter.new(STATS[kind])
 	if in_horde:
-		# Mit der Startwaffe fallen Schützen und Schwertträger nach einem Treffer.
-		fighter.max_hp = 24 if kind == "skeleton_pike" else 15
+		# Am Eingang reicht auch gegen Speerwachen ein Treffer der Startklinge.
+		fighter.max_hp = 15 if kind == "skeleton_pike" else 12
 		fighter.hp = fighter.max_hp
 		fighter.damage = 21
 	pos = spawn

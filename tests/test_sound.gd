@@ -46,6 +46,15 @@ func run(check: Callable) -> void:
 	sound.stop()
 	sound._process(30.0)
 	check.call(rings.size() == 1 and _playing(sound) == 0, "Nach Verlassen verstummt der Raum")
+	sound.enter_room(Vector2.INF, 2)
+	sound._process(20)
+	check.call(not bell.playing and rings.size() == 1, "In der Kammer gibt es kein periodisches Läuten")
+	sound.strike(Vector2(1, -3))
+	check.call(bell.playing and rings.size() == 2, "Ein Bossangriff gibt das akustische und sichtbare Signal")
+	sound.muted = true
+	sound.strike(Vector2(1, -3))
+	check.call(not bell.playing and rings.size() == 3, "Auch ohne Ton ist der Angriff erkennbar")
+	sound.stop()
 	sound.free()
 
 

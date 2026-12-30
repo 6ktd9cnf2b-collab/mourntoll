@@ -25,6 +25,12 @@ func run(check: Callable) -> void:
 	check.call(village.is_processing(), "Nach der Rückkehr steigt wieder Bronzestaub auf")
 	check.call(lights.any(func(light): return light.is_visible_in_tree()),
 		"Bei der Rückkehr ist das Dorf beleuchtet")
+	village.commemorate(true)
+	check.call(village.get_node("Memorial").is_visible_in_tree() and not village.is_processing(),
+		"Die Namenstafel hängt am Brunnen und der Bronzestaub ruht")
+	village.commemorate(false)
+	check.call(not village.get_node("Memorial").visible and village.is_processing(),
+		"Eine neue Reise beginnt wieder vor dem Fund")
 	village.free()
 
 

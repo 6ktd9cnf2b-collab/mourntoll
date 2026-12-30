@@ -25,3 +25,29 @@ zurück. Nach einem Einsatz wartest du drei Sekunden, auch wenn du die
 Fähigkeit wechselst. Steht eine Wand im Weg, ist der Gegner zu weit
 entfernt oder stimmt der Zeitpunkt nicht, behältst du deine Kraft und
 kannst es sofort erneut versuchen. Der normale Angriff bleibt verfügbar.
+
+## Parade und Konter
+
+Sobald **F** über dem Pilger erscheint, drücke einmal **F** oder die
+**rechte Maustaste**. Dafür hast du die letzten 0,32 Sekunden vor dem
+Treffer Zeit. Der Pilger dreht sich zum Angreifer und wehrt den Schlag
+beim Kontakt ab. Er kontert automatisch oder lenkt den Pfeil zum Schützen
+zurück. Beides kostet keine Kraft. Ein Konter verursacht das Anderthalbfache
+des normalen Schadens, aufgerundet auf ganze Punkte.
+
+Pro Angriff hast du in der Warnfläche einen Versuch. Hast du zu früh
+gedrückt, kannst du immer noch ausweichen. Ein Laufbefehl oder der Wechsel
+zu einem anderen Ziel bricht die Parade ab. Bei Angriffen ohne **F** hilft
+dir die [Übersicht der Wachen](gegner.md).
+
+Jeder zweite Schlag der normalen Angriffsfolge nutzt die besondere Bewegung
+deiner Waffe. Beim Kontern setzt du sie sofort ein und änderst im Nahkampf
+auch deine Position, soweit Platz ist. Jeder Schlag trifft ein Ziel.
+
+| Waffen | Bewegung | Schritt beim Kontern |
+| --- | --- | --- |
+| Startklinge, Bronzeklinge, Zweihänder | Klingenwirbel | Mit einem kurzen Seitenschritt in den Hieb drehen. |
+| Grabdolch | Tiefstich | An die Flanke treten und tief zustechen. |
+| Handbeil, Doppelaxt, Spalter | Sichelhieb | Zur Gegenseite treten und die Schneide in einem weiten Bogen führen. |
+| Schlägel, Glockenbrecher, Streitkolben | Sprungschlag | Nach vorn springen und von oben zuschlagen. |
+| Eisenpike, Gruftgabel, Hellebarde | Fächerstoß | Mit einem Rückschritt Platz für die Spitze schaffen. |

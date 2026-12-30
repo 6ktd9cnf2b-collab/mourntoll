@@ -29,9 +29,12 @@ offen, schließt **Esc** zuerst dieses Menü.
 1. **Klicke auf ein Skelett**, um dich zu nähern und zuzuschlagen. Am Eingang
    warten zwölf Skelette. Die Raute markiert dein Ziel, das Ausrufezeichen
    den Angreifer. **Klicke auf den Boden**, um dem Kreis oder der markierten
-   Bahn auszuweichen. Greife danach erneut an. Mit **Q** kannst du zusätzlich
-   den Wuchtstoß einsetzen. Nach jedem Sieg über ein Skelett wählst du per
-   Klick das nächste. Erst das letzte gibt den Weg und den Fund frei.
+   Bahn auszuweichen. Greife danach erneut an. Erscheint **F** über dem
+   Pilger, kannst du auch mit **F** oder **Rechtsklick** [parieren und
+   kontern](docs/faehigkeiten.md#parade-und-konter). So lenkst du sogar
+   Pfeile zum Schützen zurück. **Q** löst den Wuchtstoß aus. Nach jedem
+   Sieg über ein Skelett wählst du per Klick das nächste. Erst das letzte
+   gibt den Weg und den Fund frei.
 2. **Klicke auf den Fund** und vergleiche Schaden, Reichweite, Schlagabstand
    und Platz im Rucksack. Der Dolch trifft schnell, die Pike aus der Ferne.
    Wähle **Anlegen**. Der Pilger trägt die neue Waffe und passt seinen

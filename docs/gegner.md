@@ -16,6 +16,13 @@ Gegen ein Paar markiert eine Raute unter dem Lebensbalken dein Ziel.
 Klicke zum Wechseln oder nach einem Sieg auf den anderen Gegner.
 Du kannst jederzeit auf den Boden klicken, um auszuweichen.
 
+Die Angriffe der ersten sechs Wachen in der Tabelle kannst du auch
+[parieren](faehigkeiten.md#parade-und-konter). Nach ihrem Angriff bleibt
+kurz Zeit zum Kontern. Dann wechseln Knochenwache und Grubengnom mit einem
+Seitenschritt die Angriffsrichtung. Speerwache, Gratspieß und beide Schützen
+weichen zurück, wenn du ihnen zu nahe kommst. Die Warnfläche bleibt während
+des Ausholens am Ort.
+
 | Wache | Erkennungszeichen | Reaktion |
 | --- | --- | --- |
 | Knochenwache | Blanker Schädel, hebt den Zweihänder über die Schulter | Aus dem Kreis treten und nach dem Hieb kontern. |
@@ -120,3 +127,14 @@ prüfen den Ansturm auch auf den älteren Kartenversionen. Hinter einer
 blockierten Reihe verursachten volle Seitenschritte abrupte Kehrtwenden.
 Mit schrägen Ausweichschritten trat das Pendeln bei keinem der zwölf
 Startziele mehr auf.
+
+Die [Duelltests](../tests/test_duelling.gd) prüfen unter anderem das
+Parierfenster, die fünf Bewegungen mit allen 13 Waffen und die Schritte vor
+Säulen und anderen Gegnern. Beim Drehen an der Reichweitengrenze verfehlten
+zunächst sechs von neun Kontern ihr Ziel. Mit Rundungstoleranz treffen alle
+neun bei 30, 60 und 120 Hz. Bei der Sichtprüfung unter Metal mit 1280 × 800
+blieb die abgewehrte Speerspitze zuerst auf den Pilger gerichtet. Nach der
+Korrektur schlagen die Waffen aller vier Nahkämpfer vor dem Konter zur
+Seite aus. Beim Klingenwirbel mit Startklinge, Bronzeklinge und Zweihänder
+bleibt der vordere Fuß in der Drehung am Boden. Der gemessene Versatz des
+Knöchels sank von 8,5 cm auf unter 1 mm.

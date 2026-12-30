@@ -36,6 +36,12 @@ weiterführenden Weg. Beim Vorbeilaufen wandert das Läuten im Stereobild.
 Schritt, Schwertschwung, Warnung, Treffer und Fund haben je eine eigene
 Stimme. In der Kammer schlägt der Gegner selbst die Glocke an.
 
+## Manuelle Abnahme
+
+Der Projektverantwortliche hat den Musiktest (#20) und die Kopfhörerprobe
+(#11) als bestanden bestätigt. Die Hörprobe umfasste die Richtung des
+Läutens und die Hörbarkeit der Warnsignale im Vergleich zum stummen Spiel.
+
 ## Lokal prüfen
 
 1. Mit Kopfhörern am ersten Durchgang vorbeilaufen und Richtung sowie

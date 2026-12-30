@@ -76,11 +76,10 @@ Abstieg mit Seed 1873 und Ton gelangen dort. Git blieb sauber.
   deckten zwei Fehler auf. Die Glocke lief in der Inventarpause weiter
   und der letzte Treffer wurde abgeschnitten. Beide Fälle bestehen jetzt.
 
-## Offene Abnahme
+## Manuelle Abnahme
 
-1. **#11** · Die [Hörprobe mit Kopfhörern](klang.md) steht aus.
-   Dabei prüfen, ob das Schaben des Hammers auch während des Läutens
-   gut zu hören ist.
+1. **#11** · Die [Kopfhörerprobe](klang.md#manuelle-abnahme) wurde mit der
+   fertigen Demo nachgeholt und als bestanden bestätigt.
 2. **#12** · Eine Person ohne Vorwissen soll ohne Anleitung starten.
    Beobachten, ob sie den Hüter findet und besiegt, den Fund anlegt
    und die Rückkehr erreicht. Seed, Zeit und erste Hürde festhalten.

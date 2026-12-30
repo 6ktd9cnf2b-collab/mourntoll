@@ -108,7 +108,7 @@ func _transfer(f, windup: float, recovery: float) -> Vector3:
 	var impact := Vector3(-0.046, -0.061, -0.07)
 	var release := 0.47 if f._stance else 0.68
 	var spring := 0.018
-	var style: StringName = Loot.STRIKES[f.weapon_id].impact if f.weapon_id else &"blade"
+	var style: StringName = Loot.STRIKES[f.weapon_id].impact if f.weapon_id in Loot.STRIKES else &"blade"
 	if f.weapon_id == "dirk":
 		loaded = Vector3(0.029, -0.031, 0.072)
 		impact = Vector3(-0.035, -0.041, -0.055)
@@ -130,7 +130,7 @@ func _transfer(f, windup: float, recovery: float) -> Vector3:
 		spring = 0.023
 	elif f.kind == "stalker":
 		loaded = Vector3(0.035, -0.12, 0.074)
-	elif f.kind == "archer":
+	elif f.kind in ["archer", "skeleton_axe"]:
 		loaded = Vector3(0.034, -0.039, 0.069)
 		impact = Vector3(-0.021, -0.038, -0.05)
 		spring = 0.01

@@ -2,6 +2,7 @@ extends RefCounted
 
 const MODEL = preload("res://art/skeleton.glb")
 
+var hands: Array[Node3D] = []
 var bones: Dictionary[StringName, MeshInstance3D] = {}
 
 
@@ -18,7 +19,7 @@ func _init(f) -> void:
 	var pelvis: Node3D = model.get_node("Pelvis")
 	f._chest = model.get_node("Thorax")
 	f._head = model.get_node("Skull")
-	for suffix in ["_L", "_R"]:
+	for suffix: String in ["_L", "_R"]:
 		var thigh: Node3D = model.get_node("Thigh" + suffix)
 		var shin: Node3D = model.get_node("Shin" + suffix)
 		var foot: Node3D = model.get_node("Foot" + suffix)
@@ -31,7 +32,9 @@ func _init(f) -> void:
 
 		var arm: Node3D = model.get_node("Arm" + suffix)
 		var elbow: Node3D = model.get_node("Forearm" + suffix)
-		_attach(model.get_node("Hand" + suffix), elbow)
+		var hand: Node3D = model.get_node("Hand" + suffix)
+		hands.append(hand)
+		_attach(hand, elbow)
 		_attach(elbow, arm)
 		_attach(arm, f._chest)
 		f._forearms.append(elbow)
@@ -57,27 +60,36 @@ static func _attach(joint: Node3D, parent: Node3D) -> void:
 	joint.reparent(parent, false)
 
 
-# Nur die 206 Netze verlassen die Figur. Gelenke, Augen und Helme bleiben zurück.
+# Nur die 206 Netze verlassen die Figur. Ausrüstung, Gelenke und Augen bleiben zurück.
 func detach(parent: Node3D) -> void:
 	for part in bones.values():
 		part.reparent(parent, true)
 	bones.clear()
 
 
-static func strike(f, stride: float, lift: float, contact: float) -> void:
-	for i in 2:
-		var arm: Node3D = f._weapon_arm if i == 0 else f._off_arm
-		var side := -1.0 if i == 0 else 1.0
-		var rest := Vector3(0.08 + side * stride * 0.41, side * 0.13, side * 0.19)
-		var raised := Vector3(-0.74, side * 0.24, side * 1.05)
-		var hit := Vector3(1.47, side * 0.26, side * 0.08)
-		if f.kind == "skeleton_axe":
-			raised = Vector3(2.42, side * 0.12, side * 0.44)
-		elif f.kind == "skeleton_pike":
-			rest.x += 0.65
-			raised = Vector3(0.26, side * 0.05, side * 0.62)
-		elif i == 1:
-			hit = Vector3(-0.44, 0.0, 0.65)
-		var pose := rest.lerp(raised, lift).lerp(hit, contact)
-		arm.rotation = pose.lerp(Vector3(0, 0, side * 0.67), f._fall)
-		f._forearms[i].rotation.x = (0.34 + 0.65 * lift - 0.13 * contact) * (1.0 - f._fall)
+# Die Finger um die Knöchelreihen drehen. Die Phalangen bleiben unabhängige
+# Geschwister unter dem Handgelenk und lassen sich später einzeln lösen.
+func grasp() -> void:
+	for suffix: String in ["_L", "_R"]:
+		var side := -1.0 if suffix == "_L" else 1.0
+		var thumb := _bend(Vector3(0.048 * side, -0.042, -0.032), Vector3.UP, side * 1.46)
+		bones["FingerProximal1" + suffix].transform = thumb * bones["FingerProximal1" + suffix].transform
+		var tip := bones["FingerDistal1" + suffix]
+		tip.transform = thumb * _bend(Vector3(0.061 * side, -0.07, -0.044), Vector3.UP, side * 0.48) * tip.transform
+		for digit in range(2, 6):
+			var key := str(digit) + suffix
+			var base := bones["FingerProximal" + key]
+			var middle := bones["FingerMiddle" + key]
+			var end := bones["FingerDistal" + key]
+			var curl := _bend(base.position + Vector3(0, 0.019, 0.011), Vector3.RIGHT, 0.91)
+			var knuckle := base.position.lerp(middle.position, 0.63)
+			var joint := middle.position.lerp(end.position, 0.57)
+			base.transform = curl * base.transform
+			curl *= _bend(knuckle, Vector3.RIGHT, 0.88)
+			middle.transform = curl * middle.transform
+			end.transform = curl * _bend(joint, Vector3.RIGHT, 0.52) * end.transform
+
+
+static func _bend(at: Vector3, axis: Vector3, angle: float) -> Transform3D:
+	var turn := Basis(axis, angle)
+	return Transform3D(turn, at - turn * at)

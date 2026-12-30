@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Wardrobe = preload("res://art/wardrobe.gd")
+const SkeletonArms = preload("res://art/skeleton_arms.gd")
 const Stance = preload("res://art/stance.gd")
 const Weapon = preload("res://art/weapon.gd")
 const ROLES := {
@@ -18,6 +19,7 @@ static func build(f) -> void:
 	f._trim = f.GOLD
 	if role == "Bone":
 		f.anatomy = f.Anatomy.new(f)
+		SkeletonArms.equip(f)
 		for side in [-1, 1]:
 			f._glow(f._head, Vector3(0.031 * side, 0.047, -0.083),
 				Vector3(0.016, 0.011, 0.013), Color(4.0, 0.15, 0.01))

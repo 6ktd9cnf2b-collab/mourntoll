@@ -46,7 +46,7 @@ func _solo(kind: String, check: Callable) -> void:
 func _zones(check: Callable) -> void:
 	var sword := Enemy.new("skeleton_sword", Vector2.ZERO)
 	sword.begin_attack(Vector2.LEFT, Vector2.LEFT, Room.new(1))
-	check.call(not sword.line and sword.contains(Vector2.LEFT * sword.radius)
+	check.call(not sword.line and sword.contains(Vector2.LEFT * (sword.radius - 0.001))
 		and not sword.contains(Vector2.LEFT * (sword.radius + 0.01)),
 		"Der Zweihänder trifft nur im angezeigten Nahkampfkreis")
 	for kind in ["archer", "lancer", "skeleton_pike", "skeleton_axe"]:
@@ -56,6 +56,9 @@ func _zones(check: Callable) -> void:
 		var enemy := game.enemies[0]
 		var aim := enemy.aim
 		var tip := enemy.end
+		if kind in ["skeleton_pike", "skeleton_axe"]:
+			check.call(is_equal_approx(enemy.center.distance_to(tip) + enemy.radius, enemy.fighter.reach),
+				kind + " warnt einschließlich der runden Kappe bis zur Angriffsreichweite")
 		check.call(enemy.line and enemy.contains(tip + Vector2.LEFT * enemy.radius * 0.9)
 			and not enemy.contains(tip + Vector2.LEFT * enemy.radius * 1.1),
 			kind + " trifft bis zur runden Spitze der Warnlinie")

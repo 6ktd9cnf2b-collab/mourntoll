@@ -13,8 +13,9 @@ unten. Hinter dem letzten Tor liegt die Glockenkammer.
 
 Auf einem vollständigen Abstieg triffst du alle zwölf Gegnertypen vor
 dem Boss. Der Seed bestimmt, welches Skelett zuerst Wache hält. Bei
-Seed 1873 beginnt die Knochenwache. Am Glockentor folgen Grabwache und
-Hornwache. Die Reihenfolge bleibt beim Laden erhalten. Auch in älteren
+Seed 1873 beginnt die Knochenwache mit dem Zweihänder. Am Glockentor folgen
+die Speerwache und der Hornschütze mit dem Langbogen. Die Reihenfolge
+bleibt beim Laden erhalten. Auch in älteren
 Spielständen gilt die neue Besetzung für noch bewachte Räume.
 
 Die Kampfregeln bleiben gleich. Die [Wachen](gegner.md) greifen erst an,

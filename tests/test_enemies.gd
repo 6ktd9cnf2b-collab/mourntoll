@@ -9,8 +9,9 @@ const STEP := 1.0 / 60
 
 
 func run(check: Callable) -> void:
-	for kind in ["warden", "archer", "lancer", "cantor", "stalker", "hound"]:
+	for kind in Enemy.STATS:
 		_solo(kind, check)
+	_vampire(check)
 	_zones(check)
 	_cover(check)
 	_spawn(check)
@@ -43,7 +44,7 @@ func _solo(kind: String, check: Callable) -> void:
 
 
 func _zones(check: Callable) -> void:
-	for kind in ["archer", "lancer"]:
+	for kind in ["archer", "lancer", "skeleton_pike"]:
 		var game := _duel(kind)
 		game.hero_pos = Vector2(-2, 1)
 		game.advance(STEP)
@@ -80,6 +81,30 @@ func _zones(check: Callable) -> void:
 		stalker.advance(STEP)
 	check.call(trap.y > 2 and stalker.enemies[0].center == trap and stalker.hero.hp == 100,
 		"Der Wegschneider zielt voraus, ein Richtungswechsel entkommt der Falle")
+
+
+func _vampire(check: Callable) -> void:
+	var game := _duel("vampire")
+	game.warden.hp = 30
+	game.hero_pos = Vector2(-3, 1)
+	game.advance(STEP)
+	var curse := game.enemies[0]
+	check.call(curse.center == game.hero_pos and not curse.contains(curse.pos),
+		"Der Vampir markiert den Standort des Pilgers")
+	game.move_to(Vector2(-3, 3))
+	game.advance(game.warden.windup)
+	check.call(game.hero.hp == 100 and game.warden.hp == 30, "Kein Blutentzug nach Ausweichen")
+	game.advance(game.warden.recovery)
+	game.hero_pos = Vector2(-3, 1)
+	game.advance(STEP)
+	game.advance(game.warden.windup)
+	check.call(game.hero.hp == 100 - game.warden.damage and game.warden.hp == 40,
+		"Der Vampir heilt sich einmal pro Treffer")
+	game.advance(game.warden.recovery)
+	game.warden.hp = game.warden.max_hp - 2
+	game.advance(STEP)
+	game.advance(game.warden.windup)
+	check.call(game.warden.hp == game.warden.max_hp, "Blutentzug hält das Lebensmaximum ein")
 
 
 func _cover(check: Callable) -> void:

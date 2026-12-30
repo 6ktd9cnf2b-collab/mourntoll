@@ -1,0 +1,210 @@
+extends Node
+
+# Externer Autoload für eine Testkopie. Der Export enthält keine Teststeuerung.
+const Village = preload("res://art/village.gd")
+const Dungeon = preload("res://game/dungeon.gd")
+const Fighter = preload("res://game/fighter.gd")
+const Enemy = preload("res://game/enemy.gd")
+const Duel = preload("res://game/duel.gd")
+
+var duel: Duel
+var hud: Control
+
+
+func _ready() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	await get_tree().process_frame
+	if not OS.has_feature("release") or not OS.get_user_data_dir().begins_with("/private/tmp/mourntoll-"):
+		_fail("Nur in einem separaten temporären Release-Profil starten.")
+		return
+	duel = get_tree().current_scene
+	hud = duel.get_node("HUD")
+	await _wait_frames(5)
+	var args := OS.get_cmdline_user_args()
+	var ok := false
+	if "--check-home" in args or "--check-win" in args:
+		ok = await _resume("--check-home" in args)
+	elif "--seed=13" in args or "--seed=42" in args:
+		ok = await _start("--seed=42" in args)
+	if not ok or hud.save_failed:
+		_fail("Durchlauf oder Speichern fehlgeschlagen.")
+		return
+	print("RELEASE OK ", args, "  Gold ", duel.journey.inventory.gold, "  EP ", duel.journey.skills.xp)
+	# Bei beschleunigtem Testlauf den Audiotreiber in Echtzeit auslaufen lassen.
+	get_tree().current_scene.queue_free()
+	var end := Time.get_ticks_msec() + 550
+	while Time.get_ticks_msec() < end:
+		await get_tree().process_frame
+	get_tree().quit(0)
+
+
+func _start(short: bool) -> bool:
+	if duel.menu.get_node("Continue").visible or FileAccess.file_exists(duel.store.path):
+		return false
+	_click_button(duel.menu, "New")
+	await _wait_frames(6)
+	if not duel.in_village() or duel.journey.seed_value != (42 if short else 13):
+		return false
+	_click_button(hud, "Pause")
+	await _wait_frames(2)
+	if not duel.pause_menu.visible:
+		return false
+	_click_button(duel.pause_menu, "Resume")
+	if not await _travel(Village.STAIRS):
+		return false
+	if short:
+		return await _fight() and duel.journey.skills.xp == 100
+	# Der erste Kampf geht ohne Ausweichen verloren.
+	_attack(0)
+	for frame in 900:
+		await get_tree().physics_frame
+		if duel.game.hero.hp == 0:
+			break
+	if duel.game.hero.hp > 0:
+		return false
+	await _wait_frames(4)
+	_click_button(hud, "Restart")
+	await _wait_frames(4)
+	if duel.game.hero.hp != 100 or duel.game.warden.hp != 100:
+		return false
+	print("Niederlage und Neustart")
+	for depth in 3:
+		for room in [Dungeon.ENTRY, Dungeon.HUB, Dungeon.EXIT]:
+			if duel.descent.depth != depth or duel.descent.current != room:
+				return false
+			if duel.descent.guarded() and not await _fight():
+				return false
+			if depth == 0 and room == Dungeon.ENTRY and not await _equip():
+				return false
+			if not await _travel(duel.descent.forward()):
+				return false
+	return duel.descent.current == Dungeon.CHAMBER and await _fight() and _won()
+
+
+func _equip() -> bool:
+	await _wait_frames(6)
+	if duel.descent.ground().is_empty():
+		return false
+	var item = duel.descent.ground().keys().front()
+	if not hud._targets.has(item):
+		return false
+	_click(hud._targets[item].get_center())
+	for frame in 300:
+		await get_tree().physics_frame
+		if duel.panel.visible:
+			break
+	if not duel.panel.visible:
+		return false
+	_click_button(duel.panel, "Equip")
+	_click_button(duel.panel, "Close")
+	print("Fund angelegt ", item.title)
+	return duel.journey.inventory.equipped.get("weapon") == item
+
+
+func _won() -> bool:
+	var journey := duel.journey
+	var weapon = journey.inventory.equipped.get("weapon")
+	return journey.completed and journey.inventory.gold == 134 and journey.skills.xp == 500 \
+		and weapon != null and weapon.id == "maul" and weapon.damage == 13
+
+
+func _resume(home: bool) -> bool:
+	if not duel.menu.get_node("Continue").visible:
+		return false
+	_click_button(duel.menu, "Continue")
+	await _wait_frames(5)
+	if not _won():
+		return false
+	if home:
+		return duel.in_village() and duel.journey.returned
+	if duel.in_village() or duel.descent.current != Dungeon.CHAMBER or duel.descent.guarded():
+		return false
+	return await _travel(duel.descent.HOME) and duel.in_village() and _won()
+
+
+func _travel(target: Variant) -> bool:
+	await _wait_frames(5)
+	var before := duel.game
+	if not hud._targets.has(target):
+		printerr("Wegweiser fehlt ", target)
+		return false
+	_click(hud._targets[target].get_center())
+	for frame in 420:
+		await get_tree().physics_frame
+		if before != duel.game:
+			print("Ziel ", target)
+			return true
+	return false
+
+
+func _fight() -> bool:
+	for frame in 3600:
+		await get_tree().physics_frame
+		if duel.descent.finished():
+			return false
+		if not duel.descent.guarded():
+			return true
+		var game := duel.game
+		if game.warden.hp == 0:
+			continue
+		var danger: Enemy
+		var closest := INF
+		var target := 0
+		for i in game.enemies.size():
+			var foe := game.enemies[i]
+			if foe.fighter.phase == Fighter.Phase.WINDUP:
+				danger = foe
+			var distance := foe.pos.distance_to(game.hero_pos)
+			if foe.fighter.hp > 0 and distance < closest:
+				closest = distance
+				target = i
+		if danger and danger.fighter.progress() > 0.35 and danger.contains(game.hero_pos):
+			if game.attacking or game.route.is_empty():
+				_evade(danger)
+		elif not danger and not game.attacking and game.route.is_empty():
+			_attack(target)
+	return false
+
+
+func _evade(danger: Enemy) -> void:
+	var hero := duel.game.hero_pos
+	for i in 16:
+		var point := hero + Vector2.RIGHT.rotated(TAU * i / 16) * 1.75
+		if not danger.contains(point) and duel.game.room.clear(hero, point):
+			var cursor := duel.camera.unproject_position(Vector3(point.x, 0, point.y))
+			if duel._enemy_at(cursor) == -1:
+				_click(cursor)
+				return
+
+
+func _attack(index: int) -> void:
+	var point := duel.game.enemies[index].pos
+	_click(duel.camera.unproject_position(Vector3(point.x, 0.8, point.y)))
+
+
+func _click_button(panel: Control, key: String) -> void:
+	_click(panel.get_node(key).get_global_rect().get_center())
+
+
+func _click(point: Vector2) -> void:
+	var root := get_tree().root
+	var event := InputEventMouseButton.new()
+	event.position = root.get_final_transform() * point
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = true
+	root.push_input(event)
+	event.pressed = false
+	root.push_input(event)
+
+
+func _wait_frames(count: int) -> void:
+	for frame in count:
+		await get_tree().process_frame
+
+
+func _fail(reason: String) -> void:
+	printerr(reason)
+	get_tree().quit(1)

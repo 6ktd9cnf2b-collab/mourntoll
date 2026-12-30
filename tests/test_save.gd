@@ -5,6 +5,7 @@ const SaveStore = preload("res://game/save_store.gd")
 const Journey = preload("res://game/journey.gd")
 const Loot = preload("res://game/loot.gd")
 const Dungeon = preload("res://game/dungeon.gd")
+const Pilgrim = preload("res://tests/pilgrim.gd")
 
 
 func run(check: Callable) -> void:
@@ -26,7 +27,88 @@ func run(check: Callable) -> void:
 		and restored.inventory.bag.keys()[0].id == "tonic", "Gegenstand und Rasterposition bleiben erhalten")
 	_bad_records(data, check)
 	_files(data, check)
+	_old_levels(data, check)
+	_bad_levels(check)
 	_journey(trip, check)
+
+
+func _old_levels(data: Dictionary, check: Callable) -> void:
+	for version in [1, 2]:
+		var old := data.duplicate(true)
+		old.version = version
+		old.xp = 200
+		old.active = "banish"
+		if version == 1:
+			old.erase("active")
+			old.erase("spoke")
+		old.level = {
+			"generator": 1, "room": "shaft", "guarded": false, "hp": 62,
+			"visited": ["entry", "junction", "tomb", "shaft"],
+			"ground": [{"place": "entry", "id": "tonic", "affix": "", "bonus": 0, "x": -4.0, "y": 2.0}],
+		}
+		var trip := Checkpoint.decode(old)
+		check.call(trip != null and trip.run.current == Dungeon.EXIT and not trip.run.guarded()
+			and trip.run.game.hero.hp == 62 and trip.inventory.gold == 81 and trip.skills.xp == 200
+			and trip.skills.active == ("smash" if version == 1 else "banish") and trip.spoke == (version == 2),
+			"Version %d erhält Raum, Lebenspunkte, Gespräch und Fortschritt" % version)
+		var saved := Checkpoint.encode(trip)
+		check.call(saved.version == 3 and saved.level.depth == 0 and saved.level.floors.size() == 3,
+			"Version %d wird auf der ersten von drei Ebenen fortgesetzt" % version)
+		check.call(saved.level.floors[0].ground == old.level.ground
+			and saved.level.floors[1].ground.size() == 1 and saved.level.floors[2].ground.size() == 1,
+			"Nur neue Ebenen erhalten neue Funde")
+		if version == 2:
+			_return_trip(trip, check)
+
+
+func _return_trip(trip: Journey, check: Callable) -> void:
+	var run := trip.run
+	check.call(Pilgrim.visit(run, run.DOWN), "Abstieg aus dem alten Spielstand")
+	trip = Checkpoint.decode(JSON.parse_string(JSON.stringify(Checkpoint.encode(trip))))
+	run = trip.run
+	check.call(run.depth == 1 and run.guarded(), "Die zweite Ebene startet bewacht")
+	check.call(Pilgrim.fight(run) and Pilgrim.visit(run, Dungeon.HUB) and Pilgrim.visit(run, Dungeon.EXIT)
+		and Pilgrim.fight(run) and Pilgrim.visit(run, run.DOWN), "Der Abstieg erreicht die dritte Ebene")
+	trip = Checkpoint.decode(Checkpoint.encode(trip))
+	run = trip.run
+	check.call(run.depth == 2 and run.guarded() and Pilgrim.fight(run), "Neustart am dritten Eingang")
+	run.drop(Loot.make("elixir"))
+	var before := Checkpoint.encode(trip)
+	check.call(Pilgrim.visit(run, run.UP) and Pilgrim.visit(run, Dungeon.HUB) and Pilgrim.visit(run, Dungeon.ENTRY)
+		and Pilgrim.visit(run, run.UP), "Rückweg durch die geräumte zweite Ebene")
+	var back := Checkpoint.decode(Checkpoint.encode(trip))
+	check.call(back.run.depth == 0 and not back.run.guarded() and back.inventory.gold == before.gold
+		and back.skills.xp == before.xp and Checkpoint.encode(back).level.floors == before.level.floors,
+		"Rückweg und Laden erhalten alle Funde und Siege ohne weitere Prämie")
+
+
+func _bad_levels(check: Callable) -> void:
+	var trip := Journey.new(42)
+	trip.depart()
+	var data := Checkpoint.encode(trip)
+	for pair in [["depth", -1], ["depth", 0.5], ["depth", 3], ["depth", 1], ["floors", []],
+			["floors", [null, null, null]], ["floors", {}], ["room", "junction"]]:
+		var broken := data.duplicate(true)
+		broken.level[pair[0]] = pair[1]
+		check.call(Checkpoint.decode(broken) == null, "Ungültige Ebenendaten für %s" % pair[0])
+	for rooms in [["entry", "entry"], ["shaft"], ["entry", "tomb"]]:
+		var broken := data.duplicate(true)
+		broken.level.guarded = false
+		broken.level.floors[0].visited = ["entry", "junction", "shaft"]
+		broken.level.floors[1].visited = rooms
+		check.call(Checkpoint.decode(broken) == null, "Unmögliche Besuche auf Ebene zwei für %s" % [rooms])
+	var skipped := data.duplicate(true)
+	skipped.level.room = "shaft"
+	skipped.level.floors[0].visited = ["entry", "junction", "shaft"]
+	skipped.level.floors[1].visited = ["entry"]
+	check.call(Checkpoint.decode(skipped) == null, "Ein bewachter Schacht sperrt tiefere Ebenen")
+	var invalid := data.duplicate(true)
+	invalid.level.floors[2].ground[0].x = 100
+	check.call(Checkpoint.decode(invalid) == null, "Auch entfernte Ebenen prüfen die Fundposition")
+	invalid.level.floors[2].ground = []
+	for i in 65:
+		invalid.level.floors[2].ground.append(data.level.floors[2].ground[0])
+	check.call(Checkpoint.decode(invalid) == null, "Zu viele Bodenfunde auf einer Ebene")
 
 
 func _journey(trip: Journey, check: Callable) -> void:

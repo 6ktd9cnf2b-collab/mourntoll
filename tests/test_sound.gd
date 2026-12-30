@@ -26,6 +26,13 @@ func run(check: Callable) -> void:
 			sound.play(cue, Vector2.ZERO)
 		check.call(sound.get_node(NodePath(cue)).playing, "Geräusch für %s" % cue)
 	_check_mix(sound, check)
+	for depth in [1, 2]:
+		sound.enter_room(Vector2(5, -5), depth)
+		sound.listen(Vector2.ZERO)
+		sound._process(1.0)
+		check.call(bell.volume_linear > distant, "Die Glocke rückt auf jeder Ebene näher")
+		distant = bell.volume_linear
+	rings.clear()
 
 	sound.enter_room(Vector2(-4, 4))
 	check.call(_playing(sound) == 1 and sound.get_node("room").playing,
@@ -33,12 +40,12 @@ func run(check: Callable) -> void:
 	sound.muted = true
 	sound.play(&"warn", Vector2.ONE)
 	sound._process(1.0)
-	check.call(rings.size() == 2 and _playing(sound) == 0, "Die stumme Glocke meldet sich weiterhin")
+	check.call(rings.size() == 1 and _playing(sound) == 0, "Die stumme Glocke meldet sich weiterhin")
 	sound.muted = false
 	check.call(_playing(sound) == 1, "Ton einschalten startet keine alten Ereignisse")
 	sound.stop()
 	sound._process(30.0)
-	check.call(rings.size() == 2 and _playing(sound) == 0, "Nach Verlassen verstummt der Raum")
+	check.call(rings.size() == 1 and _playing(sound) == 0, "Nach Verlassen verstummt der Raum")
 	sound.free()
 
 

@@ -79,7 +79,7 @@ func _ready() -> void:
 	_resume = store.read()
 	var detail := ""
 	if _resume:
-		var place: String = $HUD.NAMES[_resume.run.current] if _resume.run else "Dorf"
+		var place: String = $HUD.place(_resume.run) if _resume.run else "Dorf"
 		detail = "%s  ·  Stufe %d  ·  %d Münzen" % [place, _resume.skills.level(), _resume.inventory.gold]
 	menu.show_title(detail, store.message, store.locked)
 
@@ -195,8 +195,6 @@ func _start() -> void:
 	descent.ended.connect(_end_run)
 	descent.victory.connect(_win)
 	_enter_room()
-	if descent.plan.fallback:
-		$HUD.notice("Ersatzplan für Seed %d" % descent.plan.seed_value)
 
 
 func _win(gold: int, xp: int, explanation: String) -> void:
@@ -212,7 +210,7 @@ func _win(gold: int, xp: int, explanation: String) -> void:
 func _enter_room() -> void:
 	var index := descent.current
 	var plan := descent.plan
-	$Crypt.build(game.room, plan.seed_value + index, plan.stairs(index), index == Dungeon.EXIT)
+	$Crypt.build(game.room, plan.seed_value + index, plan.stairs(index), index == Dungeon.EXIT, descent.depth)
 	_pulse = 0
 	_step = 0
 	_follow_weight = 0.55 if descent.guarded() else 0.28
@@ -221,7 +219,9 @@ func _enter_room() -> void:
 	_spawn()
 	_refresh_loot()
 	$HUD.reset(journey, game, camera)
-	sound.enter_room(descent.threshold(descent.forward()))
+	if plan.fallback:
+		$HUD.notice("Ersatzplan für Seed %d auf Ebene %d" % [journey.seed_value, descent.depth + 1])
+	sound.enter_room(descent.threshold(descent.forward()), descent.depth)
 	sound.listen(game.hero_pos)
 	_resize()
 	_update_view(0.0)

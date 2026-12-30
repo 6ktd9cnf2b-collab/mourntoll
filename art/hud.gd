@@ -11,7 +11,8 @@ const Journey = preload("res://game/journey.gd")
 const Descent = preload("res://game/descent.gd")
 const Dungeon = preload("res://game/dungeon.gd")
 const Loot = preload("res://game/loot.gd")
-const NAMES := ["Vorkrypta", "Wegscheide", "Glockenschacht", "Grabkammer", "Rückkehr"]
+const NAMES := ["Eingang", "Wegscheide", "Glockenschacht", "Grabkammer"]
+const FLOORS := ["Vorkrypta", "Salzstollen", "Glutgießerei"]
 
 const Enemy = preload("res://game/enemy.gd")
 const Encounter = preload("res://game/encounter.gd")
@@ -208,11 +209,29 @@ func _draw() -> void:
 			draw_line(_miss - d, _miss + d, PAPER, 3, true)
 
 
+func place(run: Descent) -> String:
+	return "%d  ·  %s" % [run.depth + 1, FLOORS[run.depth]]
+
+
+func _destination(index: int) -> String:
+	match index:
+		Descent.HOME:
+			return "↑   Zurück ins Dorf"
+		Descent.DOWN:
+			return "↓   " + FLOORS[_run.depth + 1]
+		Descent.UP:
+			return "↑   " + FLOORS[_run.depth - 1]
+		Dungeon.EXIT:
+			if _run.depth == Descent.DEPTHS - 1:
+				return "Glockentor"
+	return NAMES[index]
+
+
 func _title() -> void:
 	var p := Vector2(162, 46)
 	_text(p, "M O U R N T O L L", 25, GOLD, _serif)
 	_rule(p + Vector2(0, 14), 112)
-	_text(p + Vector2(0, 41), NAMES[_run.current] if _run else "Dorfplatz", 21, PAPER, _serif)
+	_text(p + Vector2(0, 41), place(_run) if _run else "Dorfplatz", 21, PAPER, _serif)
 	_text(p + Vector2(0, 68), "Stufe %d   ·   %d Münzen" % [
 		_journey.skills.level(), _journey.inventory.gold], 16, GOLD)
 
@@ -229,7 +248,7 @@ func _village() -> void:
 
 
 func _map() -> void:
-	var center := Vector2(size.x - 117, 73)
+	var center := Vector2(size.x - 134, 68)
 	var plan := _run.plan
 	for index in plan.cells.size():
 		var axis := plan.cells[index] - plan.cells[Dungeon.HUB]
@@ -243,7 +262,8 @@ func _map() -> void:
 			draw_arc(point, 15, 0, TAU, 28, PAPER, 1.5, true)
 		elif index == Dungeon.EXIT:
 			draw_circle(point, 4, GOLD)
-	_text(center + Vector2(0, 62), "Seed %d  ·  v%d" % [plan.seed_value, Dungeon.VERSION], 15, PAPER)
+	_text(center + Vector2(0, 52), _destination(_run.current), 17, GOLD)
+	_text(center + Vector2(0, 73), "Seed %d  ·  v%d" % [_journey.seed_value, Dungeon.VERSION], 15, PAPER)
 
 
 func _waves(source: Vector2) -> void:
@@ -266,7 +286,7 @@ func _landmarks() -> void:
 		_label(item, _run.ground()[item], item.title + "   " + bonus, MINT)
 	if not _run.guarded():
 		for index in _run.connections():
-			var text: String = NAMES[index]
+			var text := _destination(index)
 			if index == Dungeon.CACHE and index not in _run.visited:
 				text += "  ·  Rüstung"
 			_label(index, _run.threshold(index), text, GOLD if index == forward else PAPER)
@@ -343,9 +363,9 @@ func _player() -> void:
 		if not _run.ground().is_empty():
 			tip = "Klicke auf den Fund."
 		elif _run.current == Dungeon.HUB:
-			tip = "Das Läuten führt zum Schacht."
+			tip = "Zum Glockentor." if _run.depth == Descent.DEPTHS - 1 else "Das Läuten führt zum Schacht."
 		elif _run.current == Dungeon.EXIT:
-			tip = "Die Treppe führt zurück."
+			tip = "Die Treppe führt tiefer." if _run.forward() == Descent.DOWN else "Die Treppe führt zurück."
 		_text(right, tip, 19, GOLD)
 		_text(right + Vector2(0, 26), "Klicke auf ein Ziel, um weiterzugehen.", 16, PAPER)
 	else:
@@ -431,7 +451,7 @@ func _outcome() -> void:
 	_rule(center + Vector2(0, -39), 220)
 	_text(center, "Du startest wieder vor diesem Kampf.", 22, PAPER)
 	_text(center + Vector2(0, 38), "Seed %d    ·    %d Schaden    ·    %d Leben" % [
-		_run.plan.seed_value, _game.hero.damage, _game.hero.max_hp], 18, GOLD)
+		_journey.seed_value, _game.hero.damage, _game.hero.max_hp], 18, GOLD)
 
 
 func _diamond(p: Vector2, radius: float, color: Color) -> void:

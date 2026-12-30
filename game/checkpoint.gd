@@ -1,11 +1,14 @@
 extends RefCounted
 
+const Descent = preload("res://game/descent.gd")
 const Dungeon = preload("res://game/dungeon.gd")
+const FloorState = preload("res://game/floor_state.gd")
 const Inventory = preload("res://game/inventory.gd")
 const Journey = preload("res://game/journey.gd")
 const Loot = preload("res://game/loot.gd")
 const Skills = preload("res://game/skills.gd")
-const VERSION := 2
+const VERSION := 3
+const MAX_GROUND := 64
 const ROOMS := ["entry", "junction", "shaft", "tomb"]
 
 
@@ -24,19 +27,26 @@ static func encode(trip: Journey) -> Dictionary:
 	}
 	var run := trip.run
 	if run:
-		var visited := []
-		for index in run.visited:
-			visited.append(ROOMS[index])
-		var floor_items := []
-		for index in ROOMS.size():
-			var floor := run.room_items(index)
-			for item in floor:
-				floor_items.append(_item(item, ROOMS[index], floor[item]))
+		var floors := []
+		for state in run.floors:
+			floors.append(_encode_floor(state))
 		result.level = {
-			"generator": Dungeon.VERSION, "room": ROOMS[run.current], "visited": visited,
-			"guarded": run.guarded(), "hp": run.game.hero.hp, "ground": floor_items,
+			"generator": Dungeon.VERSION, "room": ROOMS[run.current], "depth": run.depth,
+			"guarded": run.guarded(), "hp": run.game.hero.hp, "floors": floors,
 		}
 	return result
+
+
+static func _encode_floor(state: FloorState) -> Dictionary:
+	var visited := []
+	for index in state.visited:
+		visited.append(ROOMS[index])
+	var ground := []
+	for index in ROOMS.size():
+		var items := state.items[index]
+		for item in items:
+			ground.append(_item(item, ROOMS[index], items[item]))
+	return {"visited": visited, "ground": ground}
 
 
 static func _item(item: Loot, place: String, point := Vector2.ZERO) -> Dictionary:
@@ -71,7 +81,7 @@ static func decode(source: Variant) -> Journey:
 	trip.skills.active = data.active
 	if not _unpack(trip.inventory, data.get("items")):
 		return null
-	if data.level != null and not _restore_level(trip, data.level):
+	if data.level != null and not _restore_level(trip, data.level, int(data.version)):
 		return null
 	return trip
 
@@ -108,41 +118,69 @@ static func _read_item(row: Variant) -> Loot:
 	return Loot.make(row.id, row.affix, int(row.bonus))
 
 
-static func _restore_level(trip: Journey, level: Variant) -> bool:
+static func _restore_level(trip: Journey, level: Variant, version: int) -> bool:
 	if not level is Dictionary or not _int_in(level.get("generator"), Dungeon.VERSION, Dungeon.VERSION):
 		return false
 	if not level.get("room") is String or not level.get("guarded") is bool:
 		return false
 	if not _int_in(level.get("hp"), 1, trip.inventory.max_hp()):
 		return false
-	if not level.get("visited") is Array or level.visited.size() > ROOMS.size():
-		return false
-	var known: Array[int] = []
-	for room in level.visited:
-		if not room is String or not room in ROOMS or ROOMS.find(room) in known:
+	# Bis Version 2 enthielt level selbst die einzige Ebene. Nur für die
+	# beiden neuen Ebenen bleiben dann die anfänglichen Funde erhalten.
+	var floors := [level]
+	var depth := 0
+	if version >= 3:
+		if not _int_in(level.get("depth"), 0, Descent.DEPTHS - 1):
 			return false
-		known.append(ROOMS.find(room))
-	var index := ROOMS.find(level.room)
-	if index not in known or Dungeon.ENTRY not in known or (known.size() > 1 and Dungeon.HUB not in known):
-		return false
-	if not level.get("ground") is Array or level.ground.size() > 32:
-		return false
+		if not level.get("floors") is Array or level.floors.size() != Descent.DEPTHS:
+			return false
+		depth = int(level.depth)
+		floors = level.floors
 	trip.depart()
 	var run := trip.run
-	if level.guarded and (not run.plan.guarded(index) or (index == Dungeon.ENTRY and known.size() != 1)):
+	var reachable := true
+	for i in floors.size():
+		var state := run.floors[i]
+		if not _restore_floor(state, floors[i]):
+			return false
+		if not reachable and not state.visited.is_empty():
+			return false
+		reachable = Dungeon.EXIT in state.visited and not (i == depth and level.guarded)
+	run.depth = depth
+	var index := ROOMS.find(level.room)
+	if index not in run.visited:
 		return false
-	for i in ROOMS.size():
-		run.room_items(i).clear()
-	for row in level.ground:
+	if level.guarded and (not run.plan.guarded(index) or (index == Dungeon.ENTRY and run.visited.size() != 1)):
+		return false
+	run.restore(index, run.visited, level.guarded, int(level.hp))
+	return true
+
+
+static func _restore_floor(state: FloorState, data: Variant) -> bool:
+	if not data is Dictionary or not data.get("visited") is Array or data.visited.size() > ROOMS.size():
+		return false
+	if not data.get("ground") is Array or data.ground.size() > MAX_GROUND:
+		return false
+	state.visited.clear()
+	for room in data.visited:
+		if not room is String or room not in ROOMS or ROOMS.find(room) in state.visited:
+			return false
+		state.visited.append(ROOMS.find(room))
+	if not state.visited.is_empty() and Dungeon.ENTRY not in state.visited:
+		return false
+	if state.visited.size() > 1 and Dungeon.HUB not in state.visited:
+		return false
+	for items in state.items:
+		items.clear()
+	for row in data.ground:
 		var item := _read_item(row)
 		if not item or not row.place in ROOMS:
 			return false
 		var point := Vector2(row.x, row.y)
 		var room_index := ROOMS.find(row.place)
-		if not point.is_finite() or not run.plan.room(room_index).walkable(point):
+		if not point.is_finite() or not state.plan.room(room_index).walkable(point):
 			return false
-		run.room_items(room_index)[item] = point
-	run.restore(index, known, level.guarded, int(level.hp))
+		state.items[room_index][item] = point
 	return true
 
 

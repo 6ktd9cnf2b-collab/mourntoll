@@ -19,6 +19,7 @@ var _listener := AudioListener3D.new()
 var _active := false
 var _source := Vector2.ZERO
 var _ring_in := 0.0
+var _depth := 0
 
 
 func _ready() -> void:
@@ -35,8 +36,9 @@ func _ready() -> void:
 		_players[cue] = player
 
 
-func enter_room(bell_position: Vector2) -> void:
+func enter_room(bell_position: Vector2, depth := 0) -> void:
 	stop()
+	_depth = depth
 	_source = bell_position
 	_ring_in = 0.7
 	_active = true
@@ -82,7 +84,10 @@ func play(cue: StringName, source: Vector2) -> void:
 
 func _set_volume(player: AudioStreamPlayer3D) -> void:
 	var distance := player.position.distance_to(_listener.position)
-	player.volume_linear = 1.0 / (1.0 + distance * 0.12)
+	var attenuation := 0.12
+	if player == _players[&"bell"]:
+		attenuation /= 1.0 + _depth * 0.65
+	player.volume_linear = 1.0 / (1.0 + distance * attenuation)
 
 
 func _process(delta: float) -> void:
@@ -90,6 +95,6 @@ func _process(delta: float) -> void:
 		return
 	_ring_in -= delta
 	if _ring_in <= 0.0:
-		_ring_in = 10.0
+		_ring_in = 10.0 - 2.0 * _depth
 		play(&"bell", _source)
 		bell.emit()

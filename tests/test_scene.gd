@@ -2,6 +2,7 @@ extends RefCounted
 
 const Village = preload("res://art/village.gd")
 const Dungeon = preload("res://game/dungeon.gd")
+const Pilgrim = preload("res://tests/pilgrim.gd")
 
 
 func run(check: Callable) -> void:
@@ -132,10 +133,24 @@ func run(check: Callable) -> void:
 	_click(tree.root, resumed.camera.unproject_position(Vector3(exit.x, 0.16, exit.y)))
 	for step in 300:
 		resumed._physics_process(1.0 / 60)
+		if resumed.in_village() or resumed.descent.current == Dungeon.ENTRY:
+			break
+	check.call(not resumed.in_village() and resumed.descent.depth == 1
+		and resumed.store.read().run.depth == 1, "Treppe zum Salzstollen speichert die sichere Ankunft")
+	if resumed.in_village():
+		resumed.queue_free()
+		return
+	check.call(Pilgrim.fight(resumed.descent), "Beide Wachen des Stollens besiegt")
+	for destination in [resumed.descent.UP, Dungeon.HUB, Dungeon.ENTRY]:
+		check.call(Pilgrim.visit(resumed.descent, destination), "Rückweg zum Dorf über %d" % destination)
+	var entrance: Vector2 = resumed.descent.plan.stairs(Dungeon.ENTRY)
+	_click(tree.root, resumed.camera.unproject_position(Vector3(entrance.x, 0.16, entrance.y)))
+	for step in 300:
+		resumed._physics_process(1.0 / 60)
 		if resumed.in_village():
 			break
 	check.call(resumed.in_village() and resumed.store.read().returned
-		and resumed.journey.inventory.gold == 46, "Sichere Rückkehr aktualisiert den lokalen Spielstand")
+		and resumed.journey.inventory.gold == 58, "Sichere Rückkehr aktualisiert den lokalen Spielstand")
 	resumed.shop.open(resumed.journey.inventory, 1)
 	_click(tree.root, resumed.shop.get_node("Trade").get_global_rect().get_center())
 	var inventory_key := InputEventKey.new()

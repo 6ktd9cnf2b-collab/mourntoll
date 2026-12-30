@@ -6,9 +6,13 @@ const Encounter = preload("res://game/encounter.gd")
 const Fighter = preload("res://game/fighter.gd")
 const Inventory = preload("res://game/inventory.gd")
 const Loot = preload("res://game/loot.gd")
+const FloorState = preload("res://game/floor_state.gd")
 const Room = preload("res://game/room.gd")
 const Skills = preload("res://game/skills.gd")
+const DEPTHS := 3
 const HOME := 4
+const UP := 5
+const DOWN := 6
 const NONE := -1
 const DROP_SPACING := 1.125
 
@@ -20,31 +24,29 @@ signal bag_full
 signal ended
 signal victory(gold: int, xp: int, explanation: String)
 
-var plan: Dungeon
+var floors: Array[FloorState] = []
+var depth := 0
+var plan: Dungeon:
+	get: return floors[depth].plan
+var visited: Array[int]:
+	get: return floors[depth].visited
 var game: Encounter
 var inventory: Inventory
 var skills: Skills
 var current := Dungeon.ENTRY
 var returned := false
-var visited: Array[int] = []
-var _items: Array[Dictionary] = []
 var _destination := NONE
 var _target: Loot
-var _veteran: bool
 var _waves: Array = []
 var _wave := 0
 var _delay := 0.0
 
 
-func _init(value: int, carried := Inventory.new(), learned := Skills.new(), veteran := false) -> void:
-	plan = Dungeon.new(value)
-	_veteran = veteran
+func _init(value: int, carried := Inventory.new(), learned := Skills.new()) -> void:
 	skills = learned
 	inventory = carried
-	for i in plan.cells.size():
-		_items.append({})
-	var armor := Loot.roll(_loot_seed(Dungeon.CACHE), Loot.ARMOR)
-	_items[Dungeon.CACHE][armor] = Dungeon.CACHE_LOOT
+	for i in DEPTHS:
+		floors.append(FloorState.new(value, i))
 	_enter(Dungeon.ENTRY, Dungeon.START, Fighter.new(Fighter.HERO))
 
 
@@ -70,11 +72,13 @@ func _enter(index: int, spawn: Vector2, hero: Fighter) -> void:
 
 
 func _roster() -> Array:
-	if not _veteran:
+	if depth == 0:
 		return [["warden"]]
+	if depth == 1:
+		return [["archer"], ["lancer"]] if current == Dungeon.ENTRY else [["cantor"]]
 	if current == Dungeon.ENTRY:
-		return [["warden"], ["archer"], ["lancer"]]
-	return [["cantor"], ["stalker"], ["hound"], ["archer", "hound"], ["lancer", "cantor"]]
+		return [["stalker"], ["hound"]]
+	return [["archer", "hound"], ["lancer", "cantor"]]
 
 
 func fighting() -> bool:
@@ -82,7 +86,7 @@ func fighting() -> bool:
 
 
 func restore(index: int, known: Array[int], guarded_room: bool, hp: int) -> void:
-	visited = known.duplicate()
+	floors[depth].visited = known.duplicate()
 	if guarded_room:
 		visited.erase(index)
 	var spawn := Dungeon.START
@@ -94,7 +98,7 @@ func restore(index: int, known: Array[int], guarded_room: bool, hp: int) -> void
 
 
 func room_items(index: int) -> Dictionary:
-	return _items[index]
+	return floors[depth].items[index]
 
 
 func finished() -> bool:
@@ -106,16 +110,11 @@ func guarded() -> bool:
 
 
 func ground() -> Dictionary:
-	return _items[current]
+	return room_items(current)
 
 
 func apply_gear() -> void:
 	inventory.apply_to(game.hero)
-
-
-func _loot_seed(index: int) -> int:
-	# Feste Teilfolgen pro Raum, unabhängig von Raumplan und Besuchsreihenfolge.
-	return plan.seed_value * 31 + index + 101
 
 
 func forward() -> int:
@@ -123,7 +122,7 @@ func forward() -> int:
 		Dungeon.HUB:
 			return Dungeon.EXIT
 		Dungeon.EXIT:
-			return HOME
+			return DOWN if depth + 1 < DEPTHS else HOME
 		_:
 			return Dungeon.HUB
 
@@ -133,12 +132,14 @@ func connections() -> Array[int]:
 	for direction in game.room.doors:
 		neighbors.append(plan.cells.find(plan.cells[current] + direction))
 	if current == Dungeon.EXIT:
-		neighbors.append(HOME)
+		neighbors.append(forward())
+	elif current == Dungeon.ENTRY:
+		neighbors.append(UP if depth > 0 else HOME)
 	return neighbors
 
 
 func threshold(index: int) -> Vector2:
-	if index == HOME:
+	if index in [HOME, UP, DOWN]:
 		return plan.stairs(current)
 	return Room.door_point(plan.cells[index] - plan.cells[current])
 
@@ -246,10 +247,10 @@ func _finish_wave() -> void:
 		_delay = 1.0
 		return
 	var guarantee := Loot.WEAPON if current == Dungeon.ENTRY else ""
-	var item := Loot.roll(_loot_seed(current), guarantee)
+	var item := Loot.roll(floors[depth].loot_seed(current), guarantee)
 	if item != null:
 		_place(item, game.warden_pos)
-	var coins := mini(8, Inventory.MAX_GOLD - inventory.gold)
+	var coins := mini(8 + 4 * depth, Inventory.MAX_GOLD - inventory.gold)
 	inventory.gold += coins
 	var xp := mini(Skills.XP_STEP, Skills.MAX_XP - skills.xp)
 	var explanation := skills.gain(xp)
@@ -269,6 +270,12 @@ func _arrive() -> void:
 	elif _destination == HOME:
 		returned = true
 		ended.emit()
+	elif _destination in [UP, DOWN]:
+		var descending := _destination == DOWN
+		_destination = NONE
+		depth += 1 if descending else -1
+		var room := Dungeon.ENTRY if descending else Dungeon.EXIT
+		_enter(room, Dungeon.START if descending else plan.stairs(room), game.hero)
 	elif _destination != NONE:
 		var index := _destination
 		_destination = NONE

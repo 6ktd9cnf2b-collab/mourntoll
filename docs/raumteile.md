@@ -1,4 +1,4 @@
-# Raumteile des ersten Abstiegs
+# Raumteile des Gewölbes
 
 ## Maßstab und Aufbau
 
@@ -18,11 +18,25 @@ Sockel den Blick auf die Wege frei. Verdeckt eine Säule oder Innenwand
 eine Figur, einen Fund oder das Laufziel, bleibt nur ihr Sockel stehen.
 Der Sockel zeigt weiterhin den gesperrten Bereich.
 
-Feuerschalen rahmen die Durchgänge ein. Die Rückkehrtreppe unterscheidet
+Feuerschalen rahmen die Durchgänge ein. Die Ausgangstreppe unterscheidet
 sich von der Eingangstreppe durch zwei Feuer auf den oberen Pfosten.
 Beide Treppen haben sieben Stufen mit je vier Zentimetern Höhe. Die Figur
 und der [Beutebeutel](../art/pouch.gd) stehen auf der Höhe des jeweiligen
 Tritts. Die Beutel erkennt man am gebundenen Hals und zwei hellen Rauten.
+
+## Motive der Ebenen
+
+| Ebene | Wandnischen | Boden |
+| --- | --- | --- |
+| Vorkrypta | Banner zwischen den Steinbögen | Messingring um den ersten Pfeiler |
+| Salzstollen | Fächer aus türkisfarbenen Salzkristallen | Gebogene Salzadern mit kleinen Rauten |
+| Glutgießerei | Kupferne Ofengitter im Feuerschein | Rechtwinklige Gussrinnen mit glühendem Kern |
+
+Die Einlagen liegen flach unter den Lauf- und Angriffsmarkierungen.
+Kristalle und Öfen sitzen an den kamerafernen Mauern. Die Formen
+unterscheiden die Ebenen auch ohne Farbe. Am letzten Ausgang hängt
+über der Treppe eine Glocke am Joch. Ihr Umriss entsteht aus dem
+Querschnitt von Klöppel, Schlagring, Flanke und Krone.
 
 ## Quellen und Prüfung
 

@@ -10,7 +10,12 @@ const EMBER := Color("ff802b")
 const BANNERS := [Color("702637"), Color("22515c"), Color("6b482a"), Color("44345e")]
 const STEP := Vector3(1.7, 0.04, 0.3)
 const STEPS := 7
+const SALT := 1
+const FOUNDRY := 2
+const ICE := Color("71e4df")
+const COPPER := Color("bd6945")
 
+var _depth := 0
 var _rng := RandomNumberGenerator.new()
 var _boxes: Array[Transform3D] = []
 var _colors: Array[Color] = []
@@ -24,7 +29,7 @@ var _treads: Array[AABB] = []
 var _time := 0.0
 
 
-func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool) -> void:
+func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 0) -> void:
 	for child in get_children():
 		child.free()
 	_fires.clear()
@@ -32,6 +37,7 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool) -> void:
 	_obstacles.clear()
 	_treads.clear()
 	_time = 0.0
+	_depth = depth
 	_rng.seed = room_seed
 	_stair_center = stairs
 	_banner = BANNERS[room.variant]
@@ -61,6 +67,12 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool) -> void:
 	for rect in room.walls:
 		_partition(rect)
 		_obstacles.append(_batch())
+	if depth == SALT:
+		_salt_veins()
+	elif depth == FOUNDRY:
+		_casting_channels()
+		if is_exit and stairs.is_finite():
+			_bell(stairs)
 
 
 func set_loot(points: PackedVector2Array) -> void:
@@ -112,6 +124,7 @@ func _process(delta: float) -> void:
 
 func _floor(room: Room) -> void:
 	var bounds := Room.BOUNDS
+	var tile: Color = [SLATE, Color("315561"), Color("584841")][_depth]
 	_box(Vector3(0, -0.38, 0), Vector3(bounds.size.x, 0.55, bounds.size.y), Color("101825"))
 	for z in range(int(bounds.position.y), int(bounds.end.y)):
 		var x := int(bounds.position.x)
@@ -119,9 +132,10 @@ func _floor(room: Room) -> void:
 			var width := 2 if _rng.randf() < 0.33 and x + 2 <= bounds.end.x else 1
 			var tone := _rng.randf_range(0.72, 1.10)
 			_box(Vector3(x + width * 0.5, -0.083, z + 0.5), Vector3(width - 0.024, 0.16, 0.975),
-				SLATE * tone)
+				tile * tone)
 			x += width
-	_inlay(room.pillars[0].get_center())
+	if _depth == 0:
+		_inlay(room.pillars[0].get_center())
 	for i in 115:
 		var edge := Vector3(_rng.randf_range(-7.9, 7.9), 0, -7 + _rng.randf() ** 3 * 1.5)
 		if i % 2:
@@ -146,6 +160,105 @@ func _inlay(origin: Vector2) -> void:
 			_box(tick, Vector3(0.16, 0.008, 0.16), BRASS, angle + PI / 4)
 		else:
 			_box(tick, Vector3(0.028, 0.006, 0.14), TRIM, angle)
+
+
+# Flache Einlagen bleiben unter den Markierungen für Bewegung und Angriff.
+func _salt_veins() -> void:
+	for side: int in [-1, 1]:
+		var center := Vector3(7.5 * side, 0, -6.5 * side)
+		for band in 3:
+			var radius := 4.3 + band * 0.54
+			for i in 32:
+				var angle := -PI / 4.0 + (i - 15.5) * 0.045
+				var frame := Basis(Vector3.UP, angle)
+				var point := center + frame.z * (radius * side)
+				var width := 0.095 if band == 1 else 0.035
+				_stone(point, Vector3(radius * 0.046, 0.005, width), ICE, frame)
+				if band == 1 and i % 6 == 3:
+					_stone(point, Vector3(0.18, 0.006, 0.18), Color.WHITE,
+						frame * Basis(Vector3.UP, PI / 4))
+	_shine("SaltVeins", ICE, 0.26)
+
+
+func _crystals(origin: Vector3, frame: Basis) -> void:
+	for i in range(-1, 2):
+		var height := 1.65 if i == 0 else 0.97 + 0.22 * i
+		var axis := frame * Basis(Vector3.BACK, -0.29 * i)
+		var base := origin + frame.x * i * 0.22
+		var tint := ICE.darkened(0.13 * (i + 1))
+		var peak := base + axis.y * height
+		_stone(base.lerp(peak, 0.5), Vector3(0.28, height, 0.27), tint, axis)
+		_stone(peak, Vector3(0.2, 0.2, 0.265), tint.lightened(0.22), axis * Basis(Vector3.BACK, PI / 4))
+		_stone(base.lerp(peak, 0.5) + axis.z * 0.14, Vector3(0.041, height, 0.01),
+			Color("c1fff8"), axis)
+
+
+func _furnace(origin: Vector3, frame: Basis) -> void:
+	_stone(origin + Vector3.UP * 0.84, Vector3(1.39, 1.68, 0.24), COPPER, frame)
+	_stone(origin + frame * Vector3(0, 0.85, 0.13), Vector3(1.17, 1.37, 0.05), IRON, frame)
+	for i in range(-2, 3):
+		var center := origin + frame * Vector3(i * 0.22, 0.81, 0.17)
+		_stone(center, Vector3(0.095, 1.1 - absf(i) * 0.18, 0.035), EMBER, frame)
+	_stone(origin + Vector3.UP * 1.67, Vector3(1.46, 0.15, 0.47), BRASS, frame)
+
+
+func _casting_channels() -> void:
+	for side: int in [-1, 1]:
+		var bend := Vector3(side * 5.5, 0, side * 4.5)
+		for direction: Vector3 in [Vector3.LEFT, Vector3.FORWARD]:
+			var length := 9.0 if direction == Vector3.LEFT else 7.0
+			var angle := PI / 2.0 if direction == Vector3.LEFT else 0.0
+			var frame := Basis(Vector3.UP, angle)
+			var center := bend + direction * (side * length / 2)
+			_stone(center, Vector3(0.35, 0.002, length), IRON, frame)
+			for edge: int in [-1, 1]:
+				_stone(center + frame.x * edge * 0.19, Vector3(0.055, 0.004, length), COPPER, frame)
+			for i in int(length * 2):
+				var point := bend + direction * side * (0.25 + 0.5 * i)
+				_stone(point, Vector3(0.13, 0.006, 0.46), EMBER, frame)
+		_box(bend, Vector3(0.74, 0.008, 0.74), COPPER, PI / 4)
+		_box(bend, Vector3(0.53, 0.01, 0.53), EMBER, PI / 4)
+	_shine("CastingChannels", Color("ff4815"), 0.36)
+
+
+func _shine(label: String, color: Color, strength: float) -> void:
+	var group := _batch()
+	group.name = label
+	var material := group.multimesh.mesh.material as StandardMaterial3D
+	material.emission_enabled = true
+	material.emission = color
+	material.emission_energy_multiplier = strength
+	group.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _bell(stairs: Vector2) -> void:
+	# Die Glocke hängt an der Rückwand außerhalb des Laufwegs.
+	var bell := Node3D.new()
+	bell.name = "Bell"
+	add_child(bell)
+	bell.position = Vector3(stairs.x, 1.8, Room.BOUNDS.position.y + 0.32)
+	var bronze := StandardMaterial3D.new()
+	bronze.albedo_color = Color("f6ae45")
+	bronze.emission_enabled = true
+	bronze.emission = Color("ff902e")
+	bronze.emission_energy_multiplier = 0.52
+	var rim := StandardMaterial3D.new()
+	rim.albedo_color = COPPER
+	# Y-Koordinate und Radius von Klöppel, Schlagring, Flanke und Krone.
+	var profile := [Vector2(-0.88, 0.11), Vector2(-0.69, 0.16), Vector2(-0.58, 0.07),
+		Vector2(-0.57, 0.78), Vector2(-0.45, 0.78), Vector2(-0.29, 0.59),
+		Vector2(0.36, 0.47), Vector2(0.58, 0.32), Vector2(0.65, 0.11), Vector2(0.85, 0.11)]
+	for i in range(1, profile.size()):
+		var part := MeshInstance3D.new()
+		var ring := CylinderMesh.new()
+		ring.radial_segments = 12
+		ring.top_radius = profile[i].y
+		ring.bottom_radius = profile[i - 1].y
+		ring.height = profile[i].x - profile[i - 1].x
+		part.mesh = ring
+		part.material_override = rim if i in [1, 4, 7] else bronze
+		part.position.y = (profile[i].x + profile[i - 1].x) / 2.0
+		bell.add_child(part)
 
 
 func _edge(direction: Vector2i, opened: bool) -> void:
@@ -212,6 +325,11 @@ func _stairs(point: Vector2, is_exit: bool) -> void:
 			_box(edge - Vector3.UP * 0.09, Vector3(0.19, 0.46, STEP.z), IRON)
 			_box(edge + Vector3.UP * 0.14, Vector3(0.195, 0.04, STEP.z), border)
 	if is_exit:
+		if _depth == FOUNDRY:
+			var yoke := Vector3(point.x, 2.67, Room.BOUNDS.position.y + 0.32)
+			_box(yoke, Vector3(1.86, 0.16, 0.34), IRON)
+			for side: int in [-1, 1]:
+				_box(yoke + Vector3.RIGHT * side * 0.76, Vector3(0.13, 0.21, 0.39), COPPER)
 		for side: int in [-1, 1]:
 			var post := origin + Vector3(0.95 * side, 0.4, -0.91)
 			_box(post, Vector3(0.28, 0.8, 0.28), TRIM)
@@ -240,7 +358,12 @@ func _gallery(origin: Vector3, angle: float, length: int, jamb: int) -> void:
 		if i + 2 > length:
 			break
 		_arch(pier + basis * Vector3(1, 2.1, 0), basis, 0.95, SLATE)
-		if i % 4 == 2:
+		var niche := pier + basis * Vector3(1, 0.35, 0.04)
+		if _depth == SALT:
+			_crystals(niche, basis)
+		elif _depth == FOUNDRY:
+			_furnace(niche, basis)
+		elif i % 4 == 2:
 			var banner := pier + basis * Vector3(1, 1.92, 0.12)
 			_box(banner, Vector3(0.86, 2.24, 0.05), _banner, angle)
 			for side in [-1, 1]:
@@ -302,7 +425,7 @@ func _light(point: Vector3) -> void:
 	var light := OmniLight3D.new()
 	add_child(light)
 	light.position = point
-	light.light_color = EMBER
+	light.light_color = [EMBER, ICE, Color("ff6329")][_depth]
 	light.omni_range = 4.6
 	_fires.append(light)
 
@@ -318,7 +441,7 @@ func _brazier(point: Vector3, illuminate := true) -> void:
 		_light(point + Vector3.UP * 0.45)
 	var material := StandardMaterial3D.new()
 	material.emission_enabled = true
-	material.emission = Color("ff9f31")
+	material.emission = ICE if _depth == SALT else Color("ff9f31")
 	material.emission_energy_multiplier = 5.5
 	for i in 3:
 		var flame := MeshInstance3D.new()
@@ -339,6 +462,16 @@ func _box(center: Vector3, size: Vector3, color: Color, angle := 0.0) -> void:
 
 
 func _stone(center: Vector3, size: Vector3, color: Color, basis: Basis) -> void:
+	if _depth == SALT:
+		if color == BRASS:
+			color = Color("70b9bf")
+		elif color == TRIM:
+			color = Color("567887")
+	elif _depth == FOUNDRY:
+		if color == BRASS:
+			color = COPPER
+		elif color == TRIM:
+			color = Color("916650")
 	_boxes.append(Transform3D(basis * Basis.from_scale(size), center))
 	_colors.append(color.srgb_to_linear())
 

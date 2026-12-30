@@ -29,6 +29,7 @@ func run(check: Callable) -> void:
 		figure.free()
 	_equipment(check)
 	_skeletons(check)
+	_club(check)
 	_footfalls(check)
 
 
@@ -49,6 +50,25 @@ func _skeletons(check: Callable) -> void:
 			tip = maxf(tip, -(foe._weapon.global_transform * vertex).z)
 		check.call(absf(tip - Enemy.STATS[kind].reach) < 0.22, "Sichtbare Waffenreichweite für " + kind)
 		foe.free()
+
+
+func _club(check: Callable) -> void:
+	var troll := Figure.new(true, "troll")
+	var tree: SceneTree = Engine.get_main_loop()
+	tree.root.add_child(troll)
+	var clear := true
+	var grip := true
+	for tick in 121:
+		var phase := tick / 60.0
+		troll.pose(1.0 / 60, false, phase if tick <= 60 else -1, phase - 1 if tick > 60 else -1, false)
+		var face := troll._head.global_transform * Vector3(0, 0.15, -0.062)
+		var club := troll._weapon.global_transform
+		var nearest := Geometry3D.get_closest_point_to_segment(face,
+			club * (Vector3.BACK * 0.22), club * (Vector3.FORWARD * 1.28))
+		clear = clear and nearest.distance_to(face) > 0.4
+		grip = grip and _grips(troll, true)
+	check.call(clear and grip, "Beide Hände führen die Keule am Kopf des Trolls vorbei")
+	troll.free()
 
 
 func _equipment(check: Callable) -> void:

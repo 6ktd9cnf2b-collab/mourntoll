@@ -1,0 +1,191 @@
+extends RefCounted
+
+const Encounter = preload("res://game/encounter.gd")
+const Fighter = preload("res://game/fighter.gd")
+const Room = preload("res://game/room.gd")
+const Loot = preload("res://game/loot.gd")
+const Inventory = preload("res://game/inventory.gd")
+const Figure = preload("res://art/figure.gd")
+const DT := 1.0 / 60.0
+
+
+func run(check: Callable) -> void:
+	_footwork(check)
+	_timing(check)
+	_counters(check)
+	_exchange(check)
+	_forms(check)
+	await _scene(check)
+
+
+func _duel(kind: String, distance := 1.0) -> Encounter:
+	var game := Encounter.new(Room.new(1))
+	game.hero_pos = Vector2(-7, 0)
+	game.setup([kind], Vector2.ZERO)
+	game.hero_pos = Vector2.LEFT * distance
+	return game
+
+
+func _footwork(check: Callable) -> void:
+	for kind in ["skeleton_sword", "gnome", "skeleton_pike", "lancer", "skeleton_axe", "archer"]:
+		var game := _duel(kind, 0.9)
+		var start := game.warden_pos
+		game.advance(game.warden.windup)
+		game.advance(game.warden.recovery * 0.5)
+		check.call(game.warden_pos == start, kind + " hält die Warnung und den ersten Teil der Erholung")
+		for i in floori(game.warden.recovery / DT * 0.48):
+			game.advance(DT)
+		if kind in ["skeleton_sword", "gnome"]:
+			check.call(absf(game.warden_pos.y) > 0.3 and is_equal_approx(
+				game.hero_pos.distance_to(game.warden_pos), 0.9), kind + " umkreist den Pilger")
+		else:
+			check.call(game.warden_pos.x > 0.35, kind + " gewinnt Abstand")
+	var corner := _duel("skeleton_axe")
+	corner.warden_pos = Vector2(7.6, 0)
+	corner.hero_pos = Vector2(6.6, 0)
+	for i in 155:
+		corner.advance(DT)
+	check.call(corner.room.walkable(corner.warden_pos), "Der Rückschritt respektiert den Raumrand")
+
+
+func _timing(check: Callable) -> void:
+	var game = _duel("skeleton_sword")
+	check.call(game.has_method("parry"), "Aktive Parade gegen den angekündigten Angriff")
+	if not game.has_method("parry"):
+		return
+	check.call(not game.parry(), "Kein Vormerken vor der Warnung")
+	game.advance(game.warden.windup - 0.33)
+	check.call(not game.parry(), "Zu frühe Parade")
+	game.advance(0.2)
+	check.call(not game.parry(), "Nur ein Versuch pro Warnung")
+	game.advance(0.13)
+	check.call(game.hero.hp == 70 and not game.parry(), "Zu früh schützt nicht, nach dem Treffer ist es zu spät")
+	game.advance(game.warden.recovery)
+	game.advance(game.warden.windup - 0.32)
+	check.call(game.parry(), "Neue Warnung, neuer Versuch an der Zeitgrenze")
+	game.move_to(game.hero_pos)
+	game.advance(0.32)
+	check.call(game.hero.hp == 40 and not game.guarding, "Ein Laufbefehl löst die Deckung")
+	for kind in ["boss", "troll", "cantor", "vampire", "stalker", "hound", "warden"]:
+		game = _duel(kind)
+		game.advance(game.warden.windup - 0.1)
+		check.call(not game.parry(), "Keine Parade gegen " + kind)
+	game = _duel("archer", 4.0)
+	game.advance(0.9)
+	game.hero_pos.y += 1.0
+	check.call(not game.parry(), "Kein Konter neben der Schussbahn")
+	game = Encounter.new()
+	game.setup(["archer"], Vector2(1, -2))
+	game.hero_pos = Vector2(2.5, -2)
+	game.advance(0.9)
+	game.hero_pos = Vector2(4.5, -2)
+	check.call(not game.parry(), "Kein Konter hinter einer Wand")
+
+
+func _counters(check: Callable) -> void:
+	for kind in ["skeleton_sword", "skeleton_pike", "gnome", "lancer", "archer", "skeleton_axe"]:
+		var game = _duel(kind)
+		if not game.has_method("parry"):
+			return
+		game.hero_pos = Vector2.LEFT * (game.warden.reach - 0.01)
+		var start: Vector2 = game.hero_pos
+		game.advance(game.warden.windup - 0.16)
+		check.call(game.parry() and not game.parry(), kind + " lässt genau eine Parade zu")
+		game.advance(0.15)
+		check.call(game.guarding and game.warden.phase == Fighter.Phase.WINDUP
+			and game.warden.hp == game.warden.max_hp, "Die Parade wartet auf den Kontakt")
+		game.advance(0.01)
+		check.call(game.hero.hp == 100 and not game.guarding and game.hero.counter
+			and game.warden.phase == Fighter.Phase.RECOVERY, "Parade am Kontakt gegen " + kind)
+		for tick in 60:
+			game.advance(DT)
+			if game.warden.hp < game.warden.max_hp:
+				break
+		check.call(game.warden.hp == game.warden.max_hp - 23 and game.hero.follow_up,
+			"Ein verstärkter Gegenschlag gegen " + kind)
+		if kind in ["archer", "skeleton_axe"]:
+			check.call(game.hero_pos == start, "Der Pfeil fliegt aus dem Stand zurück")
+		else:
+			check.call(game.hero_pos.distance_to(game.warden_pos) <= game.hero.reach,
+				"Der Ausfall überbrückt die Distanz ohne Reichweitenbonus")
+
+
+func _exchange(check: Callable) -> void:
+	var game = _duel("skeleton_sword")
+	check.call("follow_up" in game.hero, "Der zweite Schlag ist ein Folgehieb")
+	if not "follow_up" in game.hero:
+		return
+	game.attack()
+	game.advance(game.hero.windup)
+	check.call(not game.hero.follow_up, "Erster Hieb in der Grundform")
+	game.advance(game.hero.recovery)
+	game.advance(DT)
+	check.call(game.hero.follow_up, "Der zweite Hieb kommt aus der Gegenrichtung")
+	var bag := Inventory.new()
+	var item := Loot.make("dirk")
+	bag.pickup(item)
+	bag.equip(item)
+	bag.apply_to(game.hero)
+	game.advance(DT)
+	check.call(not game.hero.follow_up, "Waffenwechsel setzt die Folge zurück")
+	game.setup(["gnome", "skeleton_pike"], Vector2(6, 0))
+	game.enemies[0].pos = Vector2(-2, 0)
+	game.enemies[1].pos = Vector2.ZERO
+	game.attack(1)
+	game.advance(0.4)
+	check.call(game.parry() and game.target_index == 0, "In der Gruppe zählt der Angreifer")
+	game.warden.interrupt()
+	game.advance(0.2)
+	check.call(not game.hero.counter and not game.guarding, "Kein Konter nach einem Bannschlag")
+
+
+func _forms(check: Callable) -> void:
+	var figure := Figure.new(false)
+	check.call("follow_up" in figure, "Waffenabhängige Folgeposen")
+	if not "follow_up" in figure:
+		figure.free()
+		return
+	for id: String in [""] + Loot.STRIKES.keys():
+		figure.equip(id, "tower")
+		figure.set("follow_up", false)
+		figure.pose(0.0, false, 0.5, -1.0, false)
+		var first := figure._chest.transform * figure._weapon.transform
+		figure.set("follow_up", true)
+		figure.pose(0.0, false, 0.5, -1.0, false)
+		var second := figure._chest.transform * figure._weapon.transform
+		check.call(first.origin.distance_to(second.origin) > 0.12, "Eigene Ausholbewegung für " + id)
+		figure.pose(0.0, false, 1.0, -1.0, false)
+		var hit := figure._hips.transform * figure._chest.transform * figure._weapon.transform
+		figure.pose(0.0, false, -1.0, 0.0, false)
+		check.call(hit.is_equal_approx(figure._hips.transform * figure._chest.transform * figure._weapon.transform),
+			"Durchgehende Trefferpose für " + id)
+	figure.free()
+
+
+func _scene(check: Callable) -> void:
+	var tree: SceneTree = Engine.get_main_loop()
+	var scene = preload("res://game/duel.tscn").instantiate()
+	scene.store.path = "user://test-duel-%d.json" % Time.get_ticks_usec()
+	scene.sound.levels.path = scene.store.path + ".audio"
+	tree.root.add_child(scene)
+	scene.set_physics_process(false)
+	scene.sound.muted = true
+	scene.journey.depart()
+	scene._begin()
+	scene.game.warden_pos = scene.game.hero_pos + Vector2.UP
+	scene._physics_process(0.5)
+	var key := InputEventKey.new()
+	key.keycode = KEY_F
+	key.pressed = true
+	scene._open_pause()
+	tree.root.push_input(key)
+	scene.pause_menu.close()
+	tree.root.push_input(key)
+	for tick in 27:
+		scene._physics_process(DT)
+	check.call(scene.game.hero.hp == 100 and scene.game.enemies[0].fighter.hp == 0,
+		"F greift erst nach der Pause und kontert auch ohne Ton")
+	check.call("trail" in scene.hero and scene.hero.trail.visible, "Die Waffe zieht eine Lichtspur")
+	scene.sound.stop()
+	scene.queue_free()
+	await tree.process_frame

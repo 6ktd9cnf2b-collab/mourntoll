@@ -52,8 +52,10 @@ Bodenkontakt an der Geometrie beider Füße.
 Die [Animation](../art/collapse.gd) übernimmt alle 206 Knochen und die
 Waffe in der letzten Kampfpose. Auch der Helm und ein sichtbarer Pfeil
 fallen einzeln. Die Augen erlöschen und der Langbogen entspannt sich.
-Ein eigener Zufallsgenerator mischt die drei Varianten einmal pro Abstieg.
-Bei gleichem Seed bleibt die Zuordnung auch nach dem Laden erhalten.
+Am Eingang der Vorkrypta mischt ein eigener Zufallsgenerator die drei
+Varianten für jeweils drei besiegte Skelette neu. Bei den späteren Wachen
+kommt pro Abstieg jede Variante einmal vor. Bei gleichem Seed bleibt die
+Reihenfolge auch nach dem Laden erhalten.
 
 | Variante | Bewegung |
 | --- | --- |

@@ -44,9 +44,14 @@ var line := false
 var _next_line := false
 
 
-func _init(type: String, spawn: Vector2) -> void:
+func _init(type: String, spawn: Vector2, in_horde := false) -> void:
 	kind = type
 	fighter = Fighter.new(STATS[kind])
+	if in_horde:
+		# Mit der Startwaffe fallen Schützen und Schwertträger nach einem Treffer.
+		fighter.max_hp = 24 if kind == "skeleton_pike" else 15
+		fighter.hp = fighter.max_hp
+		fighter.damage = 21
 	pos = spawn
 	radius = fighter.reach
 	match kind:

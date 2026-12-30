@@ -6,7 +6,8 @@ uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform sampler2D surfaces : repeat_disable, filter_linear_mipmap;
 instance uniform bool ashlar = false;
 uniform int depth; // -1 auf dem Dorfplatz, 0 bis 2 im Gewölbe
-uniform vec2 feet[3];
+uniform vec2 feet[13];
+uniform int actor_count;
 uniform vec4 blocks[3];
 uniform vec2 shift;
 uniform vec2 half_room = vec2(8.0, 7.0);
@@ -94,7 +95,9 @@ void fragment() {
 	float shade = 0.0;
 	float film = 0.0;
 	if (depth >= 0 && world.y < 0.35) {
-		shade = max(contact(feet[0]), max(contact(feet[1]), contact(feet[2])));
+		for (int i = 0; i < actor_count; i++) {
+			shade = max(shade, contact(feet[i]));
+		}
 		float occlusion = max(footing(blocks[0]), max(footing(blocks[1]), footing(blocks[2])));
 		surface *= 1.0 - max(occlusion, wall * 0.65) * 0.76;
 		// Unter dem Grabmal lagern sich Rotwachs und Schmutz ab, in den

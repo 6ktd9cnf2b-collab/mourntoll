@@ -43,33 +43,48 @@ func _horde(check: Callable) -> void:
 	for version in [1, 2, Dungeon.VERSION]:
 		var run := Descent.new(42, Inventory.new(), Skills.new(), version)
 		var game := run.game
-		var starts: Array[Vector2] = []
+		var positions: Array[Vector2] = []
 		for foe in game.enemies:
 			check.call(foe.kind in Descent.SKELETONS and not game.room.path(game.hero_pos, foe.pos).is_empty()
-				and starts.all(func(p: Vector2): return p.distance_to(foe.pos) >= 1.6),
+				and positions.all(func(p: Vector2): return p.distance_to(foe.pos) >= 1.6),
 				"Jedes Skelett hat einen eigenen erreichbaren Platz am Eingang")
-			starts.append(foe.pos)
+			positions.append(foe.pos)
 		run.advance(1.0)
-		check.call(starts.size() == 12 and not game.alert, "Alle zwölf Skelette warten auf Abstand")
-		run.attack(0)
-		var closest := INF
-		var warnings := 0
-		for tick in 240:
-			run.advance(Pilgrim.STEP)
-			var active := 0
-			var occupied: Array[Vector2] = []
-			for foe in game.enemies:
-				if foe.fighter.hp == 0:
-					continue
-				if foe.fighter.phase == Fighter.Phase.WINDUP:
-					active += 1
-				for point in occupied:
-					closest = minf(closest, point.distance_to(foe.pos))
-				occupied.append(foe.pos)
-			warnings = maxi(warnings, active)
-		check.call(warnings == 1 and closest >= 0.8, "Ansturm mit Abstand und einer Warnung zugleich")
-		check.call(run.guarded() and run.ground().is_empty() and run.skills.xp == 0,
-			"Ein einzelner Angriff räumt den Eingang nicht")
+		check.call(positions.size() == 12 and not game.alert, "Alle zwölf Skelette warten auf Abstand")
+		_charge(run, positions, check)
+
+
+func _charge(run: Descent, positions: Array[Vector2], check: Callable) -> void:
+	var game := run.game
+	run.attack(0)
+	var closest := INF
+	var warnings := 0
+	var reversal := false
+	var steps := PackedVector2Array()
+	steps.resize(game.enemies.size())
+	for tick in 240:
+		run.advance(Pilgrim.STEP)
+		var active := 0
+		var occupied: Array[Vector2] = []
+		for i in game.enemies.size():
+			var foe := game.enemies[i]
+			var step := positions[i].direction_to(foe.pos)
+			if step.dot(steps[i]) < -0.75:
+				reversal = true
+			steps[i] = step
+			positions[i] = foe.pos
+			if foe.fighter.hp == 0:
+				continue
+			if foe.fighter.phase == Fighter.Phase.WINDUP:
+				active += 1
+			for point in occupied:
+				closest = minf(closest, point.distance_to(foe.pos))
+			occupied.append(foe.pos)
+		warnings = maxi(warnings, active)
+	check.call(not reversal, "Die hintere Reihe pendelt bei blockiertem Weg nicht hin und her")
+	check.call(warnings == 1 and closest >= 0.8, "Ansturm mit Abstand und einer Warnung zugleich")
+	check.call(run.guarded() and run.ground().is_empty() and run.skills.xp == 0,
+		"Ein einzelner Angriff räumt den Eingang nicht")
 
 
 func _skeletons(check: Callable) -> void:

@@ -6,11 +6,15 @@ const Room = preload("res://game/room.gd")
 const HERO_SPEED := 5.2
 const ALERT_DISTANCE := 5.8
 const SPAWN_SPACING := 2.4
+const HORDE_SPACING := 1.1
+const COUNTER_TIME := 0.65
+const DETOURS := [PI / 6, -PI / 6, PI / 3, -PI / 3]
 
 var room: Room
 var hero: Fighter
 var enemies: Array[Enemy] = []
 var target_index := 0
+var horde := false
 var warden: Fighter:
 	get:
 		return enemies[target_index].fighter
@@ -23,6 +27,7 @@ var hero_pos := Vector2(-3.7, 2.4)
 var alert := false
 var attacking := false
 var route := PackedVector2Array()
+var _next_attacker := 0
 
 
 func _init(layout := Room.new(), player := Fighter.new(Fighter.HERO)) -> void:
@@ -31,19 +36,21 @@ func _init(layout := Room.new(), player := Fighter.new(Fighter.HERO)) -> void:
 	_add_enemy("warden", Vector2(1.25, -3.4))
 
 
-func setup(kinds: Array, spawn: Vector2) -> void:
-	assert(kinds.size() in [1, 2])
+func setup(kinds: Array, spawn: Vector2, formation: Array = []) -> void:
+	horde = not formation.is_empty()
+	assert(kinds.size() == formation.size() if horde else kinds.size() in [1, 2])
+	_next_attacker = 0
 	enemies.clear()
 	target_index = 0
 	attacking = false
 	alert = false
 	hero.cancel_attack()
-	for kind: String in kinds:
-		_add_enemy(kind, _spawn_position(spawn))
+	for i in kinds.size():
+		_add_enemy(kinds[i], formation[i] if horde else _spawn_position(spawn))
 
 
 func _add_enemy(kind: String, spawn: Vector2) -> void:
-	var enemy := Enemy.new(kind, spawn)
+	var enemy := Enemy.new(kind, spawn, horde)
 	enemy.fighter.died.connect(_enemy_defeated)
 	enemies.append(enemy)
 
@@ -68,11 +75,13 @@ func _enemy_defeated() -> void:
 	hero.cancel_attack()
 	attacking = false
 	alert = false
+	var nearest := INF
 	for i in enemies.size():
-		if enemies[i].fighter.hp > 0:
+		var distance := enemies[i].pos.distance_squared_to(hero_pos)
+		if enemies[i].fighter.hp > 0 and distance < nearest:
+			nearest = distance
 			target_index = i
 			alert = true
-			break
 
 
 func finished() -> bool:
@@ -138,22 +147,54 @@ func _prepare_enemies(delta: float) -> void:
 			alert = true
 		if enemy.fighter.phase == Fighter.Phase.WINDUP:
 			can_attack = false
+		# Zwischen zwei Angriffen der Horde bleibt Zeit für einen Konter.
+		if horde and enemy.fighter.phase == Fighter.Phase.RECOVERY:
+			if enemy.fighter.progress() * enemy.fighter.recovery < COUNTER_TIME:
+				can_attack = false
 	if not alert:
 		return
-	for enemy in enemies:
+	var first := _next_attacker
+	for offset in enemies.size():
+		var index := (first + offset) % enemies.size()
+		var enemy := enemies[index]
 		if enemy.fighter.phase == Fighter.Phase.RECOVERY:
 			enemy.retreat(hero_pos, room, delta)
 		if enemy.fighter.hp == 0 or enemy.fighter.phase != Fighter.Phase.IDLE:
 			continue
 		if enemy.pos.distance_to(hero_pos) > enemy.fighter.reach or not room.clear(enemy.pos, hero_pos):
-			var step: float = Enemy.SPEED[enemy.kind] * delta
-			enemy.pos = _follow(enemy.pos, room.path(enemy.pos, hero_pos), step)
+			enemy.pos = _pursue(enemy, delta)
 		elif can_attack:
 			var goal := hero_pos if route.is_empty() else route[0]
 			if attacking and hero.phase == Fighter.Phase.IDLE and room.clear(hero_pos, warden_pos):
 				goal = warden_pos
 			enemy.begin_attack(hero_pos, goal, room)
 			can_attack = false
+			if horde:
+				_next_attacker = (index + 1) % enemies.size()
+
+
+func _pursue(enemy: Enemy, delta: float) -> Vector2:
+	var speed: float = Enemy.SPEED[enemy.kind]
+	var point := _follow(enemy.pos, room.path(enemy.pos, hero_pos), speed * delta)
+	if not horde or _spaced(enemy, point):
+		return point
+	# Nur schräg nach vorn ausweichen. Reine Seitenschritte führen im
+	# Gedränge zu einem ständigen Richtungswechsel auf der Stelle.
+	var step := point - enemy.pos
+	for angle in DETOURS:
+		var next := enemy.pos + step.rotated(angle)
+		if _spaced(enemy, next) and room.walkable(next) and room.clear(enemy.pos, next):
+			return next
+	return enemy.pos
+
+
+func _spaced(enemy: Enemy, point: Vector2) -> bool:
+	for other in enemies:
+		if other == enemy or other.fighter.hp == 0:
+			continue
+		if point.distance_squared_to(other.pos) < HORDE_SPACING * HORDE_SPACING:
+			return false
+	return true
 
 
 func _follow(origin: Vector2, path: PackedVector2Array, remaining: float) -> Vector2:

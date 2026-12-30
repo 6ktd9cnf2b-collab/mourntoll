@@ -16,6 +16,23 @@ const NONE := -1
 const DROP_SPACING := 1.125
 const SKELETONS := ["skeleton_axe", "skeleton_sword", "skeleton_pike"]
 
+# Der Eingang hat in allen Kartenversionen denselben Kern. Die beiden Flanken
+# lassen die Sicht auf den Pilger frei, die Hornschützen stehen dahinter.
+const HORDE := {
+	Vector2(-2.2, -3.65): "skeleton_sword",
+	Vector2(-5.3, -3.8): "skeleton_sword",
+	Vector2(-0.2, -3.35): "skeleton_sword",
+	Vector2(2.35, -0.75): "skeleton_sword",
+	Vector2(2.3, 3.35): "skeleton_sword",
+	Vector2(-7.2, -3.65): "skeleton_pike",
+	Vector2(1.95, -3.15): "skeleton_pike",
+	Vector2(2.65, 1.3): "skeleton_pike",
+	Vector2(1.85, 5.6): "skeleton_pike",
+	Vector2(-5.65, -6.1): "skeleton_axe",
+	Vector2(-2.45, -6.15): "skeleton_axe",
+	Vector2(0.9, -6.15): "skeleton_axe",
+}
+
 signal entered
 signal reinforcements
 signal ground_changed
@@ -62,7 +79,8 @@ func _enter(index: int, spawn: Vector2, hero: Fighter) -> void:
 	var cleared := index in visited or (index == Dungeon.CHAMBER and completed)
 	if not cleared and plan.guarded(index):
 		_waves = _roster()
-		game.setup(_waves.front(), plan.enemy(index))
+		var formation := HORDE.keys() if depth == 0 and index == Dungeon.ENTRY else []
+		game.setup(_waves.front(), plan.enemy(index), formation)
 		skills.reset()
 		# Vor jedem neuen Kampf einmal erholen, auch mit frisch angelegter Rüstung.
 		hero.hp = hero.max_hp
@@ -79,7 +97,7 @@ func _roster() -> Array:
 	# Der Startseed bestimmt die Reihenfolge auch nach dem Laden und bei Seed-Überlauf.
 	var first := floors[0].plan.seed_value % SKELETONS.size()
 	if depth == 0:
-		return [["warden"]] if current == Dungeon.ENTRY else [[SKELETONS[first]]]
+		return [HORDE.values()] if current == Dungeon.ENTRY else [[SKELETONS[first]]]
 	if depth == 1:
 		return [["archer"], ["lancer"], ["gnome"]] if current == Dungeon.ENTRY else [["cantor"], ["troll"]]
 	if current == Dungeon.ENTRY:

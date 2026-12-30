@@ -7,18 +7,19 @@ unten. Hinter dem letzten Tor liegt die Glockenkammer.
 
 | Ebene | In der Umgebung sichtbar | Wachen am Eingang | Wachen am Ausgang | Münzen pro Raumkampf |
 | --- | --- | --- | --- | ---: |
-| 1 · Vorkrypta | Steinplatten und goldene Intarsien | Glockenhüter | Erstes Skelett | 8 |
+| 1 · Vorkrypta | Steinplatten und goldene Intarsien | Fünf Knochenwachen, vier Speerwachen und drei Hornschützen | Eine Skelettwache | 8 |
 | 2 · Salzstollen | Felsinseln, Holzstützen und Schienen | Ascheschütze, Gratspieß, Grubengnom | Kantor, dann Steintroll | 12 |
-| 3 · Glutgießerei | Offene Mittelachse, seitliche Öfen und Gussrinnen | Wegschneider, Hetzer, Vampir | Zweites Skelett mit Grubengnom, danach drittes Skelett mit Vampir | 16 |
+| 3 · Glutgießerei | Offene Mittelachse, seitliche Öfen und Gussrinnen | Wegschneider, Hetzer, Vampir | Skelett mit Grubengnom, danach Skelett mit Vampir | 16 |
 
-Auf einem vollständigen Abstieg triffst du alle zwölf Gegnertypen vor
-dem Boss. Der Seed bestimmt, welches Skelett zuerst Wache hält. Bei
-Seed 1873 beginnt die Knochenwache mit dem Zweihänder. Am Glockentor folgen
+Vor dem Boss triffst du auf elf Gegnertypen. Die zwölf Skelette am
+Eingang bilden eine einzige Gruppe. Der Seed bestimmt, welches Skelett
+am ersten Glockenschacht Wache hält. Bei Seed 1873 ist es die
+Knochenwache mit dem Zweihänder. Am Glockentor folgen
 die Speerwache und der Hornschütze mit dem Langbogen. Die Reihenfolge
 bleibt beim Laden erhalten. Auch in älteren
 Spielständen gilt die neue Besetzung für noch bewachte Räume.
 
-Die Kampfregeln bleiben gleich. Die [Wachen](gegner.md) greifen erst an,
+Die [Wachen](gegner.md) greifen erst an,
 wenn du näher kommst. Nach einem Sieg über eine Gruppe hast du wieder
 volles Leben und volle Kraft für die nächste. Eine Waffe am Eingang und
 eine Rüstung in der freiwilligen Grabkammer sind garantiert. Besiegte

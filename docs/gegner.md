@@ -1,14 +1,23 @@
 # Wachen im Gewölbe
 
-Klicke zum Angriff direkt auf einen Gegner. Gegen ein Paar markiert eine
-Raute unter dem Lebensbalken dein Ziel. Ein Klick auf den anderen Gegner
-wechselt das Ziel. Nach einem Sieg über einen von beiden wählst du den
-verbleibenden Gegner mit einem neuen Klick. Du kannst jederzeit auf den
-Boden klicken, um dich aus der Gefahrenzone zu bewegen.
+Am Eingang der Vorkrypta stehen fünf Knochenwachen, vier Speerwachen und
+drei Hornschützen. Sobald du dich einer Wache näherst, stürmt die Horde
+los. Mit der Startwaffe brauchst du einen Treffer gegen Schwertträger
+oder Schützen und zwei gegen Speerträger. Die späteren Skelettwachen
+halten mehr aus.
+
+Die Raute über dem Kopf markiert dein Ziel. Oben siehst du dessen Leben
+und die Zahl der übrigen Skelette. Ein Ausrufezeichen zeigt, wer gerade
+ausholt. Nach einem tödlichen Treffer springt die Raute zur nächsten
+Wache. Klicke für den nächsten Angriff auf das gewünschte Skelett.
+Erst der Sieg über die ganze Horde bringt die Raumprämie.
+
+Gegen ein Paar markiert eine Raute unter dem Lebensbalken dein Ziel.
+Klicke zum Wechseln oder nach einem Sieg auf den anderen Gegner.
+Du kannst jederzeit auf den Boden klicken, um auszuweichen.
 
 | Wache | Erkennungszeichen | Reaktion |
 | --- | --- | --- |
-| Glockenhüter | Hebt den Hammer über den Kopf | Den Kreis verlassen und in der Erholung zuschlagen. |
 | Knochenwache | Blanker Schädel, hebt den Zweihänder über die Schulter | Aus dem Kreis treten und nach dem Hieb kontern. |
 | Speerwache | Spitzhelm, senkt das breite Speerblatt zum Stoß | Seitlich aus der kurzen Stoßbahn treten. |
 | Hornschütze | Hörnerhelm, zieht die Sehne bis zur Wange | Der langen Schussbahn seitlich ausweichen und die Erholung zum Näherkommen nutzen. |
@@ -22,7 +31,7 @@ Boden klicken, um dich aus der Gefahrenzone zu bewegen.
 | Vampir | Breitet den Mantel aus und legt den Blutkreis an deinen Standort | Aus dem Kreis laufen. Ein Treffer heilt den Vampir um bis zu 10 Lebenspunkte. |
 
 Die helle Kante begrenzt die gefährliche Fläche. Wenn die wandernde Linie
-den Rand erreicht, trifft der Angriff. Die Angreifer eines Paars holen
+den Rand erreicht, trifft der Angriff. Die Wachen einer Gruppe holen
 nacheinander aus. Der Boden bleibt frei begehbar. Die Warnung, der
 Reaktionshinweis und die Erholung sind auch ohne Ton erkennbar.
 
@@ -66,8 +75,9 @@ Versatz von Absatz oder Spitze zwischen zwei aufeinanderfolgenden Bildern
 mit Bodenkontakt von 213,3 auf 1,94 mm. Als Kontakt gelten höchstens 3 mm
 Bodenabstand. Die Messung gilt für ebenen Boden und gleichbleibende Richtung.
 
-Beim [Hammerschlag](../art/hammer.gd) holt der Glockenhüter über Kopf
-aus, der Erzgießer weiter seitlich. Steht der Pilger nah, führen beide
+Das Modell des Glockenhüters bleibt vorerst außerhalb der Karte. Beim
+[Hammerschlag](../art/hammer.gd) holt er über Kopf aus, der Erzgießer
+weiter seitlich. Steht der Pilger nah, führen beide
 den Stiel quer vor den Körper. Bei voller Reichweite prallt der Hammer
 vom Boden ab. Der Bannschlag lässt die Wachen die Waffe aus der aktuellen
 Haltung senken. Ein Treffer bewegt den Oberkörper in Schlagrichtung.
@@ -99,6 +109,14 @@ verdeckte Köpfe und überlappende Lebensbalken am Kartenrand. Die
 Bewegungstests erfassten den Abstand der Keule zum Trollkopf und den
 Bodenkontakt. In den großen Hallen lassen sich beide entfernten Gegner
 über ihre Balken anwählen. Beim Herauszoomen verschwinden die Pfeile,
-sobald die Figuren im Bild sind. Unter Godot 4.8 liefen alle 4.283
-Prüfungen fehlerfrei. Die Anzeige wurde bei 1280 × 800, 1728 × 800
-und 1280 × 1280 geprüft, die Kämpfe im Metal-Fenster bei 1600 × 1000.
+sobald die Figuren im Bild sind. Die Anzeige wurde bei 1280 × 800,
+1728 × 800 und 1280 × 1280 geprüft.
+
+Der [Szenentest](../tests/test_scene.gd) prüft alle zwölf Klickziele am
+Eingang bei 1280 × 800, 720 × 1080 und 960 × 540. Im Metal-Fenster bei
+1600 × 1000 zerfielen alle zwölf Skelette einzeln. Bei Seed 1873 gab es
+acht Münzen, 100 EP und einen Zweihänder. Die [Gruppentests](../tests/test_waves.gd)
+prüfen den Ansturm auch auf den älteren Kartenversionen. Hinter einer
+blockierten Reihe verursachten volle Seitenschritte abrupte Kehrtwenden.
+Mit schrägen Ausweichschritten trat das Pendeln bei keinem der zwölf
+Startziele mehr auf.

@@ -175,7 +175,8 @@ func _evade(danger: Enemy) -> void:
 	var hero := duel.game.hero_pos
 	for i in 16:
 		var point := hero + Vector2.RIGHT.rotated(TAU * i / 16) * 1.75
-		if not danger.contains(point) and duel.game.room.clear(hero, point):
+		# Freie Sicht allein reicht an der Mauer nicht für den Körper des Pilgers.
+		if not danger.contains(point) and duel.game.room.path(hero, point).size() == 1:
 			var cursor := duel.camera.unproject_position(duel._world(point))
 			if duel._enemy_at(cursor) == -1:
 				_click(cursor)

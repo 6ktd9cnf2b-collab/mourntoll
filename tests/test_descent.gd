@@ -68,7 +68,7 @@ func run(check: Callable) -> void:
 	next.drop(carried)
 	# Ohne Gegenwehr kann die Horde auch den zusätzlichen Schutz überwinden.
 	next.move_to(Vector2(1, 0))
-	for i in 600:
+	for i in 900:
 		next.advance(1.0 / 60)
 	check.call(next.game.hero.hp == 0, "Ein weiterer Abstieg kann mit einer Niederlage enden")
 	var again := Checkpoint.decode(safe).run

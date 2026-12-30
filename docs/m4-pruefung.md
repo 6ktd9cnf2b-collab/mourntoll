@@ -86,6 +86,13 @@ entfernt die Kopie und seine beiden Testprofile beim Verlassen.
   38 Münzen und 100 EP. Im geprüften Ablauf gab es keinen Absturz,
   Spielstandverlust oder blockierten Übergang.
 
+## Manuelle Abnahme
+
+Der Projektverantwortliche hat den [Spieltest ohne Anleitung](bedienung.md#spieltest-ohne-anleitung)
+sowie den [Musiktest und die Kopfhörerprobe](klang.md#manuelle-abnahme) als
+bestanden bestätigt. Zusammen mit dem vollständigen Durchlauf der lokalen
+Demo ohne Editor sind damit die Abschlussbedingungen der Roadmap erfüllt.
+
 ## Grenzen und Nachprüfung
 
 Beim beschleunigten Lauf ohne Fenster meldete Godot beim sofortigen Beenden
@@ -93,7 +100,5 @@ nach dem letzten Klick noch aktive MP3- und WAV-Stimmen. Bei normalem Betrieb
 mit Metal trat das nicht auf. Die Teststeuerung gibt die Szene frei und wartet
 550 ms Echtzeit auf den Audiotreiber. Der erneute Lauf blieb ohne Meldung.
 
-Für die [Erprobung ohne Anleitung](bedienung.md) fehlen noch Beobachtungen
-einer neuen Testperson. Auch die [Kopfhörerprobe](klang.md) steht aus.
 Andere Rechner, Intel-Macs und weitere Betriebssysteme wurden nicht getestet.
 Es gab keine Veröffentlichung.

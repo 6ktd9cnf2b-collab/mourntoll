@@ -112,8 +112,9 @@ sh tests/check_macos.sh
 open build/Mourntoll.app
 ```
 
-Der [Testbericht](docs/m4-pruefung.md) beschreibt den isolierten Export,
-die Offline-Prüfung mit zwei Seeds und die noch offene Erprobung ohne Anleitung.
+Der Spieltest ohne Anleitung, der Musiktest und die Kopfhörerprobe sind
+bestanden. Der [Testbericht](docs/m4-pruefung.md) dokumentiert die manuelle
+Abnahme, den isolierten Export und die Offline-Prüfung mit zwei Seeds.
 
 ## Spielinhalte und Prüfergebnisse
 
@@ -122,7 +123,7 @@ die Offline-Prüfung mit zwei Seeds und die noch offene Erprobung ohne Anleitung
 - [Pilger und Fähigkeiten](docs/faehigkeiten.md) und [Wachen im Gewölbe](docs/gegner.md)
 - [Beute, Handel und Inventar](docs/beute.md)
 - [Drei Ebenen, Glockenkammer und geprüfte Wege](docs/ebenen.md)
-- [Bedienung, Prüfergebnisse und ausstehender Spieltest](docs/bedienung.md)
+- [Bedienung und Spieltest ohne Anleitung](docs/bedienung.md)
 - [Klänge und Richtungsprüfung](docs/klang.md)
 - [Dorf und dauerhafter Fortschritt in M3](docs/m3-pruefung.md)
 - [Erster Abstieg in M2](docs/m2-pruefung.md) und [erstes Duell in M1](docs/m1-pruefung.md)

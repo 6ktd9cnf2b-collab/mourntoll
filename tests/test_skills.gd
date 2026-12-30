@@ -1,0 +1,113 @@
+extends RefCounted
+
+const Encounter = preload("res://game/encounter.gd")
+const Fighter = preload("res://game/fighter.gd")
+const Skills = preload("res://game/skills.gd")
+const SkillsPanel = preload("res://art/skills_panel.gd")
+
+
+func run(check: Callable) -> void:
+	_progress(check)
+	_limits(check)
+	_effects(check)
+	_menu(check)
+
+
+func _progress(check: Callable) -> void:
+	var skills := Skills.new()
+	var levels := []
+	skills.leveled.connect(func(rank: int, text: String):
+		if not text.is_empty():
+			levels.append(rank))
+	check.call(skills.level() == 1 and skills.active == "smash", "Start mit Wuchtstoß")
+	check.call(skills.gain(99).is_empty() and not skills.select("banish"),
+		"Vor der ersten Schwelle bleibt der Bannschlag gesperrt")
+	var notice := skills.gain(201)
+	check.call(levels == [2, 3, 4] and skills.level() == 4 and notice.contains("Bannschlag"),
+		"Jede erreichte Stufe wird genau einmal erklärt")
+	skills.gain(-1)
+	skills.gain(900)
+	skills.gain(1)
+	check.call(levels == [2, 3, 4, 5, 6] and skills.xp == Skills.MAX_XP,
+		"Keine doppelten Aufstiege oder Stufen jenseits der letzten Fähigkeit")
+	check.call(Skills.valid_selection(100, "banish") and not Skills.valid_selection(99, "banish")
+		and not Skills.valid_selection(-1, "smash") and not Skills.valid_selection(501, "smash")
+		and not Skills.valid_selection(500, "unknown"), "Erfahrung und Auswahl passen zusammen")
+
+
+func _limits(check: Callable) -> void:
+	var game := Encounter.new()
+	var skills := Skills.new()
+	check.call(not skills.use(game).is_empty(), "Zu große Entfernung verhindert den Einsatz")
+	game.hero_pos = Vector2(2.7, -2)
+	game.warden_pos = Vector2(4.3, -2)
+	check.call(not skills.use(game).is_empty() and skills.energy == Skills.MAX_ENERGY
+		and skills.cooldown == 0 and game.warden.hp == 100, "Kein Einsatz durch die Wand")
+	game.hero_pos = Vector2.ZERO
+	game.warden_pos = Vector2(2.2, 0)
+	check.call(skills.use(game).is_empty() and game.warden.hp == 72 and skills.energy == 65,
+		"Der Wuchtstoß trifft an der Reichweitengrenze")
+	skills.gain(100)
+	var other := skills.copy()
+	check.call(other.select("banish") and skills.active == "smash"
+		and not other.use(game).is_empty() and other.energy == 65 and other.cooldown == 3,
+		"Kopieren und Wechsel setzen die Wartezeit nicht zurück")
+	for i in 180:
+		skills.advance(1.0 / 60)
+	check.call(skills.cooldown == 0 and is_equal_approx(skills.energy, 89), "Kraft regeneriert")
+	skills.energy = 0
+	check.call(not skills.use(game).is_empty() and skills.energy == 0 and skills.cooldown == 0
+		and game.warden.hp == 72, "Ohne Kraft bleiben Kosten und Wirkung aus")
+	skills.reset()
+	check.call(skills.energy == 100 and skills.level() == 2, "Neuer Kampf erhält Fortschritt")
+
+
+func _effects(check: Callable) -> void:
+	var game := Encounter.new()
+	var skills := Skills.new()
+	skills.gain(500)
+	game.hero_pos = Vector2(0, 1)
+	game.warden_pos = Vector2(1, 1)
+	skills.select("banish")
+	check.call(not skills.use(game).is_empty() and skills.energy == 100, "Kein Schlag zum Abwehren")
+	game.warden.begin_attack()
+	check.call(skills.use(game).is_empty() and game.warden.phase == Fighter.Phase.RECOVERY,
+		"Bannschlag unterbricht das Ausholen")
+	skills.reset()
+	skills.select("mend")
+	check.call(not skills.use(game).is_empty() and skills.energy == 100, "Kein Heilen bei vollem Leben")
+	game.hero.hp = 80
+	check.call(skills.use(game).is_empty() and game.hero.hp == 100, "Heilung bis zum Maximum")
+	skills.reset()
+	skills.select("throw")
+	game.warden_pos = Vector2(5, 1)
+	check.call(skills.use(game).is_empty() and game.warden.hp == 66, "Wurf durch die offene Tür")
+	skills.reset()
+	skills.select("drain")
+	game.hero.hp = 60
+	game.warden_pos = Vector2(1, 1)
+	check.call(skills.use(game).is_empty() and game.hero.hp == 81 and game.warden.hp == 45,
+		"Entzug überträgt Leben")
+	skills.reset()
+	skills.select("judgment")
+	game.attack()
+	check.call(skills.use(game).is_empty() and game.warden.hp == 0 and not game.attacking,
+		"Urteil kann den erschöpften Gegner besiegen und beendet den Angriff")
+	skills.reset()
+	check.call(not skills.use(game).is_empty() and skills.energy == 100, "Kein Einsatz nach Sieg")
+
+
+func _menu(check: Callable) -> void:
+	var skills := Skills.new()
+	var panel := SkillsPanel.new()
+	var tree: SceneTree = Engine.get_main_loop()
+	tree.root.add_child(panel)
+	skills.gain(100)
+	panel.open(skills)
+	check.call(panel.get_node("mend").disabled, "Spätere Fähigkeiten sind gesperrt")
+	panel.get_node("banish").pressed.emit()
+	check.call(skills.active == "banish" and skills.summary().contains("Bannschlag"),
+		"Eine neue aktive Fähigkeit erscheint in der Übersicht")
+	panel.close()
+	check.call(not panel.visible, "Fähigkeiten lassen sich schließen")
+	panel.free()

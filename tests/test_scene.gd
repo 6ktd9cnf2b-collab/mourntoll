@@ -8,6 +8,8 @@ func run(check: Callable) -> void:
 		return
 	var scene: PackedScene = load(path)
 	var duel := scene.instantiate()
+	var save_path := "user://test-scene-%d-%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
+	duel.store.path = save_path
 	var tree: SceneTree = Engine.get_main_loop()
 	tree.root.add_child(duel)
 	await tree.process_frame
@@ -16,6 +18,19 @@ func run(check: Callable) -> void:
 		"Die Kamera ist orthografisch")
 	check.call(duel.has_node("Hero") and duel.has_node("Warden"), "Beide Figuren sind im Raum")
 	duel.set_physics_process(false)
+	check.call(duel.menu.visible and not FileAccess.file_exists(save_path), "Startmenü speichert nichts")
+	_click(tree.root, duel.menu.get_node("New").get_global_rect().get_center())
+	check.call(duel.in_village() and not duel.warden.visible and FileAccess.file_exists(save_path),
+		"Neues Spiel beginnt im sicheren Dorf")
+	await tree.process_frame
+	var stairs := camera.unproject_position(duel.village_stairs())
+	_click(tree.root, stairs)
+	for tick in 200:
+		duel._physics_process(1.0 / 60)
+		if not duel.in_village():
+			break
+	check.call(not duel.in_village() and duel.warden.visible and not duel.journey.spoke,
+		"Ein Klick auf die Treppe genügt ohne Gespräch oder Handel")
 	_click(tree.root, duel.get_node("HUD/Bag").get_global_rect().get_center())
 	check.call(duel.panel.visible and not duel.sound.is_processing(),
 		"Die Glocke wartet während der Inventarpause")
@@ -63,6 +78,9 @@ func run(check: Callable) -> void:
 	duel.queue_free()
 	# Der Audiothread gibt gestoppte Wiedergaben beim nächsten Mischvorgang frei.
 	await tree.create_timer(0.1).timeout
+	for suffix in ["", ".bak", ".tmp"]:
+		if FileAccess.file_exists(save_path + suffix):
+			DirAccess.remove_absolute(save_path + suffix)
 
 
 func _click(window: Window, point: Vector2) -> void:

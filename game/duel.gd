@@ -336,7 +336,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	var cursor: Vector2 = event.position
 	var target: Variant = $HUD.target_at(cursor)
 	var ray := camera.project_ray_origin(cursor)
-	var point: Vector3 = Plane(Vector3.UP).intersects_ray(ray, camera.project_ray_normal(cursor))
+	var direction := camera.project_ray_normal(cursor)
+	var point: Vector3 = Plane(Vector3.UP).intersects_ray(ray, direction)
 	var goal_point := Vector2(point.x, point.z)
 	if in_village():
 		if target is Vector2:
@@ -353,7 +354,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif target is int:
 		if not descent.travel(target):
 			$HUD.notice("Besiege zuerst den Glockenhüter.")
-	elif not descent.move_to(goal_point):
+	elif not descent.move_to($Crypt.pick_floor(goal_point, direction)):
 		$HUD.reject(cursor)
 
 

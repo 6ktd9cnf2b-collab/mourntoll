@@ -14,6 +14,7 @@ func run(check: Callable) -> void:
 	_timing(check)
 	_counters(check)
 	_steps(check)
+	_boundary(check)
 	_exchange(check)
 	_forms(check)
 	await _scene(check)
@@ -182,6 +183,35 @@ func _exchange(check: Callable) -> void:
 	check.call(not game.hero.counter and not game.guarding, "Kein Konter nach einem Bannschlag")
 
 
+func _boundary(check: Callable) -> void:
+	for id in ["", "dirk", "greatsword"]:
+		var reference := Vector2.ZERO
+		for fps in [30, 60, 120]:
+			var game := _duel("skeleton_pike")
+			if id:
+				game.hero.set_attack(20, Loot.STRIKES[id])
+			game.hero_pos = Vector2.LEFT * game.hero.reach
+			game.advance(0.7)
+			game.parry()
+			for i in roundi(0.65 * fps):
+				game.advance(1.0 / fps)
+			if fps == 30:
+				reference = game.hero_pos
+			check.call(game.warden.hp == 72 - ceili(game.hero.damage * 1.5)
+				and is_equal_approx(game.hero_pos.length(), game.hero.reach)
+				and game.hero_pos.is_equal_approx(reference),
+				"%s trifft nach der Drehung an der Reichweitengrenze bei %d Hz" % [id, fps])
+	var game := _duel("skeleton_sword")
+	game.attack()
+	game.advance(0.55)
+	check.call(game.hero.phase == Fighter.Phase.RECOVERY and game.parry(), "Parade in eigener Erholung")
+	game.advance(0.18)
+	check.call(game.hero.counter and game.hero.phase == Fighter.Phase.WINDUP, "Konter löst die Erholung ab")
+	game.move_to(game.hero_pos)
+	game.advance(0.25)
+	check.call(game.warden.hp == 81 and not game.hero.counter, "Abgebrochener Konter trifft nicht nach")
+
+
 func _forms(check: Callable) -> void:
 	var figure := Figure.new(false)
 	for id: String in [""] + Loot.STRIKES.keys():
@@ -198,7 +228,31 @@ func _forms(check: Callable) -> void:
 		figure.pose(0.0, false, -1.0, 0.0, false)
 		check.call(hit.is_equal_approx(figure._hips.transform * figure._chest.transform * figure._weapon.transform),
 			"Durchgehende Trefferpose für " + id)
+		_grip(figure, id, check)
 	figure.free()
+
+
+func _grip(figure: Figure, id: String, check: Callable) -> void:
+	var held := true
+	var clear := true
+	var stats: Dictionary = Loot.STRIKES[id] if id else Fighter.HERO
+	var length: float = stats.reach - Figure.Weapon.grip_distance(id)
+	for i in ceili((stats.windup + stats.recovery) / DT):
+		var t := i * DT
+		figure.pose(DT, false, t / stats.windup if t < stats.windup else -1.0,
+			(t - stats.windup) / stats.recovery if t >= stats.windup else -1.0, false)
+		var weapon := figure._weapon.transform
+		var face := figure._wardrobe.neck.transform * (Vector3.UP * 0.15)
+		var near := Geometry3D.get_closest_point_to_segment(face, weapon.origin, weapon * (Vector3.FORWARD * length))
+		clear = clear and face.distance_to(near) > 0.17
+		for j in 2:
+			var elbow := figure._forearms[j]
+			var hand := elbow.transform * Vector3.FORWARD
+			held = held and is_equal_approx(elbow.basis.z.length(), 0.4)
+			if j == 0 or figure._stance.two_handed:
+				var grip := weapon * (Vector3.FORWARD * j * figure._stance.forward_grip)
+				held = held and hand.distance_to(grip) < 0.001
+	check.call(held and clear, "Fester Griff und freie Kapuze beim Folgeschlag mit " + id)
 
 
 func _scene(check: Callable) -> void:

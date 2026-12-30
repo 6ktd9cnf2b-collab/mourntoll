@@ -32,6 +32,11 @@ Schmied Raban und Krämerin Enna.
    Wieder im Dorf kannst du Funde verkaufen, Heilmittel kaufen oder direkt
    mit deiner Ausrüstung erneut absteigen. **Esc** schließt das offene Menü.
 
+Ab dem zweiten Abstieg lernst du fünf weitere Wachen zunächst einzeln
+kennen. Erst danach greifen Paare an. Jede neue Gruppe beginnt mit vollem
+Leben und voller Kraft. Belohnung und Speicherpunkt folgen nach dem
+letzten Gegner des Raums.
+
 ## Die Reise fortsetzen
 
 Mourntoll speichert automatisch. **Fortsetzen** lädt nach einem Neustart
@@ -77,7 +82,7 @@ spielbare Ersatzplan samt erwarteter Warnung aus dem Testlauf aufrufen.
 
 - [Spielkonzept und Umfang der geplanten Demo](docs/spielkonzept.md)
 - [Dorfplatz](docs/dorf.md) und [Raumteile im Gewölbe](docs/raumteile.md)
-- [Pilger und Fähigkeiten](docs/faehigkeiten.md)
+- [Pilger und Fähigkeiten](docs/faehigkeiten.md) und [Wachen im Gewölbe](docs/gegner.md)
 - [Beute, Handel und Inventar](docs/beute.md)
 - [Klänge und Richtungsprüfung](docs/klang.md)
 - [Dorf und dauerhafter Fortschritt in M3](docs/m3-pruefung.md)

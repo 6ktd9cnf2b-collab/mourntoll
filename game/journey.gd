@@ -20,7 +20,7 @@ func _init(value: int) -> void:
 func depart() -> void:
 	if run:
 		return
-	run = Descent.new(seed_value, inventory, skills)
+	run = Descent.new(seed_value, inventory, skills, returned)
 
 
 func return_home() -> void:

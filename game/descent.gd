@@ -13,6 +13,7 @@ const NONE := -1
 const DROP_SPACING := 1.125
 
 signal entered
+signal reinforcements
 signal ground_changed
 signal picked_up(item: Loot)
 signal bag_full
@@ -29,10 +30,15 @@ var visited: Array[int] = []
 var _items: Array[Dictionary] = []
 var _destination := NONE
 var _target: Loot
+var _veteran: bool
+var _waves: Array = []
+var _wave := 0
+var _delay := 0.0
 
 
-func _init(value: int, carried := Inventory.new(), learned := Skills.new()) -> void:
+func _init(value: int, carried := Inventory.new(), learned := Skills.new(), veteran := false) -> void:
 	plan = Dungeon.new(value)
+	_veteran = veteran
 	skills = learned
 	inventory = carried
 	for i in plan.cells.size():
@@ -46,9 +52,13 @@ func _enter(index: int, spawn: Vector2, hero: Fighter) -> void:
 	current = index
 	game = Encounter.new(plan.room(index), hero)
 	game.hero_pos = spawn
+	_wave = 0
+	_delay = 0.0
+	_waves = []
 	apply_gear()
 	if index not in visited and plan.guarded(index):
-		game.warden_pos = plan.enemy(index)
+		_waves = _roster()
+		game.setup(_waves.front(), plan.enemy(index))
 		skills.reset()
 		# Vor jedem neuen Kampf einmal erholen, auch mit frisch angelegter Rüstung.
 		hero.hp = hero.max_hp
@@ -57,6 +67,18 @@ func _enter(index: int, spawn: Vector2, hero: Fighter) -> void:
 	if index not in visited:
 		visited.append(index)
 	entered.emit()
+
+
+func _roster() -> Array:
+	if not _veteran:
+		return [["warden"]]
+	if current == Dungeon.ENTRY:
+		return [["warden"], ["archer"], ["lancer"]]
+	return [["cantor"], ["stalker"], ["hound"], ["archer", "hound"], ["lancer", "cantor"]]
+
+
+func fighting() -> bool:
+	return guarded() and (game.alert or game.attacking or _wave > 0 or _delay > 0.0)
 
 
 func restore(index: int, known: Array[int], guarded_room: bool, hp: int) -> void:
@@ -80,7 +102,7 @@ func finished() -> bool:
 
 
 func guarded() -> bool:
-	return game.warden.hp > 0
+	return _delay > 0.0 or game.warden.hp > 0
 
 
 func ground() -> Dictionary:
@@ -129,11 +151,11 @@ func move_to(goal: Vector2) -> bool:
 	return true
 
 
-func attack() -> void:
-	if guarded() and not finished():
+func attack(index := -1) -> void:
+	if game.warden.hp > 0 and not finished():
 		_destination = NONE
 		_target = null
-		game.attack()
+		game.attack(index)
 
 
 func travel(index: int) -> bool:
@@ -189,13 +211,25 @@ func _has_space(point: Vector2, occupied: Array) -> bool:
 func advance(delta: float) -> void:
 	if finished():
 		return
+	if _delay > 0.0:
+		game.advance(delta)
+		if game.route.is_empty():
+			_arrive()
+		_delay = move_toward(_delay, 0.0, delta)
+		if _delay == 0.0:
+			_wave += 1
+			game.setup(_waves[_wave], plan.enemy(current))
+			game.hero.hp = game.hero.max_hp
+			skills.reset()
+			reinforcements.emit()
+		return
 	skills.advance(delta)
 	var fighting := guarded()
 	game.advance(delta)
 	if game.hero.hp == 0:
 		ended.emit()
 	elif fighting and not guarded():
-		_reward()
+		_finish_wave()
 	elif game.route.is_empty():
 		_arrive()
 
@@ -203,11 +237,14 @@ func advance(delta: float) -> void:
 func cast() -> String:
 	var failure := skills.use(game)
 	if failure.is_empty() and not guarded():
-		_reward()
+		_finish_wave()
 	return failure
 
 
-func _reward() -> void:
+func _finish_wave() -> void:
+	if _wave + 1 < _waves.size():
+		_delay = 1.0
+		return
 	var guarantee := Loot.WEAPON if current == Dungeon.ENTRY else ""
 	var item := Loot.roll(_loot_seed(current), guarantee)
 	if item != null:

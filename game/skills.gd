@@ -24,11 +24,11 @@ const NAMES := {
 }
 const EFFECTS := {
 	"smash": "Verursacht sofort %d Schaden im Nahkampf.",
-	"banish": "Bricht das Ausholen des Hüters ab und verursacht %d Schaden.",
+	"banish": "Bricht das Ausholen des Gegners ab und verursacht %d Schaden.",
 	"mend": "Stellt bis zu %d Leben wieder her.",
 	"throw": "Verursacht %d Schaden aus der Ferne.",
-	"drain": "Entzieht dem Hüter bis zu %d Leben und heilt dich um diesen Wert.",
-	"judgment": "Trifft den Hüter nur während seiner Erholung für %d Schaden.",
+	"drain": "Entzieht dem Gegner bis zu %d Leben und heilt dich um diesen Wert.",
+	"judgment": "Trifft den Gegner nur während seiner Erholung für %d Schaden.",
 }
 
 var xp := 0
@@ -119,13 +119,13 @@ func use(game: Encounter) -> String:
 	if action.reach > 0:
 		var distance := game.hero_pos.distance_to(game.warden_pos)
 		if distance > action.reach and not is_equal_approx(distance, action.reach):
-			return "Geh näher an den Hüter heran."
+			return "Geh näher an dein Ziel heran."
 		if not game.room.clear(game.hero_pos, game.warden_pos):
-			return "Du brauchst freie Sicht zum Hüter."
+			return "Du brauchst freie Sicht zum Ziel."
 	if active == "banish" and game.warden.phase != Fighter.Phase.WINDUP:
-		return "Warte, bis der Hüter ausholt."
+		return "Warte, bis dein Gegner ausholt."
 	if active == "judgment" and game.warden.phase != Fighter.Phase.RECOVERY:
-		return "Warte, bis der Hüter erschöpft ist."
+		return "Warte, bis dein Gegner erschöpft ist."
 	if active == "mend" and game.hero.hp == game.hero.max_hp:
 		return "Dein Leben ist bereits voll."
 
@@ -144,8 +144,5 @@ func _apply(game: Encounter, power: int) -> void:
 	if active == "drain":
 		var stolen := mini(power, game.warden.hp)
 		game.hero.hp = mini(game.hero.max_hp, game.hero.hp + stolen)
+	game.alert = true
 	game.warden.take_damage(power)
-	if game.warden.hp == 0:
-		game.attacking = false
-		game.alert = false
-		game.hero.cancel_attack()

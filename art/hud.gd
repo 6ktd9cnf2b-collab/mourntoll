@@ -13,6 +13,7 @@ const Dungeon = preload("res://game/dungeon.gd")
 const Loot = preload("res://game/loot.gd")
 const NAMES := ["Vorkrypta", "Wegscheide", "Glockenschacht", "Grabkammer", "Rückkehr"]
 
+const Enemy = preload("res://game/enemy.gd")
 const Encounter = preload("res://game/encounter.gd")
 const Fighter = preload("res://game/fighter.gd")
 const GOLD := Color("e6c084")
@@ -347,31 +348,58 @@ func _player() -> void:
 			tip = "Die Treppe führt zurück."
 		_text(right, tip, 19, GOLD)
 		_text(right + Vector2(0, 26), "Klicke auf ein Ziel, um weiterzugehen.", 16, PAPER)
-	elif _game.warden.phase == Fighter.Phase.WINDUP:
-		_text(right, "Klicke außerhalb des Kreises,", 18, PAPER)
-		_text(right + Vector2(0, 26), "um dem Schlag auszuweichen.", 18, PAPER)
 	else:
-		_text(right, "Klicke zum Laufen auf den Boden", 18, PAPER)
-		_text(right + Vector2(0, 26), "und zum Angriff auf den Hüter.", 18, PAPER)
+		_combat_tip(right)
+
+
+func _combat_tip(right: Vector2) -> void:
+	if _game.warden.hp == 0:
+		_text(right, "Verstärkung naht", 19, GOLD)
+		return
+	for foe in _game.enemies:
+		if foe.fighter.phase != Fighter.Phase.WINDUP:
+			continue
+		var hint := "Verlasse den Kreis."
+		match foe.kind:
+			"archer": hint = "Weiche dem Pfeil seitlich aus."
+			"lancer": hint = "Geh dem Spieß aus der Bahn."
+			"cantor": hint = "Im inneren Kreis bist du sicher."
+			"stalker": hint = "Wechsle die Laufrichtung."
+			"hound": hint = "Geh einen Schritt zurück."
+		_text(right, Enemy.NAMES[foe.kind] + " holt aus", 18, GOLD)
+		_text(right + Vector2(0, 26), hint, 18, PAPER)
+		return
+	_text(right, "Klicke zum Laufen auf den Boden", 18, PAPER)
+	_text(right + Vector2(0, 26), "und zum Angriff auf einen Gegner.", 18, PAPER)
 
 
 func _enemy() -> void:
-	var enemy := _game.warden
-	var feet := _game.warden_pos
-	var p := _camera.unproject_position(Vector3(feet.x, 3.1, feet.y))
-	p.y = maxf(76, p.y - 14)
-	p.x = clampf(p.x, 114, size.x - 114)
-	var message := "Glockenhüter"
-	var color := PAPER
-	if enemy.phase == Fighter.Phase.WINDUP:
-		message = "!  Ausweichen  !"
-		color = Color("ffbf76")
-	elif enemy.phase == Fighter.Phase.RECOVERY:
-		message = "Erschöpft"
-		color = MINT
-	_text(p + Vector2(0, -35), message, 22, color, _serif)
-	_health(p, 154, 9, enemy, BLOOD)
-	_text(p + Vector2(0, -12), _score(enemy), 15, PAPER)
+	var previous := Vector2.INF
+	for i in _game.enemies.size():
+		var foe := _game.enemies[i]
+		var enemy := foe.fighter
+		if enemy.hp == 0:
+			continue
+		var height := 1.8 if foe.kind == "hound" else 3.1
+		var p := _camera.unproject_position(Vector3(foe.pos.x, height, foe.pos.y))
+		p.y = maxf(76, p.y - 14)
+		p.x = clampf(p.x, 114, size.x - 114)
+		if absf(p.x - previous.x) < 225 and absf(p.y - previous.y) < 72:
+			p.y = previous.y - 74 if previous.y >= 150 else previous.y + 74
+		previous = p
+		var message: String = Enemy.NAMES[foe.kind]
+		var color := PAPER
+		if enemy.phase == Fighter.Phase.WINDUP:
+			message = "!  Ausweichen  !"
+			color = Color("ffbf76")
+		elif enemy.phase == Fighter.Phase.RECOVERY:
+			message = "Erschöpft"
+			color = MINT
+		if i == _game.target_index and _game.enemies.size() > 1:
+			_diamond(p + Vector2(0, 18), 6, GOLD)
+		_text(p + Vector2(0, -35), message, 22, color, _serif)
+		_health(p, 154, 9, enemy, BLOOD)
+		_text(p + Vector2(0, -12), _score(enemy), 15, PAPER)
 
 
 func _score(actor: Fighter) -> String:

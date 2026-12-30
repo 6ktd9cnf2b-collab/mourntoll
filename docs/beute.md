@@ -18,7 +18,7 @@ und deinen neuen Kontostand, bevor du mit der Schaltfläche rechts bestätigst.
 Mit **Esc** kehrst du direkt ins Dorf zurück. Beide Händler kaufen Funde aus
 dem Rucksack an. Angelegte Ausrüstung bleibt geschützt.
 
-Du startest mit 30 Münzen und erhältst für jeden besiegten Hüter 8 weitere
+Du startest mit 30 Münzen und erhältst für jeden Raumkampf 8 weitere
 bis zur Grenze von 9.999 Münzen. Der Verkauf bringt den halben Grundpreis
 zuzüglich einer Münze pro Zusatzpunkt. Fehlt Geld oder zusammenhängender
 Platz, findet kein Tausch statt.

@@ -1,0 +1,161 @@
+extends RefCounted
+
+const Encounter = preload("res://game/encounter.gd")
+const Enemy = preload("res://game/enemy.gd")
+const Fighter = preload("res://game/fighter.gd")
+const Room = preload("res://game/room.gd")
+const Skills = preload("res://game/skills.gd")
+const STEP := 1.0 / 60
+
+
+func run(check: Callable) -> void:
+	for kind in ["warden", "archer", "lancer", "cantor", "stalker", "hound"]:
+		_solo(kind, check)
+	_zones(check)
+	_cover(check)
+	_spawn(check)
+	_pair(check)
+
+
+func _duel(kind: String) -> Encounter:
+	var game := Encounter.new(Room.new(1))
+	game.hero_pos = Vector2(-7, 1)
+	game.setup([kind], Vector2(0, 1))
+	game.hero_pos = Vector2(-5, 1)
+	return game
+
+
+func _solo(kind: String, check: Callable) -> void:
+	var game := _duel(kind)
+	var enemy := game.enemies[0]
+	for frame in 240:
+		game.advance(STEP)
+		if game.warden.phase == Fighter.Phase.WINDUP:
+			break
+	check.call(enemy.kind == kind and game.warden.phase == Fighter.Phase.WINDUP
+		and enemy.contains(game.hero_pos), Enemy.NAMES[kind] + " kündigt den Angriff in Reichweite an")
+	game.advance(game.warden.windup - STEP * 2)
+	check.call(game.hero.hp == game.hero.max_hp, kind + " trifft erst am Ende des Ausholens")
+	game.advance(STEP)
+	game.advance(STEP)
+	check.call(game.hero.hp == game.hero.max_hp - game.warden.damage
+		and game.warden.phase == Fighter.Phase.RECOVERY, kind + " trifft genau einmal")
+
+
+func _zones(check: Callable) -> void:
+	for kind in ["archer", "lancer"]:
+		var game := _duel(kind)
+		game.hero_pos = Vector2(-2, 1)
+		game.advance(STEP)
+		var enemy := game.enemies[0]
+		var aim := enemy.aim
+		var tip := enemy.end
+		check.call(enemy.line and enemy.contains(tip + Vector2.LEFT * enemy.radius * 0.9)
+			and not enemy.contains(tip + Vector2.LEFT * enemy.radius * 1.1),
+			kind + " trifft bis zur runden Spitze der Warnlinie")
+		game.move_to(Vector2(-2, 3))
+		for frame in 90:
+			game.advance(STEP)
+		check.call(enemy.aim == aim and enemy.end == tip and game.hero.hp == game.hero.max_hp,
+			kind + " zielt nach dem Seitenschritt nicht nach")
+
+	var cantor := _duel("cantor")
+	cantor.hero_pos = Vector2(-2.5, 1)
+	cantor.advance(STEP)
+	var ring := cantor.enemies[0]
+	check.call(ring.inner > 0 and not ring.contains(ring.center) and ring.contains(cantor.hero_pos),
+		"Der Kantor warnt vor einem Ring mit sicherer Mitte")
+	cantor.move_to(Vector2(-1, 1))
+	for frame in 90:
+		cantor.advance(STEP)
+	check.call(cantor.hero.hp == cantor.hero.max_hp, "In die Ringmitte zu laufen schützt")
+
+	var stalker := _duel("stalker")
+	stalker.hero_pos = Vector2(-2, 1)
+	stalker.move_to(Vector2(-2, 5))
+	stalker.advance(STEP)
+	var trap := stalker.enemies[0].center
+	stalker.move_to(Vector2(-4, 1))
+	for frame in 75:
+		stalker.advance(STEP)
+	check.call(trap.y > 2 and stalker.enemies[0].center == trap and stalker.hero.hp == 100,
+		"Der Wegschneider zielt voraus, ein Richtungswechsel entkommt der Falle")
+
+
+func _cover(check: Callable) -> void:
+	var game := Encounter.new()
+	game.setup(["archer"], Vector2(1, -2))
+	game.hero_pos = Vector2(2.5, -2)
+	game.advance(STEP)
+	var enemy := game.enemies[0]
+	check.call(enemy.contains(game.hero_pos) and not enemy.contains(Vector2(4.5, -2)),
+		"Die Schussbahn endet vor der Wand")
+	var origin := enemy.pos
+	for tick in 154:
+		game.advance(STEP)
+	check.call(enemy.pos.x < origin.x and game.room.walkable(enemy.pos),
+		"Der Schütze sucht nach dem Schuss wieder Abstand")
+	game = Encounter.new()
+	game.setup(["cantor"], Vector2(1.5, -0.5))
+	game.hero_pos = Vector2(2.5, -0.5)
+	game.advance(STEP)
+	game.move_to(Vector2(4.5, -0.5))
+	for tick in 80:
+		game.advance(STEP)
+	check.call(game.enemies[0].contains(game.hero_pos) and game.hero.hp == game.hero.max_hp,
+		"Die Wand bietet auch innerhalb des Rings Deckung")
+
+
+func _spawn(check: Callable) -> void:
+	for layout in Room.PILLAR_CENTERS.size():
+		var game := Encounter.new(Room.new(layout))
+		game.hero_pos = Vector2(-6, 0)
+		game.setup(["archer", "hound"], game.hero_pos)
+		game.advance(2.0)
+		var safe := game.enemies.size() == 2 and not game.alert and game.hero.hp == 100
+		for enemy in game.enemies:
+			safe = safe and game.room.walkable(enemy.pos) and not game.room.path(
+				game.hero_pos, enemy.pos).is_empty()
+		check.call(safe and game.enemies[0].pos.distance_to(game.enemies[1].pos) > 1,
+			"Beide Gegner starten getrennt und in sicherer Entfernung im Raum %d" % layout)
+
+
+func _pair(check: Callable) -> void:
+	var game := Encounter.new(Room.new(1))
+	game.setup(["warden", "hound"], Vector2(4, 0))
+	game.hero_pos = Vector2.ZERO
+	game.enemies[0].pos = Vector2.LEFT
+	game.enemies[1].pos = Vector2.RIGHT
+	var seen := [false, false]
+	var overlap := false
+	for frame in 120:
+		game.advance(STEP)
+		var count := 0
+		for index in 2:
+			if game.enemies[index].fighter.phase == Fighter.Phase.WINDUP:
+				seen[index] = true
+				count += 1
+		overlap = overlap or count > 1
+	check.call(not overlap and seen == [true, true], "Ein Gegner nach dem anderen holt aus")
+	game.attack(0)
+	game.advance(0.15)
+	game.attack(1)
+	game.advance(0.1)
+	check.call(game.warden == game.enemies[1].fighter and game.warden_pos == Vector2.RIGHT
+		and game.warden.hp == game.warden.max_hp, "Zielwechsel bricht den alten Schlag ab")
+	game.warden.hp = 1
+	var skills := Skills.new()
+	check.call(skills.use(game).is_empty() and not game.finished() and game.target_index == 0
+		and game.alert and not game.attacking and game.hero.phase == Fighter.Phase.IDLE,
+		"Ein Sieg per Fähigkeit lässt den Kampf offen und beendet den Autoangriff")
+	game.attack(1)
+	check.call(not game.attacking, "Ein besiegtes Ziel lässt sich nicht erneut angreifen")
+	game.warden.hp = 1
+	game.attack()
+	game.advance(game.hero.windup)
+	check.call(game.finished() and not game.alert and not game.attacking,
+		"Erst der letzte besiegte Gegner beendet den Kampf")
+	game.move_to(Vector2.UP)
+	game.setup(["lancer", "cantor"], Vector2(5, 0))
+	game.advance(STEP)
+	check.call(game.hero_pos.y < 0 and not game.attacking, "Laufen bleibt beim Wellenwechsel möglich")

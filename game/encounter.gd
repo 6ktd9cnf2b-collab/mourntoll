@@ -1,16 +1,25 @@
 extends RefCounted
 
+const Enemy = preload("res://game/enemy.gd")
 const Fighter = preload("res://game/fighter.gd")
 const Room = preload("res://game/room.gd")
 const HERO_SPEED := 5.2
-const WARDEN_SPEED := 2.6
 const ALERT_DISTANCE := 5.8
+const SPAWN_SPACING := 2.4
 
 var room: Room
 var hero: Fighter
-var warden := Fighter.new(Fighter.WARDEN)
+var enemies: Array[Enemy] = []
+var target_index := 0
+var warden: Fighter:
+	get:
+		return enemies[target_index].fighter
+var warden_pos: Vector2:
+	get:
+		return enemies[target_index].pos
+	set(value):
+		enemies[target_index].pos = value
 var hero_pos := Vector2(-3.7, 2.4)
-var warden_pos := Vector2(1.25, -3.4)
 var alert := false
 var attacking := false
 var route := PackedVector2Array()
@@ -19,6 +28,51 @@ var route := PackedVector2Array()
 func _init(layout := Room.new(), player := Fighter.new(Fighter.HERO)) -> void:
 	room = layout
 	hero = player
+	_add_enemy("warden", Vector2(1.25, -3.4))
+
+
+func setup(kinds: Array, spawn: Vector2) -> void:
+	assert(kinds.size() in [1, 2])
+	enemies.clear()
+	target_index = 0
+	attacking = false
+	alert = false
+	hero.cancel_attack()
+	for kind: String in kinds:
+		_add_enemy(kind, _spawn_position(spawn))
+
+
+func _add_enemy(kind: String, spawn: Vector2) -> void:
+	var enemy := Enemy.new(kind, spawn)
+	enemy.fighter.died.connect(_enemy_defeated)
+	enemies.append(enemy)
+
+
+func _spawn_position(spawn: Vector2) -> Vector2:
+	# Zuerst quer zur Blickrichtung suchen, damit beide Ziele anklickbar bleiben.
+	var side := hero_pos.direction_to(spawn).orthogonal() if spawn != hero_pos else Vector2.RIGHT
+	for ring in ceili(Room.BOUNDS.size.length() / SPAWN_SPACING):
+		for i in (1 if ring == 0 else 12):
+			var point := spawn + side.rotated(i * TAU / 12) * (ring * SPAWN_SPACING)
+			if hero_pos.distance_to(point) <= ALERT_DISTANCE or not room.walkable(point):
+				continue
+			if not enemies.is_empty() and enemies[0].pos.distance_to(point) < 2:
+				continue
+			if not room.path(hero_pos, point).is_empty():
+				return point
+	push_error("Kein erreichbarer Startpunkt für Gegner gefunden.")
+	return spawn
+
+
+func _enemy_defeated() -> void:
+	hero.cancel_attack()
+	attacking = false
+	alert = false
+	for i in enemies.size():
+		if enemies[i].fighter.hp > 0:
+			target_index = i
+			alert = true
+			break
 
 
 func finished() -> bool:
@@ -37,17 +91,23 @@ func move_to(goal: Vector2) -> bool:
 	return true
 
 
-func attack() -> void:
-	if not finished():
-		route.clear()
-		attacking = true
+func attack(index := -1) -> void:
+	if finished():
+		return
+	if index != -1 and index != target_index:
+		if index < 0 or index >= enemies.size() or enemies[index].fighter.hp == 0:
+			return
+		hero.cancel_attack()
+		target_index = index
+	route.clear()
+	attacking = true
 
 
 func advance(delta: float) -> void:
 	if hero.hp == 0:
 		return
 	if attacking:
-		hero_pos = _engage(hero, hero_pos, warden_pos, HERO_SPEED * delta)
+		_approach_target(HERO_SPEED * delta)
 	elif not route.is_empty():
 		hero_pos = _follow(hero_pos, route, HERO_SPEED * delta)
 
@@ -55,28 +115,46 @@ func advance(delta: float) -> void:
 		hero.advance(delta, warden, INF, false)
 		return
 
-	# Der Hüter hört auch Schritte hinter der Säule.
-	if hero_pos.distance_to(warden_pos) <= ALERT_DISTANCE:
-		alert = true
-	if alert:
-		warden_pos = _engage(warden, warden_pos, hero_pos, WARDEN_SPEED * delta)
-
-	var distance := hero_pos.distance_to(warden_pos)
-	var clear := room.clear(hero_pos, warden_pos)
-	hero.advance(delta, warden, distance, clear)
-	warden.advance(delta, hero, distance, clear)
-	if warden.hp == 0:
-		attacking = false
-		alert = false
+	_prepare_enemies(delta)
+	hero.advance(delta, warden, hero_pos.distance_to(warden_pos), room.clear(hero_pos, warden_pos))
+	for enemy in enemies:
+		var hits := enemy.fighter.phase == Fighter.Phase.WINDUP and enemy.contains(hero_pos)
+		enemy.fighter.advance_attack(delta, hero, hits and room.clear(enemy.pos, hero_pos))
 
 
-func _engage(actor: Fighter, origin: Vector2, target: Vector2, step: float) -> Vector2:
-	if actor.phase != Fighter.Phase.IDLE:
-		return origin
-	if origin.distance_to(target) <= actor.reach and room.clear(origin, target):
-		actor.begin_attack()
-		return origin
-	return _follow(origin, room.path(origin, target), step)
+func _approach_target(step: float) -> void:
+	if hero.phase != Fighter.Phase.IDLE:
+		return
+	if hero_pos.distance_to(warden_pos) <= hero.reach and room.clear(hero_pos, warden_pos):
+		hero.begin_attack()
+	else:
+		hero_pos = _follow(hero_pos, room.path(hero_pos, warden_pos), step)
+
+
+func _prepare_enemies(delta: float) -> void:
+	# Die Gruppe hört Schritte hinter Säulen, kündigt aber nur einen Angriff zugleich an.
+	var can_attack := true
+	for enemy in enemies:
+		if enemy.fighter.hp > 0 and hero_pos.distance_to(enemy.pos) <= ALERT_DISTANCE:
+			alert = true
+		if enemy.fighter.phase == Fighter.Phase.WINDUP:
+			can_attack = false
+	if not alert:
+		return
+	for enemy in enemies:
+		if enemy.fighter.phase == Fighter.Phase.RECOVERY:
+			enemy.retreat(hero_pos, room, delta)
+		if enemy.fighter.hp == 0 or enemy.fighter.phase != Fighter.Phase.IDLE:
+			continue
+		if enemy.pos.distance_to(hero_pos) > enemy.fighter.reach or not room.clear(enemy.pos, hero_pos):
+			var step: float = Enemy.SPEED[enemy.kind] * delta
+			enemy.pos = _follow(enemy.pos, room.path(enemy.pos, hero_pos), step)
+		elif can_attack:
+			var goal := hero_pos if route.is_empty() else route[0]
+			if attacking and hero.phase == Fighter.Phase.IDLE and room.clear(hero_pos, warden_pos):
+				goal = warden_pos
+			enemy.begin_attack(hero_pos, goal, room)
+			can_attack = false
 
 
 func _follow(origin: Vector2, path: PackedVector2Array, remaining: float) -> Vector2:

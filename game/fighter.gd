@@ -57,6 +57,10 @@ func progress() -> float:
 
 
 func advance(delta: float, target: Fighter, distance: float, clear: bool) -> void:
+	advance_attack(delta, target, clear and distance <= reach)
+
+
+func advance_attack(delta: float, target: Fighter, hits: bool) -> void:
 	if phase == Phase.IDLE:
 		return
 	_elapsed += delta
@@ -64,7 +68,7 @@ func advance(delta: float, target: Fighter, distance: float, clear: bool) -> voi
 		# Bei großen Zeitschritten zählt die Restzeit bereits zur Erholung.
 		_elapsed = maxf(0.0, _elapsed - windup)
 		phase = Phase.RECOVERY
-		if clear and distance <= reach:
+		if hits:
 			target.take_damage(damage)
 	if phase == Phase.RECOVERY and _finished(recovery):
 		phase = Phase.IDLE

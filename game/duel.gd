@@ -7,6 +7,8 @@ const Encounter = preload("res://game/encounter.gd")
 const Journey = preload("res://game/journey.gd")
 const SaveStore = preload("res://game/save_store.gd")
 const Fighter = preload("res://game/fighter.gd")
+const WarningArea = preload("res://art/warning.gd")
+const Enemy = preload("res://game/enemy.gd")
 const Figure = preload("res://art/figure.gd")
 const EntryPanel = preload("res://art/entry_panel.gd")
 const InventoryPanel = preload("res://art/inventory_panel.gd")
@@ -26,7 +28,9 @@ var descent: Descent:
 var game: Encounter:
 	get: return _town if in_village() else descent.game
 var hero := Figure.new(false)
-var warden := Figure.new(true)
+var _figures: Array[Figure] = [Figure.new(true)]
+var warden: Figure:
+	get: return _figures[game.target_index]
 var sound := Soundscape.new()
 var panel := InventoryPanel.new()
 var menu := EntryPanel.new()
@@ -38,13 +42,14 @@ var _target := Vector2.INF
 var _resume: Journey
 var _safe := {}
 var _step := 0.0
-var _fall := 0.0
+var _falls: Array[float] = [0.0]
+var _warning: Enemy
 var _follow_weight := 0.55
 var _pulse := 0.0
 @onready var camera: Camera3D = $Camera
 @onready var halo := _mark(0.58, Color("7dfbead9"))
 @onready var goal := _mark(0.32, Color("ffedac"))
-@onready var threat := _mark(Fighter.WARDEN.reach, Color("ff5424"))
+var threat := WarningArea.new()
 @onready var effect := _mark(1.0, Color("ffe6a5"))
 
 
@@ -52,7 +57,7 @@ func _ready() -> void:
 	get_window().min_size = Vector2i(720, 480)
 	hero.name = "Hero"
 	warden.name = "Warden"
-	for node in [village, hero, warden, sound, menu]:
+	for node in [village, hero, warden, sound, menu, threat]:
 		add_child(node)
 	for window in [panel, shop, skills]:
 		$HUD.add_child(window)
@@ -113,7 +118,7 @@ func _begin() -> void:
 
 func _save() -> void:
 	# Bis zum Sieg gilt der Zustand vor dem ersten Schlag – auch für verbrauchte Tränke.
-	if descent and (descent.finished() or (descent.guarded() and (game.alert or game.attacking))):
+	if descent and (descent.finished() or descent.fighting()):
 		return
 	_safe = Checkpoint.encode(journey)
 	var ok := not store.locked and store.write(_safe)
@@ -135,7 +140,8 @@ func _show_village() -> void:
 	village.show()
 	$Crypt.hide()
 	$Crypt.set_process(false)
-	warden.hide()
+	for figure in _figures:
+		figure.hide()
 	_step = 0.0
 	_pulse = 0.0
 	_target = Vector2.INF
@@ -182,6 +188,7 @@ func _start() -> void:
 	$Crypt.set_process(true)
 	descent.entered.connect(_enter_room)
 	descent.entered.connect(_save)
+	descent.reinforcements.connect(_spawn)
 	descent.ground_changed.connect(_refresh_loot)
 	descent.picked_up.connect(_inspect)
 	descent.bag_full.connect(func(): $HUD.notice("Tasche voll. Der Fund bleibt liegen."))
@@ -208,24 +215,38 @@ func _enter_room() -> void:
 	$Crypt.build(game.room, plan.seed_value + index, plan.stairs(index), index == Dungeon.EXIT)
 	_pulse = 0
 	_step = 0
-	_fall = 0
 	_follow_weight = 0.55 if descent.guarded() else 0.28
 	hero.reset()
-	warden.reset()
-	warden.visible = descent.guarded()
 	hero.position = _world(game.hero_pos)
-	warden.position = _world(game.warden_pos)
-	if warden.visible:
-		hero.look_at(warden.position)
-		warden.look_at(hero.position)
-	else:
-		hero.look_at(Vector3.ZERO)
+	_spawn()
 	_refresh_loot()
 	$HUD.reset(journey, game, camera)
 	sound.enter_room(descent.threshold(descent.forward()))
 	sound.listen(game.hero_pos)
 	_resize()
 	_update_view(0.0)
+
+
+func _spawn() -> void:
+	for figure in _figures:
+		figure.free()
+	_figures.clear()
+	_falls.clear()
+	_warning = null
+	for foe in game.enemies:
+		var figure := Figure.new(true, foe.kind)
+		figure.name = "Warden" if _figures.is_empty() else "Companion"
+		_figures.append(figure)
+		_falls.append(0.0)
+		add_child(figure)
+		figure.position = _world(foe.pos)
+		figure.visible = foe.fighter.hp > 0
+		if figure.visible and not figure.position.is_equal_approx(hero.position):
+			figure.look_at(hero.position)
+	if warden.visible and not warden.position.is_equal_approx(hero.position):
+		hero.look_at(warden.position)
+	elif not hero.position.is_zero_approx():
+		hero.look_at(Vector3.ZERO)
 
 
 func _end_run() -> void:
@@ -291,7 +312,9 @@ func _toggle_sound() -> void:
 func _cast() -> void:
 	if _paused() or in_village() or descent.finished():
 		return
-	var hp := game.warden.hp
+	var selected := game.target_index
+	var foe := game.enemies[selected]
+	var hp := foe.fighter.hp
 	var failure := descent.cast()
 	if not failure.is_empty():
 		$HUD.notice(failure)
@@ -299,10 +322,14 @@ func _cast() -> void:
 	sound.play(&"attack", game.hero_pos)
 	_pulse = 0.36
 	effect.position = hero.position + Vector3.UP * 0.1
-	if hp != game.warden.hp:
-		warden.hit()
-		sound.play(&"hit", game.warden_pos)
-		effect.position = warden.position + Vector3.UP * 0.1
+	if hp != foe.fighter.hp:
+		_hit(selected)
+		effect.position = _figures[selected].position + Vector3.UP * 0.1
+
+
+func _hit(index: int) -> void:
+	_figures[index].hit()
+	sound.play(&"hit", game.enemies[index].pos)
 
 
 func _input(event: InputEvent) -> void:
@@ -334,6 +361,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not event is InputEventMouseButton or not event.pressed or event.button_index != MOUSE_BUTTON_LEFT:
 		return
 	var cursor: Vector2 = event.position
+	var index := _enemy_at(cursor)
 	var target: Variant = $HUD.target_at(cursor)
 	var ray := camera.project_ray_origin(cursor)
 	var direction := camera.project_ray_normal(cursor)
@@ -347,24 +375,35 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		_target = goal_point if target is Vector2 else Vector2.INF
 		game.route = PackedVector2Array([goal_point])
-	elif _targets_warden(cursor):
-		descent.attack()
+	elif index >= 0:
+		descent.attack(index)
 	elif target is Loot:
 		descent.collect(target)
 	elif target is int:
 		if not descent.travel(target):
-			$HUD.notice("Besiege zuerst den Glockenhüter.")
+			$HUD.notice("Besiege zuerst die Wache.")
 	elif not descent.move_to($Crypt.pick_floor(goal_point, direction)):
 		$HUD.reject(cursor)
 
 
-func _targets_warden(cursor: Vector2) -> bool:
+func _enemy_at(cursor: Vector2) -> int:
 	if in_village() or not descent.guarded():
-		return false
-	var feet := camera.unproject_position(warden.position)
-	var head := camera.unproject_position(warden.position + Vector3.UP * 2.25)
-	var nearest := Geometry2D.get_closest_point_to_segment(cursor, head, feet)
-	return cursor.distance_to(nearest) < feet.distance_to(head) * 0.35
+		return -1
+	var best := INF
+	var index := -1
+	for i in game.enemies.size():
+		if game.enemies[i].fighter.hp == 0:
+			continue
+		var figure := _figures[i]
+		var feet := camera.unproject_position(figure.position)
+		var head := camera.unproject_position(figure.position + Vector3.UP * figure.height)
+		var nearest := Geometry2D.get_closest_point_to_segment(cursor, head, feet)
+		var distance := cursor.distance_to(nearest)
+		var width := feet.distance_to(head) * (0.7 if figure.kind == "hound" else 0.35)
+		if distance < width and distance < best:
+			index = i
+			best = distance
+	return index
 
 
 func _physics_process(delta: float) -> void:
@@ -373,8 +412,9 @@ func _physics_process(delta: float) -> void:
 		return
 	var before := game
 	var hp := game.hero.hp
-	var enemy_hp := game.warden.hp
-	var preparing := game.warden.phase == Fighter.Phase.WINDUP
+	var selected := game.target_index
+	var target := game.warden
+	var enemy_hp := target.hp
 	var swinging := game.hero.phase == Fighter.Phase.WINDUP
 	var previous := game.hero_pos
 	if in_village():
@@ -388,27 +428,28 @@ func _physics_process(delta: float) -> void:
 	if _step > 1.15:
 		sound.play(&"step", game.hero_pos)
 		_step = 0.0
-	if not preparing and game.warden.phase == Fighter.Phase.WINDUP:
-		sound.play(&"warn", game.warden_pos)
 	if not swinging and game.hero.phase == Fighter.Phase.WINDUP:
 		sound.play(&"attack", game.hero_pos)
-	if hp != game.hero.hp:
+	if game.hero.hp < hp:
 		hero.hit()
 		if game.hero.hp > 0:
 			sound.play(&"hit", game.hero_pos)
-	if enemy_hp != game.warden.hp:
-		warden.hit()
-		sound.play(&"hit", game.warden_pos)
-	if warden.visible and not descent.guarded():
-		_fall += delta
-		warden.visible = _fall < 0.65
+	if enemy_hp != target.hp:
+		_hit(selected)
 	_update_view(delta)
 
 
 func _update_view(delta: float) -> void:
 	_pose(hero, game.hero, game.hero_pos, game.warden_pos, delta)
-	if warden.visible:
-		_pose(warden, game.warden, game.warden_pos, game.hero_pos, delta)
+	if descent:
+		for i in game.enemies.size():
+			var foe := game.enemies[i]
+			if foe.fighter.hp == 0:
+				_falls[i] += delta
+				if _falls[i] > 0.65:
+					_figures[i].hide()
+			if _figures[i].visible:
+				_pose(_figures[i], foe.fighter, foe.pos, foe.aim, delta)
 	if descent and not descent.guarded():
 		_follow_weight = move_toward(_follow_weight, 0.28, delta * 0.6)
 	var focus := Vector3.UP * 0.5
@@ -421,8 +462,9 @@ func _update_view(delta: float) -> void:
 	camera.look_at(focus)
 	_update_marks()
 	var points: Array[Vector3] = [hero.position]
-	if warden.visible:
-		points.append(warden.position)
+	for figure in _figures:
+		if figure.visible:
+			points.append(figure.position)
 	if descent:
 		for point in descent.ground().values():
 			points.append(_world(point))
@@ -435,7 +477,7 @@ func _update_view(delta: float) -> void:
 		effect.scale = Vector3.ONE * (1.55 - 3.5 * _pulse)
 	$HUD.queue_redraw()
 	var mouse := get_viewport().get_mouse_position()
-	var hover := _targets_warden(mouse) or $HUD.target_at(mouse) != null
+	var hover := _enemy_at(mouse) >= 0 or $HUD.target_at(mouse) != null
 	var hand := (in_village() or not descent.finished()) and hover
 	Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if hand else Input.CURSOR_ARROW)
 
@@ -483,7 +525,17 @@ func _update_marks() -> void:
 		goal.position = _world(game.route[-1]) + Vector3.UP * 0.035
 		if goal.position.y > 0.04:
 			goal.position.y += 0.1
-	threat.visible = not in_village() and not descent.finished() and game.warden.phase == Fighter.Phase.WINDUP
-	if threat.visible:
-		threat.position = warden.position + lift
-		threat.mesh.material.set_shader_parameter("charge", game.warden.progress())
+	var active: Enemy
+	if descent and not descent.finished():
+		for foe in game.enemies:
+			if foe.fighter.phase == Fighter.Phase.WINDUP:
+				active = foe
+				break
+	if active and active != _warning:
+		sound.play(&"warn", active.pos)
+	_warning = active
+	threat.visible = active != null
+	if active:
+		var floor_y := maxf(_world(active.center).y, hero.position.y)
+		threat.update_area(active.center, active.radius, active.inner, active.line, active.end,
+			active.fighter.progress(), floor_y)

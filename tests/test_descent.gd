@@ -2,6 +2,7 @@ extends RefCounted
 
 const Descent = preload("res://game/descent.gd")
 const Dungeon = preload("res://game/dungeon.gd")
+const Fighter = preload("res://game/fighter.gd")
 const Loot = preload("res://game/loot.gd")
 
 
@@ -9,7 +10,7 @@ func run(check: Callable) -> void:
 	_full_bag(check)
 	var run := Descent.new(1873)
 	check.call(not run.travel(Dungeon.HUB), "Der Hüter bewacht den Weg zur Wegscheide")
-	_win(run)
+	check.call(_fight(run) == 7, "Sieben Treffer mit der Startwaffe besiegen den ersten Hüter")
 	check.call(run.ground().size() == 1, "Genau ein Fund nach einem besiegten Hüter")
 	var blade: Loot = run.ground().keys()[0]
 	var base := run.game.hero.damage
@@ -27,31 +28,45 @@ func run(check: Callable) -> void:
 	_visit(run, Dungeon.HUB, check)
 	_visit(run, Dungeon.CACHE, check)
 	check.call(run.ground().size() == 1, "Die Seitenkammer hält einen Fund bereit")
+	var mail: Loot = run.ground().keys()[0]
+	run.collect(mail)
+	_wait(run)
+	check.call(run.inventory.equip(mail), "Die Rüstung lässt sich erreichen und anlegen")
+	run.apply_gear()
+	check.call(run.game.hero.max_hp == 124 and run.game.hero.hp <= 100,
+		"Das Ringhemd bei Seed 1873 erhöht zunächst nur das Maximum")
 	_visit(run, Dungeon.HUB, check)
 	_visit(run, Dungeon.ENTRY, check)
 	check.call(run.ground().is_empty() and not run.guarded(), "Kein neuer Wurf bei Rückkehr")
 	_visit(run, Dungeon.HUB, check)
 	_visit(run, Dungeon.EXIT, check)
 	check.call(run.game.hero.damage == base + blade.damage, "Bonus bleibt beim Raumwechsel einfach")
-	_win(run)
+	check.call(run.game.hero.hp == 124, "Zu Beginn des zweiten Kampfs ist das Leben aufgefüllt")
+	check.call(_fight(run) == 5, "Der Zweihänder verkürzt den zweiten Kampf auf fünf Treffer")
 	check.call(run.ground().is_empty(), "Seed 1873 lässt den letzten Wurf leer")
 	_visit(run, Descent.HOME, check)
 	check.call(run.returned and run.inventory.equipped.has(Loot.WEAPON), "Rückkehr mit Waffe")
 	var next := run.next_descent()
 	check.call(next.plan.cells != run.plan.cells and next.game.hero.damage == base + blade.damage,
 		"Andere Ebene mit derselben Ausrüstung")
+	next.inventory.drop(blade)
+	next.apply_gear()
+	next.drop(blade)
+	# Ohne Gegenwehr kann der Hüter auch den zusätzlichen Schutz überwinden.
 	next.move_to(Vector2(1, 0))
-	_wait(next)
+	for i in 600:
+		next.advance(1.0 / 60)
 	check.call(next.game.hero.hp == 0, "Ein weiterer Abstieg kann mit einer Niederlage enden")
 	var again := next.retry()
 	check.call(again.game.hero.hp == again.game.hero.max_hp and again.guarded()
-		and again.ground().is_empty() and again.game.hero.damage == base + blade.damage,
+		and again.ground().is_empty() and again.game.hero.damage == base + blade.damage
+		and again.game.hero.max_hp == 124 and again.inventory.equipped.size() == 2,
 		"Neustart setzt den Abstieg zurück und bewahrt nur mitgebrachte Ausrüstung")
 
 
 func _full_bag(check: Callable) -> void:
 	var run := Descent.new(1873)
-	_win(run)
+	_fight(run)
 	var blade: Loot = run.ground().keys()[0]
 	for i in 12:
 		run.inventory.pickup(Loot.make("bronze"))
@@ -62,17 +77,30 @@ func _full_bag(check: Callable) -> void:
 	var retry := run.retry()
 	check.call(retry.inventory.bag.is_empty() and retry.ground().is_empty(),
 		"Neustart entfernt ungesicherte Funde und den alten Raumzustand")
-	_win(retry)
+	_fight(retry)
 	var replay: Loot = retry.ground().keys()[0]
 	check.call(blade != replay and blade.id == replay.id and blade.damage == replay.damage,
 		"Neuladen reproduziert den Fund als eigene Instanz")
 
 
-func _win(run: Descent) -> void:
-	run.game.hero.damage = run.game.warden.max_hp
+func _fight(run: Descent) -> int:
+	var game := run.game
+	var hits := 0
 	run.attack()
-	_wait(run)
-	run.apply_gear()
+	for i in 1800:
+		if game.finished():
+			break
+		if game.attacking and game.warden.phase == Fighter.Phase.WINDUP and game.warden.progress() > 0.44:
+			var retreat := game.warden_pos.direction_to(game.hero_pos) * 2.5
+			if not run.move_to(game.hero_pos + retreat):
+				run.move_to(game.hero_pos + retreat.orthogonal())
+		elif not game.attacking and game.warden.phase == Fighter.Phase.RECOVERY:
+			run.attack()
+		var before := game.warden.hp
+		run.advance(1.0 / 60)
+		if game.warden.hp < before:
+			hits += 1
+	return hits if not run.guarded() else -1
 
 
 func _wait(run: Descent) -> void:

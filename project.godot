@@ -11,6 +11,9 @@ config/features=PackedStringArray("4.8", "Mobile")
 
 window/size/viewport_width=1280
 window/size/viewport_height=800
+; Der erste passende Eintrag gewinnt, auch bei Editorstarts unter macOS.
+window/size/mode.editor=0
+window/size/mode.macos=3
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 

@@ -31,6 +31,8 @@ var _armor: Color
 var _trim: Color
 var _cloth: Color
 var _material := StandardMaterial3D.new()
+static var _weave: ImageTexture
+static var _relief: ImageTexture
 var _surface := SurfaceTool.new()
 var _hips := Node3D.new()
 var _chest: Node3D
@@ -63,6 +65,7 @@ func _init(is_warden: bool, enemy_kind := "warden") -> void:
 	height = HEIGHTS[kind]
 	_material.vertex_color_use_as_albedo = true
 	_material.vertex_color_is_srgb = true
+	_surface_detail()
 	_material.emission_enabled = true
 	_material.emission = Color("ffac73")
 	_material.emission_energy_multiplier = 0.0
@@ -72,6 +75,30 @@ func _init(is_warden: bool, enemy_kind := "warden") -> void:
 	else:
 		_humanoid()
 	pose(0.0, false, -1.0, -1.0, false)
+
+
+func _surface_detail() -> void:
+	# Die Körnung liegt im lokalen Raum der Gliedmaßen und bewegt sich mit ihnen.
+	if not _weave:
+		var noise := FastNoiseLite.new()
+		noise.seed = 1873
+		noise.frequency = 0.15
+		var grain := noise.get_seamless_image(256, 256)
+		var relief := grain.duplicate() as Image
+		relief.bump_map_to_normal_map(1.6)
+		relief.generate_mipmaps()
+		_relief = ImageTexture.create_from_image(relief)
+		grain.convert(Image.FORMAT_RGB8)
+		grain.adjust_bcs(1.65, 0.77, 1.0)
+		grain.generate_mipmaps()
+		_weave = ImageTexture.create_from_image(grain)
+	_material.uv1_triplanar = true
+	_material.uv1_scale = Vector3.ONE * 0.72
+	_material.albedo_texture = _weave
+	_material.normal_enabled = true
+	_material.normal_texture = _relief
+	_material.normal_scale = 0.65
+	_material.roughness = 0.64
 
 
 func _humanoid() -> void:

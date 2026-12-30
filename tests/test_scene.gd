@@ -51,8 +51,13 @@ func run(check: Callable) -> void:
 		tree.root.size = resolution
 		await tree.process_frame
 		duel._physics_process(1.0 / 60)
-		var enemy := camera.unproject_position(duel.warden.position + Vector3.UP)
-		check.call(tree.root.get_visible_rect().has_point(enemy), "Hüter im Bild bei %s" % resolution)
+		check.call(duel._figures.size() == 12, "Zwölf Skelettmodelle am Eingang")
+		for i in duel._figures.size():
+			var figure = duel._figures[i]
+			var enemy := camera.unproject_position(figure.position + Vector3.UP)
+			check.call(figure.visible and figure.anatomy and figure.anatomy.bones.size() == 206
+				and tree.root.get_visible_rect().has_point(enemy) and duel._enemy_at(enemy) == i,
+				"Skelett %d steht einzeln anklickbar im Bild bei %s" % [i, resolution])
 		_click(tree.root, camera.unproject_position(Vector3(-3.4, 0, -3.4)))
 		duel._physics_process(1.0 / 60)
 		check.call(duel.goal.visible and not duel.get_node("Crypt")._obstacles[0].visible,
@@ -80,11 +85,11 @@ func run(check: Callable) -> void:
 	for i in 3:
 		_click(tree.root, camera.unproject_position(duel.warden.position + Vector3.UP))
 		check.call(duel.game.attacking, "Derselbe Mausklick greift den Gegner an")
-		for tick in 500:
+		for tick in 900:
 			duel._physics_process(1.0 / 60)
 			if duel.game.finished():
 				break
-		check.call(duel.game.hero.hp == 0, "Duell endet mit Niederlage")
+		check.call(duel.game.hero.hp == 0, "Ohne weitere Aktionen besiegt die Horde den Pilger")
 		check.call(duel.sound.get_node("hit").playing and not duel.sound.get_node("room").playing,
 			"Der letzte Treffer ist hörbar und die Raumkulisse endet")
 		await tree.process_frame
@@ -96,12 +101,16 @@ func run(check: Callable) -> void:
 		tree.root.push_input(key)
 		check.call(not duel.sound.get_node("hit").playing, "Keine alten Treffer nach dem Neustart")
 		check.call(duel.game.hero.hp == duel.game.hero.max_hp and not duel.game.alert
-			and duel.hero._recoil == 0.0 and duel.find_children("Warden*", "", false, false).size() == 1,
+			and duel.hero._recoil == 0.0 and duel._figures.size() == 12 and duel._remains.is_empty(),
 			"R startet ohne alte Trefferreaktion oder doppelten Gegner neu")
 	# Am zweiten Kampf beenden, neu laden und verlieren. Der erste Sieg muss einmalig bleiben.
-	duel.game.warden_pos = duel.game.hero_pos + Vector2.UP
-	duel.game.warden.hp = 1
-	duel._cast()
+	for i in duel.game.enemies.size():
+		duel.game.warden_pos = duel.game.hero_pos + Vector2.UP
+		duel.journey.skills.reset()
+		duel._cast()
+		duel._physics_process(Pilgrim.STEP)
+	check.call(duel._remains.size() == 12 and not duel.descent.guarded(),
+		"Zwölf Skelette zerfallen einzeln, die Tür öffnet sich")
 	for item in [Loot.make("maul"), Loot.make("buckler")]:
 		duel.journey.inventory.pickup(item)
 		duel.panel.open(duel.journey.inventory, item, duel.game.hero)

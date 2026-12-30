@@ -31,6 +31,7 @@ func run(check: Callable) -> void:
 	viewport.add_child(hud)
 	var trip := Journey.new(42)
 	trip.depart()
+	await _horde(hud, trip, viewport, camera, check)
 	trip.run.game.setup(["hound"], Vector2(7.4, 6.3))
 	hud.reset(trip, trip.run.game, camera)
 	var pause: Button = hud.get_node_or_null("Pause")
@@ -63,6 +64,24 @@ func run(check: Callable) -> void:
 	check.call(hud.get_node("Restart").has_focus() and (not pause or not pause.visible),
 		"Bei Niederlage weicht Pause dem Neustart")
 	viewport.free()
+
+
+func _horde(hud: Probe, trip: Journey, viewport: SubViewport, camera: Camera3D,
+		check: Callable) -> void:
+	var game := trip.run.game
+	camera.size = Duel.HALL_VIEW.y
+	hud.reset(trip, game, camera)
+	for remaining in [12, 11]:
+		hud.lines.clear()
+		hud.queue_redraw()
+		await viewport.get_tree().process_frame
+		await viewport.get_tree().process_frame
+		check.call(hud._enemy_bars.size() == 1 and hud.lines.has("Skeletthorde   ·   %d übrig" % remaining)
+			and hud.lines.has(hud._score(game.warden)), "Ein gemeinsamer Zähler und Leben des aktuellen Ziels")
+		if remaining == 12:
+			game.warden.take_damage(game.warden.hp)
+			game.attack(5)
+	check.call(hud.lines.has("Speerwache"), "Die Anzeige folgt der ausgewählten Waffe")
 
 
 func _pair(hud: Probe, game: Duel.Encounter, viewport: SubViewport, camera: Camera3D,

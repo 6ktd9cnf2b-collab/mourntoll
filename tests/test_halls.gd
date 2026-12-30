@@ -100,7 +100,8 @@ func _camera(check: Callable) -> void:
 	for tick in 12:
 		_scroll(scene, MOUSE_BUTTON_WHEEL_UP)
 	check.call(is_equal_approx(scene.camera.size, near), "Das Mausrad führt zurück zur Kampfansicht")
-	scene.game.warden.hp = 0
+	for foe in scene.game.enemies:
+		foe.fighter.take_damage(foe.fighter.hp)
 	for edge in [Vector2(15, -13), Vector2(-15, 13)]:
 		scene.game.hero_pos = edge
 		scene._update_view(1.0)

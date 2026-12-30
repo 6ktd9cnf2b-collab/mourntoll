@@ -513,7 +513,47 @@ func _bar_right(y: float) -> float:
 	return size.x - (330 if y < top else 114)
 
 
+func _horde() -> void:
+	var count := 0
+	for i in _game.enemies.size():
+		var foe := _game.enemies[i]
+		if foe.fighter.hp == 0:
+			continue
+		count += 1
+		var selected := i == _game.target_index
+		var warning := foe.fighter.phase == Fighter.Phase.WINDUP
+		if not (selected or warning) or _offscreen(_screen(foe.pos, 1.0)):
+			continue
+		var mark := _screen(foe.pos, 2.3)
+		if selected:
+			_diamond(mark, 10, INK)
+			_diamond(mark, 8, GOLD)
+			_diamond(mark, 4, INK)
+		if warning:
+			var alert := mark + Vector2.UP * (24 if selected else 6)
+			draw_circle(alert, 13, INK)
+			draw_circle(alert, 12, GOLD, false, 1.5, true)
+			_text(alert + Vector2.DOWN * 7, "!", 21, PAPER)
+	# Die gemeinsame Anzeige versperrt auch im Gedränge keine Klickziele.
+	var target := _game.enemies[_game.target_index]
+	var center := Vector2(size.x * 0.5, 95 if save_failed else 55)
+	var panel := Rect2(center - Vector2(158, 41), Vector2(316, 87))
+	_enemy_bars.append(panel)
+	var body := _screen(target.pos, 1.0)
+	if _offscreen(body):
+		_distant_enemies[_game.target_index] = panel
+		draw_rect(panel, INK)
+		_arrow(panel, body, GOLD)
+	_text(center + Vector2.UP * 12, "Skeletthorde   ·   %d übrig" % count, 22, GOLD, _serif)
+	_health(center + Vector2.DOWN * 5, 248, 9, target.fighter, BLOOD)
+	_text(center + Vector2(-60, 33), Enemy.NAMES[target.kind], 17, PAPER)
+	_text(center + Vector2(82, 33), _score(target.fighter), 16, PAPER)
+
+
 func _enemy() -> void:
+	if _game.horde:
+		_horde()
+		return
 	var points := _bar_positions()
 	for i in _game.enemies.size():
 		var foe := _game.enemies[i]

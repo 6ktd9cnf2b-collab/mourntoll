@@ -1,7 +1,7 @@
 # Der Pilger
 
-Der Pilger beginnt mit dem normalen Angriff und **Wuchtstoß**. Klicke den
-Glockenhüter an, um ihn anzugreifen. Sobald er in Reichweite ist, kannst
+Der Pilger beginnt mit dem normalen Angriff und **Wuchtstoß**. Klicke ein
+Skelett an, um es anzugreifen. Sobald es in Reichweite ist, kannst
 du mit **Q** zusätzlich die aktive Fähigkeit einsetzen. Mit **K** wechselst
 du die Auswahl. **K** oder **Esc** schließt das Menü.
 

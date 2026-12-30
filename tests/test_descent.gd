@@ -3,6 +3,7 @@ extends RefCounted
 const Descent = preload("res://game/descent.gd")
 const Dungeon = preload("res://game/dungeon.gd")
 const Fighter = preload("res://game/fighter.gd")
+const Pilgrim = preload("res://tests/pilgrim.gd")
 const Loot = preload("res://game/loot.gd")
 const Journey = preload("res://game/journey.gd")
 const Checkpoint = preload("res://game/checkpoint.gd")
@@ -13,9 +14,9 @@ func run(check: Callable) -> void:
 	var trip := Journey.new(1873)
 	trip.depart()
 	var run := trip.run
-	check.call(not run.travel(Dungeon.HUB), "Der Hüter bewacht den Weg zur Wegscheide")
-	check.call(_fight(run) == 7, "Sieben Treffer mit der Startwaffe besiegen den ersten Hüter")
-	check.call(run.ground().size() == 1, "Genau ein Fund nach einem besiegten Hüter")
+	check.call(not run.travel(Dungeon.HUB), "Die Horde bewacht den Weg zur Wegscheide")
+	check.call(Pilgrim.fight(run), "Die Horde lässt sich mit der Startwaffe besiegen")
+	check.call(run.ground().size() == 1, "Genau ein Fund nach zwölf besiegten Skeletten")
 	var blade: Loot = run.ground().keys()[0]
 	var base := run.game.hero.damage
 	run.collect(blade)
@@ -65,9 +66,9 @@ func run(check: Callable) -> void:
 	next.inventory.drop(carried)
 	next.apply_gear()
 	next.drop(carried)
-	# Ohne Gegenwehr kann der Hüter auch den zusätzlichen Schutz überwinden.
+	# Ohne Gegenwehr kann die Horde auch den zusätzlichen Schutz überwinden.
 	next.move_to(Vector2(1, 0))
-	for i in 600:
+	for i in 900:
 		next.advance(1.0 / 60)
 	check.call(next.game.hero.hp == 0, "Ein weiterer Abstieg kann mit einer Niederlage enden")
 	var again := Checkpoint.decode(safe).run
@@ -82,7 +83,7 @@ func _full_bag(check: Callable) -> void:
 	trip.depart()
 	var safe := Checkpoint.encode(trip)
 	var run := trip.run
-	_fight(run)
+	Pilgrim.fight(run)
 	var blade: Loot = run.ground().keys()[0]
 	for i in 12:
 		run.inventory.pickup(Loot.make("bronze"))
@@ -93,7 +94,7 @@ func _full_bag(check: Callable) -> void:
 	var retry := Checkpoint.decode(safe).run
 	check.call(retry.inventory.bag.is_empty() and retry.ground().is_empty(),
 		"Neustart entfernt ungesicherte Funde und den alten Raumzustand")
-	_fight(retry)
+	Pilgrim.fight(retry)
 	var replay: Loot = retry.ground().keys()[0]
 	check.call(blade != replay and blade.id == replay.id and blade.damage == replay.damage,
 		"Neuladen reproduziert den Fund als eigene Instanz")

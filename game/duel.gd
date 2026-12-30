@@ -283,8 +283,10 @@ func _clear_remains() -> void:
 
 
 func _shatter(figure: Figure) -> void:
-	var index := Descent.SKELETONS.find(figure.kind)
-	var mode := Collapse.order(journey.seed_value)[index]
+	# Jede Dreiergruppe bekommt alle Varianten, auch bei gleicher Bewaffnung.
+	var index := _remains.size() if game.horde else Descent.SKELETONS.find(figure.kind)
+	var order := Collapse.order(journey.seed_value + floori(index / 3.0))
+	var mode := order[index % order.size()]
 	var pieces := figure.shatter(mode, journey.seed_value + index, $Crypt.floor_height, game.room)
 	# Die nächste Welle ersetzt die Figuren. Die Einzelteile gehören zum Raum.
 	pieces.reparent(self, true)
@@ -633,7 +635,13 @@ func _pose(figure: Figure, actor: Fighter, point: Vector2, rival: Vector2, delta
 	if preparing:
 		figure.target_distance = point.distance_to(rival if figure == hero else game.hero_pos)
 		direction = Vector3(rival.x - point.x, 0, rival.y - point.y)
-	if not direction.is_zero_approx():
+	if game.horde and figure != hero and actor.phase == Fighter.Phase.IDLE:
+		if direction.is_zero_approx():
+			direction = hero.position - figure.position
+		if not Vector2(direction.x, direction.z).is_zero_approx():
+			var heading := atan2(-direction.x, -direction.z)
+			figure.rotation.y = rotate_toward(figure.rotation.y, heading, delta * 9.0)
+	elif not direction.is_zero_approx():
 		figure.look_at(figure.position + direction)
 	figure.pose(delta, distance > 0.00001, actor.progress() if preparing else -1.0,
 		actor.progress() if actor.phase == Fighter.Phase.RECOVERY else -1.0, actor.hp == 0, distance)

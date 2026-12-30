@@ -26,10 +26,12 @@ Aufbruch aus dem Dorf.
 **Fortsetzen** oder erneut **Esc** geht es weiter. Ist bereits ein Menü
 offen, schließt **Esc** zuerst dieses Menü.
 
-1. **Klicke auf den Boden**, um zu laufen. **Klicke auf den Glockenhüter**,
-   um dich zu nähern und wiederholt zuzuschlagen. Sobald er ausholt, klicke
-   außerhalb des Warnkreises auf den Boden. Greife in seiner Erholung erneut an.
-   Mit **Q** kannst du zusätzlich den Wuchtstoß einsetzen.
+1. **Klicke auf ein Skelett**, um dich zu nähern und zuzuschlagen. Am Eingang
+   warten zwölf Skelette. Die Raute markiert dein Ziel, das Ausrufezeichen
+   den Angreifer. **Klicke auf den Boden**, um dem Kreis oder der markierten
+   Bahn auszuweichen. Greife danach erneut an. Mit **Q** kannst du zusätzlich
+   den Wuchtstoß einsetzen. Nach jedem Sieg über ein Skelett wählst du per
+   Klick das nächste. Erst das letzte gibt den Weg und den Fund frei.
 2. **Klicke auf den Fund** und vergleiche Schaden, Reichweite, Schlagabstand
    und Platz im Rucksack. Der Dolch trifft schnell, die Pike aus der Ferne.
    Wähle **Anlegen**. Der Pilger trägt die neue Waffe und passt seinen

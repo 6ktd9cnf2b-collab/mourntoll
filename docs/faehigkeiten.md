@@ -5,8 +5,8 @@ Glockenhüter an, um ihn anzugreifen. Sobald er in Reichweite ist, kannst
 du mit **Q** zusätzlich die aktive Fähigkeit einsetzen. Mit **K** wechselst
 du die Auswahl. **K** oder **Esc** schließt das Menü.
 
-Jeder besiegte Hüter gibt 100 Erfahrungspunkte (EP). Bis zur sechsten
-Stufe schaltest du damit jeweils eine weitere Fähigkeit frei. Der Aufstieg
+Bis zur sechsten Stufe gibt jeder besiegte Hüter 100 Erfahrungspunkte (EP).
+Damit schaltest du jeweils eine weitere Fähigkeit frei. Der Aufstieg
 ändert deine Auswahl nicht. Du kannst zum Beispiel nach dem ersten Sieg
 den **Bannschlag** wählen. Setze ihn ein, sobald der nächste Hüter den
 Hammer hebt. Er muss sich danach erholen und du kannst weiter angreifen.

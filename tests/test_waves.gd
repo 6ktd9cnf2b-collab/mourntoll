@@ -22,6 +22,7 @@ const WAVES := [
 
 
 func run(check: Callable) -> void:
+	_formations(check)
 	_horde(check)
 	_skeletons(check)
 	for veteran in [false, true]:
@@ -37,6 +38,26 @@ func run(check: Callable) -> void:
 				check.call(Pilgrim.visit(trip.run, Descent.DOWN), "Abstieg nach dem letzten Sieg")
 	_intermission(check)
 	await _scene(check)
+
+
+func _formations(check: Callable) -> void:
+	var run := Descent.new(1873)
+	var game := run.game
+	game.setup(["skeleton_axe", "skeleton_axe"], Vector2.ZERO, [Vector2(-4, -1), Vector2(-2, -1)])
+	game.hero_pos = Vector2(-4, 2)
+	game.advance(Pilgrim.STEP)
+	var shooters := game.enemies.filter(func(e): return e.fighter.phase == Fighter.Phase.WINDUP)
+	check.call(shooters.size() == 2, "Zwei Hornschützen geben eine Salve ab")
+	if shooters.size() == 2:
+		check.call(shooters[0].contains(game.hero_pos) and not shooters[1].contains(game.hero_pos),
+			"Nur eine Schussbahn deckt den Standort ab")
+	for kind in ["gnome", "vampire"]:
+		game.setup([kind], Vector2.ZERO, [Vector2(-4, -1)])
+		game.advance(0.1)
+		check.call(game.warden_pos.y > -0.5, "Sprung oder Sturzflug für " + kind)
+	game.setup(["troll", "gnome"], Vector2.ZERO, [Vector2(-4, -1), Vector2(-4, 0.1)])
+	game.advance(0.1)
+	check.call(absf(game.enemies[1].pos.x + 4) > 0.1, "Troll drängt kleinere Gegner zur Seite")
 
 
 func _horde(check: Callable) -> void:

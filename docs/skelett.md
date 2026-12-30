@@ -32,9 +32,8 @@ entfallen. Das Modell dient der Darstellung im Spiel.
 
 Die [Aufhängung](../art/anatomy.gd) ordnet die Gruppen vom Handgelenk zur
 Schulter und vom Knöchel zur Hüfte an. Für die Spielkamera sind Oberkörper
-und Kopf leicht vergrößert. Die drei Wachen schlagen mit bloßen Händen zu.
-Ihre bisherigen internen Kennungen und die Reihenfolge pro Seed bleiben
-erhalten. Die beiden Helme, die Augen und alle Gelenke sind von den
+und Kopf leicht vergrößert. Die internen Kennungen und die Reihenfolge
+pro Seed bleiben erhalten. Helme, Augen, Waffen und Gelenke sind von den
 Knochen getrennt.
 
 Auf einer Skelettfigur lässt sich etwa `figure.anatomy.bones[&"Mandible"]`
@@ -46,9 +45,39 @@ die Fallanimation. Physikkörper oder Impulse entstehen dabei noch keine.
 
 Die [Modelltests](../tests/test_anatomy.gd) prüfen unter anderem Anzahl,
 Drehpunkte, unabhängige Bewegung und die Pose beim Lösen. Die
-[Figurentests](../tests/test_figure.gd) vergleichen die Fingerspitzen mit der
-Angriffsreichweite. Der [Gangtest](../tests/test_gait.gd) misst den
+[Figurentests](../tests/test_figure.gd) prüfen Waffenlängen, Handkontakt,
+Reichweite und Pfeilflug. Der [Gangtest](../tests/test_gait.gd) misst den
 Bodenkontakt an der Geometrie beider Füße.
+
+## Waffen und Maßstab
+
+Im Kampf steht das Skelett ohne Helm rund 1,78 m hoch. Die Längen
+beziehen sich auf die komplette Waffe, beim Bogen in Ruhe auf den
+Abstand der Spitzen. Die [Angriffsreichweite](../game/enemy.gd) gilt
+ab der Position der Wache.
+
+| Wache | Modell | Länge | Angriff |
+| --- | --- | ---: | --- |
+| Hornschütze | Langbogen mit separatem Pfeil | 1,72 m | Schuss bis 5,20 m |
+| Speerwache | Flügelspeer mit breitem Blatt | 2,30 m | Stoß bis 2,06 m |
+| Knochenwache | Zweihandschwert | 1,42 m | Hieb im Kreis mit 1,85 m Radius |
+
+Die [Waffenführung](../art/skeleton_arms.gd) hält die Griffe beim
+Schwert 14,5 cm und beim Speer 36 cm auseinander. Die Griffpunkte
+bestimmen die Stellung der Handgelenke. Die Armlängen bestimmen die
+Beugung der Ellenbogen. Der Formschlüssel `Draw` biegt die Wurfarme
+und bewegt die Sehne. Beim Lösen folgt der Pfeil der Sehne, während
+die Zughand an der Wange bleibt. Für den Treffer gilt die beim
+Ausholen markierte Bahn.
+
+Die vier Netze in [skeleton_weapons.glb](../art/skeleton_weapons.glb)
+lassen sich unabhängig vom Körper mit dem [Waffenskript](../tools/skeleton_weapons.py)
+in Blender 5.3.1 aus dem Projektordner neu erzeugen.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 --python tools/skeleton_weapons.py
+"$GODOT" --headless --path . --import
+```
 
 ## Herkunft und erneuter Export
 

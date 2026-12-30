@@ -35,19 +35,85 @@ func run(check: Callable) -> void:
 
 func _skeletons(check: Callable) -> void:
 	var tree: SceneTree = Engine.get_main_loop()
-	for kind in ["skeleton_sword", "skeleton_pike", "skeleton_axe"]:
+	var lengths := {"greatsword": 1.42, "pike": 2.30, "longbow": 1.72}
+	var ids := {"skeleton_sword": "greatsword", "skeleton_pike": "pike", "skeleton_axe": "longbow"}
+	for kind in ids:
 		var foe := Figure.new(true, kind)
 		tree.root.add_child(foe)
-		check.call(foe._weapon == null and foe._worn == null and foe.weapon_id.is_empty(),
-			"Freie Hände ohne Waffe und Schild für " + kind)
-		foe.pose(0.0, false, 1.0, -1.0, false)
-		var tip := 0.0
-		for side in ["_L", "_R"]:
-			var finger: MeshInstance3D = foe.anatomy.bones["FingerDistal3" + side]
-			tip = maxf(tip, -finger.global_position.z)
-		check.call(absf(tip - Enemy.STATS[kind].reach) < 0.15,
-			"Finger erreichen beim Schlag die Warnkante für %s (%.3f m)" % [kind, tip])
+		var armed: bool = foe._weapon != null and foe.weapon_id == ids[kind]
+		check.call(armed, "Passende Skelettwaffe für " + kind)
+		if armed:
+			var size := foe._weapon.mesh.get_aabb().size
+			var length := size.y if foe.weapon_id == "longbow" else size.z
+			check.call(absf(length - lengths[foe.weapon_id]) < 0.005, "Modelllänge in Metern für " + kind)
+			_skeleton_grip(foe, check)
+			if foe.weapon_id == "longbow":
+				_longbow(foe, check)
+			else:
+				foe.pose(0.0, false, 1.0, -1.0, false)
+				var tip := 0.0
+				for point in foe._weapon.mesh.get_faces():
+					tip = maxf(tip, -(foe._weapon.global_transform * point).z)
+				check.call(absf(tip - Enemy.STATS[kind].reach) < 0.10,
+					"Waffenspitze trifft die Warnkante für %s (%.3f m)" % [kind, tip])
 		foe.free()
+
+
+func _skeleton_grip(foe: Figure, check: Callable) -> void:
+	var error := 0.0
+	var rigid := true
+	var clearance := INF
+	for tick in 201:
+		var phase := tick * 0.01
+		foe.pose(0.016, false, phase if tick <= 100 else -1, phase - 1 if tick > 100 else -1, false)
+		var frame := foe._weapon.global_transform
+		rigid = rigid and frame.basis.get_scale().is_equal_approx(Vector3.ONE)
+		if foe.weapon_id == "pike":
+			# Der hintere Schaft muss neben dem Waffenarm vorbeilaufen.
+			var elbow := foe._forearms[1].global_position
+			for joint in [foe._off_arm, foe.anatomy.hands[1]]:
+				var pair := Geometry3D.get_closest_points_between_segments(elbow, joint.global_position,
+					frame.origin, frame * (Vector3.BACK * 0.63))
+				clearance = minf(clearance, pair[0].distance_to(pair[1]))
+		for side in ["_L", "_R"]:
+			if side == "_R" and foe.weapon_id == "longbow":
+				continue
+			var hand: Node3D = foe.anatomy.bones["Capitate" + side].get_parent()
+			var grip := hand.global_transform * Vector3(-0.008 if side == "_L" else 0.008, -0.064, -0.04)
+			var spacing := 0.0
+			if side == "_L":
+				spacing = {"longbow": 0.0, "pike": 0.36, "greatsword": 0.145}[foe.weapon_id]
+			error = maxf(error, grip.distance_to(frame * (Vector3.FORWARD * spacing)))
+	check.call(rigid and error < 0.002, "Fester Griff ohne Größenwechsel für %s (%.4f m)" % [foe.kind, error])
+	if foe.weapon_id == "pike":
+		check.call(clearance > 0.04, "Speerschaft bleibt neben dem Arm (%.3f m)" % clearance)
+
+
+func _longbow(foe: Figure, check: Callable) -> void:
+	foe.pose(0, false, 0.78, -1, false)
+	var hand: Node3D = foe.anatomy.bones.Capitate_R.get_parent()
+	var draw := hand.global_transform * Vector3(0.008, -0.064, -0.04)
+	check.call(foe._arrow.visible and draw.distance_to(foe._arrow.global_position) < 0.002
+		and foe._weapon.get_blend_shape_value(0) > 0.99
+		and foe._arrow.global_basis.z.dot(Vector3.BACK) > 0.999,
+		"Die Zughand führt den Pfeil am voll gespannten Langbogen")
+	foe.target_distance = 3.75
+	foe.pose(0, false, 0.88, -1, false)
+	var released := hand.global_transform * Vector3(0.008, -0.064, -0.04)
+	check.call(foe._arrow.visible and released.distance_to(draw) < 0.08
+		and released.distance_to(foe._arrow.global_position) > 0.45,
+		"Beim Lösen bleibt die Zughand an der Wange")
+	foe.pose(0, false, 0.999, -1, false)
+	var tip := foe._arrow.global_transform * (Vector3.FORWARD * 0.822)
+	check.call(foe._arrow.visible and absf(-tip.z - foe.target_distance) < 0.01,
+		"Die Pfeilspitze erreicht das Ziel zum Trefferzeitpunkt")
+	foe.pose(0, false, 1.0, -1, false)
+	check.call(not foe._arrow.visible and foe._weapon.get_blend_shape_value(0) < 0.01,
+		"Beim Einschlag ist der Pfeil fort und die Sehne entspannt")
+	foe.pose(0, false, 0.78, -1, false)
+	foe.interrupt()
+	foe.pose(0.1, false, -1, 0.1, false)
+	check.call(not foe._arrow.visible, "Kein Schuss nach einem Bannschlag")
 
 
 func _club(check: Callable) -> void:

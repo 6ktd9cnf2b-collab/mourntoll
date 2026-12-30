@@ -302,7 +302,9 @@ func pose(delta: float, walking: bool, windup: float, recovery: float, dead: boo
 	lean -= _gait.drive * (0.156 if kind == "hero" else 0.09)
 	var run := Vector3(lean, -0.18 * stride, 0.038 * stride)
 	var turn := Vector3(0.12 * lift - 0.22 * fatigue, 0.38 * lift - 0.3 * fatigue, 0.0)
-	if _stance:
+	if anatomy:
+		turn = Bestiary.SkeletonArms.turn(self, lift, fatigue)
+	elif _stance:
 		if _stance.two_handed:
 			run.y = 0.11 * stride
 		turn = _stance.torso(windup, recovery) * (1.0 - _relax)
@@ -315,7 +317,7 @@ func pose(delta: float, walking: bool, windup: float, recovery: float, dead: boo
 			footfall.emit()
 		return
 	if anatomy:
-		Anatomy.strike(self, stride, lift, fatigue)
+		Bestiary.SkeletonArms.pose(self, stride, windup, recovery, lift, fatigue)
 		return
 	if kind == "vampire":
 		Bestiary.drain(self, stride, lift, fatigue)

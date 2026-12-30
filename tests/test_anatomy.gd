@@ -61,6 +61,8 @@ func _detach(foe: Figure, other: Figure, check: Callable) -> void:
 	for bone in before:
 		stable = stable and bone.get_parent() == loose and bone.global_transform.is_equal_approx(before[bone])
 	check.call(stable and foe._head.get_child_count() == attachments, "Nur die Knochen lösen sich in der aktuellen Pose")
+	check.call(foe._weapon != null and foe.is_ancestor_of(foe._weapon),
+		"Die Waffe bleibt unabhängig von den 206 Knochen")
 	var jaw := loose.get_node("Mandible")
 	var skull := loose.get_node("Frontal")
 	var second: MeshInstance3D = other.anatomy.bones.Mandible

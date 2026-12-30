@@ -38,15 +38,16 @@ offen, schließt **Esc** zuerst dieses Menü.
    pausiert das Spiel.
 3. **Wähle mit K eine Fähigkeit.** Nach dem ersten Sieg kannst du zum
    Beispiel den Bannschlag wählen. Drücke **Q**, sobald das Skelett am Schacht
-   ausholt, um seinen Schlag zu unterbrechen. Alle Fähigkeiten sind freiwillig.
+   ausholt, um seinen Angriff zu unterbrechen. Alle Fähigkeiten sind freiwillig.
 4. **Klicke auf den Namen eines Durchgangs.** An der Wegscheide kannst du
    in der Grabkammer eine Rüstung holen oder direkt zum Glockenschacht gehen.
    Vor jedem neuen Kampf füllt sich dein Leben. **M** schaltet den Ton um.
    Mit **T** regelst du Gesamtlautstärke, Musik und Geräusche getrennt.
    **Esc** schließt das Tonmenü. Die Einstellungen bleiben beim nächsten Start
    erhalten. Sichtbare Wellen zeigen auch stumm die Richtung der Glocke.
-5. **Besiege das Skelett am Glockenschacht.** Es schlägt mit bloßen Händen zu.
-   Tritt aus dem markierten Kreis, sobald es die Arme hebt.
+5. **Besiege das Skelett am Glockenschacht.** Achte auf seine Waffe.
+   Beim Zweihänder tritt aus dem Kreis. Beim Speer oder Langbogen
+   weiche seitlich aus der markierten Bahn.
    Die Treppe führt in den Salzstollen zu Grubengnomen und einem Steintroll.
    Die Wegweiser nennen das Ziel. Die Karte zeigt die aktuelle Ebene und den Raum.
    In der Glutgießerei entziehen dir Vampire Leben. Am Glockentor kämpfen
@@ -147,7 +148,7 @@ Abnahme, den isolierten Export und die Offline-Prüfung mit zwei Seeds.
 - [Spielkonzept und Umfang der geplanten Demo](docs/spielkonzept.md)
 - [Dorfplatz](docs/dorf.md) und [Raumteile im Gewölbe](docs/raumteile.md)
 - [Pilger und Fähigkeiten](docs/faehigkeiten.md) und [Wachen im Gewölbe](docs/gegner.md)
-- [Anatomie und Herkunft der 206 Skelettknochen](docs/skelett.md)
+- [Skelett mit 206 Einzelknochen und drei Waffen](docs/skelett.md)
 - [Beute, Handel und Inventar](docs/beute.md)
 - [Drei Ebenen, Glockenkammer und geprüfte Wege](docs/ebenen.md)
 - [Bedienung und Spieltest ohne Anleitung](docs/bedienung.md)

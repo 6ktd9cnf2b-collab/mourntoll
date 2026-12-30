@@ -535,7 +535,7 @@ func _physics_process(delta: float) -> void:
 	if game.hero.hp < hp:
 		var attacker := _warning if _warning else game.enemies[selected]
 		var push := game.hero_pos - attacker.pos
-		var heavy := attacker.kind in ["boss", "warden", "troll", "skeleton_axe"]
+		var heavy := attacker.kind in ["boss", "warden", "troll", "skeleton_sword"]
 		var cue: StringName = &"heavy" if heavy else &"hit"
 		hero.hit(Vector3(push.x, 0.0, push.y), cue)
 		if game.hero.hp > 0:

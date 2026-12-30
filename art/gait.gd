@@ -40,7 +40,8 @@ func move(f, delta: float, walking: bool, distance: float, lift: float, fatigue:
 		match f._stance.technique:
 			Stance.Move.SPIN:
 				spin = TAU * smoothstep(0.0, 0.86, recovery)
-				left.y += 0.085 * sin(PI * press) * planted
+				if windup >= 0.0:
+					left.y += 0.085 * sin(PI * press) * planted
 				right.y += 0.14 * sin(spin * 0.5) * planted
 			Stance.Move.LEAP:
 				var flight := clampf((windup - 0.11) / 0.89, 0.0, 1.0)

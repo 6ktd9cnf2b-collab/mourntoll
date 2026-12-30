@@ -152,10 +152,6 @@ func _show_village() -> void:
 	_update_view(0.0)
 
 
-func village_stairs() -> Vector3:
-	return _world(Village.STAIRS)
-
-
 func _town_step(delta: float) -> void:
 	game.advance(delta)
 	if not game.route.is_empty() or not _target.is_finite():
@@ -235,6 +231,7 @@ func _enter_room() -> void:
 func _end_run() -> void:
 	if not descent.returned:
 		sound.defeat(game.hero_pos)
+		$HUD.defeat()
 		return
 	journey.return_home()
 	_show_village()
@@ -271,6 +268,8 @@ func _pause() -> void:
 
 
 func _toggle_bag() -> void:
+	if shop.visible:
+		shop.close()
 	if panel.visible:
 		panel.close()
 	elif not _paused() and (in_village() or not descent.finished()):

@@ -52,7 +52,7 @@ func _ready() -> void:
 	_shade.fill_to = Vector2(1.0, 1.0)
 	_shade.width = 512
 	_shade.height = 512
-	_button = _control("Restart", "Neuer Abstieg   [R]", Vector2(268, 52))
+	_button = _control("Restart", "Erneut versuchen   [R]", Vector2(268, 52))
 	_button.pressed.connect(func(): restart.emit())
 	_bag = _control("Bag", "Inventar  [I]", Vector2(142, 44))
 	_bag.pressed.connect(func(): bag_requested.emit())
@@ -264,8 +264,12 @@ func _label(key: Variant, point: Vector2, caption: String, color: Color) -> void
 	var w := ThemeDB.fallback_font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 40
 	var rect := _label_rect(foot, w)
 	_targets[key] = rect
-	draw_line(rect.get_center(), foot, Color(color, 0.65), 1.5, true)
-	_diamond(foot, 5, color)
+	# Im Dorf endet der Zeiger über dem Kopf der angesprochenen Person.
+	var pin := foot
+	if not _run and key != Village.STAIRS:
+		pin = _camera.unproject_position(Vector3(point.x, 2.1, point.y))
+	draw_line(rect.get_center(), pin, Color(color, 0.65), 1.5, true)
+	_diamond(pin, 5, color)
 	draw_rect(rect, INK)
 	draw_rect(rect, color, false, 2 if rect.has_point(get_local_mouse_position()) else 1)
 	_text(rect.get_center() + Vector2.DOWN * 6, caption, 17, color)
@@ -373,24 +377,21 @@ func _health(center: Vector2, width: float, height: float, actor: Fighter, color
 		_diamond(center + Vector2(sign_x * (width * 0.5 + 6), 0), 5, GOLD)
 
 
+func defeat() -> void:
+	for control in [_bag, _sound, _skills, _cast]:
+		control.hide()
+	_button.show()
+	_button.grab_focus()
+
+
 func _outcome() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color("04070b99"))
 	var center := size * 0.5
-	var won := _run.returned
-	_text(center + Vector2(0, -64), "Zurück im Licht" if won else "Niederlage", 50, GOLD, _serif)
+	_text(center + Vector2(0, -64), "Niederlage", 50, GOLD, _serif)
 	_rule(center + Vector2(0, -39), 220)
-	var line := "Weiche vor dem Hammerschlag aus."
-	if won:
-		line = "Deine Ausrüstung bleibt beim nächsten Abstieg erhalten."
-	_text(center, line, 22, PAPER)
+	_text(center, "Du startest wieder vor diesem Kampf.", 22, PAPER)
 	_text(center + Vector2(0, 38), "Seed %d    ·    %d Schaden    ·    %d Leben" % [
 		_run.plan.seed_value, _game.hero.damage, _game.hero.max_hp], 18, GOLD)
-	if not _button.visible:
-		_bag.hide()
-		_sound.hide()
-		_button.text = "Neuer Abstieg   [R]" if won else "Erneut versuchen   [R]"
-		_button.show()
-		_button.grab_focus()
 
 
 func _diamond(p: Vector2, radius: float, color: Color) -> void:

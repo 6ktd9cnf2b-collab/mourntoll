@@ -52,6 +52,12 @@ func stop() -> void:
 		_listener.clear_current()
 
 
+func defeat(position: Vector2) -> void:
+	_silence()
+	play(&"hit", position)
+	_active = false
+
+
 func _silence() -> void:
 	for player in _players.values():
 		player.stop()

@@ -21,6 +21,7 @@ var sound := Soundscape.new()
 var panel := InventoryPanel.new()
 var _step := 0.0
 var _fall := 0.0
+var _follow_weight := 0.55
 @onready var camera: Camera3D = $Camera
 @onready var halo := _mark(0.58, Color("7dfbead9"))
 @onready var goal := _mark(0.32, Color("ffedac"))
@@ -39,6 +40,7 @@ func _ready() -> void:
 	$HUD.bag_requested.connect(_toggle_bag)
 	$HUD.sound_requested.connect(_toggle_sound)
 	sound.bell.connect($HUD.ring)
+	panel.visibility_changed.connect(func(): sound.set_process(not panel.visible))
 	panel.changed.connect(func(): descent.apply_gear())
 	panel.dropped.connect(func(item: Loot): descent.drop(item))
 	get_viewport().size_changed.connect(_resize)
@@ -66,7 +68,7 @@ func _start(run: Descent) -> void:
 	descent.ground_changed.connect(_refresh_loot)
 	descent.picked_up.connect(_inspect)
 	descent.bag_full.connect(func(): $HUD.notice("Tasche voll. Der Fund bleibt liegen."))
-	descent.ended.connect(sound.stop)
+	descent.ended.connect(_end_run)
 	_enter_room()
 	if descent.plan.fallback:
 		$HUD.notice("Ersatzplan für Seed %d" % descent.plan.seed_value)
@@ -78,6 +80,7 @@ func _enter_room() -> void:
 	$Crypt.build(game.room, plan.seed_value + index, plan.stairs(index), index == Dungeon.EXIT)
 	_step = 0
 	_fall = 0
+	_follow_weight = 0.55 if descent.guarded() else 0.28
 	hero.reset()
 	warden.reset()
 	warden.visible = descent.guarded()
@@ -94,6 +97,13 @@ func _enter_room() -> void:
 	sound.listen(game.hero_pos)
 	_resize()
 	_update_view(0.0)
+
+
+func _end_run() -> void:
+	if descent.returned:
+		sound.stop()
+	else:
+		sound.defeat(game.hero_pos)
 
 
 func _refresh_loot() -> void:
@@ -185,7 +195,8 @@ func _physics_process(delta: float) -> void:
 		sound.play(&"attack", game.hero_pos)
 	if hp != game.hero.hp:
 		hero.hit()
-		sound.play(&"hit", game.hero_pos)
+		if game.hero.hp > 0:
+			sound.play(&"hit", game.hero_pos)
 	if enemy_hp != game.warden.hp:
 		warden.hit()
 		sound.play(&"hit", game.warden_pos)
@@ -199,7 +210,9 @@ func _update_view(delta: float) -> void:
 	_pose(hero, game.hero, game.hero_pos, game.warden_pos, delta)
 	if warden.visible:
 		_pose(warden, game.warden, game.warden_pos, game.hero_pos, delta)
-	var focus := hero.position * (0.55 if descent.guarded() else 0.28) + Vector3.UP * 0.5
+	if not descent.guarded():
+		_follow_weight = move_toward(_follow_weight, 0.28, delta * 0.6)
+	var focus := hero.position * _follow_weight + Vector3.UP * 0.5
 	camera.position = focus + CAMERA_OFFSET
 	camera.look_at(focus)
 	_update_marks()

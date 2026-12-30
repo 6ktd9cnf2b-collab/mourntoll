@@ -166,7 +166,8 @@ func _map() -> void:
 	for index in plan.cells.size():
 		var axis := plan.cells[index] - plan.cells[Dungeon.HUB]
 		var point := center + Vector2(axis.x - axis.y, axis.x + axis.y) * Vector2(38, 24)
-		draw_line(center, point, GOLD, 2, true)
+		if index != Dungeon.HUB:
+			draw_line(center.move_toward(point, 11), point, GOLD, 2, true)
 		_diamond(point, 11, GOLD if index in _run.visited else Color("93877a"))
 		_diamond(point, 9, INK)
 		if index == _run.current:
@@ -181,7 +182,7 @@ func _landmarks() -> void:
 	var forward := _run.forward()
 	var elapsed := (Time.get_ticks_msec() - _rang) / 1000.0
 	if _rang > 0 and elapsed < 1.8:
-		var point := _screen(_run.threshold(forward))
+		var point := _screen(_run.threshold(forward)).clamp(Vector2.ONE * 35, size - Vector2.ONE * 35)
 		var wave := GOLD
 		wave.a = 1.0 - elapsed / 1.8
 		for radius in [14, 23]:
@@ -200,19 +201,29 @@ func _landmarks() -> void:
 func _label(key: Variant, point: Vector2, caption: String, color: Color) -> void:
 	var foot := _screen(point)
 	var w := ThemeDB.fallback_font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 40
-	var p := foot - Vector2(w / 2, 96 if key is int else 76)
-	p.x = clampf(p.x, 12, size.x - w - 12)
-	p.y = clampf(p.y, 108, size.y - 158)
-	var rect := Rect2(p.round(), Vector2(w, 38))
-	for previous: Rect2 in _targets.values():
-		if previous.grow(3).intersects(rect):
-			rect.position.y = previous.end.y + 5
+	var rect := _label_rect(foot, w)
 	_targets[key] = rect
 	draw_line(rect.get_center(), foot, Color(color, 0.65), 1.5, true)
 	_diamond(foot, 5, color)
 	draw_rect(rect, INK)
 	draw_rect(rect, color, false, 2 if rect.has_point(get_local_mouse_position()) else 1)
 	_text(rect.get_center() + Vector2.DOWN * 6, caption, 17, color)
+
+
+func _label_rect(foot: Vector2, width: float) -> Rect2:
+	var player := Rect2(_screen(_game.hero_pos) - Vector2(48, 128), Vector2(96, 142))
+	var x := clampf(foot.x - width * 0.5, 12, size.x - width - 12)
+	var y := clampf(foot.y - 96, 146, size.y - 158)
+	# Zuerst über dem Ziel, dann in benachbarten Zeilen. Die Figur und
+	# bereits platzierte Namen bleiben frei, auch bei mehreren abgelegten Funden.
+	for i in 28:
+		var row := ceili(i * 0.5) * (-1 if i % 2 else 1)
+		var rect := Rect2(Vector2(x, y + row * 44).round(), Vector2(width, 38))
+		if rect.position.y < 146 or rect.end.y > size.y - 110 or rect.intersects(player):
+			continue
+		if not _targets.values().any(func(r: Rect2): return r.grow(3).intersects(rect)):
+			return rect
+	return Rect2(Vector2(x, y), Vector2(width, 38))
 
 
 

@@ -65,7 +65,8 @@ Der Mobile-Renderer lief auf dem Mac mit Metal. Die feste orthografische
 3D-Kamera blickt im Gewölbe unter 30 Grad auf den Boden. Die Modelle
 und Materialien liegen in [art](art/). Beim ersten Import lädt Godot
 auch den [Materialatlas und die Grabfigur](docs/raumteile.md#quellen-und-prüfung).
-Blender ist nur zum erneuten Erzeugen der Grabfigur nötig.
+Die [Figuren](docs/gegner.md#herkunft-und-prüfung) nutzen vorgefertigte
+3D-Modelle. Blender ist nur nötig, um sie oder die Grabfigur neu zu erzeugen.
 Für Text nutzt das Spiel vorhandene Systemschriften und Godots Standardschrift.
 Weitere Pakete oder Exportvorlagen sind zum Spielen und Testen nicht nötig.
 

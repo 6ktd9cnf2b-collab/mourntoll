@@ -24,9 +24,11 @@ den Rücken. Sein Lebensbonus bleibt dabei erhalten. Kappe, Helm und Maske
 ersetzen die Spitze der Kapuze. Tücher und Mäntel bewegen sich beim Laufen
 mit. Wams, Ringhemd und Panzer bedecken den Oberkörper.
 
-Die [Waffen](../art/weapon.gd), [Rüstungsteile](../art/armor.gd) und
-[Bewegungen](../art/stance.gd) entstehen aus eigenem GDScript. Die
-[Figur](../art/figure.gd) erhält die Gegenstands-IDs aus dem Inventar.
+Die [Figur](../art/figure.gd) erhält die Gegenstands-IDs aus dem Inventar.
+Die [Waffen](../art/weapon.gd), [Schilde und Umhänge](../art/armor.gd) und
+[Griffpositionen](../art/stance.gd) entstehen aus eigenem GDScript.
+Kopfbedeckungen und Brustpanzer kommen aus dem
+[Blender-Modell](gegner.md#herkunft-und-prüfung).
 Zusätze ändern die Werte und lassen die Form der jeweiligen Vorlage bestehen.
 
 Im Metal-Fenster bei 1280 × 800 wurden Stand, Lauf, Ausholen und Treffer

@@ -1,17 +1,32 @@
 extends "res://art/sculpture.gd"
 
 enum Role { SMITH, MERCHANT, ELDER }
+const Wardrobe = preload("res://art/wardrobe.gd")
 const SKIN_TONE := Color("cb8862")
 const LINEN := Color("e1ceaa")
 const LEATHER := Color("553323")
 const DARK := Color("2c201c")
 const BRASS := Color("bc935d")
-const SHAWL := Color("28685d")
+const SHAWL := Color("204941")
 const STAFF := Vector3(0.39, 0, 0.439)
 const GRIP := Vector3(-0.385, 1.21, 0.295)
 
 static var _models := {}
 static var _fabric: ShaderMaterial
+
+
+class Neck extends Node3D:
+	var time := 0.0
+	var face: MeshInstance3D
+
+	func _process(delta: float) -> void:
+		if not is_visible_in_tree():
+			return
+		time += delta
+		face.set_blend_shape_value(0, Wardrobe.blink(time))
+		rotation.y = PI + 0.106 * sin(1.13 * time) + 0.054 * sin(0.7 * time)
+		rotation.x = 0.026 * sin(time * 2.23)
+		position.y = 1.48 + 0.004 * sin(time * 2.23 - 0.4)
 
 
 func model(role: Role, cloth: Color) -> MeshInstance3D:
@@ -23,13 +38,29 @@ func model(role: Role, cloth: Color) -> MeshInstance3D:
 	if not _models.has(key):
 		begin()
 		_body(role, cloth)
-		_face(role)
+		lathe(Vector3(0, 0, 0.013), Vector3.UP, [
+			Vector3(1.395, 0.088, 0.08), Vector3(1.471, 0.062, 0.064),
+			Vector3(1.512, 0.048, 0.056), Vector3(1.568, 0.054, 0.057)],
+			SKIN_TONE.darkened(0.26 if role != Role.MERCHANT else 0.1), SKIN, 24)
 		_tools(role)
 		_models[key] = finish()
 	var figure := MeshInstance3D.new()
 	figure.name = Role.keys()[role]
 	figure.mesh = _models[key]
 	figure.material_override = _fabric
+	var neck := Neck.new()
+	neck.time = role * 1.87
+	neck.name = "Neck"
+	neck.position = Vector3(0, 1.48, 0.027)
+	neck.rotation.y = PI
+	figure.add_child(neck)
+	var face: String = ["SmithFace", "MerchantFace", "ElderFace"][role]
+	neck.face = Wardrobe.attach(neck, face, _fabric)
+	if role == Role.ELDER:
+		var hat := MeshInstance3D.new()
+		hat.mesh = _hat()
+		hat.material_override = _fabric
+		neck.add_child(hat)
 	return figure
 
 
@@ -102,42 +133,18 @@ func _arm(role: Role, side: int, width: float, cloth: Color) -> void:
 	oval(hand + Vector3(-0.033 * side, 0.024, 0.026), Vector3(0.024, 0.04, 0.031), SKIN_TONE, SKIN, 8)
 
 
-func _face(role: Role) -> void:
-	var hair := Color("793823") if role == Role.SMITH else DARK if role == Role.MERCHANT else LINEN
-	_bar(Vector3.UP * 1.396, Vector3.UP * 1.568, 0.082, 0.075, SKIN_TONE, SKIN)
-	lathe(Vector3(0, 0, 0.031), Vector3.UP, [
-		Vector3(1.481, 0.049, 0.082), Vector3(1.523, 0.079, 0.102), Vector3(1.584, 0.103, 0.111),
-		Vector3(1.625, 0.104, 0.097), Vector3(1.682, 0.109, 0.106),
-		Vector3(1.742, 0.087, 0.083)], SKIN_TONE, SKIN)
-	oval(Vector3(0, 1.673, -0.017), Vector3(0.123, 0.117, 0.133), hair, CLOTH)
-	_bar(Vector3(0, 1.579, 0.158), Vector3(0, 1.638, 0.122), 0.021, 0.011, SKIN_TONE, SKIN)
-	oval(Vector3(0, 1.538, 0.138), Vector3(0.037, 0.009, 0.009), Color("8c4533"), SKIN)
-	for side: int in [-1, 1]:
-		oval(Vector3(0.102 * side, 1.586, 0.015), Vector3(0.018, 0.036, 0.023), SKIN_TONE, SKIN, 8)
-		oval(Vector3(0.043 * side, 1.609, 0.126), Vector3(0.021, 0.009, 0.01), DARK, SKIN, 8)
-		_bar(Vector3(side * 0.021, 1.635, 0.133), Vector3(side * 0.084, 1.638, 0.108),
-			0.009, 0.005, hair, CLOTH)
-		if role != Role.MERCHANT:
-			_bar(Vector3(0.093 * side, 1.615, 0.058), Vector3(0.036 * side, 1.503, 0.123),
-				0.024, 0.058, hair, CLOTH)
-			for i in 4:
-				var strand := Vector3(0.019 * i * side, 1.542, 0.146 - i * 0.01)
-				var length := 0.199 if role == Role.SMITH else 0.313
-				_bar(strand, strand + Vector3(0, i * 0.03 - length, 0.069), 0.029, 0.006, hair, CLOTH)
-		else:
-			oval(Vector3(0.106 * side, 1.55, 0.036), Vector3(0.016, 0.022, 0.016), BRASS, TRIM, 8)
-			for i in 6:
-				var braid := Vector3(side * (0.117 + 0.008 * (i % 2)), 1.592 - 0.045 * i, -0.02 + i * 0.03)
-				oval(braid, Vector3(0.026, 0.04, 0.028), LEATHER, CLOTH, 8)
-	if role == Role.MERCHANT:
-		oval(Vector3(0, 1.719, -0.033), Vector3(0.143, 0.103, 0.158), LINEN, CLOTH)
-		oval(Vector3(0, 1.664, -0.18), Vector3(0.105, 0.106, 0.092), LINEN, CLOTH)
-		_bar(Vector3.UP * 1.672, Vector3.UP * 1.704, 0.141, 0.146, SHAWL, CLOTH)
-	elif role == Role.ELDER:
-		lathe(Vector3.ZERO, Vector3.UP, [Vector3(1.671, 0.269, 0.254), Vector3(1.69, 0.271, 0.257),
-			Vector3(1.712, 0.152, 0.155), Vector3(1.818, 0.13, 0.143),
-			Vector3(1.86, 0.097, 0.103)], LEATHER, HIDE, 24)
-		_bar(Vector3.UP * 1.71, Vector3.UP * 1.745, 0.159, 0.154, DARK, HIDE)
+func _hat() -> Mesh:
+	if not _models.has("hat"):
+		begin()
+		lathe(Vector3.ZERO, Vector3.UP, [Vector3(0.207, 0.193, 0.208), Vector3(0.218, 0.213, 0.211),
+			Vector3(0.233, 0.117, 0.12), Vector3(0.317, 0.099, 0.113),
+			Vector3(0.332, 0.073, 0.092)], LEATHER, HIDE, 40, 0.02)
+		lathe(Vector3.ZERO, Vector3.UP, [Vector3(0.23, 0.126, 0.129),
+			Vector3(0.262, 0.119, 0.124)], DARK, HIDE, 40)
+		lathe(Vector3.ZERO, Vector3.UP, [Vector3(0.235, 0.126, 0.13),
+			Vector3(0.239, 0.126, 0.13)], BRASS, TRIM, 40)
+		_models["hat"] = finish()
+	return _models["hat"]
 
 
 func _tools(role: Role) -> void:

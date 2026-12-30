@@ -8,6 +8,7 @@ const Hammer = preload("res://art/hammer.gd")
 const Stance = preload("res://art/stance.gd")
 const Sculpture = preload("res://art/sculpture.gd")
 const Wardrobe = preload("res://art/wardrobe.gd")
+const Bestiary = preload("res://art/bestiary.gd")
 const Gait = preload("res://art/gait.gd")
 const IVORY := Color("cbbfa4")
 const SCARF := Color("21464a")
@@ -28,6 +29,8 @@ const SHADOW_LAYER := Wardrobe.SHADOW_LAYER
 const HEIGHTS := {
 	"hero": 1.89, "warden": 2.31, "archer": 2.03, "lancer": 2.44,
 	"cantor": 2.40, "stalker": 2.03, "hound": 1.25, "boss": 3.04,
+	"skeleton_sword": 1.92, "skeleton_axe": 1.98, "skeleton_pike": 1.95,
+	"gnome": 1.36, "troll": 2.73, "vampire": 2.18,
 }
 const ELBOW := Vector3(0.06, -0.15, -0.31)
 const GRIP := Vector3(0, -0.39, -0.27)
@@ -42,6 +45,7 @@ static var _meshes := {}
 var _sculpture := Sculpture.new()
 var _hips := Node3D.new()
 var _chest: MeshInstance3D
+var _head: MeshInstance3D
 var _cloak: Node3D
 var _weapon_arm: Node3D
 var _off_arm: Node3D
@@ -80,9 +84,19 @@ func _init(is_warden: bool, enemy_kind := "warden") -> void:
 	add_child(_hips)
 	if kind == "hound":
 		_hound()
+	elif kind in Bestiary.ROLES:
+		Bestiary.build(self)
 	else:
 		_humanoid()
 	pose(0.0, false, -1.0, -1.0, false)
+
+
+func _trousers() -> void:
+	for side: int in [-1, 1]:
+		var leg := _joint(_hips, Vector3(0.118 * side, 0, 0.086 * side), _leg)
+		_legs.append(leg)
+		_boots.append(_joint(leg, Vector3(0, -0.415, -0.05), _boot))
+		_feet.append(_joint(_boots[-1], Vector3(0, -0.397, 0.055), _foot))
 
 
 func _humanoid() -> void:
@@ -115,11 +129,7 @@ func _humanoid() -> void:
 			_armor = Color("213930")
 			_trim = JADE
 			_cloth = MOSS
-	for side: int in [-1, 1]:
-		var leg := _joint(_hips, Vector3(0.118 * side, 0, 0.086 * side), _leg)
-		_legs.append(leg)
-		_boots.append(_joint(leg, Vector3(0, -0.415, -0.05), _boot))
-		_feet.append(_joint(_boots[-1], Vector3(0, -0.397, 0.055), _foot))
+	_trousers()
 	_chest = _joint(_hips, Vector3.ZERO, _torso)
 	if kind in Wardrobe.SETS:
 		_wardrobe = Wardrobe.new(_chest, kind, _material)
@@ -200,7 +210,7 @@ func equip(weapon: String, armor: String) -> void:
 			_worn = _joint(_chest, Vector3.ZERO, Armor.build.bind(self, armor))
 	# Im offenen Inventar steht die Simulation still.
 	if new_weapon:
-		_pilgrim(0.0, -1.0, -1.0)
+		_armed_pose(0.0, -1.0, -1.0)
 	else:
 		_wear(_forearms[1].transform * Vector3.FORWARD)
 
@@ -281,23 +291,29 @@ func pose(delta: float, walking: bool, windup: float, recovery: float, dead: boo
 		_gallop(sin(_time * 14.0) if moving else 0.0, lift, fatigue)
 		return
 	var stride := _gait.move(self, delta, moving, distance, lift, fatigue, windup, recovery)
-	var swing := -0.118 - _gait.drive * 0.082 + stride * 0.036 + sin(_time * 3.0) * 0.05
-	_cloak.rotation.x = lerpf(swing, 0.24, _fall)
-	_cloak.rotation.y = -0.155 * stride + 0.21 * (lift - fatigue)
-	_cloak.rotation.z = 0.061 * stride + 0.032 * sin(_time * 2.3)
+	if _cloak:
+		var swing := -0.118 - _gait.drive * 0.082 + stride * 0.036 + sin(_time * 3.0) * 0.05
+		_cloak.rotation.x = lerpf(swing, 0.24, _fall)
+		_cloak.rotation.y = -0.155 * stride + 0.21 * (lift - fatigue)
+		_cloak.rotation.z = 0.061 * stride + 0.032 * sin(_time * 2.3)
 	var lean := -0.08 + sin(_time * 2.5) * 0.024
 	lean -= _gait.drive * (0.156 if kind == "hero" else 0.09)
 	var run := Vector3(lean, -0.18 * stride, 0.038 * stride)
 	var turn := Vector3(0.12 * lift - 0.22 * fatigue, 0.38 * lift - 0.3 * fatigue, 0.0)
-	if kind == "hero":
+	if _stance:
 		if _stance.two_handed:
 			run.y = 0.11 * stride
 		turn = _stance.torso(windup, recovery) * (1.0 - _relax)
 	_chest.rotation = (run + turn + _flinch()) * (1.0 - _fall)
-	if kind == "hero":
-		_pilgrim(stride, windup, recovery)
-		if _gait.stepped:
+	if _head:
+		_head.rotation = Vector3(-0.74 * _chest.rotation.x, -0.82 * _chest.rotation.y, 0.038 * stride)
+	if _stance:
+		_armed_pose(stride, windup, recovery)
+		if kind == "hero" and _gait.stepped:
 			footfall.emit()
+		return
+	if kind == "vampire":
+		Bestiary.drain(self, stride, lift, fatigue)
 		return
 	if _wardrobe:
 		var sink := smoothstep(0.05, 0.2, recovery) * (1.0 - smoothstep(0.2, 0.44, recovery))
@@ -333,7 +349,7 @@ func _enemy_pose(stride: float, lift: float, fatigue: float) -> void:
 			_conjure(lift, fatigue, stride)
 
 
-func _pilgrim(stride: float, windup: float, recovery: float) -> void:
+func _armed_pose(stride: float, windup: float, recovery: float) -> void:
 	var grip := _stance.carry(stride) if _peaceful else _stance.grip(stride, windup, recovery, _fall)
 	if _relax > 0.0:
 		grip = grip.interpolate_with(_stance.grip(stride, -1.0, -1.0, 0.0), _relax)
@@ -354,7 +370,8 @@ func _pilgrim(stride: float, windup: float, recovery: float) -> void:
 		hand += (Vector3(-0.027, 0.19, -0.145) * guard + Vector3(0.204, 0.06, 0.256) * open) * (1.0 - _relax)
 		hand = hand.lerp(Vector3(0.62, 0.1, 0), _fall)
 	Stance.reach(_off_arm, _forearms[1], hand)
-	_wardrobe.follow(_chest, _weapon_arm, _off_arm, stride, _gait.drive, _recoil, _fall, _time)
+	if _wardrobe:
+		_wardrobe.follow(_chest, _weapon_arm, _off_arm, stride, _gait.drive, _recoil, _fall, _time)
 	_wear(hand)
 
 

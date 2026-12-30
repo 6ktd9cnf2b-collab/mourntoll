@@ -105,6 +105,16 @@ func _vampire(check: Callable) -> void:
 	game.advance(STEP)
 	game.advance(game.warden.windup)
 	check.call(game.warden.hp == game.warden.max_hp, "Blutentzug hält das Lebensmaximum ein")
+	game.advance(game.warden.recovery)
+	game.warden.hp = 30
+	game.hero.hp = 4
+	game.advance(STEP)
+	game.warden.interrupt()
+	game.advance(game.warden.recovery)
+	check.call(game.hero.hp == 4 and game.warden.hp == 30, "Kein Blutentzug nach einer Unterbrechung")
+	game.advance(STEP)
+	game.advance(game.warden.windup)
+	check.call(game.hero.hp == 0 and game.warden.hp == 34, "Nur tatsächlich verlorenes Leben heilt")
 
 
 func _cover(check: Callable) -> void:

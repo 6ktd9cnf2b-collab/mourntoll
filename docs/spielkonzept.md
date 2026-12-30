@@ -64,7 +64,7 @@ beginnen. Hier endet M1.
   lokales Speichern, der letzte Kampf und die Rückkehr.
   Jede Etappe soll ohne externe Anleitung spielbar sein.
 - **Richtwerte** sind zwei Händler, eine Klasse mit sechs Fähigkeiten,
-  drei generierte Ebenen, sechs bis acht Gegnertypen, ein Boss und 30 bis
+  drei generierte Ebenen, zwölf Gegnertypen, ein Boss und 30 bis
   50 Basisgegenstände. Nach dem ersten Abstieg prüfen wir die Zahlen.
 - **Später denkbar** sind weitere Klassen und Geschichten. Zusatzsysteme
   bleiben optional und brauchen einen konkreten Nutzen, etwa eine neue

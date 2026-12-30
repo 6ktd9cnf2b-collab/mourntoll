@@ -9,11 +9,17 @@ Boden klicken, um dich aus der Gefahrenzone zu bewegen.
 | Wache | Erkennungszeichen | Reaktion |
 | --- | --- | --- |
 | Glockenhüter | Hebt den Hammer über den Kopf | Den Kreis verlassen und in der Erholung zuschlagen. |
+| Schwertskelett | Blanker Schädel, Bronzeklinge und Faustschild | Bei der kurzen Ausholbewegung sofort zurücktreten. |
+| Pikenskelett | Spitzhelm und lange Pike | Seitlich aus der markierten Stoßbahn treten. |
+| Axtskelett | Hörnerhelm und Doppelaxt | Den Kreis verlassen und die lange Erholung zum Kontern nutzen. |
 | Ascheschütze | Spannt den Bogen, eine gestrichelte Linie zeigt die Flugbahn | Seitlich aus der schmalen Schussbahn treten. |
 | Gratspieß | Richtet die Lanze aus | Neben die breite Stoßbahn laufen, auch an der Spitze Abstand halten. |
+| Grubengnom | Kleine Gestalt mit Zipfelmütze und Dolch, schneller Anlauf | Kurz zurückweichen und die eigene Reichweite nutzen. |
 | Kantor | Ein heller Ring breitet sich aus | In den freien Bereich in der Mitte laufen. |
+| Steintroll | Hauer und schwere Keule, weiter Schwung | Früh aus dem großen Kreis laufen. In der Erholung angreifen. |
 | Wegschneider | Legt einen Kreis auf deinen Weg | Nach Beginn der Warnung die Richtung wechseln. |
 | Hetzer | Schneller Anlauf und kurzer Biss | Einen Schritt zurückweichen und sofort kontern. |
+| Vampir | Breitet den Mantel aus und legt den Blutkreis an deinen Standort | Aus dem Kreis laufen. Ein Treffer heilt den Vampir um bis zu 10 Lebenspunkte. |
 
 Die helle Kante begrenzt die gefährliche Fläche. Wenn die wandernde Linie
 den Rand erreicht, trifft der Angriff. Die Angreifer eines Paars holen
@@ -23,28 +29,33 @@ Reaktionshinweis und die Erholung sind auch ohne Ton erkennbar.
 ## Herkunft und Prüfung
 
 Die [Figuren](../art/figure.gd) verbinden [bewegliche Gliedmaßen](../art/sculpture.gd)
-mit 26 eigenen Modellteilen aus Blender. Die [Aufhängung](../art/wardrobe.gd)
+mit 26 eigenen Modellteilen aus Blender. Das [Bestiarium](../art/bestiary.gd)
+ergänzt 24 Teile für die sechs neuen Wachen. Die [Aufhängung](../art/wardrobe.gd)
 teilt Netze zwischen Instanzen. Blickrichtung, Lidschlag, Faltenwurf
 und Trefferlicht bleiben für jede Figur unabhängig. Die Schulterplatten
 folgen der Drehung der Oberarme und behalten ihre Größe. Beim Übergang
 vom Ausholen zur Erholung erreicht die Waffe die Trefferpose.
 
-[Gesichter und Schädelmasken](../tools/faces.py), [Platten und Wams](../tools/harness.py)
-sowie [Helme, Kapuze und Mäntel](../tools/headgear.py) lassen sich mit
-Blender 5.3.1 aus dem Projektordner neu erzeugen.
+[Gesichter und Schädelmasken](../tools/faces.py), [Platten und Wams](../tools/harness.py),
+[Helme, Kapuze und Mäntel](../tools/headgear.py) sowie die
+[Köpfe der Kreaturen](../tools/creature_heads.py) lassen sich mit Blender
+5.3.1 aus dem Projektordner neu erzeugen.
 
 ```sh
 blender -b --factory-startup --python-exit-code 1 --python tools/characters.py
+blender -b --factory-startup --python-exit-code 1 --python tools/bestiary.py
 "$GODOT" --headless --path . --import
 ```
 
-Der [Export](../tools/characters.py) ersetzt [characters.glb](../art/characters.glb).
+Der [erste Export](../tools/characters.py) ersetzt [characters.glb](../art/characters.glb),
+der [zweite](../tools/bestiary.py) ersetzt [bestiary.glb](../art/bestiary.glb).
 Jedes Teil hat sein lokales Gelenk im Ursprung. Die Quellen verwenden Meter,
 Y nach oben und −Z nach vorn. Der Export rechnet für Blender nach Z oben um.
 Eckpunktfarben liefern den Grundton, die UV-Koordinaten nach dem Import
 Rauheit und Metallanteil. Der [Shader](../art/raiment.gdshader) legt die
 Körnung in lokalen Koordinaten auf die Oberfläche. Die Formschlüssel
 `Blink` und `Billow` schließen die Lider und heben den Mantelsaum.
+`Spread` spannt den Vampirmantel beim Blutentzug auf.
 
 Die [Schrittsteuerung](../art/gait.gd) berechnet die Fußstellung aus der
 zurückgelegten Strecke und löst die Kniebeugung über die beiden Beinlängen.
@@ -80,3 +91,11 @@ Die lokalen Tests prüfen [Kampf und Ausweichen](../tests/test_enemies.gd),
 [Gesichter, Gelenke und Mantelsaum](../tests/test_portraits.gd), [Bogenhand und Trefferlicht](../tests/test_sculpture.gd),
 [Warnflächen](../tests/test_warning.gd)
 und [Reihenfolge und Belohnungen](../tests/test_waves.gd).
+
+Beim ersten Lauf der erweiterten Tests fehlten die neuen Gegner und
+Wellen. Mit den Figuren zeigten die [Anzeigetests](../tests/test_hud_layout.gd)
+verdeckte Köpfe und überlappende Lebensbalken am Kartenrand. Die
+Bewegungstests erfassten den Abstand der Keule zum Trollkopf und den
+Bodenkontakt. Nach den Korrekturen liefen unter Godot 4.8 alle 3.629
+Prüfungen fehlerfrei. Die Anzeige wurde bei 1280 × 800, 1728 × 800
+und 1280 × 1280 geprüft, die Kämpfe im Metal-Fenster bei 1600 × 1000.

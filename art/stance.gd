@@ -95,12 +95,23 @@ func _init(id: String) -> void:
 		_contact = _hold(-0.092, 0.417, -reach, -0.061, -0.11, 0.34 if chop else -0.4)
 
 
+# Der vorstehende Kopf und die Hauer des Trolls brauchen Platz beim Ausholen.
+func fit_club() -> void:
+	_ready = _hold(-0.3, 0.12, -0.437, 0.45, -1.07)
+	_raised = _hold(-0.48, 0.706, -0.413, 1.22, 0.6)
+	_arc = Vector3(-0.2, -0.09, -0.123)
+	_contact = _hold(-0.055, 0.245, -0.61, -0.23, -0.06)
+	_follow = _hold(0.04, 0.177, -0.518, -0.49, -0.22)
+
+
 func _hold(x: float, y: float, z: float, pitch: float, yaw: float, roll := 0.0) -> Transform3D:
 	return Transform3D(Basis.from_euler(Vector3(pitch, yaw, roll)), Vector3(x, y, z))
 
 
 # Die Schultern beginnen mit der Drehung, während die Waffe noch ausholt.
 func torso(windup: float, recovery: float) -> Vector3:
+	if windup >= 1.0:
+		return _drive
 	if recovery >= 0:
 		var unload := smoothstep(_brake * 0.55, 0.91, recovery)
 		var dip := sin(PI * minf(recovery / (_brake * 1.4), 1.0))

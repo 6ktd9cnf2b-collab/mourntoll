@@ -429,10 +429,11 @@ func _combat_tip(right: Vector2) -> void:
 		var hint := "Verlasse den Kreis."
 		match foe.kind:
 			"archer": hint = "Weiche dem Pfeil seitlich aus."
-			"lancer": hint = "Geh dem Spieß aus der Bahn."
+			"lancer", "skeleton_pike": hint = "Geh dem Spieß aus der Bahn."
 			"cantor": hint = "Im inneren Kreis bist du sicher."
 			"stalker": hint = "Wechsle die Laufrichtung."
-			"hound": hint = "Geh einen Schritt zurück."
+			"hound", "gnome": hint = "Geh einen Schritt zurück."
+			"vampire": hint = "Raus aus dem Blutkreis."
 			"boss": hint = "Weiche seitlich aus." if foe.line else "Verlasse den Kreis."
 		_text(right, Enemy.NAMES[foe.kind] + " holt aus", 18, GOLD)
 		_text(right + Vector2(0, 26), hint, 18, PAPER)
@@ -441,28 +442,49 @@ func _combat_tip(right: Vector2) -> void:
 	_text(right + Vector2(0, 26), "und zum Angriff auf einen Gegner.", 18, PAPER)
 
 
+func _bar_positions() -> Array[Vector2]:
+	var points: Array[Vector2] = []
+	for foe in _game.enemies:
+		var height := 1.8 if foe.kind in ["hound", "gnome"] else 3.1
+		if foe.kind in ["boss", "troll"]:
+			height = 3.8
+		if foe.kind == "troll" and foe.fighter.phase == Fighter.Phase.WINDUP:
+			height += 1.0
+		var p := _camera.unproject_position(Vector3(foe.pos.x, height, foe.pos.y))
+		p.y = clampf(p.y - 14, 116.0 if save_failed else 76.0, _playfield_bottom() - 28)
+		points.append(p)
+	var pair := points.size() == 2 and _game.enemies.all(func(e): return e.fighter.hp > 0)
+	var left := 0 if pair and points[0].x < points[1].x else 1
+	# Erst Platz für Titel und Karte lassen, dann den verbleibenden Abstand prüfen.
+	for i in points.size():
+		points[i].x = clampf(points[i].x, _bar_left(points[i].y), _bar_right(points[i].y))
+	# Bei nahen Gegnern würden übereinander gestapelte Balken den größeren verdecken.
+	if pair and absf(points[0].x - points[1].x) < 225 and absf(points[0].y - points[1].y) < 230:
+		var y := minf(points[0].y, points[1].y)
+		var center := (points[0].x + points[1].x) * 0.5
+		center = clampf(center, _bar_left(y) + 113, _bar_right(y) - 113)
+		points[left] = Vector2(center - 113, y)
+		points[1 - left] = Vector2(center + 113, y)
+	return points
+
+
+func _bar_left(y: float) -> float:
+	return 390.0 if y < 184 else 114.0
+
+
+func _bar_right(y: float) -> float:
+	var top := 124 if _run.current == Dungeon.CHAMBER else 210
+	return size.x - (330 if y < top else 114)
+
+
 func _enemy() -> void:
-	var previous := Vector2.INF
+	var points := _bar_positions()
 	for i in _game.enemies.size():
 		var foe := _game.enemies[i]
 		var enemy := foe.fighter
 		if enemy.hp == 0:
 			continue
-		var height := 1.8 if foe.kind == "hound" else 3.1
-		if foe.kind == "boss":
-			height = 3.8
-		var p := _camera.unproject_position(Vector3(foe.pos.x, height, foe.pos.y))
-		p.x = clampf(p.x, 114, size.x - 114)
-		# Namenszeile, Lebensbalken und Zielraute zwischen Kopf- und Fußleiste halten.
-		var top := 116.0 if save_failed else 76.0
-		if p.x < 390:
-			top = 184.0
-		elif p.x > size.x - 330:
-			top = 124.0 if _run.current == Dungeon.CHAMBER else 210.0
-		p.y = clampf(p.y - 14, top, _playfield_bottom() - 26)
-		if absf(p.x - previous.x) < 225 and absf(p.y - previous.y) < 92:
-			p.y = previous.y - 94 if previous.y >= top + 94 else previous.y + 94
-		previous = p
+		var p := points[i]
 		_enemy_bars.append(Rect2(p - Vector2(110, 63), Vector2(220, 91)))
 		var message: String = Enemy.NAMES[foe.kind]
 		var color := PAPER

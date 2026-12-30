@@ -118,8 +118,7 @@ func advance(delta: float) -> void:
 	_prepare_enemies(delta)
 	hero.advance(delta, warden, hero_pos.distance_to(warden_pos), room.clear(hero_pos, warden_pos))
 	for enemy in enemies:
-		var hits := enemy.fighter.phase == Fighter.Phase.WINDUP and enemy.contains(hero_pos)
-		enemy.fighter.advance_attack(delta, hero, hits and room.clear(enemy.pos, hero_pos))
+		enemy.advance_attack(delta, hero, hero_pos, room)
 
 
 func _approach_target(step: float) -> void:

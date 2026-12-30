@@ -5,6 +5,7 @@ const VERSION := 1
 const MAX_SEED := 999999999
 const ATTEMPTS := 16
 const START := Vector2(-3.7, 2.4)
+const CACHE_LOOT := Vector2(-1, 1)
 const DIRECTIONS := [Vector2i.RIGHT, Vector2i.UP, Vector2i.LEFT, Vector2i.DOWN]
 enum { ENTRY, HUB, EXIT, CACHE }
 

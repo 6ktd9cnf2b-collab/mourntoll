@@ -35,7 +35,7 @@ func _init(value: int, carried := Inventory.new()) -> void:
 	for i in plan.cells.size():
 		_items.append({})
 	var armor := Loot.roll(_loot_seed(Dungeon.CACHE), Loot.ARMOR)
-	_items[Dungeon.CACHE][armor] = Vector2(-1, 1)
+	_items[Dungeon.CACHE][armor] = Dungeon.CACHE_LOOT
 	_enter(Dungeon.ENTRY, Dungeon.START, Fighter.new(Fighter.HERO))
 
 

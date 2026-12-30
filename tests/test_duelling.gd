@@ -13,6 +13,7 @@ func run(check: Callable) -> void:
 	_footwork(check)
 	_timing(check)
 	_counters(check)
+	_steps(check)
 	_exchange(check)
 	_forms(check)
 	await _scene(check)
@@ -49,10 +50,7 @@ func _footwork(check: Callable) -> void:
 
 
 func _timing(check: Callable) -> void:
-	var game = _duel("skeleton_sword")
-	check.call(game.has_method("parry"), "Aktive Parade gegen den angekündigten Angriff")
-	if not game.has_method("parry"):
-		return
+	var game := _duel("skeleton_sword")
 	check.call(not game.parry(), "Kein Vormerken vor der Warnung")
 	game.advance(game.warden.windup - 0.33)
 	check.call(not game.parry(), "Zu frühe Parade")
@@ -84,9 +82,7 @@ func _timing(check: Callable) -> void:
 
 func _counters(check: Callable) -> void:
 	for kind in ["skeleton_sword", "skeleton_pike", "gnome", "lancer", "archer", "skeleton_axe"]:
-		var game = _duel(kind)
-		if not game.has_method("parry"):
-			return
+		var game := _duel(kind)
 		game.hero_pos = Vector2.LEFT * (game.warden.reach - 0.01)
 		var start: Vector2 = game.hero_pos
 		game.advance(game.warden.windup - 0.16)
@@ -108,13 +104,60 @@ func _counters(check: Callable) -> void:
 		else:
 			check.call(game.hero_pos.distance_to(game.warden_pos) <= game.hero.reach,
 				"Der Ausfall überbrückt die Distanz ohne Reichweitenbonus")
+		game.advance(game.hero.recovery)
+		check.call(not game.hero.counter, "Der Konterbonus endet mit der Erholung")
+
+
+func _steps(check: Callable) -> void:
+	for id: String in [""] + Loot.STRIKES.keys():
+		var game := _duel("skeleton_sword", 1.15)
+		if id:
+			game.hero.set_attack(20, Loot.STRIKES[id])
+		var start := game.hero_pos
+		game.advance(0.52)
+		game.parry()
+		game.advance(0.2)
+		check.call(game.hero_pos == start, "Kein vorzeitiger Schritt mit " + id)
+		var previous := start
+		var smooth := true
+		for i in ceili(game.hero.windup / DT):
+			game.advance(DT)
+			smooth = smooth and game.hero_pos.distance_to(previous) < 0.16
+			previous = game.hero_pos
+		check.call(smooth and game.warden.hp == 96 - ceili(game.hero.damage * 1.5),
+			"Ein stetiger Schritt bis zum Kontakt mit " + id)
+		var step := game.hero_pos - start
+		match id:
+			"dirk": check.call(step.y > 0.55, "Dolch wechselt an die Flanke")
+			"hatchet", "cleaver", "greataxe": check.call(step.y < -0.3, id + " setzt zum äußeren Bogen an")
+			"mallet", "maul", "mace": check.call(step.x > 0.2, id + " springt vor")
+			"pike", "fork", "halberd": check.call(step.x < -0.5, id + " schafft Raum für den Stoß")
+			_: check.call(step.y > 0.25 and step.y < 0.55, "Klinge dreht mit einem kurzen Seitenschritt ein")
+	var wall := _duel("skeleton_sword")
+	wall.hero_pos = Vector2(-1.7, -2.8)
+	wall.warden_pos = Vector2(-0.7, -2.8)
+	wall.hero.set_attack(21, Loot.STRIKES.pike)
+	wall.advance(0.6)
+	wall.parry()
+	for i in 30:
+		wall.advance(DT)
+	check.call(wall.room.walkable(wall.hero_pos) and wall.warden.hp < wall.warden.max_hp,
+		"Der Rückschritt stoppt vor der Säule, der Stoß trifft")
+	var pair := _duel("gnome")
+	pair.setup(["skeleton_sword", "gnome"], Vector2(6, 0))
+	pair.enemies[0].pos = Vector2.ZERO
+	pair.enemies[1].pos = Vector2(-1, 0.99)
+	pair.hero.set_attack(18, Loot.STRIKES.dirk)
+	pair.advance(0.6)
+	pair.parry()
+	for i in 20:
+		pair.advance(DT)
+	check.call(pair.hero_pos.distance_to(pair.enemies[1].pos) >= Room.RADIUS * 2.0,
+		"Der Flankenwechsel führt nicht durch den zweiten Gegner")
 
 
 func _exchange(check: Callable) -> void:
-	var game = _duel("skeleton_sword")
-	check.call("follow_up" in game.hero, "Der zweite Schlag ist ein Folgehieb")
-	if not "follow_up" in game.hero:
-		return
+	var game := _duel("skeleton_sword")
 	game.attack()
 	game.advance(game.hero.windup)
 	check.call(not game.hero.follow_up, "Erster Hieb in der Grundform")
@@ -141,16 +184,12 @@ func _exchange(check: Callable) -> void:
 
 func _forms(check: Callable) -> void:
 	var figure := Figure.new(false)
-	check.call("follow_up" in figure, "Waffenabhängige Folgeposen")
-	if not "follow_up" in figure:
-		figure.free()
-		return
 	for id: String in [""] + Loot.STRIKES.keys():
 		figure.equip(id, "tower")
-		figure.set("follow_up", false)
+		figure.follow_up = false
 		figure.pose(0.0, false, 0.5, -1.0, false)
 		var first := figure._chest.transform * figure._weapon.transform
-		figure.set("follow_up", true)
+		figure.follow_up = true
 		figure.pose(0.0, false, 0.5, -1.0, false)
 		var second := figure._chest.transform * figure._weapon.transform
 		check.call(first.origin.distance_to(second.origin) > 0.12, "Eigene Ausholbewegung für " + id)
@@ -185,7 +224,20 @@ func _scene(check: Callable) -> void:
 		scene._physics_process(DT)
 	check.call(scene.game.hero.hp == 100 and scene.game.enemies[0].fighter.hp == 0,
 		"F greift erst nach der Pause und kontert auch ohne Ton")
-	check.call("trail" in scene.hero and scene.hero.trail.visible, "Die Waffe zieht eine Lichtspur")
+	check.call(scene.hero.trail.visible, "Die Waffe zieht eine Lichtspur")
+	scene.game.setup(["skeleton_axe"], Vector2(4, 0))
+	scene.game.warden_pos = scene.game.hero_pos + Vector2.RIGHT * 3.2
+	scene._spawn()
+	scene._physics_process(0.85)
+	var mouse := InputEventMouseButton.new()
+	mouse.button_index = MOUSE_BUTTON_RIGHT
+	mouse.pressed = true
+	mouse.position = tree.root.size * 0.5
+	tree.root.push_input(mouse)
+	scene._physics_process(0.26)
+	check.call(scene.game.reflecting() and scene.hero.trail.visible, "Rechtsklick lenkt den Pfeil um")
+	scene._physics_process(0.18)
+	check.call(scene.game.warden.hp == 61 and scene.game.hero.hp == 100, "Der Pfeil trifft den Schützen")
 	scene.sound.stop()
 	scene.queue_free()
 	await tree.process_frame

@@ -59,10 +59,27 @@ git diff --check
 git diff --cached --check
 ```
 
-## Git und Abschluss
+## Git und Abschluss pro Issue
 
-- Halte `main` verwendbar. Nutze für größere Änderungen einen kurzlebigen
-  Aufgabenbranch. Überschreibe keine fremde Arbeit und vermeide erzwungene Pushes.
-- Prüfe vor dem Commit die vorgemerkten Dateien mit `git diff --cached`.
-  Fasse zusammengehörige Änderungen mit einer aussagekräftigen Commit-Nachricht
-  zusammen. Beschreibe bei der Übergabe die Tests und noch offenen Punkte.
+1. **Eigenen Branch anlegen.** Aktualisiere `main` und erstelle für jedes
+   Issue einen eigenen Branch, etwa `codex/issue-17-gegner`. Das gilt auch
+   für kleine Änderungen und für jedes einzelne Issue eines Meilensteins.
+2. **Implementieren und prüfen.** Halte die Änderungen auf dieses Issue
+   begrenzt. Führe die passenden [lokalen Prüfungen](#lokal-prüfen) aus.
+   Prüfe vor jedem Commit die vorgemerkten Dateien mit `git diff --cached`
+   und wähle eine aussagekräftige Commit-Nachricht.
+3. **Review durchführen.** Prüfe nach der Umsetzung den vollständigen Diff
+   gegen `main` einschließlich neuer Dateien. Vergleiche das Ergebnis mit den
+   Abnahmekriterien und prüfe mögliche Regressionen und die Testabdeckung.
+   Behebe blockierende Befunde und prüfe die Korrekturen erneut.
+4. **In `main` mergen.** Wechsle nach erfolgreichem Review auf `main`,
+   aktualisiere ihn und merge den Issue-Branch. Prüfe den zusammengeführten
+   Stand lokal. Überschreibe keine fremde Arbeit.
+5. **Pushen.** Übertrage den geprüften Stand mit `git push origin main`.
+   Falls der Push scheitert, behalte den Branch und kläre die Ursache.
+   Vermeide erzwungene Pushes.
+6. **Lokalen Branch löschen.** Vergewissere dich nach erfolgreichem Push,
+   dass `origin/main` die Änderungen enthält. Lösche dann auf `main` nur
+   den lokalen Issue-Branch mit `git branch -d <branch>`.
+
+Beschreibe bei der Übergabe das Review, die Tests und noch offene Punkte.

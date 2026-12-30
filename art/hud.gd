@@ -5,6 +5,7 @@ signal bag_requested
 signal sound_requested
 signal skills_requested
 signal cast_requested
+signal pause_requested
 
 const Village = preload("res://art/village.gd")
 const Journey = preload("res://game/journey.gd")
@@ -31,10 +32,12 @@ var _sound: Button
 var _bag: Button
 var _skills: Button
 var _cast: Button
+var _pause: Button
 var _journey: Journey
 var save_failed := false
 var _run: Descent
 var _targets := {}
+var _enemy_bars: Array[Rect2] = []
 var _notice_until := 0
 var _message := ""
 var _changed := 0
@@ -56,13 +59,15 @@ func _ready() -> void:
 	_shade.height = 512
 	_button = _control("Restart", "Erneut versuchen   [R]", Vector2(268, 52))
 	_button.pressed.connect(func(): restart.emit())
-	_bag = _control("Bag", "Inventar  [I]", Vector2(142, 44))
+	_bag = _control("Bag", "Inventar  [I]", Vector2(126, 44))
 	_bag.pressed.connect(func(): bag_requested.emit())
-	_sound = _control("Sound", "", Vector2(139, 44))
-	_sound.pressed.connect(func(): sound_requested.emit())
-	_skills = _control("Skills", "Fähigkeiten  [K]", Vector2(181, 44))
+	_skills = _control("Skills", "Fähigkeiten  [K]", Vector2(158, 44))
 	_skills.pressed.connect(func(): skills_requested.emit())
-	_cast = _control("Cast", "", Vector2(476, 44))
+	_sound = _control("Sound", "", Vector2(117, 44))
+	_sound.pressed.connect(func(): sound_requested.emit())
+	_pause = _control("Pause", "Pause [Esc]", Vector2(118, 44))
+	_pause.pressed.connect(func(): pause_requested.emit())
+	_cast = _control("Cast", "", Vector2(540, 44))
 	_cast.pressed.connect(func(): cast_requested.emit())
 	set_muted(false)
 	resized.connect(_layout)
@@ -71,9 +76,10 @@ func _ready() -> void:
 
 func _layout() -> void:
 	_button.position = (size - _button.size) * 0.5 + Vector2.DOWN * 96
-	_bag.position = Vector2(size.x * 0.5 - 238, size.y - 63)
-	_skills.position = _bag.position + Vector2(149, 0)
-	_sound.position = _bag.position + Vector2(337, 0)
+	var left := roundf((size.x - _cast.size.x) * 0.5)
+	for button in [_bag, _skills, _sound, _pause]:
+		button.position = Vector2(left, size.y - 63)
+		left += button.size.x + 7
 	_cast.position = _bag.position - Vector2(0, 51)
 
 
@@ -104,6 +110,7 @@ func reset(journey: Journey, game: Encounter, camera: Camera3D) -> void:
 	_camera = camera
 	_targets.clear()
 	_button.hide()
+	_pause.show()
 	_sound.show()
 	_bag.show()
 	_skills.show()
@@ -120,7 +127,7 @@ func set_muted(muted: bool) -> void:
 
 
 func block_controls(blocked: bool) -> void:
-	for button in [_bag, _skills, _cast, _sound]:
+	for button in [_bag, _skills, _cast, _sound, _pause]:
 		button.focus_mode = FOCUS_NONE if blocked else FOCUS_ALL
 
 
@@ -185,19 +192,21 @@ func _draw() -> void:
 		_outcome()
 		return
 	_targets.clear()
+	_enemy_bars.clear()
 	_cast.visible = _run != null and _run.guarded()
 	if not _run:
 		_village()
 	else:
 		_map()
-		_landmarks()
 		if _run.guarded():
 			_enemy()
 			_cast.text = "[Q]   " + _journey.skills.summary()
 			_cast.tooltip_text = _journey.skills.effect(_journey.skills.active)
+		_landmarks()
 	var now := Time.get_ticks_msec()
 	if save_failed:
-		_text(Vector2(size.x * 0.5, 40), "Nicht gespeichert", 19, Color("ffac8c"))
+		var x := size.x - 178 if _run and _run.current == Dungeon.CHAMBER and _run.completed else size.x * 0.5
+		_text(Vector2(x, 40), "Nicht gespeichert", 19, Color("ffac8c"))
 	if now < _notice_until:
 		var width := ThemeDB.fallback_font.get_string_size(_message, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 		var center := Vector2(size.x * 0.5, size.y - 142)
@@ -337,16 +346,25 @@ func _label(key: Variant, point: Vector2, caption: String, color: Color) -> void
 	_text(rect.get_center() + Vector2.DOWN * 6, caption, 17, color)
 
 
+func _playfield_bottom() -> float:
+	# Die Meldung über der Aktionsleiste darf keine Fundnamen oder Ziele verdecken.
+	return size.y - (170 if Time.get_ticks_msec() < _notice_until else 129)
+
+
 func _label_rect(foot: Vector2, width: float) -> Rect2:
 	var player := Rect2(_screen(_game.hero_pos) - Vector2(48, 128), Vector2(96, 142))
 	var x := clampf(foot.x - width * 0.5, 12, size.x - width - 12)
-	var y := clampf(foot.y - (96 if _run else 165), 125 if not _run else 146, size.y - 176)
+	var bottom := _playfield_bottom()
+	var top := 146 if _run else 125
+	var y := clampf(foot.y - (96 if _run else 165), top, bottom - 38)
 	# Zuerst über dem Ziel, dann in benachbarten Zeilen. Die Figur und
 	# bereits platzierte Namen bleiben frei, auch bei mehreren abgelegten Funden.
 	for i in 28:
 		var row := ceili(i * 0.5) * (-1 if i % 2 else 1)
 		var rect := Rect2(Vector2(x, y + row * 44).round(), Vector2(width, 38))
-		if rect.position.y < (146 if _run else 125) or rect.end.y > size.y - 129 or rect.intersects(player):
+		if rect.position.y < top or rect.end.y > bottom or rect.intersects(player):
+			continue
+		if _enemy_bars.any(func(r: Rect2): return r.intersects(rect)):
 			continue
 		if not _targets.values().any(func(r: Rect2): return r.grow(3).intersects(rect)):
 			return rect
@@ -434,11 +452,18 @@ func _enemy() -> void:
 		if foe.kind == "boss":
 			height = 3.8
 		var p := _camera.unproject_position(Vector3(foe.pos.x, height, foe.pos.y))
-		p.y = maxf(76, p.y - 14)
 		p.x = clampf(p.x, 114, size.x - 114)
-		if absf(p.x - previous.x) < 225 and absf(p.y - previous.y) < 72:
-			p.y = previous.y - 74 if previous.y >= 150 else previous.y + 74
+		# Namenszeile, Lebensbalken und Zielraute zwischen Kopf- und Fußleiste halten.
+		var top := 116.0 if save_failed else 76.0
+		if p.x < 390:
+			top = 184.0
+		elif p.x > size.x - 330:
+			top = 124.0 if _run.current == Dungeon.CHAMBER else 210.0
+		p.y = clampf(p.y - 14, top, _playfield_bottom() - 26)
+		if absf(p.x - previous.x) < 225 and absf(p.y - previous.y) < 92:
+			p.y = previous.y - 94 if previous.y >= top + 94 else previous.y + 94
 		previous = p
+		_enemy_bars.append(Rect2(p - Vector2(110, 63), Vector2(220, 91)))
 		var message: String = Enemy.NAMES[foe.kind]
 		var color := PAPER
 		if enemy.phase == Fighter.Phase.WINDUP:
@@ -470,7 +495,7 @@ func _health(center: Vector2, width: float, height: float, actor: Fighter, color
 
 
 func defeat() -> void:
-	for control in [_bag, _sound, _skills, _cast]:
+	for control in [_bag, _sound, _skills, _cast, _pause]:
 		control.hide()
 	_button.show()
 	_button.grab_focus()

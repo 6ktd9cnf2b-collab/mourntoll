@@ -14,6 +14,10 @@ Klicke beim aufgebrochenen Brunnen auf **Ins Gewölbe**. Die Treppe ist
 auch stumm sichtbar. Wenn du möchtest, sprich vorher mit Odo oder besuche
 Schmied Raban und Krämerin Enna.
 
+**Pause** oder **Esc** unterbricht das Spiel auch mitten im Kampf. Mit
+**Fortsetzen** oder erneut **Esc** geht es weiter. Ist bereits ein Menü
+offen, schließt **Esc** zuerst dieses Menü.
+
 1. **Klicke auf den Boden**, um zu laufen. **Klicke auf den Glockenhüter**,
    um dich zu nähern und wiederholt zuzuschlagen. Sobald er ausholt, klicke
    außerhalb des Warnkreises auf den Boden. Greife in seiner Erholung erneut an.
@@ -42,7 +46,6 @@ Schmied Raban und Krämerin Enna.
 7. **Kehre über die Ebenen zurück.** Gehe über die Wegscheide zum Eingang jeder
    Ebene. Die Treppe mit dem Pfeil nach oben führt zurück. Erst im Dorf
    endet der Abstieg. Mitgebrachte Ausrüstung bleibt dir erhalten.
-   **Esc** schließt das offene Menü.
 
 ## Die Reise fortsetzen
 
@@ -92,6 +95,7 @@ spielbare Ersatzplan samt erwarteter Warnung aus dem Testlauf aufrufen.
 - [Pilger und Fähigkeiten](docs/faehigkeiten.md) und [Wachen im Gewölbe](docs/gegner.md)
 - [Beute, Handel und Inventar](docs/beute.md)
 - [Drei Ebenen, Glockenkammer und geprüfte Wege](docs/ebenen.md)
+- [Bedienung, Prüfergebnisse und ausstehender Spieltest](docs/bedienung.md)
 - [Klänge und Richtungsprüfung](docs/klang.md)
 - [Dorf und dauerhafter Fortschritt in M3](docs/m3-pruefung.md)
 - [Erster Abstieg in M2](docs/m2-pruefung.md) und [erstes Duell in M1](docs/m1-pruefung.md)

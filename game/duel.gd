@@ -13,6 +13,7 @@ const Figure = preload("res://art/figure.gd")
 const AudioPanel = preload("res://art/audio_panel.gd")
 const EntryPanel = preload("res://art/entry_panel.gd")
 const InventoryPanel = preload("res://art/inventory_panel.gd")
+const PausePanel = preload("res://art/pause_panel.gd")
 const ShopPanel = preload("res://art/shop_panel.gd")
 const SkillsPanel = preload("res://art/skills_panel.gd")
 const Village = preload("res://art/village.gd")
@@ -33,6 +34,7 @@ var _figures: Array[Figure] = [Figure.new(true)]
 var warden: Figure:
 	get: return _figures[game.target_index]
 var sound := Soundscape.new()
+var pause_menu := PausePanel.new()
 var mixer := AudioPanel.new()
 var _levels_dirty := false
 var panel := InventoryPanel.new()
@@ -62,6 +64,10 @@ func _ready() -> void:
 	warden.name = "Warden"
 	for node in [village, hero, warden, sound, menu, threat]:
 		add_child(node)
+	$HUD.add_child(pause_menu)
+	pause_menu.visibility_changed.connect(_pause)
+	pause_menu.sound_requested.connect(_open_mixer)
+	$HUD.pause_requested.connect(_open_pause)
 	$HUD.add_child(mixer)
 	mixer.visibility_changed.connect(_pause)
 	mixer.changed.connect(_mix_changed)
@@ -304,7 +310,7 @@ func _change() -> void:
 
 
 func _paused() -> bool:
-	return mixer.visible or menu.visible or shop.visible or skills.visible or panel.visible
+	return pause_menu.visible or mixer.visible or menu.visible or shop.visible or skills.visible or panel.visible
 
 
 func _pause() -> void:
@@ -328,8 +334,17 @@ func _toggle_skills() -> void:
 		skills.open(journey.skills)
 
 
-func _open_mixer() -> void:
+func _open_pause() -> void:
 	if not _paused() and (in_village() or not descent.finished()):
+		pause_menu.open()
+
+
+func _open_mixer() -> void:
+	if pause_menu.visible:
+		pause_menu.hide()
+		mixer.open(sound.levels)
+		mixer.closed.connect(pause_menu.open, CONNECT_ONE_SHOT)
+	elif not _paused() and (in_village() or not descent.finished()):
 		mixer.open(sound.levels)
 
 
@@ -390,10 +405,13 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	if event.keycode == KEY_ESCAPE:
-		for window in [panel, skills, menu, shop]:
-			if window.visible:
-				window.close()
-				break
+		if not _paused():
+			_open_pause()
+		else:
+			for window in [panel, skills, menu, shop, pause_menu]:
+				if window.visible:
+					window.close()
+					break
 	elif event.keycode == KEY_I:
 		_toggle_bag()
 	elif event.keycode == KEY_K:

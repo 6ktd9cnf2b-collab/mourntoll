@@ -1,0 +1,33 @@
+# Bedienung der Demo
+
+## Geprüfte Hürden
+
+| Beobachtung und Ursache | Änderung und Nachprüfung |
+| --- | --- |
+| Ein direkter Pausenbefehl fehlte. Bisher musste man zum Anhalten ein anderes Fenster öffnen. | **Pause** und **Esc** halten die Reise an. Im [Szenentest](../tests/test_pause.gd) bleiben Position, Kraft und der bereits angekündigte Angriff unverändert. **Fortsetzen** lässt den Schlag zu Ende laufen. |
+| Bei der Rückkehr aus dem Tonmenü ging der vorherige Tastaturfokus verloren. Erneutes Einschalten konnte die Raumgeräusche vorzeitig starten. | Die Pause merkt sich die zuvor gewählte Schaltfläche. Die Geräusche warten bis zum Fortsetzen. Beide Übergänge sind im Szenentest abgedeckt. |
+| Die Belohnungszeile und die Fundnamen nutzten denselben Platz. Am vorderen Rand verschwand die Lebensanzeige des Hetzers unter der Bedienleiste. | Die Anzeigen halten Platz für Meldungen, Lebensbalken und Schaltflächen frei. Der [Layouttest](../tests/test_hud_layout.gd) vergleicht die tatsächlich verwendeten Textmaße und Rechtecke. |
+
+Mit frischem Testprofil, Seed 13 und stummem Ton wurden die Fenstergrößen
+960 × 540, 720 × 1080 und 1280 × 800 unter Metal geprüft. Der gesteuerte
+Durchlauf öffnete die Pause und das Tonmenü, führte ins Gewölbe und legte den
+Glockenbrecher an. In den zwei kleineren Fenstern ging es direkt zurück ins
+Dorf, im großen über alle drei Ebenen bis zum Erzgießer, nach einer Niederlage
+zum Sieg und zurück ins Dorf. Der [Kampftest](../tests/pilgrim.gd) nutzt auch
+beim Boss nur die Aktionen Angreifen und Ausweichen. Die Warnfläche zeigt die
+Form des Angriffs, dazu kommen Text und ein Hinweis auf die Ausweichrichtung.
+
+## Noch ausstehender Spieltest ohne Anleitung
+
+Für den Test mit einer Person, die das Spiel noch nicht kennt, ein leeres
+Testprofil verwenden und das Spiel stumm starten. Den folgenden Ablauf nur
+für die Beobachtung verwenden. Keine Lösung vorab erklären.
+
+1. Festhalten, welche Auswahl die Testperson trifft und wie sie die Treppe findet.
+2. Beim ersten Kampf beobachten, wie sie den Angriff erkennt und ausweicht.
+3. Notieren, wie sie den Fund aufnimmt, anlegt und den Rückweg findet.
+4. Bei jedem Stocken den sichtbaren Hinweis, unnötige Klicks, Irrwege und
+   benötigte Hilfe festhalten. Die Ursache eingrenzen und nach einer
+   Korrektur denselben Schritt erneut prüfen.
+
+Es liegen noch keine Beobachtungen einer Testperson vor.

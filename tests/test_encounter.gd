@@ -11,7 +11,7 @@ func run(check: Callable) -> void:
 
 
 func _test_movement(check: Callable) -> void:
-	for fps in [30, 120]:
+	for fps: int in [30, 120]:
 		var game := Encounter.new()
 		var start := game.hero_pos
 		var goal := start + Vector2(0, 3)

@@ -1,0 +1,77 @@
+extends RefCounted
+
+signal died
+
+enum Phase { IDLE, WINDUP, RECOVERY }
+
+const Fighter = preload("res://game/fighter.gd")
+const HERO := {
+	"max_hp": 100, "damage": 15, "reach": 1.65, "windup": 0.22, "recovery": 0.65,
+}
+const WARDEN := {
+	"max_hp": 100, "damage": 36, "reach": 2.15, "windup": 0.95, "recovery": 1.1,
+}
+
+var max_hp: int
+var damage: int
+var reach: float
+var windup: float
+var recovery: float
+var hp: int
+var phase := Phase.IDLE
+var _elapsed := 0.0
+
+
+func _init(stats: Dictionary) -> void:
+	max_hp = stats.max_hp
+	damage = stats.damage
+	reach = stats.reach
+	windup = stats.windup
+	recovery = stats.recovery
+	hp = max_hp
+
+
+func begin_attack() -> bool:
+	if hp == 0 or phase != Phase.IDLE:
+		return false
+	phase = Phase.WINDUP
+	_elapsed = 0.0
+	return true
+
+
+func cancel_attack() -> void:
+	if phase == Phase.WINDUP:
+		phase = Phase.IDLE
+
+
+func progress() -> float:
+	if phase == Phase.IDLE:
+		return 0.0
+	return _elapsed / (windup if phase == Phase.WINDUP else recovery)
+
+
+func advance(delta: float, target: Fighter, distance: float, clear: bool) -> void:
+	if phase == Phase.IDLE:
+		return
+	_elapsed += delta
+	if phase == Phase.WINDUP and _finished(windup):
+		# Bei großen Zeitschritten zählt die Restzeit bereits zur Erholung.
+		_elapsed = maxf(0.0, _elapsed - windup)
+		phase = Phase.RECOVERY
+		if clear and distance <= reach:
+			target._take_damage(damage)
+	if phase == Phase.RECOVERY and _finished(recovery):
+		phase = Phase.IDLE
+
+
+func _finished(duration: float) -> bool:
+	return _elapsed > duration or is_equal_approx(_elapsed, duration)
+
+
+func _take_damage(amount: int) -> void:
+	if hp == 0:
+		return
+	hp = maxi(0, hp - amount)
+	if hp == 0:
+		phase = Phase.IDLE
+		died.emit()

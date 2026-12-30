@@ -1,0 +1,49 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/duel.gd" id="1_duel"]
+[ext_resource type="Script" path="res://art/crypt.gd" id="2_crypt"]
+[ext_resource type="Script" path="res://art/hud.gd" id="3_hud"]
+
+[sub_resource type="Environment" id="Environment_crypt"]
+background_mode = 1
+background_color = Color(0.022, 0.036, 0.06, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.53, 0.66, 0.82, 1)
+ambient_light_energy = 0.33
+tonemap_mode = 2
+tonemap_white = 4.0
+glow_enabled = true
+glow_intensity = 0.9
+glow_bloom = 0.04
+
+[node name="Duel" type="Node3D"]
+script = ExtResource("1_duel")
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_crypt")
+
+[node name="Moon" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-44, 108, 0)
+light_color = Color(0.52, 0.84, 1, 1)
+light_energy = 0.85
+shadow_enabled = true
+shadow_blur = 0.8
+directional_shadow_max_distance = 42.0
+
+[node name="Crypt" type="Node3D" parent="."]
+script = ExtResource("2_crypt")
+
+[node name="Camera" type="Camera3D" parent="."]
+projection = 1
+current = true
+size = 11.6
+
+[node name="HUD" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3_hud")

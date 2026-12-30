@@ -7,12 +7,45 @@ Mourntoll ist ein eigenständiges, isometrisches Dark-Fantasy-Action-Rollenspiel
 Im Mittelpunkt stehen die Erkundung unterirdischer Gewölbe, Kämpfe in Echtzeit
 und die Entwicklung der Spielfigur durch Ausrüstung und Fähigkeiten.
 
-## Entwicklungsstand
+## Erstes Duell spielen
 
-Das Repository enthält die Projektkonfiguration und die Entwicklungsrichtlinien.
-Ein spielbarer Build liegt noch nicht vor. Godot 4 mit GDScript ist als technische
-Ausgangsbasis vorgesehen. Die genaue Engine-Version und die Start- und Testbefehle
-werden mit dem ersten lauffähigen Projekt festgehalten.
+Der Prototyp startet direkt in der Vorkrypta. Besiege den Glockenhüter mit
+dem Schwert. Ein Treffer seines Hammers kostet mehr als ein Drittel des Lebens.
+
+- **Klicke auf den Boden**, um zu laufen. Ein weiterer Klick ersetzt das Ziel.
+- **Klicke auf den Hüter**, um dich zu nähern und wiederholt anzugreifen.
+- **Klicke außerhalb des Warnkreises auf den Boden**, sobald er ausholt.
+  Greife während seiner Erholung erneut an.
+- **Wähle „Erneut kämpfen“ oder drücke R** nach Sieg oder Niederlage.
+
+Der Raum mit der offenen Tür ist der Kampftest für M1. Der weitere Abstieg,
+Beute, Ton, Dorf und Spielstände folgen später. Das
+[Spielkonzept](docs/spielkonzept.md) beschreibt die geplante Demo.
+Die [lokalen Prüfergebnisse](docs/m1-pruefung.md) zeigen den Stand der Abnahme.
+
+## Lokal starten und testen
+
+Verwende Godot **4.8 stable** in der Standardausgabe mit GDScript.
+Der Mobile-Renderer lief auf dem Mac mit Metal. Die feste orthografische
+3D-Kamera zeigt das Gewölbe aus einem schrägen Blickwinkel. Alle Modelle,
+Materialien und Markierungen entstehen aus eigenem Code in [art](art/).
+Für Text nutzt das Spiel vorhandene Systemschriften und Godots Standardschrift.
+Weitere Pakete oder Exportvorlagen sind für M1 nicht nötig.
+
+Im Stammordner des Klons unter macOS den Pfad zur lokalen Godot-App anpassen
+und die Befehle nacheinander ausführen. Der letzte Befehl öffnet das Spiel.
+
+```sh
+GODOT="/Applications/Godot.app/Contents/MacOS/Godot"
+"$GODOT" --version
+"$GODOT" --headless --path . --import
+"$GODOT" --headless --path . --script tests/run.gd
+"$GODOT" --path .
+```
+
+Alternativ im Projektmanager [project.godot](project.godot) importieren
+und mit F5 starten. Der Testlauf ohne Editor führt alle `tests/test_*.gd`
+aus und liefert bei Fehlern einen von null verschiedenen Status.
 
 ## Mit dem Projekt arbeiten
 

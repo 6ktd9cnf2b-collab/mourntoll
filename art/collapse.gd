@@ -2,7 +2,7 @@ extends Node3D
 
 const Room = preload("res://game/room.gd")
 const GRAVITY := 12.0
-enum Mode { CRUMPLE, IMPACT, SPIRAL }
+enum Mode { CRUMPLE, IMPACT, SPIRAL, CUT, HURL, BURST }
 
 var _pieces: Array[Piece] = []
 var _time := 0.0
@@ -132,6 +132,18 @@ class Piece:
 				rise = rng.randf_range(1.65, 2.55)
 				twist = rng.randf_range(2.6, 3.4)
 				travel = radial * rng.randf_range(0.62, 1.43) - start.slide(Vector3.UP)
+			Mode.CUT:
+				# Der Schnitt trennt den Oberkörper auf Hüfthöhe ab.
+				var upper := start.y > 0.89
+				rise = 1.45 if upper else 0.38
+				travel = push * level + scatter * 0.72
+				travel += push.cross(Vector3.UP) * (0.85 if upper else -0.22)
+			Mode.HURL:
+				rise = 1.0 + 1.7 * level
+				travel = push * (1.45 + 1.95 * level) + scatter
+			Mode.BURST:
+				rise = rng.randf_range(1.7, 3.8)
+				travel = radial * rng.randf_range(0.6, 2.45) + push * 0.52
 		if weapon:
 			delay = 0.0
 			rise *= 0.42

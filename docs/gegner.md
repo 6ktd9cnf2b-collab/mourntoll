@@ -45,6 +45,10 @@ den Rand erreicht, trifft der Angriff. Die Wachen einer Gruppe holen
 nacheinander aus. Der Boden bleibt frei begehbar. Die Warnung, der
 Reaktionshinweis und die Erholung sind auch ohne Ton erkennbar.
 
+Bei einem Treffer fliegen Splitter in Schlagrichtung. Vampire lösen sich
+in Blutnebel und Fledermäuse auf, Steintrolle in Felsstücke. Gnome
+verlieren ihre Klinge. Die Spuren bleiben bis zum Raumwechsel am Boden.
+
 ## Herkunft und Prüfung
 
 Die [Figuren](../art/figure.gd) verbinden [bewegliche Gliedmaßen](../art/sculpture.gd)

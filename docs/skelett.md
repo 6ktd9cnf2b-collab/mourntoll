@@ -55,9 +55,12 @@ Die Gliedmaßen fallen dann als Gruppen. Bei einzelnen Wachen und Paaren
 übernimmt die [Animation](../art/collapse.gd) alle 206 Knochen und die
 Waffe in der letzten Kampfpose. Auch der Helm und ein sichtbarer Pfeil
 fallen einzeln. Die Augen erlöschen und der Langbogen entspannt sich.
-Am Eingang der Vorkrypta mischt ein eigener Zufallsgenerator die drei
+Ein Schwert trennt den Oberkörper ab, eine Axt schleudert die Knochen
+in Schlagrichtung, ein Hammer sprengt sie auseinander. Stangenwaffen
+stoßen die Wache zurück. Für andere Todesarten mischt am Eingang
+der Vorkrypta ein eigener Zufallsgenerator die drei
 Varianten für jeweils drei besiegte Skelette neu. Bei den späteren Wachen
-kommt pro Abstieg jede Variante einmal vor. Bei gleichem Seed bleibt die
+bestimmt die Rolle der Wache den Eintrag. Bei gleichem Seed bleibt die
 Reihenfolge auch nach dem Laden erhalten.
 
 | Variante | Bewegung |

@@ -59,6 +59,7 @@ var _pulse := 0.0
 @onready var halo := _mark(0.58, Color("82cbdedd"), true)
 @onready var goal := _mark(0.32, Color("ffedac"))
 var threat := WarningArea.new()
+var bursts := preload("res://art/battle_effects.gd").new()
 @onready var effect := _mark(1.0, Color("ffe6a5"))
 
 
@@ -67,7 +68,7 @@ func _ready() -> void:
 	hero.name = "Hero"
 	hero.footfall.connect(func(): sound.play(&"step", game.hero_pos))
 	warden.name = "Warden"
-	for node in [village, hero, warden, sound, menu, threat]:
+	for node in [village, hero, warden, sound, menu, threat, bursts]:
 		add_child(node)
 	$HUD.add_child(pause_menu)
 	pause_menu.visibility_changed.connect(_pause)
@@ -277,6 +278,7 @@ func _enter_room() -> void:
 
 
 func _clear_remains() -> void:
+	bursts.reset()
 	for pieces in _remains:
 		pieces.free()
 	_remains.clear()
@@ -287,6 +289,8 @@ func _shatter(figure: Figure) -> void:
 	var index := _remains.size() if game.horde else Descent.SKELETONS.find(figure.kind)
 	var order := Collapse.order(journey.seed_value + floori(index / 3.0))
 	var mode := order[index % order.size()]
+	if figure.death_mode >= 0:
+		mode = figure.death_mode
 	var pieces := figure.shatter(mode, journey.seed_value + index, $Crypt.floor_height, game.room)
 	# Die nächste Welle ersetzt die Figuren. Die Einzelteile gehören zum Raum.
 	pieces.reparent(self, true)
@@ -448,6 +452,17 @@ func _cast() -> void:
 func _hit(index: int, cue: StringName = &"hit", audible := true) -> void:
 	var push := game.enemies[index].pos - game.hero_pos
 	_figures[index].hit(Vector3(push.x, 0.0, push.y), cue)
+	var figure := _figures[index]
+	var killed := game.enemies[index].fighter.hp == 0
+	bursts.impact(figure.kind, figure.position, figure._impulse.normalized(), killed)
+	if killed and figure.kind == "gnome":
+		figure._weapon.hide()
+	if killed and cue != &"hit":
+		match game.hero.technique:
+			Loot.Move.LEAP: figure.death_mode = Collapse.Mode.BURST
+			Loot.Move.SWEEP: figure.death_mode = Collapse.Mode.HURL
+			Loot.Move.SPIN: figure.death_mode = Collapse.Mode.CUT
+			Loot.Move.THRUST: figure.death_mode = Collapse.Mode.IMPACT
 	if audible:
 		sound.play(cue, game.enemies[index].pos)
 
@@ -601,6 +616,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _update_view(delta: float) -> void:
+	bursts.advance(delta)
 	_pose(hero, game.hero, game.hero_pos, game.warden_pos, delta)
 	if descent:
 		for i in game.enemies.size():
@@ -612,7 +628,8 @@ func _update_view(delta: float) -> void:
 					_shatter(_figures[i])
 					continue
 				_falls[i] += delta
-				if _falls[i] > 0.65:
+				var dissolve := foe.kind in ["troll", "vampire"]
+				if _falls[i] > (0.12 if dissolve else 0.65):
 					_figures[i].hide()
 			if _figures[i].visible:
 				_pose(_figures[i], foe.fighter, foe.pos, foe.aim, delta)

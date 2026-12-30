@@ -62,6 +62,7 @@ var _feet: Array[Node3D] = []
 var _hood: MeshInstance3D
 var follow_up := false
 var combo := 0
+var death_mode := -1
 var guard := 0.0
 var deflection := 0.0
 var shuffle := Vector2.ZERO
@@ -284,6 +285,7 @@ func reset(peaceful := false) -> void:
 		_forearms.clear()
 		Bestiary.build(self)
 	_peaceful = peaceful
+	death_mode = -1
 	follow_up = false
 	guard = 0.0
 	deflection = 0.0

@@ -18,7 +18,7 @@ func run(check: Callable) -> void:
 	check.call(orders.size() == 6, "Alle Reihenfolgen sind möglich")
 	for kind in ["skeleton_sword", "skeleton_pike", "skeleton_axe"]:
 		var poses: Array[Vector3] = []
-		for mode in 3:
+		for mode in Collapse.Mode.size():
 			poses.append(_fall(kind, mode, check))
 		check.call(poses[0].distance_to(poses[1]) > 0.3 and poses[1].distance_to(poses[2]) > 0.3
 			and poses[0].distance_to(poses[2]) > 0.3, "Drei verschiedene Flugbahnen für " + kind)

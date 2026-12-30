@@ -1,0 +1,135 @@
+extends MeshInstance3D
+
+# Ein gemeinsamer Zeichenaufruf für alle Splitter, Spuren und Nebelfahnen.
+const SIDE := Vector3(0.7071, 0, -0.7071)
+const HIGH := Vector3(-0.354, 0.866, -0.354)
+const BLOOD := Color("a31423")
+const OCHRE := Color("e6ad64")
+const LIMIT := 64
+var active: Array[Dictionary] = []
+var marks: Array[Dictionary] = []
+var _batch := ImmediateMesh.new()
+
+
+func _init() -> void:
+	mesh = _batch
+	cast_shadow = SHADOW_CASTING_SETTING_OFF
+	var tint := StandardMaterial3D.new()
+	tint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	tint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	tint.cull_mode = BaseMaterial3D.CULL_DISABLED
+	tint.vertex_color_use_as_albedo = true
+	tint.render_priority = 1
+	material_override = tint
+
+
+func reset() -> void:
+	active.clear()
+	marks.clear()
+	_batch.clear_surfaces()
+
+
+func add(kind: String, origin: Vector3, direction: Vector3, duration: float) -> Dictionary:
+	if active.size() >= LIMIT:
+		active.pop_front()
+	var event := {"kind": kind, "origin": origin, "dir": direction, "duration": duration, "age": 0.0}
+	active.append(event)
+	return event
+
+
+func impact(kind: String, origin: Vector3, direction: Vector3, killed: bool) -> void:
+	if not killed or kind.begins_with("skeleton"):
+		add("shards", origin, direction, 0.31)
+		return
+	if kind in ["vampire", "troll", "gnome", "hound"]:
+		add(kind, origin, direction, 1.15)
+		mark(origin, Color("51473c") if kind == "troll" else Color("590e19"))
+
+
+func mark(origin: Vector3, color: Color) -> void:
+	if marks.size() >= LIMIT:
+		marks.pop_front()
+	marks.append({"origin": origin + Vector3.UP * 0.028, "color": color})
+
+
+func advance(delta: float) -> void:
+	if active.is_empty():
+		return
+	_batch.clear_surfaces()
+	for i in range(active.size() - 1, -1, -1):
+		active[i].age += delta
+		if active[i].age >= active[i].duration:
+			active.remove_at(i)
+	if active.is_empty() and marks.is_empty():
+		return
+	_batch.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	for stain in marks:
+		for i in 6:
+			var offset := Vector3.RIGHT.rotated(Vector3.UP, 2.4 * i) * (0.12 * i)
+			_soft(stain.origin + offset, Vector3.RIGHT, Vector3.BACK, 0.56 / (1 + i), stain.color)
+	for event in active:
+		_draw_event(event, event.age / event.duration)
+	_batch.surface_end()
+
+
+func _draw_event(event: Dictionary, t: float) -> void:
+	var origin: Vector3 = event.origin
+	var direction: Vector3 = event.dir
+	if event.kind == "vampire":
+		_bats(origin, t)
+		return
+	var stone: bool = event.kind == "troll"
+	var spark: bool = event.kind == "shards"
+	var color := OCHRE if spark else Color("9b8973") if stone else BLOOD
+	var radius := 0.19 if stone else 0.055
+	for i in (10 if spark else 19):
+		var ray := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4)
+		var spread := 0.9 + 0.4 * sin(7.0 * i)
+		var drift := (ray * spread + direction * 0.85) * t
+		var point := origin + drift
+		point.y += maxf(0.065, 1.1 + (0.5 + spread) * t - (1.3 if spark else 4.0) * t * t)
+		var edge := SIDE.rotated(SIDE.cross(HIGH), i + 8.0 * t) * radius * (1.0 - t)
+		var tip := edge.cross(SIDE.cross(HIGH))
+		_tri(point + edge, point - edge, point + tip * 1.8, color)
+		_tri(point + edge, point - edge, point - tip, color.darkened(0.45))
+		if spark:
+			_tri(point + edge, point - edge, point - drift * 0.53, Color(OCHRE, 1.0 - t))
+		elif i == 0 and event.kind == "gnome":
+			var blade := tip.normalized() * 0.55
+			var hilt := edge.normalized() * 0.08
+			_tri(point - hilt, point + hilt, point - blade, Color("ded2b5"))
+			_tri(point - hilt, point + hilt, point + blade * 0.4, OCHRE)
+
+
+func _bats(origin: Vector3, t: float) -> void:
+	for i in 8:
+		var ray := Vector3.RIGHT.rotated(Vector3.UP, 2.4 * i)
+		var point := origin + ray * (t * 2.2) + Vector3.UP * (0.85 + t * (1.2 + i * 0.28))
+		_soft(point, SIDE, HIGH, 0.65 + t, Color(BLOOD, 0.43 * (1.0 - t)))
+		var wing := HIGH * (0.18 * sin(t * 38 + i))
+		for side: int in [-1, 1]:
+			var tip := point + SIDE * side * 0.31 + wing
+			var mid := point + SIDE * side * 0.14 - HIGH * 0.06
+			var ink := Color(0.045, 0.01, 0.035, 1.0 - t * t)
+			_tri(point + HIGH * 0.09, mid, tip, ink)
+			_tri(point + HIGH * 0.09, mid, point - HIGH * 0.14, ink)
+
+
+func _soft(at: Vector3, x: Vector3, y: Vector3, radius: float, color: Color) -> void:
+	var prev := at + x * radius
+	for i in range(1, 11):
+		var a := i * TAU / 10
+		var next := at + (x * cos(a) + y * sin(a)) * radius
+		_batch.surface_set_color(color)
+		_batch.surface_add_vertex(at)
+		_batch.surface_set_color(Color(color, 0))
+		_batch.surface_add_vertex(prev)
+		_batch.surface_add_vertex(next)
+		prev = next
+
+
+func _tri(a: Vector3, b: Vector3, c: Vector3, color: Color) -> void:
+	_batch.surface_set_color(color)
+	_batch.surface_add_vertex(a)
+	_batch.surface_add_vertex(b)
+	_batch.surface_add_vertex(c)

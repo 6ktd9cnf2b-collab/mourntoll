@@ -26,6 +26,21 @@ func run(check: Callable) -> void:
 	await _waves(check)
 
 
+func _impacts(scene, check: Callable) -> void:
+	var fx = scene.get("bursts")
+	check.call(fx != null, "Treffer und Zerfall haben eine gemeinsame Effektgruppe")
+	if fx:
+		for kind in ["gnome", "troll", "vampire"]:
+			fx.impact(kind, Vector3.ZERO, Vector3.RIGHT, true)
+			fx.advance(0.1)
+			check.call(fx.mesh.get_surface_count() > 0, "Sichtbarer Zerfall für " + kind)
+			fx.advance(2.0)
+			check.call(fx.active.is_empty(), "Flugbewegungen enden für " + kind)
+		check.call(not fx.marks.is_empty(), "Spuren bleiben nach dem Treffer")
+		fx.reset()
+		check.call(fx.marks.is_empty(), "Raumwechsel entfernt Spuren")
+
+
 func _fall(kind: String, mode: int, check: Callable) -> Vector3:
 	var tree: SceneTree = Engine.get_main_loop()
 	var f := Figure.new(true, kind)
@@ -114,6 +129,7 @@ func _waves(check: Callable) -> void:
 	scene.store.path = "user://test-collapse-%d.json" % Time.get_ticks_usec()
 	scene.sound.levels.path = scene.store.path + ".audio"
 	tree.root.add_child(scene)
+	_impacts(scene, check)
 	scene.set_physics_process(false)
 	scene.sound.muted = true
 	scene.journey.depart()

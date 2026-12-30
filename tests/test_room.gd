@@ -31,7 +31,7 @@ func run(check: Callable) -> void:
 
 
 func _passages(depth: int, check: Callable) -> void:
-	var plan := Dungeon.new(13)
+	var plan := Dungeon.new(13, 0, 2)
 	var doors: Array[Vector2i] = []
 	doors.assign(Dungeon.DIRECTIONS)
 	for variant in Room.PILLAR_CENTERS.size():
@@ -42,8 +42,8 @@ func _passages(depth: int, check: Callable) -> void:
 				and room.path(stairs, block.get_center()).is_empty(),
 				"Auch ausgeblendete Aufbauten auf Ebene %d bleiben gesperrt" % (depth + 1))
 		for side in room.doors:
-			var arrival := Room.arrival(side)
-			var door := Room.door_point(side)
+			var arrival := room.arrival(side)
+			var door := room.door_point(side)
 			check.call(_safe_route(room, arrival, stairs, room.path(arrival, stairs))
 				and _safe_route(room, stairs, door, room.path(stairs, door)),
 				"Ebene %d, Raum %d verbindet Tür %s und Treppe in beide Richtungen" % [depth + 1, variant, side])

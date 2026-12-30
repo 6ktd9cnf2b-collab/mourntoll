@@ -7,7 +7,6 @@ const Fighter = preload("res://game/fighter.gd")
 const Inventory = preload("res://game/inventory.gd")
 const Loot = preload("res://game/loot.gd")
 const FloorState = preload("res://game/floor_state.gd")
-const Room = preload("res://game/room.gd")
 const Skills = preload("res://game/skills.gd")
 const DEPTHS := 3
 const HOME := Dungeon.CHAMBER + 1
@@ -96,7 +95,7 @@ func restore(index: int, known: Array[int], guarded_room: bool, hp: int) -> void
 	var spawn := Dungeon.START
 	if index not in [Dungeon.ENTRY, Dungeon.CHAMBER]:
 		var previous := Dungeon.ENTRY if index == Dungeon.HUB else Dungeon.HUB
-		spawn = Room.arrival(plan.cells[previous] - plan.cells[index])
+		spawn = plan.room(index).arrival(plan.cells[previous] - plan.cells[index])
 	_enter(index, spawn, Fighter.new(Fighter.HERO))
 	game.hero.hp = hp
 
@@ -148,10 +147,10 @@ func connections() -> Array[int]:
 
 func threshold(index: int) -> Vector2:
 	if current == Dungeon.CHAMBER and index == Dungeon.EXIT:
-		return Room.door_point(Vector2i.DOWN)
+		return game.room.door_point(Vector2i.DOWN)
 	if index in [HOME, UP, DOWN, Dungeon.CHAMBER]:
 		return plan.stairs(current)
-	return Room.door_point(plan.cells[index] - plan.cells[current])
+	return game.room.door_point(plan.cells[index] - plan.cells[current])
 
 
 func move_to(goal: Vector2) -> bool:
@@ -198,7 +197,7 @@ func _drop_point(origin: Vector2) -> Vector2:
 		return origin
 	# In Ringen nach außen suchen, auch wenn am Rand mehrere Richtungen ausfallen.
 	var alternative := Vector2.INF
-	for radius in range(1, ceili(Room.BOUNDS.size.length() / DROP_SPACING)):
+	for radius in range(1, ceili(game.room.bounds.size.length() / DROP_SPACING)):
 		for offset in range(1 - radius, radius + 1):
 			for axis: Vector2 in [Vector2.LEFT, Vector2.UP, Vector2.RIGHT, Vector2.DOWN]:
 				var step := axis * radius + axis.orthogonal() * offset
@@ -301,4 +300,4 @@ func _arrive() -> void:
 			_enter(index, plan.stairs(index), game.hero)
 		else:
 			var direction := plan.cells[current] - plan.cells[index]
-			_enter(index, Room.arrival(direction), game.hero)
+			_enter(index, plan.room(index).arrival(direction), game.hero)

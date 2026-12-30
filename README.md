@@ -14,6 +14,14 @@ Klicke beim aufgebrochenen Brunnen auf **Ins Gewölbe**. Die Treppe ist
 auch stumm sichtbar. Wenn du möchtest, sprich vorher mit Odo oder besuche
 Schmied Raban und Krämerin Enna.
 
+Im Gewölbe folgt die Kamera dem Pilger durch die Hallen. **Drehe das
+Mausrad nach unten**, um die ganze Halle zu sehen, und nach oben für
+den Nahkampf. Pfeile zeigen die Richtung zu Zielen außerhalb des Bildes.
+Klicke zum Laufen auf den Wegweiser oder zum Angreifen auf den mit einem
+Pfeil markierten Lebensbalken. Brunnen und Pfeiler bieten Deckung.
+Bei einem älteren Spielstand erreichst du die neuen Hallen beim nächsten
+Aufbruch aus dem Dorf.
+
 **Pause** oder **Esc** unterbricht das Spiel auch mitten im Kampf. Mit
 **Fortsetzen** oder erneut **Esc** geht es weiter. Ist bereits ein Menü
 offen, schließt **Esc** zuerst dieses Menü.
@@ -61,7 +69,7 @@ Spiel** erst nach Bestätigung ersetzt. Einzelheiten stehen unter
 ## Lokal starten und testen
 
 Verwende Godot **4.8 stable** in der Standardausgabe mit GDScript.
-Der Mobile-Renderer lief auf dem Mac mit Metal. Die feste orthografische
+Der Mobile-Renderer lief auf dem Mac mit Metal. Die orthografische
 3D-Kamera blickt im Gewölbe unter 30 Grad auf den Boden. Die Modelle
 und Materialien liegen in [art](art/). Beim ersten Import lädt Godot
 auch den [Materialatlas und die Grabfigur](docs/raumteile.md#quellen-und-prüfung).

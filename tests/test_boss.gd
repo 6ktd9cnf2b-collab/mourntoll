@@ -42,7 +42,7 @@ func _defeat_and_restart(trip: Journey, check: Callable) -> Journey:
 	scene.sound.bell.connect(func(): rings.append(true))
 	var sound: AudioStreamPlayer3D = scene.sound.get_node("bell")
 	var crypt := scene.get_node("Crypt")
-	var bell: Node3D = crypt.get_node("Bell")
+	var bell: Node3D = crypt.find_child("Bell", true, false)
 	scene.sound._process(20)
 	check.call(rings.is_empty() and not scene.threat.visible, "In der Kammer läutet die Glocke nur beim Angriff")
 	trip.run.attack()

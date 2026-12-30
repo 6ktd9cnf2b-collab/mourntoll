@@ -1,6 +1,8 @@
 extends Node3D
 
 const Room = preload("res://game/room.gd")
+const Hall = preload("res://game/hall.gd")
+const Gallery = preload("res://art/gallery.gd")
 const Figure = preload("res://art/figure.gd")
 const Pouch = preload("res://art/pouch.gd")
 const FLAME = preload("res://art/flame.gdshader")
@@ -29,6 +31,8 @@ const RING_TIME := 2.4
 const LIGHT_OFFSET := Vector3(-1.32, 3.2, 0.58)
 
 var _depth := 0
+var _area := Room.BOUNDS
+var _hall: Hall
 var _chamber := false
 var _swing := 0.0
 var _great_bell: Node3D
@@ -38,6 +42,7 @@ var _rng := RandomNumberGenerator.new()
 var _boxes: Array[Transform3D] = []
 var _colors: Array[Color] = []
 var _obstacles: Array[MultiMeshInstance3D] = []
+var _spans: Dictionary[MultiMeshInstance3D, Array] = {}
 var _bounds: Array[AABB] = []
 var _fires: Array[OmniLight3D] = []
 var _loot: Node3D
@@ -63,9 +68,13 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 	_fires.clear()
 	_bounds.clear()
 	_obstacles.clear()
+	_spans.clear()
 	_treads.clear()
 	_time = 0.0
 	_depth = depth
+	_area = room.bounds
+	_hall = room.hall
+	_masonry.set_shader_parameter("half_room", _area.size * 0.5)
 	_masonry.set_shader_parameter("depth", depth)
 	_masonry.set_shader_parameter("shift", Vector2(room_seed % 37, room_seed % 13) * 0.091)
 	_flame.set_shader_parameter("cold", depth == SALT)
@@ -99,21 +108,28 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 	_floor(room)
 	for direction: Vector2i in [Vector2i.UP, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.DOWN]:
 		_edge(direction, direction in room.doors)
-	_wall_base(Rect2(Room.BOUNDS.end, Vector2(0.5, 0.5)))
-	if stairs.is_finite():
+	_wall_base(Rect2(_area.end, Vector2(0.5, 0.5)))
+	if _hall:
+		_treads.assign(_hall.treads)
+		Gallery.floor_details(self, room)
+	elif stairs.is_finite():
 		_stairs(stairs, is_exit)
-	if chamber:
+	if chamber and not _hall:
 		_belfry()
 	Relics.arrange(self, room, depth, room_seed)
 	_foundations(room)
 	_wall_lights(room)
 	_batch()
 	_obstacle_models(room)
+	if _hall:
+		Gallery.build(self, _hall, is_exit)
+		if chamber:
+			_belfry()
 	if depth == SALT:
 		_salt_veins(room)
 	elif depth == FOUNDRY:
 		_casting_channels()
-		if is_exit and stairs.is_finite() and not chamber:
+		if not _hall and is_exit and stairs.is_finite() and not chamber:
 			_bell(EXIT_YOKE + Vector3.RIGHT * stairs.x)
 
 
@@ -138,14 +154,16 @@ func _foundations(room: Room) -> void:
 
 func _wall_lights(room: Room) -> void:
 	for side: int in [-1, 1]:
-		var left := Vector3(-7.6, 1.65, 0 if _chamber and side == 1 else side * 4)
-		var back := Vector3(side * 4, 1.65, -6.6)
+		var left := Vector3(_area.position.x + 0.4, 1.65, 0 if _chamber and side == 1 else side * 4)
+		var back := Vector3(side * 4, 1.65, _area.position.y + 0.4)
 		if _depth == 0:
 			# Die Halter sitzen hinter den Schalen in den Wandfugen.
 			_box(left - Vector3(0.39, 0.42, 0), Vector3(0.82, 0.12, 0.14), IRON)
 			_box(back - Vector3(0, 0.42, 0.39), Vector3(0.14, 0.12, 0.82), IRON)
-			_brazier(left)
-			_brazier(back)
+			_brazier(left, not _hall or side == 1)
+			_brazier(back, not _hall or side == -1)
+		elif _hall:
+			_light(left if side == 1 else back)
 		else:
 			_light(left)
 			_light(back)
@@ -204,15 +222,15 @@ func _obstacle_models(room: Room) -> void:
 		_obstacles.append(_obstacle(rect))
 
 
-func _obstacle(rect: Rect2) -> MultiMeshInstance3D:
+func _obstacle(rect: Rect2, bottom := 0.0) -> MultiMeshInstance3D:
 	# Die Grundfläche kommt aus der Wegsuche, die Höhe aus den gedrehten
 	# Bauteilen. Ein Blickstrahl oberhalb der Lore darf sie nicht ausblenden.
 	var cube := AABB(-Vector3.ONE * 0.5, Vector3.ONE)
 	var height := 0.0
 	for placement in _boxes:
 		height = maxf(height, (placement * cube).end.y)
-	var corner := Vector3(rect.position.x, 0, rect.position.y)
-	_bounds.append(AABB(corner, Vector3(rect.size.x, height, rect.size.y)).grow(0.25))
+	var corner := Vector3(rect.position.x, bottom, rect.position.y)
+	_bounds.append(AABB(corner, Vector3(rect.size.x, height - bottom, rect.size.y)).grow(0.25))
 	return _batch()
 
 
@@ -226,6 +244,8 @@ func set_loot(points: PackedVector2Array) -> void:
 
 
 func floor_height(point: Vector2) -> float:
+	if _hall:
+		return _hall.floor_height(point)
 	var offset := point - _stair_center
 	if absf(offset.x) > STEP.x / 2 or absf(offset.y) > STEP.z * STEPS / 2:
 		return 0.0
@@ -261,6 +281,9 @@ func reveal(points: Array[Vector3], camera_direction: Vector3, actors := 0) -> v
 			if _bounds[i].intersects_segment(point, point + camera_direction) != null:
 				_obstacles[i].visible = false
 				break
+	for span in _spans:
+		if not _spans[span][0].visible or not _spans[span][1].visible:
+			span.hide()
 
 
 func ring() -> void:
@@ -284,7 +307,7 @@ func _process(delta: float) -> void:
 
 
 func _floor(room: Room) -> void:
-	var bounds := Room.BOUNDS
+	var bounds := room.bounds
 	var tile: Color = [Color("635745"), Color("564f43"), Color("544a42")][_depth]
 	if _depth == SALT:
 		_box(Vector3(0, -0.28, 0), Vector3(bounds.size.x, 0.55, bounds.size.y), tile)
@@ -292,13 +315,14 @@ func _floor(room: Room) -> void:
 		_scree(room)
 		return
 	_box(Vector3(0, -0.38, 0), Vector3(bounds.size.x, 0.55, bounds.size.y), Color("101825"))
-	var rows := 14 if _depth == FOUNDRY else 24
+	var rows := int(bounds.size.y) if _depth == FOUNDRY else roundi(bounds.size.y * 24 / 14)
 	var breadth := bounds.size.y / rows
+	var unit := bounds.size.x / roundi(bounds.size.x / 0.64)
 	for row in rows:
 		var z := bounds.position.y + row * breadth
 		var x := bounds.position.x
 		while x < bounds.end.x - 0.001:
-			var width := 1.28 if _rng.randf() < 0.14 and x + 1.28 <= bounds.end.x else 0.64
+			var width := unit * 2 if _rng.randf() < 0.14 and x + unit * 2 <= bounds.end.x else unit
 			if _depth == FOUNDRY:
 				width = 2.0
 				if absf(z + 0.5) > 4.5 or absf(x + 1) > 5.0:
@@ -316,16 +340,16 @@ func _floor(room: Room) -> void:
 
 func _scree(room: Room) -> void:
 	# Loser Bruch liegt vor allem an den Rändern und flach unter den Markierungen.
-	for i in 44:
+	for i in (100 if _hall else 44):
 		var edge := Vector2.from_angle(_rng.randf() * TAU)
 		edge /= maxf(absf(edge.x), absf(edge.y))
-		edge *= Room.BOUNDS.size * 0.5 - Vector2.ONE * (_rng.randf() ** 3 * 2.4 + 0.13)
+		edge *= _area.size * 0.5 - Vector2.ONE * (_rng.randf() ** 3 * 2.4 + 0.13)
 		if absf(edge.x) < 1.3 or absf(edge.y) < 1.3:
 			continue
 		var color := TRIM.darkened(_rng.randf_range(0.13, 0.65))
 		for j in 9:
 			var p := edge + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(0.05, 0.57)
-			if not Room.BOUNDS.has_point(p) or p.distance_to(_stair_center) < 1.5:
+			if not _area.has_point(p) or p.distance_to(_stair_center) < 1.5:
 				continue
 			var size := _rng.randf_range(0.02, 0.1)
 			var thickness := 0.015 if room.walkable(p) else size
@@ -334,7 +358,7 @@ func _scree(room: Room) -> void:
 
 func _runner(axis: Vector2) -> void:
 	var frame := Basis(Vector3.UP, atan2(-axis.x, -axis.y))
-	var border := Vector3(axis.x * 8, 0, axis.y * 7)
+	var border := Vector3(axis.x * _area.end.x, 0, axis.y * _area.end.y)
 	var center := border + frame.z * 1.38
 	_stone(center, Vector3(1.34, 0.006, 2.66), Color("501823"), frame)
 	for side: int in [-1, 1]:
@@ -350,8 +374,8 @@ func _runner(axis: Vector2) -> void:
 
 func _mine_track(room: Room) -> void:
 	# Schienen liegen bündig im Boden und folgen dem begehbaren Korridor.
-	var start := Vector2(-7.4, 0)
-	for finish in room.path(start, Vector2(7.4, 0)):
+	var start := room.door_point(Vector2i.LEFT)
+	for finish in room.path(start, room.door_point(Vector2i.RIGHT)):
 		var length := start.distance_to(finish)
 		var frame := Basis(Vector3.UP, atan2(finish.x - start.x, finish.y - start.y))
 		var base := Vector3(start.x, 0, start.y)
@@ -408,7 +432,7 @@ func _salt_veins(room: Room) -> void:
 			for j in 9:
 				angle += _rng.randf_range(-0.49, 0.49)
 				var finish := start + Vector2.from_angle(angle) * _rng.randf_range(0.2, 0.46)
-				if not Room.BOUNDS.has_point(finish) or absf(finish.y) < 0.5:
+				if not _area.has_point(finish) or absf(finish.y) < 0.5:
 					break
 				var mid := (start + finish) * 0.5
 				_box(Vector3(mid.x, 0, mid.y), Vector3(start.distance_to(finish), 0.004, 0.06 - j * 0.006),
@@ -469,12 +493,14 @@ func _casting_mould(origin: Vector3, frame: Basis) -> void:
 
 func _casting_channels() -> void:
 	# Begehbare Roststege über den beiden Rinnen lassen die Hallenmitte frei.
+	var length := _area.size.y - 0.1
+	var bars := roundi(length / 0.217)
 	for side: int in [-1, 1]:
 		var center := Vector3(side * 4.35, 0, 0)
-		_box(center, Vector3(0.61, 0.004, 13.9), IRON)
-		_box(center + Vector3.UP * 0.004, Vector3(0.41, 0.005, 13.9), EMBER)
-		for i in 64:
-			var p := center + Vector3(0, 0.01, (i - 31.5) * 0.217)
+		_box(center, Vector3(0.61, 0.004, length), IRON)
+		_box(center + Vector3.UP * 0.004, Vector3(0.41, 0.005, length), EMBER)
+		for i in bars:
+			var p := center + Vector3(0, 0.01, ((i + 0.5) / bars - 0.5) * length)
 			_box(p, Vector3(0.64, 0.009, 0.153 if i % 8 else 0.2), IRON)
 			if i % 8 == 0:
 				for edge: int in [-1, 1]:
@@ -496,13 +522,18 @@ func _belfry() -> void:
 		for i in 5:
 			_box(post + Vector3.DOWN * 0.78 * i, Vector3(0.74, 0.17, 0.57), COPPER)
 		_box(YOKE + Vector3.BACK * side * 0.54, Vector3(0.69, 0.48, 0.23), IRON)
-	_light(YOKE + Vector3(1.4, -1.9, 0))
-	_bell(YOKE)
+	var parent: Node3D = self
+	if _hall:
+		var belfry := _obstacle(_hall.belfry)
+		_obstacles.append(belfry)
+		parent = belfry
+	_light(YOKE + Vector3(1.4, -1.9, 0), parent)
+	_bell(YOKE, parent)
 
 
-func _bell(anchor: Vector3) -> void:
+func _bell(anchor: Vector3, parent: Node3D = self) -> void:
 	var bell := Bell.new(Ashlar.grain())
-	add_child(bell)
+	parent.add_child(bell)
 	bell.position = anchor
 	if _chamber:
 		_great_bell = bell
@@ -517,11 +548,11 @@ func _bell(anchor: Vector3) -> void:
 func _edge(direction: Vector2i, opened: bool) -> void:
 	# Die lokale Z-Achse zeigt ins Gewölbe. An der Kameraseite bleiben nur Sockel.
 	var axis := Vector2(direction)
-	var point := Room.BOUNDS.size * axis * 0.5
+	var point := _area.size * axis * 0.5
 	var center := Vector3(point.x, 0, point.y)
 	var angle := atan2(-axis.x, -axis.y)
 	var right := Basis(Vector3.UP, angle).x
-	var length := int(Room.BOUNDS.size.x if direction.x == 0 else Room.BOUNDS.size.y)
+	var length := int(_area.size.x if direction.x == 0 else _area.size.y)
 	var tall := direction.x + direction.y < 0
 	var width := int(length * 0.5) - 1 if opened else length
 	for i in (2 if opened else 1):
@@ -706,7 +737,8 @@ func guide_to(target: Vector2) -> void:
 	var shaft := SpotLight3D.new()
 	shaft.name = "Guide"
 	add_child(shaft)
-	shaft.position = Vector3(target.x * 0.3, 5.4, target.y * 0.3)
+	var near := target - (target * 0.7).limit_length(6.0)
+	shaft.position = Vector3(near.x, 5.4, near.y)
 	shaft.look_at_from_position(shaft.position, Vector3(target.x, 0, target.y), Vector3.BACK)
 	shaft.light_color = [Color("ffdbaa"), Color("c2fbff"), Color("ffaf5e")][_depth]
 	shaft.spot_range = 11.0
@@ -714,7 +746,7 @@ func guide_to(target: Vector2) -> void:
 	shaft.light_energy = 21.0
 
 
-func _light(point: Vector3, parent: Node3D = self, strength := 1.0) -> void:
+func _light(point: Vector3, parent: Node3D = self, strength := 1.0) -> OmniLight3D:
 	var light := OmniLight3D.new()
 	parent.add_child(light)
 	light.position = point
@@ -722,9 +754,10 @@ func _light(point: Vector3, parent: Node3D = self, strength := 1.0) -> void:
 	light.light_specular = strength
 	light.omni_range = 3.85
 	_fires.append(light)
+	return light
 
 
-func _brazier(point: Vector3, illuminate := true) -> void:
+func _brazier(point: Vector3, illuminate := true) -> MeshInstance3D:
 	# Auf dem Schaft trägt ein genieteter Eisenkorb das Kohlebett.
 	for i in 2:
 		_box(point - Vector3.UP * 0.32, Vector3(0.14, 0.36, 0.14), IRON, i * PI / 4)
@@ -750,6 +783,7 @@ func _brazier(point: Vector3, illuminate := true) -> void:
 	add_child(flame)
 	flame.position = point + Vector3.UP * 0.31
 	flame.basis = Basis.looking_at(Vector3(-12, -9.8, -12))
+	return flame
 
 
 func _box(center: Vector3, size: Vector3, color: Color, angle := 0.0) -> void:

@@ -7,10 +7,16 @@ const BLOOD := Color("a31423")
 const OCHRE := Color("e6ad64")
 const LIMIT := 64
 const Sigils = preload("res://art/sigils.gd")
+const Bell = preload("res://art/bell.gd")
+const Ashlar = preload("res://art/ashlar.gd")
+const Wrath = preload("res://game/wrath.gd")
 var active: Array[Dictionary] = []
 var bright := true
 var marks: Array[Dictionary] = []
 var _batch := ImmediateMesh.new()
+var bell := Bell.new(Ashlar.grain())
+var _wave: Wrath
+var _origin := Vector3.ZERO
 
 
 func _init() -> void:
@@ -23,9 +29,16 @@ func _init() -> void:
 	tint.vertex_color_use_as_albedo = true
 	tint.render_priority = 1
 	material_override = tint
+	bell.hide()
+	bell.bronze.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bell.cast_shadow = SHADOW_CASTING_SETTING_OFF
+	bell.clapper.cast_shadow = SHADOW_CASTING_SETTING_OFF
+	add_child(bell)
 
 
 func reset() -> void:
+	_wave = null
+	bell.hide()
 	active.clear()
 	marks.clear()
 	_batch.clear_surfaces()
@@ -37,6 +50,18 @@ func add(kind: String, origin: Vector3, direction: Vector3, duration: float) -> 
 	var event := {"kind": kind, "origin": origin, "dir": direction, "duration": duration, "age": 0.0}
 	active.append(event)
 	return event
+
+
+func toll(at: Vector3, wave: Wrath) -> void:
+	_wave = wave
+	_origin = at
+	bell.position = at + Vector3.UP * 5.68
+	bell.show()
+
+
+func silence() -> void:
+	_wave = null
+	bell.hide()
 
 
 func cast(id: String, origin: Vector3, target: Vector3, points: Array[Vector3], reach: float) -> void:
@@ -63,16 +88,21 @@ func mark(origin: Vector3, color: Color) -> void:
 
 func advance(delta: float) -> void:
 	material_override.albedo_color = Color.WHITE if bright else Color(0.65, 0.65, 0.65, 0.68)
-	if active.is_empty():
+	if active.is_empty() and not _wave:
 		return
 	_batch.clear_surfaces()
+	if _wave and _wave.elapsed >= Wrath.DURATION:
+		bell.hide()
+		_wave = null
 	for i in range(active.size() - 1, -1, -1):
 		active[i].age += delta
 		if active[i].age >= active[i].duration:
 			active.remove_at(i)
-	if active.is_empty() and marks.is_empty():
+	if active.is_empty() and marks.is_empty() and not _wave:
 		return
 	_batch.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	if _wave:
+		_resonate(_wave.elapsed / Wrath.DURATION)
 	for stain in marks:
 		for i in 6:
 			var offset := Vector3.RIGHT.rotated(Vector3.UP, 2.4 * i) * (0.12 * i)
@@ -82,12 +112,36 @@ func advance(delta: float) -> void:
 	_batch.surface_end()
 
 
+func _resonate(t: float) -> void:
+	var fade := 1.0 - smoothstep(0.58, 1.0, t)
+	bell.scale = Vector3.ONE * (1.3 + 0.62 * smoothstep(0.0, 0.2, t))
+	bell.rotation.z = sin(t * TAU * 1.6) * 0.44 * fade
+	bell.clapper.rotation.z = -bell.rotation.z * 1.7
+	bell.bronze.albedo_color = Color(1, 0.87, 0.6, 0.61 * fade)
+	bell.bronze.emission_energy_multiplier = (1.85 if bright else 0.42) * fade
+	var origin := _origin + Vector3.UP * 0.15
+	for i in 3:
+		var radius := maxf(0.01, t * Wrath.RANGE - i * 0.29)
+		ring(origin, radius, 0.072 - i * 0.024, Color(OCHRE, fade * (1.0 - i * 0.25)))
+	for i in 52:
+		var ray := Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 52)
+		var foot := origin + ray * Wrath.RANGE * t
+		var height := 0.2 + 0.62 * sin(7 * i + t * 11) ** 2
+		_soft(foot, SIDE, HIGH, 0.44, Color(OCHRE, 0.51 * fade))
+		stroke(foot, foot + Vector3.UP * height, 0.016, Color(Sigils.GOLD, fade))
+
+
 func _draw_event(event: Dictionary, t: float) -> void:
 	if event.has("points"):
 		Sigils.draw(self, event, t)
 		return
 	var origin: Vector3 = event.origin
 	var direction: Vector3 = event.dir
+	if event.kind == "soul":
+		var point := origin + Vector3.UP * (0.32 + t * 3.8) + SIDE * sin(t * 9 + origin.x) * 0.24
+		_soft(point, SIDE, HIGH * 1.6, 0.3, Color(Sigils.MINT, 0.76 * (1 - t)))
+		stroke(point, point - HIGH * 0.47, 0.035 * (1 - t), Color(Sigils.GOLD, 1 - t))
+		return
 	if event.kind == "breach":
 		_breach(origin, t)
 		return
@@ -196,8 +250,11 @@ func stroke(a: Vector3, b: Vector3, width: float, color: Color) -> void:
 
 func ring(at: Vector3, radius: float, width: float, color: Color,
 		axis := Vector3.RIGHT, arc := TAU) -> void:
-	var prev := at + axis.rotated(Vector3.UP, -arc * 0.5) * radius
-	for i in range(1, 49):
-		var next := at + axis.rotated(Vector3.UP, arc * (i / 48.0 - 0.5)) * radius
-		stroke(prev, next, width, color)
+	var prev := axis.rotated(Vector3.UP, -arc * 0.5)
+	var inner := maxf(0.0, radius - width)
+	var outer := radius + width
+	for i in range(1, 73):
+		var next := axis.rotated(Vector3.UP, arc * (i / 72.0 - 0.5))
+		_tri(at + prev * inner, at + prev * outer, at + next * inner, color)
+		_tri(at + prev * outer, at + next * outer, at + next * inner, color)
 		prev = next

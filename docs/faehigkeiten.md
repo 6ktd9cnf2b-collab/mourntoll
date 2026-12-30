@@ -30,6 +30,17 @@ Fähigkeit wechselst. Steht eine Wand im Weg, ist der Gegner zu weit
 entfernt oder stimmt der Zeitpunkt nicht, behältst du deine Kraft und
 kannst es sofort erneut versuchen. Der normale Angriff bleibt verfügbar.
 
+## Glockenzorn
+
+Acht Siege mit höchstens drei Sekunden Abstand füllen das Glockenwappen.
+Solange die Glocke noch lädt, zeigt der Balken die verbleibende Zeit bis
+zum nächsten nötigen Sieg. Eine volle Ladung hält bis zum Ende der Welle.
+Drücke **G** oder klicke auf **Glockenzorn**. Der Schlag kostet keine Kraft.
+Die Schallwelle breitet sich vom Standort des Pilgers in 1,15 Sekunden
+über 14 Meter aus. Sie trifft auch hinter Säulen und verursacht pro Gegner
+einmal 60 Schaden. Während des Nachhalls laden Siege die Glocke nicht auf.
+Ein Neustart beginnt bei null.
+
 ## Parade und Konter
 
 Sobald **F** über dem Pilger erscheint, drücke einmal **F** oder die

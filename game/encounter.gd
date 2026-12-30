@@ -4,6 +4,7 @@ const Enemy = preload("res://game/enemy.gd")
 const Fighter = preload("res://game/fighter.gd")
 const Loot = preload("res://game/loot.gd")
 const Room = preload("res://game/room.gd")
+const Wrath = preload("res://game/wrath.gd")
 const HERO_SPEED := 5.2
 const COUNTER_SPEED := HERO_SPEED * 1.65
 const ALERT_DISTANCE := 5.8
@@ -16,6 +17,7 @@ var room: Room
 var hero: Fighter
 var enemies: Array[Enemy] = []
 var hits: Array[int] = []
+var wrath := Wrath.new()
 var combo := 0
 var holding := false
 var _direction := Vector2.ZERO
@@ -53,6 +55,7 @@ func setup(kinds: Array, spawn: Vector2, formation: Array = []) -> void:
 	assert(kinds.size() == formation.size() if horde else kinds.size() in [1, 2])
 	_next_attacker = 0
 	enemies.clear()
+	wrath = Wrath.new()
 	release()
 	combo = 0
 	hits.clear()
@@ -90,6 +93,7 @@ func _spawn_position(spawn: Vector2) -> Vector2:
 
 
 func _enemy_defeated() -> void:
+	wrath.record()
 	if warden.hp > 0:
 		return
 	hero.cancel_attack()
@@ -179,6 +183,10 @@ func parry() -> bool:
 	return false
 
 
+func ring() -> bool:
+	return not finished() and wrath.ring(hero_pos)
+
+
 func reflecting() -> bool:
 	return hero.counter and enemies[target_index].kind in Enemy.BOWS
 
@@ -187,6 +195,7 @@ func advance(delta: float) -> void:
 	hits.clear()
 	if hero.hp == 0:
 		return
+	wrath.advance(delta, enemies)
 	if guarding and warden.phase != Fighter.Phase.WINDUP:
 		guarding = false
 	if holding and not attacking and warden.hp > 0:

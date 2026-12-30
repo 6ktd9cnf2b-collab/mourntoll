@@ -97,6 +97,7 @@ func _ready() -> void:
 	$HUD.set_muted(sound.muted)
 	$HUD.skills_requested.connect(_toggle_skills)
 	$HUD.cast_requested.connect(_cast)
+	$HUD.wrath_requested.connect(_ring)
 	sound.bell.connect($HUD.ring)
 	panel.dropped.connect(func(item: Loot): descent.drop(item))
 	get_viewport().size_changed.connect(_resize)
@@ -306,6 +307,7 @@ func _shatter(figure: Figure) -> void:
 
 
 func _spawn() -> void:
+	bursts.silence()
 	for figure in _figures:
 		figure.free()
 	_figures.clear()
@@ -445,6 +447,14 @@ func _toggle_sound() -> void:
 	_save_levels()
 
 
+func _ring() -> void:
+	if _paused() or in_village() or not game.ring():
+		return
+	sound.strike(game.hero_pos)
+	bursts.toll(hero.position, game.wrath)
+	_impact(hero.position)
+
+
 func _cast() -> void:
 	if _paused() or in_village() or descent.finished():
 		return
@@ -537,6 +547,8 @@ func _input(event: InputEvent) -> void:
 		_toggle_skills()
 	elif event.keycode == KEY_Q:
 		_cast()
+	elif event.keycode == KEY_G:
+		_ring()
 	elif event.keycode == KEY_F and descent and not _paused():
 		descent.parry()
 	elif event.keycode == KEY_T:
@@ -651,6 +663,15 @@ func _physics_process(delta: float) -> void:
 			_impact(hero.position)
 		if game.hero.hp > 0:
 			sound.play(&"hit", game.hero_pos)
+	if descent:
+		for i in game.wrath.hits:
+			var figure := _figures[i]
+			figure.hit((figure.position - bursts.bell.position).slide(Vector3.UP), &"heavy")
+			if game.enemies[i].fighter.hp == 0:
+				figure.death_mode = Collapse.Mode.BURST
+				bursts.add("soul", figure.position, Vector3.ZERO, 1.36)
+				bursts.impact(figure.kind, figure.position, Vector3.ZERO, true)
+		game.wrath.hits.clear()
 	if descent and not game.hits.is_empty():
 		var weapon: Loot = journey.inventory.equipped.get(Loot.WEAPON)
 		var source := hero.position

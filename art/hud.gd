@@ -5,6 +5,7 @@ signal bag_requested
 signal sound_requested
 signal skills_requested
 signal cast_requested
+signal wrath_requested
 signal pause_requested
 
 const Village = preload("res://art/village.gd")
@@ -33,6 +34,7 @@ var _sound: Button
 var _bag: Button
 var _skills: Button
 var _cast: Button
+var _wrath: Button
 var _pause: Button
 var _journey: Journey
 var save_failed := false
@@ -71,6 +73,9 @@ func _ready() -> void:
 	_pause.pressed.connect(func(): pause_requested.emit())
 	_cast = _control("Cast", "", Vector2(540, 44))
 	_cast.pressed.connect(func(): cast_requested.emit())
+	_wrath = _control("Wrath", "[G]   Glockenzorn", Vector2(231, 44))
+	_wrath.pressed.connect(func(): wrath_requested.emit())
+	_wrath.hide()
 	set_muted(false)
 	resized.connect(_layout)
 	_layout()
@@ -83,6 +88,7 @@ func _layout() -> void:
 		button.position = Vector2(left, size.y - 63)
 		left += button.size.x + 7
 	_cast.position = _bag.position - Vector2(0, 51)
+	_wrath.position = Vector2(109, size.y - 176)
 
 
 func _control(key: String, caption: String, dimensions: Vector2) -> Button:
@@ -113,6 +119,7 @@ func reset(journey: Journey, game: Encounter, camera: Camera3D) -> void:
 	_targets.clear()
 	_distant_enemies.clear()
 	_button.hide()
+	_wrath.hide()
 	_pause.show()
 	_sound.show()
 	_bag.show()
@@ -130,7 +137,7 @@ func set_muted(muted: bool) -> void:
 
 
 func block_controls(blocked: bool) -> void:
-	for button in [_bag, _skills, _cast, _sound, _pause]:
+	for button in [_bag, _skills, _cast, _wrath, _sound, _pause]:
 		button.focus_mode = FOCUS_NONE if blocked else FOCUS_ALL
 
 
@@ -198,6 +205,9 @@ func _draw() -> void:
 	if not _journey:
 		return
 	draw_texture_rect(_shade, Rect2(Vector2.ZERO, size), false)
+	if _run and _game.wrath.elapsed < _game.wrath.DURATION and _game.hero.hp > 0:
+		var phase := _game.wrath.elapsed / _game.wrath.DURATION
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.025, 0.018, 0.075, 0.32 * sin(PI * phase)))
 	_title()
 	_player()
 	if _run and _run.finished():
@@ -418,6 +428,22 @@ func _player() -> void:
 	draw_circle(p + Vector2(0, -15), 3, GOLD)
 	draw_polyline(PackedVector2Array([p + Vector2(5, 10), p, p + Vector2(4, -1),
 		p + Vector2(-2, -8)]), INK, 2, true)
+	var wrath := _game.wrath
+	var show_meter := _run != null and _run.guarded() and not _run.finished()
+	_wrath.visible = show_meter and wrath.charge == wrath.REQUIRED
+	if show_meter and wrath.charge > 0:
+		for i in wrath.REQUIRED:
+			var angle := -PI * 0.5 + TAU * i / wrath.REQUIRED
+			var at := p + Vector2.RIGHT.rotated(angle) * 31
+			_diamond(at, 6, INK)
+			_diamond(at, 5 if i < wrath.charge else 2, GOLD)
+		if not _wrath.visible:
+			var label := "Glockenzorn   %d/%d" % [wrath.charge, wrath.REQUIRED]
+			var center := _wrath.position + _wrath.size * 0.5
+			draw_rect(Rect2(_wrath.position, _wrath.size), INK)
+			_text(center + Vector2.DOWN * 5, label, 17, GOLD)
+			var start := _wrath.position + Vector2.DOWN * 41
+			draw_line(start, start + Vector2.RIGHT * 231 * wrath.remaining / wrath.INTERVAL, GOLD, 3)
 	var bar := p + Vector2(160, 0)
 	_health(bar, 230, 15, _game.hero, MINT)
 	_text(bar + Vector2(-88, -16), "Leben", 19, PAPER, _serif)
@@ -651,7 +677,7 @@ func _health(center: Vector2, width: float, height: float, actor: Fighter, color
 
 
 func defeat() -> void:
-	for control in [_bag, _sound, _skills, _cast, _pause]:
+	for control in [_bag, _sound, _skills, _cast, _wrath, _pause]:
 		control.hide()
 	_button.show()
 	_button.grab_focus()

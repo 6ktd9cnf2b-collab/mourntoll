@@ -6,6 +6,7 @@ const Loot = preload("res://game/loot.gd")
 
 
 func run(check: Callable) -> void:
+	_full_bag(check)
 	var run := Descent.new(1873)
 	check.call(not run.travel(Dungeon.HUB), "Der Hüter bewacht den Weg zur Wegscheide")
 	_win(run)
@@ -33,6 +34,7 @@ func run(check: Callable) -> void:
 	_visit(run, Dungeon.EXIT, check)
 	check.call(run.game.hero.damage == base + blade.damage, "Bonus bleibt beim Raumwechsel einfach")
 	_win(run)
+	check.call(run.ground().is_empty(), "Seed 1873 lässt den letzten Wurf leer")
 	_visit(run, Descent.HOME, check)
 	check.call(run.returned and run.inventory.equipped.has(Loot.WEAPON), "Rückkehr mit Waffe")
 	var next := run.next_descent()
@@ -45,6 +47,25 @@ func run(check: Callable) -> void:
 	check.call(again.game.hero.hp == again.game.hero.max_hp and again.guarded()
 		and again.ground().is_empty() and again.game.hero.damage == base + blade.damage,
 		"Neustart setzt den Abstieg zurück und bewahrt nur mitgebrachte Ausrüstung")
+
+
+func _full_bag(check: Callable) -> void:
+	var run := Descent.new(1873)
+	_win(run)
+	var blade: Loot = run.ground().keys()[0]
+	for i in 12:
+		run.inventory.pickup(Loot.make("bronze"))
+	run.collect(blade)
+	_wait(run)
+	check.call(run.ground().has(blade) and run.inventory.bag.size() == 12,
+		"Volles Inventar lässt den Fund am Boden")
+	var retry := run.retry()
+	check.call(retry.inventory.bag.is_empty() and retry.ground().is_empty(),
+		"Neustart entfernt ungesicherte Funde und den alten Raumzustand")
+	_win(retry)
+	var replay: Loot = retry.ground().keys()[0]
+	check.call(blade != replay and blade.id == replay.id and blade.damage == replay.damage,
+		"Neuladen reproduziert den Fund als eigene Instanz")
 
 
 func _win(run: Descent) -> void:

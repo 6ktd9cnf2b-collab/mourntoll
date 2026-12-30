@@ -16,6 +16,13 @@ func run(check: Callable) -> void:
 		"Die Kamera ist orthografisch")
 	check.call(duel.has_node("Hero") and duel.has_node("Warden"), "Beide Figuren sind im Raum")
 	duel.set_physics_process(false)
+	_click(tree.root, duel.get_node("HUD/Bag").get_global_rect().get_center())
+	check.call(duel.panel.visible and not duel.sound.is_processing(),
+		"Die Glocke wartet während der Inventarpause")
+	_click(tree.root, Vector2(30, 210))
+	_click(tree.root, duel.panel.get_node("Close").get_global_rect().get_center())
+	check.call(not duel.panel.visible and duel.sound.is_processing() and duel.game.route.is_empty(),
+		"Kein Laufbefehl aus dem Inventar, Glocke wieder aktiv")
 	for resolution in [Vector2i(1280, 800), Vector2i(720, 1080), Vector2i(960, 540)]:
 		tree.root.size = resolution
 		await tree.process_frame
@@ -42,10 +49,13 @@ func run(check: Callable) -> void:
 			if duel.game.finished():
 				break
 		check.call(duel.game.hero.hp == 0, "Duell endet mit Niederlage")
+		check.call(duel.sound.get_node("hit").playing and not duel.sound.get_node("room").playing,
+			"Der letzte Treffer ist hörbar und die Raumkulisse endet")
 		var key := InputEventKey.new()
 		key.keycode = KEY_R
 		key.pressed = true
 		tree.root.push_input(key)
+		check.call(not duel.sound.get_node("hit").playing, "Keine alten Treffer nach dem Neustart")
 		check.call(duel.game.hero.hp == duel.game.hero.max_hp and not duel.game.alert
 			and duel.hero._recoil == 0.0 and duel.find_children("Warden*", "", false, false).size() == 1,
 			"R startet ohne alte Trefferreaktion oder doppelten Gegner neu")

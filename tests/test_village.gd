@@ -10,15 +10,19 @@ func run(check: Callable) -> void:
 		check.call(not Village.walkable(Village.landmark(target)),
 			"Brunnen und Personen stehen außerhalb der Laufwege")
 	check.call(_paths_clear(stops), "Alle Laufziele im Dorf sind direkt voneinander erreichbar")
+	check.call(not Village.walkable(Vector2(4, 4)) and not Village.walkable(Vector2(-4, -4)),
+		"Zaun und Brunnen begrenzen den Platz")
 	var village := Village.new()
 	var tree: SceneTree = Engine.get_main_loop()
 	tree.root.add_child(village)
 	var lights := village.find_children("*", "Light3D", true, false)
 	check.call(not lights.is_empty(), "Das Dorf hat eigene Lichtquellen")
 	village.hide()
+	check.call(not village.is_processing(), "Der Bronzestaub pausiert im Gewölbe")
 	check.call(lights.all(func(light): return not light.is_visible_in_tree()),
 		"Die Lichter des Dorfs leuchten nicht ins Gewölbe")
 	village.show()
+	check.call(village.is_processing(), "Nach der Rückkehr steigt wieder Bronzestaub auf")
 	check.call(lights.any(func(light): return light.is_visible_in_tree()),
 		"Bei der Rückkehr ist das Dorf beleuchtet")
 	village.free()

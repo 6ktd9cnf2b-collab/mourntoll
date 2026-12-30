@@ -43,8 +43,8 @@ func _limits(check: Callable) -> void:
 	game.warden_pos = Vector2(4.3, -2)
 	check.call(not skills.use(game).is_empty() and skills.energy == Skills.MAX_ENERGY
 		and skills.cooldown == 0 and game.warden.hp == 100, "Kein Einsatz durch die Wand")
-	game.hero_pos = Vector2.ZERO
-	game.warden_pos = Vector2(2.2, 0)
+	game.hero_pos = Vector2(0, 1)
+	game.warden_pos = Vector2(2.2, 1)
 	check.call(skills.use(game).is_empty() and game.warden.hp == 72 and skills.energy == 65,
 		"Der Wuchtstoß trifft an der Reichweitengrenze")
 	skills.gain(100)
@@ -102,10 +102,21 @@ func _menu(check: Callable) -> void:
 	var panel := SkillsPanel.new()
 	var tree: SceneTree = Engine.get_main_loop()
 	tree.root.add_child(panel)
+	panel.open(skills)
+	panel.close()
 	skills.gain(100)
 	panel.open(skills)
 	check.call(panel.get_node("mend").disabled, "Spätere Fähigkeiten sind gesperrt")
-	panel.get_node("banish").pressed.emit()
+	var choice: Button = panel.get_node("banish")
+	check.call(panel.get_node("smash").find_next_valid_focus() == choice,
+		"Die neue Fähigkeit ist auch mit Tab erreichbar")
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = tree.root.get_final_transform() * choice.get_global_rect().get_center()
+	click.pressed = true
+	tree.root.push_input(click)
+	click.pressed = false
+	tree.root.push_input(click)
 	check.call(skills.active == "banish" and skills.summary().contains("Bannschlag"),
 		"Eine neue aktive Fähigkeit erscheint in der Übersicht")
 	panel.close()

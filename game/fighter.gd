@@ -44,6 +44,12 @@ func cancel_attack() -> void:
 		phase = Phase.IDLE
 
 
+func interrupt() -> void:
+	if phase == Phase.WINDUP:
+		phase = Phase.RECOVERY
+		_elapsed = 0.0
+
+
 func progress() -> float:
 	if phase == Phase.IDLE:
 		return 0.0
@@ -59,7 +65,7 @@ func advance(delta: float, target: Fighter, distance: float, clear: bool) -> voi
 		_elapsed = maxf(0.0, _elapsed - windup)
 		phase = Phase.RECOVERY
 		if clear and distance <= reach:
-			target._take_damage(damage)
+			target.take_damage(damage)
 	if phase == Phase.RECOVERY and _finished(recovery):
 		phase = Phase.IDLE
 
@@ -68,8 +74,8 @@ func _finished(duration: float) -> bool:
 	return _elapsed > duration or is_equal_approx(_elapsed, duration)
 
 
-func _take_damage(amount: int) -> void:
-	if hp == 0:
+func take_damage(amount: int) -> void:
+	if hp == 0 or amount <= 0:
 		return
 	hp = maxi(0, hp - amount)
 	if hp == 0:

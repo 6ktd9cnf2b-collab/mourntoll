@@ -1,0 +1,36 @@
+extends RefCounted
+
+const Inventory := preload("res://game/inventory.gd")
+const Loot := preload("res://game/loot.gd")
+
+enum { SMITH, GROCER }
+
+const STOCK := [
+	["dirk", "hatchet", "bronze", "cap", "buckler", "jerkin"],
+	["tonic", "salve", "elixir", "balm", "nectar", "resin"],
+]
+
+var stock: Array[Loot] = []
+
+
+func _init(merchant: int) -> void:
+	for key in STOCK[merchant]:
+		stock.append(Loot.make(key))
+
+
+func buy(pack: Inventory, item: Loot) -> bool:
+	var index := stock.find(item)
+	if index < 0 or pack.gold < item.price or not pack.pickup(item):
+		return false
+	pack.gold -= item.price
+	# Die alte Auswahl darf auch bei Doppelklick nur einmal abgerechnet werden.
+	stock[index] = Loot.make(item.id)
+	return true
+
+
+func sell(pack: Inventory, item: Loot) -> bool:
+	if not pack.bag.has(item) or pack.gold + item.resale > Inventory.MAX_GOLD:
+		return false
+	pack.bag.erase(item)
+	pack.gold += item.resale
+	return true

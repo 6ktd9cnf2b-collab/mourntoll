@@ -96,8 +96,21 @@ func _test_controls(check: Callable) -> void:
 	_click(panel.get_node("Offer0"))
 	_click(panel.get_node("Trade"))
 	check.call(changes.size() == 2 and pack.bag.is_empty(), "Verkauf über denselben Bildschirm")
+	for i in 7:
+		pack.pickup(Loot.make("tonic"))
+	_click(panel.get_node("Sell"))
+	_click(panel.get_node("Next"))
+	_click(panel.get_node("Offer0"))
+	_click(panel.get_node("Trade"))
+	check.call(pack.bag.size() == 6 and not panel.get_node("Prev").visible,
+		"Nach dem letzten Verkauf einer Seite bleibt die vorherige erreichbar")
+	_click(panel.get_node("Buy"))
+	pack.gold = 0
+	_click(panel.get_node("Offer0"))
+	check.call(panel.get_node("Trade").disabled, "Fehlende Münzen sperren die Bestätigung")
 	panel.free()
 
+	pack = Inventory.new()
 	var inventory := InventoryPanel.new()
 	tree.root.add_child(inventory)
 	var hero := Fighter.new(Fighter.HERO)
@@ -108,6 +121,15 @@ func _test_controls(check: Callable) -> void:
 	check.call(not inventory.get_node("Drop").visible, "Im Dorf bleibt Abwerfen verborgen")
 	_click(inventory.get_node("Equip"))
 	check.call(pack.bag.is_empty() and hero.hp == 1 + tonic.healing, "Inventarklick verwendet Heilmittel")
+	var sequence := []
+	inventory.changed.connect(func(): sequence.append("changed"))
+	inventory.dropped.connect(func(_item): sequence.append("dropped"))
+	pack.pickup(tonic)
+	inventory.open(pack, tonic, hero)
+	_click(inventory.get_node("Cell31"))
+	_click(inventory.get_node("Drop"))
+	check.call(sequence == ["changed", "dropped", "changed"],
+		"Verschieben und vollständige Übergabe an den Boden melden den Zustand zum Speichern")
 	inventory.free()
 
 

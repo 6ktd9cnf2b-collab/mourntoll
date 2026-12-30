@@ -1,37 +1,23 @@
-extends Control
+extends "res://art/item_window.gd"
 
-signal closed
-signal changed
 signal dropped(item: Loot)
 
-const Inventory := preload("res://game/inventory.gd")
-const Loot := preload("res://game/loot.gd")
-const GOLD := Color("e6c084")
-const PAPER := Color("fff3dc")
-const MINT := Color("74dfc9")
-const MUTED := Color("b5bfc4")
-const EDGE := Color("544936")
-const FRAME := Vector2(1060, 680)
+const Fighter := preload("res://game/fighter.gd")
 const GRID := Vector2(48, 173)
 const CELL := 76
 const SLOTS := {Loot.WEAPON: "Waffe", Loot.ARMOR: "Rüstung"}
 
-var _pack: Inventory
+var _hero: Fighter
+var _allow_drop := true
 var _selected: Loot
 var _preview: Inventory
 var _notice := ""
-var _serif := SystemFont.new()
 var _equip: Button
 var _drop: Button
-var _back: Button
-var _positions: Dictionary[Button, Vector2] = {}
 
 
 func _ready() -> void:
-	hide()
-	process_mode = PROCESS_MODE_ALWAYS
-	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	_serif.font_names = PackedStringArray(["Palatino", "Georgia", "DejaVu Serif"])
+	super()
 	_back = _button("Close", "Zurück   [I]", Vector2(840, 41), Vector2(172, 48), close)
 	_equip = _button("Equip", "Anlegen", Vector2(578, 510), Vector2(204, 54), _change_gear)
 	_drop = _button("Drop", "Auf den Boden", Vector2(794, 510), Vector2(206, 54), _drop_item)
@@ -44,59 +30,21 @@ func _ready() -> void:
 			var button := _button("Cell%d%d" % [col, row], "", GRID + Vector2(cell) * CELL,
 				Vector2.ONE * CELL, _choose_cell.bind(cell))
 			button.accessibility_name = "Spalte %d, Reihe %d" % [col + 1, row + 1]
-	var last: Button = get_child(-1)
-	last.focus_next = last.get_path_to(_back)
-	_back.focus_previous = _back.get_path_to(last)
-	resized.connect(_layout)
-	_layout()
-
-
-func _button(key: String, text: String, pos: Vector2, dimensions: Vector2, action: Callable) -> Button:
-	var button := Button.new()
-	button.name = key
-	button.text = text
-	button.size = dimensions
-	button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-	button.add_theme_font_size_override("font_size", 19)
-	button.add_theme_color_override("font_color", PAPER)
-	for state in ["normal", "hover", "pressed", "focus"]:
-		var style := StyleBoxFlat.new()
-		if text.is_empty():
-			style.bg_color = Color.TRANSPARENT if state == "normal" else Color("fff3dc18")
-		else:
-			style.bg_color = Color("37281c") if state == "normal" else Color("59402a")
-			style.border_color = GOLD
-			style.set_border_width_all(1)
-		if state == "focus":
-			style.bg_color = Color.TRANSPARENT
-			style.border_color = PAPER
-			style.set_border_width_all(2)
-		button.add_theme_stylebox_override(state, style)
-	add_child(button)
-	button.pressed.connect(action)
-	_positions[button] = pos
-	return button
-
-
-func _layout() -> void:
-	for button in _positions:
-		button.position = _origin() + _positions[button]
-	queue_redraw()
-
-
-func _origin() -> Vector2:
-	return ((size - FRAME) * 0.5).round()
+	_finish_layout()
 
 
 func _slot_pos(slot: String) -> Vector2:
 	return Vector2(48 if slot == Loot.WEAPON else 282, 543)
 
 
-func open(inventory: Inventory, selected_item: Loot = null) -> void:
+func open(inventory: Inventory, selected_item: Loot = null, hero: Fighter = null,
+		allow_drop := true) -> void:
 	_pack = inventory
+	_hero = hero
+	_allow_drop = allow_drop
 	show()
 	_select(selected_item)
-	if _preview:
+	if _equip.visible and not _equip.disabled:
 		_equip.grab_focus()
 	else:
 		_back.grab_focus()
@@ -107,6 +55,7 @@ func close() -> void:
 	_selected = null
 	_preview = null
 	_pack = null
+	_hero = null
 	closed.emit()
 
 
@@ -116,8 +65,11 @@ func _select(item: Loot, notice := "") -> void:
 	_notice = notice
 	_equip.visible = item != null
 	_equip.disabled = _preview == null
-	_drop.visible = item != null
+	_drop.visible = item != null and _allow_drop
 	_equip.text = "Anlegen" if _pack.bag.has(item) else "Ablegen"
+	if item and item.slot == Loot.CONSUMABLE:
+		_equip.text = "Verwenden"
+		_equip.disabled = not _hero or _hero.hp <= 0 or _hero.hp >= _hero.max_hp
 	queue_redraw()
 
 
@@ -129,6 +81,8 @@ func _choose_cell(cell: Vector2i) -> void:
 	if _selected and _pack.bag.has(_selected):
 		var moved := _pack.move_item(_selected, cell)
 		_select(_selected, "" if moved else "Hier ist zu wenig Platz.")
+		if moved:
+			changed.emit()
 
 
 func _choose_slot(slot: String) -> void:
@@ -140,6 +94,12 @@ func _choose_slot(slot: String) -> void:
 
 
 func _change_gear() -> void:
+	if _selected.slot == Loot.CONSUMABLE:
+		if _pack.consume(_selected, _hero):
+			_select(null, "Leben nach Heilung    %d / %d" % [_hero.hp, _hero.max_hp])
+			_back.grab_focus()
+			changed.emit()
+		return
 	var ok := _pack.equip(_selected) if _pack.bag.has(_selected) else _pack.unequip(_selected)
 	if ok:
 		changed.emit()
@@ -147,26 +107,19 @@ func _change_gear() -> void:
 
 
 func _drop_item() -> void:
-	if _pack.drop(_selected):
+	if _allow_drop and _pack.drop(_selected):
 		var item := _selected
 		_select(null)
-		changed.emit()
 		dropped.emit(item)
+		changed.emit()
 		_back.grab_focus()
 
 
 func _draw() -> void:
 	if not _pack:
 		return
-	draw_rect(Rect2(Vector2.ZERO, size), Color("03070bd9"))
-	draw_set_transform(_origin())
-	draw_rect(Rect2(Vector2.ZERO, FRAME), Color("0d141a"))
-	draw_rect(Rect2(Vector2.ZERO, FRAME), GOLD, false, 1)
-	draw_rect(Rect2(Vector2.ZERO, FRAME).grow(-8), EDGE, false, 1)
-	_text(48, 78, "Inventar", 40, GOLD, _serif)
+	_window("Inventar")
 	_text(228, 76, "SPIEL PAUSIERT", 15, MUTED)
-	draw_line(Vector2(48, 111), Vector2(1012, 111), EDGE)
-	draw_line(Vector2(536, 142), Vector2(536, 625), EDGE)
 	_draw_pack()
 	_draw_details()
 
@@ -181,7 +134,8 @@ func _draw_pack() -> void:
 		var p := GRID + Vector2(_pack.bag[item]) * CELL
 		var area := Rect2(p, Vector2(item.size) * CELL).grow(-3)
 		_frame(area, item)
-		_icon(area.get_center(), item, area.size.y * 0.76)
+		var height := minf(area.size.y * 0.76, area.size.x * (2.1 if item.damage else 1.1))
+		_icon(area.get_center(), item, height)
 	var free := _pack.free_cells()
 	_text(356, 155, "1 Feld frei" if free == 1 else "%d Felder frei" % free, 18, MUTED)
 	_text(48, 525, "Angelegt", 24, PAPER, _serif)
@@ -192,7 +146,7 @@ func _draw_pack() -> void:
 		if item:
 			_icon(p + Vector2(33, 41), item, 54)
 		_text(p.x + 65, p.y + 32, SLOTS[slot], 16, GOLD)
-		_text(p.x + 65, p.y + 59, item.title if item else "Frei", 18, PAPER)
+		_text(p.x + 65, p.y + 59, item.title if item else "Frei", 17, PAPER)
 
 
 func _frame(area: Rect2, item: Loot) -> void:
@@ -212,6 +166,7 @@ func _draw_details() -> void:
 		_text(836, 378, str(_pack.damage()), 20, PAPER)
 		_text(578, 424, "Max. Leben", 19, MUTED)
 		_text(836, 424, str(_pack.max_hp()), 20, PAPER)
+		_text(578, 486, _notice, 19, MINT)
 		return
 
 	var in_bag := _pack.bag.has(_selected)
@@ -221,7 +176,16 @@ func _draw_details() -> void:
 		var trait_name := "Scharf" if _selected.slot == Loot.WEAPON else "Gefüttert"
 		quality = "Selten  ·  %s +%d" % [trait_name, _selected.bonus]
 	_text(578, 172, _selected.title, 33, GOLD, _serif)
-	_text(578, 209, "%s  ·  %d × %d Felder" % [quality, _selected.size.x, _selected.size.y], 18, PAPER)
+	_text(578, 209, quality + "  ·  " + _footprint(_selected), 18, PAPER)
+	if _selected.slot == Loot.CONSUMABLE:
+		_text(578, 247, "Heilt bis zu %d Leben" % _selected.healing, 19, MINT)
+		if _hero:
+			var after := mini(_hero.max_hp, _hero.hp + _selected.healing)
+			_text(578, 328, "Leben             %d  →  %d" % [_hero.hp, after], 22, PAPER)
+		if _equip.disabled:
+			_text(578, 386, "Nur bei Verwundung verwendbar.", 18, MUTED)
+		_text(578, 615, _notice, 17, Color("ffbf76"))
+		return
 	var comparison := "Angelegt"
 	if in_bag:
 		comparison = "Ersetzt " + worn.title if worn else SLOTS[_selected.slot] + "  ·  Platz frei"
@@ -254,34 +218,3 @@ func _row(y: int, label: String, current: int, after: int) -> void:
 	var change := after - current
 	if change:
 		_text(944, y, "%+d" % change, 19, MINT if change > 0 else Color("ffae91"))
-
-
-func _text(x: float, y: float, text: String, height: int, color: Color,
-		font: Font = ThemeDB.fallback_font) -> void:
-	draw_string(font, Vector2(x, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, height, color)
-
-
-func _icon(p: Vector2, item: Loot, height: float) -> void:
-	var scale_factor := height / 100.0
-	draw_set_transform(_origin() + p, 0.0, Vector2.ONE * scale_factor)
-	if item.slot == Loot.WEAPON:
-		var blade := GOLD if item.id == "bronze" else Color("c2d5dd")
-		draw_line(Vector2(0, 25), Vector2(0, 47), Color("ad663d"), 6)
-		draw_circle(Vector2(0, 47), 4, GOLD)
-		draw_colored_polygon(PackedVector2Array([Vector2(0, -50), Vector2(8, -33),
-			Vector2(6, 23), Vector2(-6, 23), Vector2(-8, -33)]), blade)
-		draw_colored_polygon(PackedVector2Array([Vector2(0, -50), Vector2(8, -33),
-			Vector2(6, 23), Vector2(0, 23)]), blade.darkened(0.35))
-		draw_polyline(PackedVector2Array([Vector2(-15, 27), Vector2(0, 22), Vector2(15, 27)]), GOLD, 5)
-		draw_circle(Vector2(0, 23), 4, MINT)
-	else:
-		var steel := Color("7b93a4") if item.id == "mail" else Color("b58954")
-		for side in [-1, 1]:
-			var half := PackedVector2Array([Vector2(0, -28), Vector2(14, -46), Vector2(38, -35),
-				Vector2(25, -12), Vector2(21, 36), Vector2(0, 48)])
-			draw_colored_polygon(Transform2D.IDENTITY.scaled(Vector2(side, 1)) * half,
-				steel if side < 0 else steel.darkened(0.25))
-			draw_line(Vector2(side * 28, -29), Vector2(0, -6), GOLD, 4)
-		draw_line(Vector2(-22, 23), Vector2(22, 23), Color("623923"), 10)
-		draw_rect(Rect2(-6, 18, 12, 10), GOLD, false, 3)
-	draw_set_transform(_origin())

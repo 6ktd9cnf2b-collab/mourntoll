@@ -1,56 +1,178 @@
 extends Node3D
 
+const Checkpoint = preload("res://game/checkpoint.gd")
 const Descent = preload("res://game/descent.gd")
 const Dungeon = preload("res://game/dungeon.gd")
 const Encounter = preload("res://game/encounter.gd")
+const Journey = preload("res://game/journey.gd")
+const SaveStore = preload("res://game/save_store.gd")
 const Fighter = preload("res://game/fighter.gd")
 const Figure = preload("res://art/figure.gd")
+const EntryPanel = preload("res://art/entry_panel.gd")
 const InventoryPanel = preload("res://art/inventory_panel.gd")
+const ShopPanel = preload("res://art/shop_panel.gd")
+const SkillsPanel = preload("res://art/skills_panel.gd")
+const Village = preload("res://art/village.gd")
 const Loot = preload("res://game/loot.gd")
 const Soundscape = preload("res://audio/soundscape.gd")
 const CAMERA_OFFSET := Vector3(12, 14, 12)
 const VIEW_SIZE := Vector2(18.56, 11.6)
 const DEFAULT_SEED := 1873
 
-var descent: Descent
+var store := SaveStore.new()
+var journey := Journey.new(DEFAULT_SEED)
+var descent: Descent:
+	get: return journey.run
 var game: Encounter:
-	get: return descent.game
+	get: return _town if in_village() else descent.game
 var hero := Figure.new(false)
 var warden := Figure.new(true)
 var sound := Soundscape.new()
 var panel := InventoryPanel.new()
+var menu := EntryPanel.new()
+var shop := ShopPanel.new()
+var skills := SkillsPanel.new()
+var village := Village.new()
+var _town := Encounter.new()
+var _target := Vector2.INF
+var _resume: Journey
+var _safe := {}
 var _step := 0.0
 var _fall := 0.0
 var _follow_weight := 0.55
+var _pulse := 0.0
 @onready var camera: Camera3D = $Camera
 @onready var halo := _mark(0.58, Color("7dfbead9"))
 @onready var goal := _mark(0.32, Color("ffedac"))
 @onready var threat := _mark(Fighter.WARDEN.reach, Color("ff5424"))
+@onready var effect := _mark(1.0, Color("ffe6a5"))
 
 
 func _ready() -> void:
 	get_window().min_size = Vector2i(720, 480)
 	hero.name = "Hero"
 	warden.name = "Warden"
-	add_child(hero)
-	add_child(warden)
-	add_child(sound)
-	$HUD.add_child(panel)
+	for node in [village, hero, warden, sound, menu]:
+		add_child(node)
+	for window in [panel, shop, skills]:
+		$HUD.add_child(window)
+		window.visibility_changed.connect(_pause)
+		window.changed.connect(_change)
+	menu.visibility_changed.connect(_pause)
 	$HUD.restart.connect(_restart)
 	$HUD.bag_requested.connect(_toggle_bag)
 	$HUD.sound_requested.connect(_toggle_sound)
+	$HUD.skills_requested.connect(_toggle_skills)
+	$HUD.cast_requested.connect(_cast)
 	sound.bell.connect($HUD.ring)
-	panel.visibility_changed.connect(func(): sound.set_process(not panel.visible))
-	panel.changed.connect(func(): descent.apply_gear())
 	panel.dropped.connect(func(item: Loot): descent.drop(item))
 	get_viewport().size_changed.connect(_resize)
+	menu.new_game.connect(_new_game)
+	menu.resume_game.connect(_continue)
+	_show_village()
+	$HUD.hide()
+	_resume = store.read()
+	var detail := ""
+	if _resume:
+		var place: String = $HUD.NAMES[_resume.run.current] if _resume.run else "Dorf"
+		detail = "%s  ·  Stufe %d  ·  %d Münzen" % [place, _resume.skills.level(), _resume.inventory.gold]
+	menu.show_title(detail, store.message, store.locked)
+
+
+func _new_game() -> void:
 	var value := DEFAULT_SEED
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--seed="):
 			value = Dungeon.parse_seed(arg.trim_prefix("--seed="))
-	_start(Descent.new(DEFAULT_SEED if value < 0 else value))
+	journey = Journey.new(DEFAULT_SEED if value < 0 else value)
+	_begin()
+	_save()
 	if value < 0:
 		$HUD.notice("Ungültiger Seed. Verwende %d." % DEFAULT_SEED)
+
+
+func _continue() -> void:
+	journey = _resume
+	_safe = Checkpoint.encode(journey)
+	_begin()
+	if not store.message.is_empty():
+		$HUD.notice(store.message)
+
+
+func _begin() -> void:
+	_resume = null
+	menu.hide()
+	$HUD.show()
+	if in_village():
+		_show_village()
+		sound.enter_room(Village.STAIRS)
+		sound.listen(game.hero_pos)
+	else:
+		_start()
+
+
+func _save() -> void:
+	# Bis zum Sieg gilt der Zustand vor dem ersten Schlag – auch für verbrauchte Tränke.
+	if descent and (descent.finished() or (descent.guarded() and (game.alert or game.attacking))):
+		return
+	_safe = Checkpoint.encode(journey)
+	var ok := not store.locked and store.write(_safe)
+	$HUD.save_failed = not ok
+	if not ok:
+		$HUD.notice(store.message)
+
+
+func _restart() -> void:
+	journey = Checkpoint.decode(_safe)
+	_start()
+
+
+func in_village() -> bool:
+	return descent == null
+
+
+func _show_village() -> void:
+	village.show()
+	$Crypt.hide()
+	$Crypt.set_process(false)
+	warden.hide()
+	_step = 0.0
+	_pulse = 0.0
+	_target = Vector2.INF
+	_town.warden.hp = 0
+	_town.route.clear()
+	_town.hero_pos = Village.RETURN if journey.returned else Village.START
+	journey.inventory.apply_to(game.hero)
+	game.hero.hp = game.hero.max_hp
+	hero.reset()
+	hero.position = _world(game.hero_pos)
+	hero.look_at(_world(Village.STAIRS))
+	$HUD.reset(journey, game, camera)
+	_resize()
+	_update_view(0.0)
+
+
+func village_stairs() -> Vector3:
+	return _world(Village.STAIRS)
+
+
+func _town_step(delta: float) -> void:
+	game.advance(delta)
+	if not game.route.is_empty() or not _target.is_finite():
+		return
+	var destination := _target
+	_target = Vector2.INF
+	match destination:
+		Village.STAIRS:
+			journey.depart()
+			_start()
+			_save()
+		Village.RESIDENT:
+			journey.spoke = true
+			menu.talk(journey.returned)
+			_save()
+		Village.SMITH, Village.MERCHANT:
+			shop.open(journey.inventory, 0 if destination == Village.SMITH else 1)
 
 
 func _resize() -> void:
@@ -58,26 +180,37 @@ func _resize() -> void:
 	camera.size = maxf(VIEW_SIZE.y, VIEW_SIZE.x / viewport.aspect())
 
 
-func _restart() -> void:
-	_start(descent.next_descent() if descent.returned else descent.retry())
-
-
-func _start(run: Descent) -> void:
-	descent = run
+func _start() -> void:
+	village.hide()
+	$Crypt.show()
+	$Crypt.set_process(true)
 	descent.entered.connect(_enter_room)
+	descent.entered.connect(_save)
 	descent.ground_changed.connect(_refresh_loot)
 	descent.picked_up.connect(_inspect)
 	descent.bag_full.connect(func(): $HUD.notice("Tasche voll. Der Fund bleibt liegen."))
 	descent.ended.connect(_end_run)
+	descent.victory.connect(_win)
 	_enter_room()
 	if descent.plan.fallback:
 		$HUD.notice("Ersatzplan für Seed %d" % descent.plan.seed_value)
+
+
+func _win(gold: int, xp: int, explanation: String) -> void:
+	var text := "+%d Münzen" % gold
+	if xp > 0:
+		text += "   ·   +%d EP" % xp
+	if not explanation.is_empty():
+		text += "   ·   " + explanation
+	$HUD.notice(text, 5200)
+	_save()
 
 
 func _enter_room() -> void:
 	var index := descent.current
 	var plan := descent.plan
 	$Crypt.build(game.room, plan.seed_value + index, plan.stairs(index), index == Dungeon.EXIT)
+	_pulse = 0
 	_step = 0
 	_fall = 0
 	_follow_weight = 0.55 if descent.guarded() else 0.28
@@ -92,7 +225,7 @@ func _enter_room() -> void:
 	else:
 		hero.look_at(Vector3.ZERO)
 	_refresh_loot()
-	$HUD.reset(descent, camera)
+	$HUD.reset(journey, game, camera)
 	sound.enter_room(descent.threshold(descent.forward()))
 	sound.listen(game.hero_pos)
 	_resize()
@@ -100,10 +233,15 @@ func _enter_room() -> void:
 
 
 func _end_run() -> void:
-	if descent.returned:
-		sound.stop()
-	else:
+	if not descent.returned:
 		sound.defeat(game.hero_pos)
+		return
+	journey.return_home()
+	_show_village()
+	sound.enter_room(Village.STAIRS)
+	sound.listen(game.hero_pos)
+	$HUD.notice("Zurück im Dorf. Deine Funde sind gesichert.")
+	_save()
 
 
 func _refresh_loot() -> void:
@@ -112,14 +250,38 @@ func _refresh_loot() -> void:
 
 func _inspect(item: Loot) -> void:
 	sound.play(&"loot", game.hero_pos)
-	panel.open(descent.inventory, item)
+	panel.open(journey.inventory, item, game.hero)
+	_save()
+
+
+func _change() -> void:
+	journey.inventory.apply_to(game.hero)
+	if in_village():
+		game.hero.hp = game.hero.max_hp
+	_save()
+
+
+func _paused() -> bool:
+	return menu.visible or shop.visible or skills.visible or panel.visible
+
+
+func _pause() -> void:
+	sound.set_process(not _paused())
+	$HUD.block_controls(_paused())
 
 
 func _toggle_bag() -> void:
 	if panel.visible:
 		panel.close()
-	elif not descent.finished():
-		panel.open(descent.inventory)
+	elif not _paused() and (in_village() or not descent.finished()):
+		panel.open(journey.inventory, null, game.hero, not in_village())
+
+
+func _toggle_skills() -> void:
+	if skills.visible:
+		skills.close()
+	elif not _paused() and (in_village() or not descent.finished()):
+		skills.open(journey.skills)
 
 
 func _toggle_sound() -> void:
@@ -127,14 +289,40 @@ func _toggle_sound() -> void:
 	$HUD.set_muted(sound.muted)
 
 
+func _cast() -> void:
+	if _paused() or in_village() or descent.finished():
+		return
+	var hp := game.warden.hp
+	var failure := descent.cast()
+	if not failure.is_empty():
+		$HUD.notice(failure)
+		return
+	sound.play(&"attack", game.hero_pos)
+	_pulse = 0.36
+	effect.position = hero.position + Vector3.UP * 0.1
+	if hp != game.warden.hp:
+		warden.hit()
+		sound.play(&"hit", game.warden_pos)
+		effect.position = warden.position + Vector3.UP * 0.1
+
+
 func _input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
-	if event.keycode == KEY_I or (panel.visible and event.keycode == KEY_ESCAPE):
+	if event.keycode == KEY_ESCAPE:
+		for window in [panel, skills, menu, shop]:
+			if window.visible:
+				window.close()
+				break
+	elif event.keycode == KEY_I:
 		_toggle_bag()
+	elif event.keycode == KEY_K:
+		_toggle_skills()
+	elif event.keycode == KEY_Q:
+		_cast()
 	elif event.keycode == KEY_M:
 		_toggle_sound()
-	elif event.keycode == KEY_R and descent.finished():
+	elif event.keycode == KEY_R and descent and descent.finished():
 		_restart()
 	else:
 		return
@@ -142,28 +330,36 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if descent.finished() or panel.visible:
+	if _paused() or (descent and descent.finished()):
 		return
 	if not event is InputEventMouseButton or not event.pressed or event.button_index != MOUSE_BUTTON_LEFT:
 		return
 	var cursor: Vector2 = event.position
 	var target: Variant = $HUD.target_at(cursor)
-	if _targets_warden(cursor):
+	var ray := camera.project_ray_origin(cursor)
+	var point: Vector3 = Plane(Vector3.UP).intersects_ray(ray, camera.project_ray_normal(cursor))
+	var goal_point := Vector2(point.x, point.z)
+	if in_village():
+		if target is Vector2:
+			goal_point = target
+		if not Village.walkable(goal_point):
+			$HUD.reject(cursor)
+			return
+		_target = goal_point if target is Vector2 else Vector2.INF
+		game.route = PackedVector2Array([goal_point])
+	elif _targets_warden(cursor):
 		descent.attack()
 	elif target is Loot:
 		descent.collect(target)
 	elif target is int:
 		if not descent.travel(target):
 			$HUD.notice("Besiege zuerst den Glockenhüter.")
-	else:
-		var ray := camera.project_ray_origin(cursor)
-		var point: Vector3 = Plane(Vector3.UP).intersects_ray(ray, camera.project_ray_normal(cursor))
-		if not descent.move_to(Vector2(point.x, point.z)):
-			$HUD.reject(cursor)
+	elif not descent.move_to(goal_point):
+		$HUD.reject(cursor)
 
 
 func _targets_warden(cursor: Vector2) -> bool:
-	if not descent.guarded():
+	if in_village() or not descent.guarded():
 		return false
 	var feet := camera.unproject_position(warden.position)
 	var head := camera.unproject_position(warden.position + Vector3.UP * 2.25)
@@ -172,17 +368,20 @@ func _targets_warden(cursor: Vector2) -> bool:
 
 
 func _physics_process(delta: float) -> void:
-	if panel.visible:
+	if _paused():
 		Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 		return
-	var room := game.room
+	var before := game
 	var hp := game.hero.hp
 	var enemy_hp := game.warden.hp
 	var preparing := game.warden.phase == Fighter.Phase.WINDUP
 	var swinging := game.hero.phase == Fighter.Phase.WINDUP
 	var previous := game.hero_pos
-	descent.advance(delta)
-	if room != game.room:
+	if in_village():
+		_town_step(delta)
+	else:
+		descent.advance(delta)
+	if before != game:
 		return
 	sound.listen(game.hero_pos)
 	_step += previous.distance_to(game.hero_pos)
@@ -200,7 +399,7 @@ func _physics_process(delta: float) -> void:
 	if enemy_hp != game.warden.hp:
 		warden.hit()
 		sound.play(&"hit", game.warden_pos)
-	if not descent.guarded() and warden.visible:
+	if warden.visible and not descent.guarded():
 		_fall += delta
 		warden.visible = _fall < 0.65
 	_update_view(delta)
@@ -210,24 +409,31 @@ func _update_view(delta: float) -> void:
 	_pose(hero, game.hero, game.hero_pos, game.warden_pos, delta)
 	if warden.visible:
 		_pose(warden, game.warden, game.warden_pos, game.hero_pos, delta)
-	if not descent.guarded():
+	if descent and not descent.guarded():
 		_follow_weight = move_toward(_follow_weight, 0.28, delta * 0.6)
-	var focus := hero.position * _follow_weight + Vector3.UP * 0.5
+	var focus := Vector3.UP * 0.5
+	if descent:
+		focus += hero.position * _follow_weight
 	camera.position = focus + CAMERA_OFFSET
 	camera.look_at(focus)
 	_update_marks()
 	var points: Array[Vector3] = [hero.position]
 	if warden.visible:
 		points.append(warden.position)
-	for point in descent.ground().values():
-		points.append(_world(point))
-	if goal.visible:
-		points.append(goal.position)
-	$Crypt.reveal(points, CAMERA_OFFSET)
+	if descent:
+		for point in descent.ground().values():
+			points.append(_world(point))
+		if goal.visible:
+			points.append(goal.position)
+		$Crypt.reveal(points, CAMERA_OFFSET)
+	_pulse = maxf(0.0, _pulse - delta)
+	effect.visible = _pulse > 0
+	if effect.visible:
+		effect.scale = Vector3.ONE * (1.55 - 3.5 * _pulse)
 	$HUD.queue_redraw()
 	var mouse := get_viewport().get_mouse_position()
 	var hover := _targets_warden(mouse) or $HUD.target_at(mouse) != null
-	var hand := not descent.finished() and hover
+	var hand := (in_village() or not descent.finished()) and hover
 	Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if hand else Input.CURSOR_ARROW)
 
 
@@ -247,7 +453,7 @@ func _pose(figure: Figure, actor: Fighter, point: Vector2, rival: Vector2, delta
 
 
 func _world(point: Vector2) -> Vector3:
-	return Vector3(point.x, $Crypt.floor_height(point), point.y)
+	return Vector3(point.x, 0.0 if in_village() else $Crypt.floor_height(point), point.y)
 
 
 func _mark(radius: float, color: Color) -> MeshInstance3D:
@@ -268,13 +474,13 @@ func _mark(radius: float, color: Color) -> MeshInstance3D:
 func _update_marks() -> void:
 	var lift := Vector3.UP * (0.12 if hero.position.y > 0 else 0.02)
 	halo.position = hero.position + lift
-	halo.visible = not descent.finished()
-	goal.visible = not descent.finished() and not game.route.is_empty()
+	halo.visible = in_village() or not descent.finished()
+	goal.visible = halo.visible and not game.route.is_empty()
 	if goal.visible:
 		goal.position = _world(game.route[-1]) + Vector3.UP * 0.035
 		if goal.position.y > 0.04:
 			goal.position.y += 0.1
-	threat.visible = not descent.finished() and game.warden.phase == Fighter.Phase.WINDUP
+	threat.visible = not in_village() and not descent.finished() and game.warden.phase == Fighter.Phase.WINDUP
 	if threat.visible:
 		threat.position = warden.position + lift
 		threat.mesh.material.set_shader_parameter("charge", game.warden.progress())

@@ -3,7 +3,11 @@ extends Control
 signal restart
 signal bag_requested
 signal sound_requested
+signal skills_requested
+signal cast_requested
 
+const Village = preload("res://art/village.gd")
+const Journey = preload("res://game/journey.gd")
 const Descent = preload("res://game/descent.gd")
 const Dungeon = preload("res://game/dungeon.gd")
 const Loot = preload("res://game/loot.gd")
@@ -23,6 +27,10 @@ var _serif := SystemFont.new()
 var _button: Button
 var _sound: Button
 var _bag: Button
+var _skills: Button
+var _cast: Button
+var _journey: Journey
+var save_failed := false
 var _run: Descent
 var _targets := {}
 var _notice_until := 0
@@ -46,10 +54,14 @@ func _ready() -> void:
 	_shade.height = 512
 	_button = _control("Restart", "Neuer Abstieg   [R]", Vector2(268, 52))
 	_button.pressed.connect(func(): restart.emit())
-	_bag = _control("Bag", "Inventar   [I]", Vector2(158, 48))
+	_bag = _control("Bag", "Inventar  [I]", Vector2(142, 44))
 	_bag.pressed.connect(func(): bag_requested.emit())
-	_sound = _control("Sound", "", Vector2(142, 48))
+	_sound = _control("Sound", "", Vector2(139, 44))
 	_sound.pressed.connect(func(): sound_requested.emit())
+	_skills = _control("Skills", "Fähigkeiten  [K]", Vector2(181, 44))
+	_skills.pressed.connect(func(): skills_requested.emit())
+	_cast = _control("Cast", "", Vector2(476, 44))
+	_cast.pressed.connect(func(): cast_requested.emit())
 	set_muted(false)
 	resized.connect(_layout)
 	_layout()
@@ -57,8 +69,10 @@ func _ready() -> void:
 
 func _layout() -> void:
 	_button.position = (size - _button.size) * 0.5 + Vector2.DOWN * 96
-	_bag.position = Vector2(size.x * 0.5 - 158, size.y - 78)
-	_sound.position = _bag.position + Vector2(174, 0)
+	_bag.position = Vector2(size.x * 0.5 - 238, size.y - 63)
+	_skills.position = _bag.position + Vector2(149, 0)
+	_sound.position = _bag.position + Vector2(337, 0)
+	_cast.position = _bag.position - Vector2(0, 51)
 
 
 func _control(key: String, caption: String, dimensions: Vector2) -> Button:
@@ -81,14 +95,17 @@ func _control(key: String, caption: String, dimensions: Vector2) -> Button:
 	return button
 
 
-func reset(run: Descent, camera: Camera3D) -> void:
-	_run = run
-	_game = run.game
+func reset(journey: Journey, game: Encounter, camera: Camera3D) -> void:
+	_journey = journey
+	_run = journey.run
+	_game = game
 	_camera = camera
 	_targets.clear()
 	_button.hide()
 	_sound.show()
 	_bag.show()
+	_skills.show()
+	_cast.visible = _run != null and _run.guarded()
 	_until = 0
 	_rang = 0
 	_notice_until = 0
@@ -99,9 +116,14 @@ func set_muted(muted: bool) -> void:
 	_sound.text = "Ton aus   [M]" if muted else "Ton an   [M]"
 
 
-func notice(message: String) -> void:
+func block_controls(blocked: bool) -> void:
+	for button in [_bag, _skills, _cast, _sound]:
+		button.focus_mode = FOCUS_NONE if blocked else FOCUS_ALL
+
+
+func notice(message: String, duration := 2600) -> void:
 	_message = message
-	_notice_until = Time.get_ticks_msec() + 2600
+	_notice_until = Time.get_ticks_msec() + duration
 
 
 func ring() -> void:
@@ -112,6 +134,13 @@ func target_at(cursor: Vector2) -> Variant:
 	for target in _targets:
 		if _targets[target].has_point(cursor):
 			return target
+	if not _run:
+		for point in [Village.STAIRS, Village.SMITH, Village.MERCHANT, Village.RESIDENT]:
+			var foot := _screen(Village.landmark(point))
+			var nearest := Geometry2D.get_closest_point_to_segment(cursor, foot, foot + Vector2.UP * 100)
+			if cursor.distance_to(nearest) < 52 or cursor.distance_to(_screen(point)) < 36:
+				return point
+		return null
 	for item: Loot in _run.ground():
 		if cursor.distance_to(_screen(_run.ground()[item])) < 42:
 			return item
@@ -132,20 +161,33 @@ func reject(point: Vector2) -> void:
 
 
 func _draw() -> void:
+	if not _journey:
+		return
 	draw_texture_rect(_shade, Rect2(Vector2.ZERO, size), false)
 	_title()
 	_player()
-	if _run.finished():
+	if _run and _run.finished():
 		_outcome()
 		return
 	_targets.clear()
-	_map()
-	_landmarks()
-	if _run.guarded():
-		_enemy()
+	_cast.visible = _run != null and _run.guarded()
+	if not _run:
+		_village()
+	else:
+		_map()
+		_landmarks()
+		if _run.guarded():
+			_enemy()
+			_cast.text = "[Q]   " + _journey.skills.summary()
+			_cast.tooltip_text = _journey.skills.effect(_journey.skills.active)
 	var now := Time.get_ticks_msec()
+	if save_failed:
+		_text(Vector2(size.x * 0.5, 40), "Nicht gespeichert", 19, Color("ffac8c"))
 	if now < _notice_until:
-		_text(Vector2(size.x * 0.5, size.y - 119), _message, 20, PAPER)
+		var width := ThemeDB.fallback_font.get_string_size(_message, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		var center := Vector2(size.x * 0.5, size.y - 142)
+		draw_rect(Rect2(center - Vector2(width * 0.5 + 13, 22), Vector2(width + 26, 34)), INK)
+		_text(center, _message, 18, PAPER)
 	if now - _changed < 230:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.05, 0.65 * (1.0 - (now - _changed) / 230.0)))
 	if Time.get_ticks_msec() < _until:
@@ -157,7 +199,20 @@ func _title() -> void:
 	var p := Vector2(162, 46)
 	_text(p, "M O U R N T O L L", 25, GOLD, _serif)
 	_rule(p + Vector2(0, 14), 112)
-	_text(p + Vector2(0, 41), NAMES[_run.current], 21, PAPER, _serif)
+	_text(p + Vector2(0, 41), NAMES[_run.current] if _run else "Dorfplatz", 21, PAPER, _serif)
+	_text(p + Vector2(0, 68), "Stufe %d   ·   %d Münzen" % [
+		_journey.skills.level(), _journey.inventory.gold], 16, GOLD)
+
+
+func _village() -> void:
+	var p := Vector2(size.x - 212, 48)
+	_text(p, "Finde die Quelle des Läutens", 22, GOLD, _serif)
+	_text(p + Vector2(0, 30), "Die Treppe führt ins Gewölbe.", 17, PAPER)
+	_waves(Village.STAIRS)
+	_label(Village.STAIRS, Village.landmark(Village.STAIRS), "↓   Ins Gewölbe", GOLD)
+	_label(Village.SMITH, Village.landmark(Village.SMITH), "Schmied Raban", PAPER)
+	_label(Village.MERCHANT, Village.landmark(Village.MERCHANT), "Krämerin Enna", PAPER)
+	_label(Village.RESIDENT, Village.landmark(Village.RESIDENT), "Odo  ·  Sprechen", PAPER)
 
 
 func _map() -> void:
@@ -178,17 +233,23 @@ func _map() -> void:
 	_text(center + Vector2(0, 62), "Seed %d  ·  v%d" % [plan.seed_value, Dungeon.VERSION], 15, PAPER)
 
 
-func _landmarks() -> void:
-	var forward := _run.forward()
+func _waves(source: Vector2) -> void:
 	var elapsed := (Time.get_ticks_msec() - _rang) / 1000.0
 	if _rang > 0 and elapsed < 1.8:
-		var point := _screen(_run.threshold(forward)).clamp(Vector2.ONE * 35, size - Vector2.ONE * 35)
+		var point := _screen(source).clamp(Vector2.ONE * 35, size - Vector2.ONE * 35)
 		var wave := GOLD
 		wave.a = 1.0 - elapsed / 1.8
 		for radius in [14, 23]:
 			draw_arc(point, radius + elapsed * 42, 0, TAU, 48, wave, 2.5, true)
+
+
+func _landmarks() -> void:
+	var forward := _run.forward()
+	_waves(_run.threshold(forward))
 	for item: Loot in _run.ground():
 		var bonus := "+%d Schaden" % item.damage if item.damage else "+%d Leben" % item.life
+		if item.healing:
+			bonus = "Heilt %d" % item.healing
 		_label(item, _run.ground()[item], item.title + "   " + bonus, MINT)
 	if not _run.guarded():
 		for index in _run.connections():
@@ -213,13 +274,13 @@ func _label(key: Variant, point: Vector2, caption: String, color: Color) -> void
 func _label_rect(foot: Vector2, width: float) -> Rect2:
 	var player := Rect2(_screen(_game.hero_pos) - Vector2(48, 128), Vector2(96, 142))
 	var x := clampf(foot.x - width * 0.5, 12, size.x - width - 12)
-	var y := clampf(foot.y - 96, 146, size.y - 158)
+	var y := clampf(foot.y - (96 if _run else 165), 125 if not _run else 146, size.y - 176)
 	# Zuerst über dem Ziel, dann in benachbarten Zeilen. Die Figur und
 	# bereits platzierte Namen bleiben frei, auch bei mehreren abgelegten Funden.
 	for i in 28:
 		var row := ceili(i * 0.5) * (-1 if i % 2 else 1)
 		var rect := Rect2(Vector2(x, y + row * 44).round(), Vector2(width, 38))
-		if rect.position.y < 146 or rect.end.y > size.y - 110 or rect.intersects(player):
+		if rect.position.y < (146 if _run else 125) or rect.end.y > size.y - 129 or rect.intersects(player):
 			continue
 		if not _targets.values().any(func(r: Rect2): return r.grow(3).intersects(rect)):
 			return rect
@@ -244,7 +305,7 @@ func _player() -> void:
 	_health(bar, 230, 15, _game.hero, MINT)
 	_text(bar + Vector2(-88, -16), "Leben", 19, PAPER, _serif)
 	_text(bar + Vector2(70, -16), _score(_game.hero), 17, PAPER)
-	if _run.finished():
+	if _run and _run.finished():
 		return
 	var action := "Angriff" if _game.attacking else "Bereit"
 	if _game.hero.phase == Fighter.Phase.RECOVERY:
@@ -252,8 +313,15 @@ func _player() -> void:
 	elif not _game.route.is_empty():
 		action = "In Bewegung"
 	_text(bar + Vector2(0, 31), "%d Schaden   ·   %s" % [_game.hero.damage, action], 16, GOLD)
-	var right := Vector2(size.x - 206, size.y - 59)
-	if not _run.guarded():
+	var right := Vector2(size.x - 191, size.y - 59)
+	if _run and _run.guarded():
+		var remaining := _journey.skills.cooldown
+		var state := "Bereit" if remaining <= 0 else "Noch %.1f s" % remaining
+		_text(bar + Vector2(0, -43), "%d Kraft   ·   %s" % [int(_journey.skills.energy), state], 16, MINT)
+	if not _run:
+		_text(right, "Klicke zum Laufen auf den Boden", 17, PAPER)
+		_text(right + Vector2(0, 26), "oder wähle ein Ziel.", 17, PAPER)
+	elif not _run.guarded():
 		var tip := "Folge dem Läuten."
 		if not _run.ground().is_empty():
 			tip = "Klicke auf den Fund."
@@ -338,6 +406,6 @@ func _rule(center: Vector2, half_width: float) -> void:
 
 func _text(center: Vector2, content: String, height: int, color: Color,
 		font: Font = ThemeDB.fallback_font) -> void:
-	var start := (center - Vector2(420, 0)).round()
-	draw_string_outline(font, start, content, HORIZONTAL_ALIGNMENT_CENTER, 840, height, 5, INK)
-	draw_string(font, start, content, HORIZONTAL_ALIGNMENT_CENTER, 840, height, color)
+	var start := (center - Vector2(620, 0)).round()
+	draw_string_outline(font, start, content, HORIZONTAL_ALIGNMENT_CENTER, 1240, height, 5, INK)
+	draw_string(font, start, content, HORIZONTAL_ALIGNMENT_CENTER, 1240, height, color)

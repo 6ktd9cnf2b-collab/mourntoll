@@ -85,6 +85,16 @@ func _pair(hud: Probe, game: Duel.Encounter, viewport: SubViewport, camera: Came
 				var head := camera.unproject_position(Vector3(foe.pos.x, height, foe.pos.y))
 				check.call(not bars.any(func(bar: Rect2): return bar.has_point(head)),
 					"Beide Köpfe bleiben frei bei %s und %s" % [extent, offset])
+		for mirror in [false, true]:
+			# Getrennte Figuren, deren Balken der Titel oder die Karte zur Mitte schiebt.
+			game.enemies[0].pos = Vector2(2.4, -7.35) if mirror else Vector2(-7.35, 2.4)
+			game.enemies[1].pos = Vector2(-2, -6.6) if mirror else Vector2(-6.6, -2)
+			hud.queue_redraw()
+			await viewport.get_tree().process_frame
+			await viewport.get_tree().process_frame
+			var bars := hud._enemy_bars
+			check.call(bars.size() == 2 and not bars[0].intersects(bars[1]),
+				"Getrennte Lebensbalken neben Titel und Karte bei %s" % extent)
 
 
 func _keyboard(hud: Probe, pause: Button, root: Viewport, check: Callable) -> void:

@@ -62,6 +62,23 @@ func run(check: Callable) -> void:
 		scene._physics_process(1.0 / 60)
 	check.call(not scene._paused() and scene.game.hero.hp < before[2], "Der unterbrochene Angriff läuft weiter")
 	var path: String = scene.sound.levels.path
+	var shake := menu.get_node_or_null("Shake")
+	var light := menu.get_node_or_null("Light")
+	check.call(shake != null and light != null, "Pause bietet getrennte Schalter für Beben und Licht")
+	if shake and light:
+		scene._impact(scene.hero.position)
+		scene._update_view(0.01)
+		var shaken: Vector3 = scene.camera.position
+		scene._open_pause()
+		shake.pressed.emit()
+		light.pressed.emit()
+		scene._physics_process(1.0)
+		check.call(scene.camera.position == shaken, "Pause hält auch die Kamera an")
+		menu.close()
+		scene._update_view(0.01)
+		check.call(scene.camera.position != shaken and not scene.bursts.bright, "Effekte reduziert")
+		var saved := preload("res://audio/levels.gd").new(path)
+		check.call(saved.load_settings() and not saved.shake and not saved.bright, "Schalter bleiben erhalten")
 	scene.free()
 	if FileAccess.file_exists(path):
 		DirAccess.remove_absolute(path)

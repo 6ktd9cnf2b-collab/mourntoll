@@ -4,6 +4,7 @@ signal footfall
 
 const Weapon = preload("res://art/weapon.gd")
 const Armor = preload("res://art/armor.gd")
+const Hammer = preload("res://art/hammer.gd")
 const Stance = preload("res://art/stance.gd")
 const Sculpture = preload("res://art/sculpture.gd")
 const Wardrobe = preload("res://art/wardrobe.gd")
@@ -64,6 +65,11 @@ var _jaw: Node3D
 var _tail: Node3D
 var _time := 0.0
 var _gait := Gait.new()
+var target_distance := INF
+var _windup := -1.0
+var _interrupted := false
+var _relax := 0.0
+var _impulse := Vector3.ZERO
 var _recoil := 0.0
 var _fall := 0.0
 
@@ -118,33 +124,27 @@ func _humanoid() -> void:
 	if kind in Wardrobe.SETS:
 		_wardrobe = Wardrobe.new(_chest, kind, _material)
 		_cloak = _wardrobe.cloak
-	else:
-		_cloak = _joint(_chest, Vector3(0, 0.565, 0.128), _mantle)
-	if kind == "hero":
-		_hood = _wardrobe.hood
-		_weapon_arm = _joint(_chest, Vector3(-0.26, 0.545, 0), _sleeve)
-		_off_arm = _joint(_chest, Vector3(0.26, 0.545, 0), _sleeve)
+		_weapon_arm = _joint(_chest, Vector3(-0.26, 0.545, 0), _sleeve.bind(-1))
+		_off_arm = _joint(_chest, Vector3(0.26, 0.545, 0), _sleeve.bind(1))
 		for side: int in [-1, 1]:
 			_forearms.append(_joint(_chest, Vector3.ZERO, _gauntlet.bind(side)))
-		equip("", "")
+		if kind == "hero":
+			_hood = _wardrobe.hood
+			equip("", "")
+			return
+		_weapon = _joint(_chest, Vector3.ZERO, _forge_hammer if kind == "boss" else _hammer)
+		if kind == "boss":
+			for side: int in [-1, 1]:
+				_glow(_weapon, Vector3(side * 0.37, 0, -1.05),
+					Vector3(0.025, 0.14, 0.14), Color("ff5718"))
+		_glow_eyes()
 		return
-	if not _wardrobe:
-		Wardrobe.attach(_chest, "Revenant", _material).position = Wardrobe.NECK
-	var eyes := {"archer": GOLD, "cantor": Color("eea2ff"), "stalker": JADE, "lancer": SILVER}
-	for side: int in [-1, 1]:
-		if _wardrobe:
-			_glow(_wardrobe.neck, Vector3(0.043 * side, 0.141, -0.157),
-				Vector3(0.034, 0.009, 0.014), Color("ff9c45"))
-		else:
-			_glow(_chest, Vector3(0.044 * side, 0.829, -0.174),
-				Vector3(0.028, 0.012, 0.019), eyes[kind])
+	_cloak = _joint(_chest, Vector3(0, 0.565, 0.128), _mantle)
+	Wardrobe.attach(_chest, "Revenant", _material).position = Wardrobe.NECK
+	_glow_eyes()
 	_weapon_arm = _joint(_chest, Vector3(-0.26, 0.545, 0), _arm.bind(true))
 	_off_arm = _joint(_chest, Vector3(0.26, 0.545, 0), _arm.bind(false))
 	match kind:
-		"boss":
-			for side: int in [-1, 1]:
-				_glow(_weapon_arm, Vector3(side * 0.37, -0.39, -1.32),
-					Vector3(0.025, 0.14, 0.14), Color("ff5718"))
 		"archer":
 			_string = _joint(_weapon_arm, Vector3(0.28, 0, -0.54), _bowstring)
 			_arrow = _joint(_weapon_arm, Vector3.ZERO, _shaft)
@@ -161,6 +161,17 @@ func _humanoid() -> void:
 			_orb.material_override = glow
 
 
+func _glow_eyes() -> void:
+	var eyes := {"archer": GOLD, "cantor": Color("eea2ff"), "stalker": JADE, "lancer": SILVER}
+	for side: int in [-1, 1]:
+		if _wardrobe:
+			_glow(_wardrobe.neck, Vector3(0.043 * side, 0.141, -0.157),
+				Vector3(0.034, 0.009, 0.014), Color("ff9c45"))
+		else:
+			_glow(_chest, Vector3(0.044 * side, 0.829, -0.174),
+				Vector3(0.028, 0.012, 0.019), eyes[kind])
+
+
 func equip(weapon: String, armor: String) -> void:
 	if kind != "hero" or (_weapon and weapon == weapon_id and armor == armor_id):
 		return
@@ -168,6 +179,8 @@ func equip(weapon: String, armor: String) -> void:
 	if new_weapon:
 		if _weapon:
 			_weapon.free()
+		_windup = -1.0
+		_relax = 0.0
 		weapon_id = weapon
 		_stance = Stance.new(weapon)
 		_weapon = _joint(_chest, Vector3.ZERO, Weapon.build.bind(self, weapon))
@@ -192,14 +205,41 @@ func equip(weapon: String, armor: String) -> void:
 		_wear(_forearms[1].transform * Vector3.FORWARD)
 
 
-func hit() -> void:
+func hit(direction := Vector3.ZERO, cue: StringName = &"hit") -> void:
+	var push := direction.normalized() if not direction.is_zero_approx() else basis.z.normalized()
+	var strength := 0.29 if cue == &"heavy" else 0.15 if cue == &"thrust" else 0.21
+	_impulse = push * strength
 	_recoil = 1.0
+
+
+func interrupt() -> void:
+	_interrupted = true
+
+
+func _flinch() -> Vector3:
+	if _recoil <= 0.0:
+		return Vector3.ZERO
+	# Der Lichtblitz beginnt beim Kontakt. Der Oberkörper weicht erst
+	# über mehrere Bilder zurück, selbst wenn der Angreifer seitlich steht.
+	var t := 1.0 - _recoil
+	var pulse := (0.09 + 0.91 * smoothstep(0.0, 0.24, t)) * (1.0 - smoothstep(0.24, 1.0, t))
+	var local := basis.orthonormalized().transposed() * _impulse
+	# Bei einem Stoß in den Rücken fangen die Arme den Oberkörper ab,
+	# damit der Kopf beim Ausholen hinter dem Griff bleibt.
+	if kind == "hero" and local.z < 0.0:
+		local.z *= 0.32
+	return Vector3(local.z, 0.48 * local.x, -local.x) * pulse
 
 
 func reset(peaceful := false) -> void:
 	_peaceful = peaceful
 	_time = 0.0
 	_gait.reset()
+	target_distance = INF
+	_windup = -1.0
+	_interrupted = false
+	_relax = 0.0
+	_impulse = Vector3.ZERO
 	_recoil = 0.0
 	_fall = 0.0
 
@@ -211,33 +251,62 @@ func pose(delta: float, walking: bool, windup: float, recovery: float, dead: boo
 	_fall = minf(_fall + delta * 2.4, 1.0) if dead else 0.0
 	_material.set_shader_parameter("flash", _recoil * _recoil)
 	var moving := walking and not dead
+	if _interrupted and recovery >= 0.0 and not dead:
+		# Beim Bannschlag die letzte Pose direkt in die Deckung überblenden.
+		# Rückwärts abgespielt würde z. B. der Schütze erneut spannen.
+		_relax = smoothstep(0.0, 0.24, recovery)
+		windup = _windup
+		recovery = -1.0
+	elif kind == "hero" and not dead and (moving or _relax > 0.0) \
+			and _windup >= 0.0 and windup < 0.0 and recovery < 0.0:
+		_relax = minf(1.0, _relax + delta / 0.17)
+		if _relax < 1.0:
+			windup = _windup
+		else:
+			_windup = -1.0
+	else:
+		_interrupted = false
+		_relax = 0.0
+		if _windup >= 0.0 and recovery >= 0.0 and recovery < 0.05:
+			# Ein Physikschritt kann die Phasengrenze knapp überschreiten.
+			recovery = 0.0
+		_windup = windup
 	# Die Endpose des Angriffs ist zugleich das erste Bild der Erholung.
 	var strike := smoothstep(0.55 if kind == "hero" else 0.84, 1.0, windup)
 	var lift := smoothstep(0.0, 0.64, windup) * (1.0 - strike)
-	var fatigue := (1.0 - smoothstep(0.45, 1.0, recovery)) if recovery >= 0.0 else strike
+	var fatigue := (1.0 - smoothstep(0.16, 0.92, recovery)) if recovery >= 0.0 else strike
+	lift *= 1.0 - _relax
+	fatigue *= 1.0 - _relax
 	if kind == "hound":
 		_gallop(sin(_time * 14.0) if moving else 0.0, lift, fatigue)
 		return
-	var stride := _gait.move(self, delta, moving, distance, lift, fatigue)
+	var stride := _gait.move(self, delta, moving, distance, lift, fatigue, windup, recovery)
 	var swing := -0.118 - _gait.drive * 0.082 + stride * 0.036 + sin(_time * 3.0) * 0.05
 	_cloak.rotation.x = lerpf(swing, 0.24, _fall)
 	_cloak.rotation.y = -0.155 * stride + 0.21 * (lift - fatigue)
 	_cloak.rotation.z = 0.061 * stride + 0.032 * sin(_time * 2.3)
-	var lean := -0.08 + sin(_time * 2.5) * 0.024 + 0.21 * _recoil
+	var lean := -0.08 + sin(_time * 2.5) * 0.024
 	lean -= _gait.drive * (0.156 if kind == "hero" else 0.09)
-	_chest.rotation.x = lerpf(lean + 0.12 * lift - 0.22 * fatigue, 0.0, _fall)
-	_chest.rotation.y = (-0.18 * stride + 0.38 * lift - 0.3 * fatigue) * (1.0 - _fall)
-	_chest.rotation.z = 0.038 * stride * (1.0 - _fall)
+	var run := Vector3(lean, -0.18 * stride, 0.038 * stride)
+	var turn := Vector3(0.12 * lift - 0.22 * fatigue, 0.38 * lift - 0.3 * fatigue, 0.0)
 	if kind == "hero":
 		if _stance.two_handed:
-			_chest.rotation.y *= -0.64
+			run.y = 0.11 * stride
+		turn = _stance.torso(windup, recovery) * (1.0 - _relax)
+	_chest.rotation = (run + turn + _flinch()) * (1.0 - _fall)
+	if kind == "hero":
 		_pilgrim(stride, windup, recovery)
 		if _gait.stepped:
 			footfall.emit()
 		return
-	_enemy_pose(stride, lift, fatigue)
 	if _wardrobe:
+		var sink := smoothstep(0.05, 0.2, recovery) * (1.0 - smoothstep(0.2, 0.44, recovery))
+		_chest.rotation.x -= 0.04 * sink
+		_chest.rotation.z += -0.1 * lift + 0.055 * fatigue
+		Hammer.pose(self, stride, windup, recovery)
 		_wardrobe.follow(_chest, _weapon_arm, _off_arm, stride, _gait.drive, _recoil, _fall, _time)
+	else:
+		_enemy_pose(stride, lift, fatigue)
 
 
 func _enemy_pose(stride: float, lift: float, fatigue: float) -> void:
@@ -262,26 +331,27 @@ func _enemy_pose(stride: float, lift: float, fatigue: float) -> void:
 			_off_arm.rotation.z += 0.67
 		"stalker":
 			_conjure(lift, fatigue, stride)
-		"boss":
-			_swing(lift, fatigue, stride)
-			_chest.rotation.y += 0.25 * lift
-			_weapon_arm.rotation.x += 0.17 * lift + 0.16 * fatigue
-			_off_arm.rotation.z += 0.39 + 0.92 * lift
-		_:
-			_swing(lift, fatigue, stride)
 
 
 func _pilgrim(stride: float, windup: float, recovery: float) -> void:
 	var grip := _stance.carry(stride) if _peaceful else _stance.grip(stride, windup, recovery, _fall)
-	_weapon.transform = _chest.transform.affine_inverse() * grip
-	Stance.reach(_weapon_arm, _forearms[0], _weapon.position)
-	var hand := Vector3(0.45, 0.23, -0.34 - 0.2 * stride)
+	if _relax > 0.0:
+		grip = grip.interpolate_with(_stance.grip(stride, -1.0, -1.0, 0.0), _relax)
+	var slide := _stance.slide(target_distance, windup, recovery) * (1.0 - _relax)
+	if slide > 0.0:
+		grip = _stance.aim(grip, slide)
+	var local := _chest.transform.affine_inverse() * grip
+	local = _stance.fit(local, _weapon_arm.position, _off_arm.position)
+	_weapon.transform = local.translated_local(Vector3.BACK * slide)
+	Stance.reach(_weapon_arm, _forearms[0], local.origin)
+	var hand := Vector3(0.443, 0.267, -0.345 - 0.2 * stride)
 	if _stance.two_handed:
-		hand = _weapon.transform * (Vector3.FORWARD * 0.34)
+		hand = local * (Vector3.FORWARD * _stance.forward_grip)
 	else:
-		# Beim Ausschwingen die Schildhand aus der Bahn der Klinge nehmen.
-		var open := smoothstep(0.45, 1.0, windup) if recovery < 0 else 1.0 - smoothstep(0.45, 0.85, recovery)
-		hand += Vector3(0.2, 0.04, 0.24) * open
+		# Erst deckt die freie Hand das Gesicht, dann gibt sie den Hieb frei.
+		var guard := smoothstep(0.0, 0.39, windup) * (1.0 - smoothstep(0.39, 0.78, windup))
+		var open := smoothstep(0.38, 0.98, windup) if recovery < 0 else 1.0 - smoothstep(0.15, 0.8, recovery)
+		hand += (Vector3(-0.027, 0.19, -0.145) * guard + Vector3(0.204, 0.06, 0.256) * open) * (1.0 - _relax)
 		hand = hand.lerp(Vector3(0.62, 0.1, 0), _fall)
 	Stance.reach(_off_arm, _forearms[1], hand)
 	_wardrobe.follow(_chest, _weapon_arm, _off_arm, stride, _gait.drive, _recoil, _fall, _time)
@@ -298,13 +368,8 @@ func _wear(hand: Vector3) -> void:
 			var back := Basis(Vector3.RIGHT, -0.29) * Basis(Vector3.UP, PI)
 			_worn.transform = _cloak.transform * Transform3D(back, Vector3(0, -0.37, 0.15))
 		else:
-			_worn.transform = Transform3D(Basis(Vector3.UP, -0.58), hand)
-
-
-func _swing(lift: float, fatigue: float, stride: float) -> void:
-	_weapon_arm.rotation.x = 0.32 - 0.19 * stride + 1.76 * lift - 0.38 * fatigue
-	_weapon_arm.rotation.y = lerpf(0.49 - 0.38 * lift - 0.55 * fatigue, PI / 2.0, _fall)
-	_off_arm.rotation.x = 0.1 + 0.55 * stride + 0.58 * lift - 0.4 * fatigue
+			_worn.transform = Transform3D(Basis.from_euler(
+				Vector3(-0.125, -0.62 + (0.45 - hand.x) * 1.7, 0.22 - hand.y * 0.46)), hand)
 
 
 func _draw_bow(lift: float, fatigue: float, stride: float) -> void:
@@ -316,7 +381,7 @@ func _draw_bow(lift: float, fatigue: float, stride: float) -> void:
 	_weapon_arm.rotation.y = PI / 2.0 * _fall
 	_string.scale.z = 0.05 + lift * 0.53
 	_arrow.position = _string.transform * (Vector3.BACK * 0.5)
-	_arrow.visible = lift > 0.05 and _fall == 0.0
+	_arrow.visible = lift > 0.05 and _fall == 0.0 and not _interrupted
 	var nock := _weapon_arm.transform * _arrow.position
 	# Beim Sturz löst sich die Zughand vom Bogen und fällt seitlich herab.
 	var hand := (nock - _off_arm.position).lerp(Vector3(0.26, -0.62, -0.08), _fall)
@@ -545,7 +610,10 @@ func _glow(parent: Node3D, at: Vector3, size: Vector3, color: Color) -> void:
 	parent.add_child(eyes)
 
 
-func _sleeve() -> void:
+func _sleeve(side: int) -> void:
+	# Der Niet des Ellenbogenschutzes sitzt außen.
+	var stud := Vector3(side * 0.078, 0, -0.938)
+	_sculpture.oval(stud, Vector3(0.01, 0.026, 0.061), _trim, Sculpture.TRIM, 8)
 	_span(Vector3.ZERO, Vector3.FORWARD, 0.089, 0.063, LEATHER)
 	_sculpture.oval(Vector3.FORWARD, Vector3(0.078, 0.078, 0.201), DARK, Sculpture.HIDE)
 	for i in 3:
@@ -583,13 +651,12 @@ func _glove(grip: Vector3, size: Vector3, side := 1) -> void:
 
 
 func _arm(armed: bool) -> void:
-	if kind not in Wardrobe.SETS:
-		_sculpture.oval(Vector3.ZERO, Vector3(0.129, 0.117, 0.129), _armor, Sculpture.METAL)
-		for i in 3:
-			var y := 0.021 - 0.063 * i
-			var r := 0.129 * (1.0 - i * 0.075)
-			_band(y - 0.061, y, r, r - 0.009, _armor)
-			_band(y - 0.068, y - 0.055, r + 0.005, r + 0.005, _trim)
+	_sculpture.oval(Vector3.ZERO, Vector3(0.129, 0.117, 0.129), _armor, Sculpture.METAL)
+	for i in 3:
+		var y := 0.021 - 0.063 * i
+		var r := 0.129 * (1.0 - i * 0.075)
+		_band(y - 0.061, y, r, r - 0.009, _armor)
+		_band(y - 0.068, y - 0.055, r + 0.005, r + 0.005, _trim)
 	if kind == "archer":
 		_bow(armed)
 		return
@@ -600,10 +667,6 @@ func _arm(armed: bool) -> void:
 	_span(elbow.lerp(GRIP, 0.6), elbow.lerp(GRIP, 0.75), 0.08, 0.075, _trim)
 	_glove(GRIP, Vector3(0.084, 0.072, 0.08))
 	match kind:
-		"boss":
-			if armed:
-				_forge_hammer()
-			return
 		"lancer":
 			if not armed:
 				_shield()
@@ -615,14 +678,15 @@ func _arm(armed: bool) -> void:
 		"stalker":
 			_claws()
 			return
-	if not armed:
-		return
-	_span(GRIP + Vector3.BACK * 0.285, GRIP + Vector3.FORWARD * 0.94, 0.044, 0.037, LEATHER)
+
+
+func _hammer() -> void:
+	_span(Vector3.BACK * 0.285, Vector3.FORWARD * 0.94, 0.044, 0.037, LEATHER)
 	for i in 7:
-		var bind := GRIP + Vector3.FORWARD * (0.126 + 0.11 * i)
+		var bind := Vector3.FORWARD * (0.126 + 0.11 * i)
 		_span(bind, bind + Vector3.FORWARD * 0.024, 0.048, 0.046, BRONZE)
-	_span(GRIP + Vector3.BACK * 0.22, GRIP + Vector3.BACK * 0.289, 0.062, 0.05, _trim)
-	var head := Vector3(0, -0.39, -1.24)
+	_span(Vector3.BACK * 0.22, Vector3.BACK * 0.289, 0.062, 0.05, _trim)
+	var head := Vector3.FORWARD * 0.97
 	for side: int in [-1, 1]:
 		var edge := head + Vector3.UP * 0.24 * side
 		var axis := Vector3.UP * side
@@ -644,8 +708,8 @@ func _arm(armed: bool) -> void:
 
 
 func _forge_hammer() -> void:
-	var head := Vector3(0, -0.39, -1.32)
-	_span(head, GRIP + Vector3.BACK * 0.38, 0.068, 0.063, BRONZE)
+	var head := Vector3.FORWARD * 1.05
+	_span(head, Vector3.BACK * 0.38, 0.068, 0.063, BRONZE)
 	_span(head, head + Vector3.FORWARD * 0.45, 0.24, 0.004, GOLD, 1.0, 4)
 	for side: int in [-1, 1]:
 		var axis := Vector3.UP * side

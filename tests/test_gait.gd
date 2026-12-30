@@ -14,6 +14,7 @@ func run(check: Callable) -> void:
 		var speed: float = Encounter.HERO_SPEED if kind == "hero" else Encounter.Enemy.SPEED[kind]
 		_motion(figure, speed * DT, check)
 		if kind == "hero":
+			_weapon_styles(figure, check)
 			_distance(figure, check)
 			_running_attack(figure, check)
 			_restart(figure, check)
@@ -21,6 +22,8 @@ func run(check: Callable) -> void:
 				figure.reset()
 				figure.equip(id, "")
 				_motion(figure, speed * DT, check)
+		else:
+			_transfer(figure, kind, check)
 		figure.free()
 
 
@@ -72,6 +75,53 @@ func _attack(f: Figure, label: String, previous: Array, check: Callable) -> void
 		if tick == 36:
 			check.call(f._hips.position.z > 0.05, label + " holt über dem hinteren Fuß aus")
 	check.call(planted_attack and f._hips.position.z < -0.02, label + " verlagert Gewicht ohne Fußgleiten")
+
+
+func _weapon_styles(f: Figure, check: Callable) -> void:
+	var contact := {}
+	for id: String in Loot.STRIKES:
+		f.equip(id, "")
+		contact[id] = _transfer(f, id, check)
+	check.call(contact.pike.y < contact.maul.y and contact.pike.z < contact.maul.z,
+		"Der Stoß mit der Pike führt tiefer und weiter nach vorn als der Hammerschlag")
+	check.call(contact.dirk.y > contact.bronze.y and contact.dirk.z > contact.bronze.z,
+		"Der kurze Dolchhieb braucht weniger Körpereinsatz als der Schwertschlag")
+	check.call(contact.maul.y < contact.mallet.y,
+		"Der beidhändige Hammerschlag belastet das Standbein stärker als der Schlägel")
+	f.equip("", "")
+
+
+func _transfer(f: Figure, label: String, check: Callable) -> Vector3:
+	f.reset()
+	f.position = Vector3.ZERO
+	f.pose(0.0, false, -1.0, -1.0, false)
+	var guard := f._hips.position
+	var feet := [f._feet[0].global_transform, f._feet[1].global_transform]
+	var planted := true
+	var bend := [0.0, 0.0]
+	var sudden := 0.0
+	var contact := Vector3.ZERO
+	var compression := 0.0
+	for tick in 201:
+		var phase := tick * 0.01
+		f.pose(0.0, false, phase if tick <= 100 else -1.0, phase - 1.0 if tick > 100 else -1.0, false)
+		for i in 2:
+			var ankle := f._feet[i].global_transform
+			planted = planted and ankle.is_equal_approx(feet[i])
+			var knee := f._boots[i].global_position
+			var angle := (knee - f._legs[i].global_position).angle_to(ankle.origin - knee)
+			if tick > 0:
+				sudden = maxf(sudden, absf(angle - bend[i]))
+			bend[i] = angle
+		if tick == 100:
+			contact = f._hips.position
+		elif tick > 100:
+			compression = maxf(compression, contact.y - f._hips.position.y)
+	check.call(-contact.z >= 0.05 and -contact.z <= 0.1 and compression > 0.008,
+		label + " fängt die Vorwärtsbewegung nach dem Treffer im Knie ab")
+	check.call(planted and sudden < 0.06 and f._hips.position.is_equal_approx(guard),
+		label + " kehrt ohne Kniesprung und ohne verrutschte Sohlen zurück")
+	return contact
 
 
 func _running_attack(f: Figure, check: Callable) -> void:

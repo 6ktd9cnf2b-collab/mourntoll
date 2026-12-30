@@ -54,6 +54,23 @@ Versatz von Absatz oder Spitze zwischen zwei aufeinanderfolgenden Bildern
 mit Bodenkontakt von 213,3 auf 1,94 mm. Als Kontakt gelten höchstens 3 mm
 Bodenabstand. Die Messung gilt für ebenen Boden und gleichbleibende Richtung.
 
+Beim [Hammerschlag](../art/hammer.gd) holt der Glockenhüter über Kopf
+aus, der Erzgießer weiter seitlich. Steht der Pilger nah, führen beide
+den Stiel quer vor den Körper. Bei voller Reichweite prallt der Hammer
+vom Boden ab. Der Bannschlag lässt die Wachen die Waffe aus der aktuellen
+Haltung senken. Ein Treffer bewegt den Oberkörper in Schlagrichtung.
+Die Warnfläche und der Zeitpunkt der Schadensberechnung bleiben gleich.
+
+Die [Angriffstests](../tests/test_strikes.gd) prüfen unter anderem den
+Phasenwechsel, die Armlängen und den Abbruch beim Loslaufen. In einer
+Messreihe mit 60 Hz aus dem Stand und nach dem Anlaufen wurden die
+Startklinge und zwölf Fundwaffen mit je drei Schilden kombiniert.
+Bei der Pike im Stand sank der größte Versatz eines Ellenbogens zwischen
+zwei Bildern gegenüber `b50e8cb` von 54,4 auf 14,8 cm, bei der Hellebarde
+nach dem Anlaufen von 60,4 auf 12,5 cm. Die [Hammertests](../tests/test_hammer.gd)
+prüfen zusätzlich die Höhe des Hammerkopfs, den Rückprall und den Griff
+beider Wachen bei einem Gegentreffer.
+
 [warning.gd](../art/warning.gd) zeichnet die Warnung mit den Abmessungen,
 die [enemy.gd](../game/enemy.gd) beim Ausholen festlegt und beim Treffer
 auswertet.

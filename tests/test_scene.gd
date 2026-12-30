@@ -99,6 +99,11 @@ func run(check: Callable) -> void:
 	duel.game.warden.hp = 1
 	duel._cast()
 	for destination in [Dungeon.HUB, Dungeon.EXIT]:
+		var beam := duel.get_node_or_null("Crypt/Guide") as SpotLight3D
+		var point: Vector2 = duel.descent.threshold(destination)
+		var direction := Vector3(point.x, 0, point.y)
+		check.call(beam != null and beam.position.direction_to(direction).is_equal_approx(-beam.basis.z),
+			"Die Lichtführung weist wie die Glocke zur nächsten Schwelle")
 		duel.descent.travel(destination)
 		for i in 300:
 			duel._physics_process(1.0 / 60)

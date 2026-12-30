@@ -251,7 +251,9 @@ func _enter_room() -> void:
 	if plan.fallback:
 		$HUD.notice("Ersatzplan für Seed %d auf Ebene %d" % [journey.seed_value, descent.depth + 1])
 	var silence := chamber or journey.completed
-	var source := Vector2.INF if silence else descent.threshold(descent.forward())
+	var threshold := descent.threshold(descent.forward())
+	$Crypt.guide_to(threshold)
+	var source := Vector2.INF if silence else threshold
 	sound.enter_room(source, 3 if chamber and not descent.completed else descent.depth)
 	sound.listen(game.hero_pos)
 	_resize()
@@ -541,11 +543,12 @@ func _update_view(delta: float) -> void:
 		if figure.visible:
 			points.append(figure.position)
 	if descent:
+		var actors := points.size()
 		for point in descent.ground().values():
 			points.append(_world(point))
 		if goal.visible:
 			points.append(goal.position)
-		$Crypt.reveal(points, CAMERA_OFFSET)
+		$Crypt.reveal(points, CAMERA_OFFSET, actors)
 	_pulse = maxf(0.0, _pulse - delta)
 	effect.visible = _pulse > 0
 	if effect.visible:

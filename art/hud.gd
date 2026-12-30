@@ -38,6 +38,7 @@ var save_failed := false
 var _run: Descent
 var _targets := {}
 var _enemy_bars: Array[Rect2] = []
+var _distant_enemies: Dictionary[int, Rect2] = {}
 var _notice_until := 0
 var _message := ""
 var _changed := 0
@@ -109,6 +110,7 @@ func reset(journey: Journey, game: Encounter, camera: Camera3D) -> void:
 	_game = game
 	_camera = camera
 	_targets.clear()
+	_distant_enemies.clear()
 	_button.hide()
 	_pause.show()
 	_sound.show()
@@ -146,7 +148,7 @@ func target_at(cursor: Vector2) -> Variant:
 	if _run:
 		for item: Loot in _run.ground():
 			var point: Vector2 = _run.ground()[item]
-			var center := _camera.unproject_position(Vector3(point.x, 0.25, point.y))
+			var center := _screen(point, 0.25)
 			var offset := cursor.distance_to(center)
 			if offset < distance:
 				closest = item
@@ -173,8 +175,17 @@ func target_at(cursor: Vector2) -> Variant:
 	return null
 
 
-func _screen(point: Vector2) -> Vector2:
-	return _camera.unproject_position(Vector3(point.x, 0, point.y))
+func distant_enemy_at(cursor: Vector2) -> int:
+	for index in _distant_enemies:
+		if _distant_enemies[index].has_point(cursor):
+			return index
+	return -1
+
+
+func _screen(point: Vector2, height := 0.0) -> Vector2:
+	if _run and _game.room.hall:
+		height += _game.room.hall.floor_height(point)
+	return _camera.unproject_position(Vector3(point.x, height, point.y))
 
 
 func reject(point: Vector2) -> void:
@@ -193,6 +204,7 @@ func _draw() -> void:
 		return
 	_targets.clear()
 	_enemy_bars.clear()
+	_distant_enemies.clear()
 	_cast.visible = _run != null and _run.guarded()
 	if not _run:
 		_village()
@@ -328,7 +340,9 @@ func _landmarks() -> void:
 
 func _label(key: Variant, point: Vector2, caption: String, color: Color) -> void:
 	var foot := _screen(point)
-	var w := ThemeDB.fallback_font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 40
+	var distant := _offscreen(foot)
+	var w := ThemeDB.fallback_font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+	w += 68 if distant else 40
 	var rect := _label_rect(foot, w)
 	# Im Dorf endet der Zeiger über dem Kopf der angesprochenen Person.
 	var pin := foot
@@ -339,11 +353,29 @@ func _label(key: Variant, point: Vector2, caption: String, color: Color) -> void
 		pin = _camera.unproject_position(Vector3(point.x, 2.7, point.y))
 		rect.position.y = maxf(12.0, pin.y - 62)
 	_targets[key] = rect
-	draw_line(rect.get_center(), pin, Color(color, 0.65), 1.5, true)
-	_diamond(pin, 5, color)
+	if not distant:
+		draw_line(rect.get_center(), pin, Color(color, 0.65), 1.5, true)
+		_diamond(pin, 5, color)
 	draw_rect(rect, INK)
 	draw_rect(rect, color, false, 2 if rect.has_point(get_local_mouse_position()) else 1)
+	if distant:
+		_arrow(rect, foot, color)
 	_text(rect.get_center() + Vector2.DOWN * 6, caption, 17, color)
+
+
+func _offscreen(point: Vector2) -> bool:
+	return _run != null and _game.room.hall != null and (point.x < 10 or point.x > size.x - 10
+		or point.y < 130 or point.y > _playfield_bottom())
+
+
+func _arrow(rect: Rect2, point: Vector2, color: Color) -> void:
+	var axis := _screen(_game.hero_pos).direction_to(point)
+	var side := 1 if axis.x > 0 else -1
+	var center := rect.get_center() + Vector2.RIGHT * side * (rect.size.x / 2 - 17)
+	var tip := center + axis * 8
+	var tail := center - axis * 6
+	var wing := axis.orthogonal() * 6
+	draw_colored_polygon(PackedVector2Array([tail - wing, tip, tail + wing, center - axis * 3]), color)
 
 
 func _playfield_bottom() -> float:
@@ -442,15 +474,19 @@ func _combat_tip(right: Vector2) -> void:
 	_text(right + Vector2(0, 26), "und zum Angriff auf einen Gegner.", 18, PAPER)
 
 
+func _bar_height(kind: String) -> float:
+	if kind in ["hound", "gnome"]:
+		return 1.8
+	return 3.8 if kind in ["boss", "troll"] else 3.1
+
+
 func _bar_positions() -> Array[Vector2]:
 	var points: Array[Vector2] = []
 	for foe in _game.enemies:
-		var height := 1.8 if foe.kind in ["hound", "gnome"] else 3.1
-		if foe.kind in ["boss", "troll"]:
-			height = 3.8
+		var height := _bar_height(foe.kind)
 		if foe.kind == "troll" and foe.fighter.phase == Fighter.Phase.WINDUP:
 			height += 1.0
-		var p := _camera.unproject_position(Vector3(foe.pos.x, height, foe.pos.y))
+		var p := _screen(foe.pos, height)
 		p.y = clampf(p.y - 14, 116.0 if save_failed else 76.0, _playfield_bottom() - 28)
 		points.append(p)
 	var pair := points.size() == 2 and _game.enemies.all(func(e): return e.fighter.hp > 0)
@@ -486,6 +522,12 @@ func _enemy() -> void:
 			continue
 		var p := points[i]
 		_enemy_bars.append(Rect2(p - Vector2(110, 63), Vector2(220, 91)))
+		var body := _screen(foe.pos, _bar_height(foe.kind) * 0.4)
+		if _offscreen(body):
+			var handle := Rect2(p - Vector2(110, 48), Vector2(220, 60))
+			_distant_enemies[i] = handle
+			draw_rect(handle, INK)
+			_arrow(handle, body, GOLD)
 		var message: String = Enemy.NAMES[foe.kind]
 		var color := PAPER
 		if enemy.phase == Fighter.Phase.WINDUP:

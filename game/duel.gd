@@ -22,6 +22,7 @@ const Soundscape = preload("res://audio/soundscape.gd")
 const CAMERA_OFFSET := Vector3(12, 14, 12)
 const VAULT_OFFSET := Vector3(12, 9.8, 12)
 const VIEW_SIZE := Vector2(18.56, 11.6)
+const HALL_VIEW := Vector2(23.04, 14.4)
 const DEFAULT_SEED := 1873
 
 var store := SaveStore.new()
@@ -50,6 +51,7 @@ var _safe := {}
 var _falls: Array[float] = [0.0]
 var _warning: Enemy
 var _follow_weight := 0.55
+var _overview := 0.0
 var _pulse := 0.0
 @onready var camera: Camera3D = $Camera
 @onready var halo := _mark(0.58, Color("82cbdedd"), true)
@@ -161,6 +163,8 @@ func _town_sound() -> void:
 
 
 func _show_village() -> void:
+	_overview = 0.0
+	threat.fit_floor(null, halo.mesh, goal.mesh)
 	village.commemorate(journey.completed)
 	village.show()
 	$Crypt.hide()
@@ -204,7 +208,13 @@ func _town_step(delta: float) -> void:
 
 func _resize() -> void:
 	var viewport := get_viewport().get_visible_rect().size
-	camera.size = maxf(VIEW_SIZE.y, VIEW_SIZE.x / viewport.aspect())
+	var view := VIEW_SIZE
+	if descent and game.room.hall:
+		# Bei 45° Grunddrehung und 30° Neigung ist der Boden im Bild halb
+		# so hoch wie breit. Platz für Wände und Bedienleiste frei lassen.
+		var span := game.room.bounds.size.dot(Vector2.ONE.normalized())
+		view = HALL_VIEW.lerp(Vector2(span + 5.0, span * 0.5 + 13.0), _overview)
+	camera.size = maxf(view.y, view.x / viewport.aspect())
 
 
 func _start() -> void:
@@ -241,6 +251,7 @@ func _enter_room() -> void:
 	var chamber := index == Dungeon.CHAMBER
 	$Crypt.build(game.room, plan.seed_value + index, plan.stairs(index), index == Dungeon.EXIT,
 		descent.depth, chamber)
+	threat.fit_floor(game.room.hall, halo.mesh, goal.mesh)
 	_pulse = 0
 	_follow_weight = 0.55 if descent.guarded() else 0.28
 	hero.reset()
@@ -445,7 +456,14 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _paused() or (descent and descent.finished()):
 		return
-	if not event is InputEventMouseButton or not event.pressed or event.button_index != MOUSE_BUTTON_LEFT:
+	if not event is InputEventMouseButton or not event.pressed:
+		return
+	if descent and game.room.hall and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		var step := 0.125 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -0.125
+		_overview = clampf(_overview + step * event.factor, 0.0, 1.0)
+		_resize()
+		return
+	if event.button_index != MOUSE_BUTTON_LEFT:
 		return
 	var cursor: Vector2 = event.position
 	var index := _enemy_at(cursor)
@@ -492,7 +510,7 @@ func _enemy_at(cursor: Vector2) -> int:
 		if distance < width and distance < best:
 			index = i
 			best = distance
-	return index
+	return index if index >= 0 else $HUD.distant_enemy_at(cursor)
 
 
 func _physics_process(delta: float) -> void:
@@ -542,13 +560,18 @@ func _update_view(delta: float) -> void:
 	if descent and not descent.guarded():
 		_follow_weight = move_toward(_follow_weight, 0.28, delta * 0.6)
 	var focus := Vector3.UP * 0.5
-	if descent:
+	if descent and game.room.hall:
+		# Seitenschiffe bleiben erkundbar, ohne die Figuren auf Kartenmaßstab
+		# zu verkleinern. Am Rand blicken wir ein Stück zur Hallenmitte zurück.
+		var ground := Vector3(hero.position.x, 0, hero.position.z)
+		focus += (ground - (ground * (1.0 - _follow_weight)).limit_length(2.8)) * (1.0 - _overview)
+	elif descent:
 		focus += hero.position * _follow_weight
 		# In der vorderen Ecke Platz für Beutel oberhalb der Bedienleiste lassen.
 		var front := maxf(0.0, hero.position.x + hero.position.z - 10.0)
 		focus += Vector3(1, 0, 1) * front * 0.35
 	var offset := VAULT_OFFSET if descent else CAMERA_OFFSET
-	camera.position = focus + offset
+	camera.position = focus + offset * (1.0 + _overview)
 	camera.look_at(focus)
 	_update_marks()
 	var points: Array[Vector3] = [hero.position]

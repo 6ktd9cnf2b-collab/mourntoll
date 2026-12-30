@@ -47,7 +47,7 @@ static func visit(run: Descent, destination: int) -> bool:
 	if not run.travel(destination):
 		return false
 	var previous := run.game
-	for tick in 420:
+	for tick in 600:
 		run.advance(STEP)
 		if run.game != previous or run.returned:
 			return true

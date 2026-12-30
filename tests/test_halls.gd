@@ -1,0 +1,131 @@
+extends RefCounted
+
+const Crypt = preload("res://art/crypt.gd")
+const Descent = preload("res://game/descent.gd")
+const Dungeon = preload("res://game/dungeon.gd")
+
+
+func run(check: Callable) -> void:
+	var run := Descent.new(1873)
+	for depth in Descent.DEPTHS:
+		run.depth = depth
+		for index in Dungeon.CHAMBER + 1:
+			if index == Dungeon.CHAMBER and depth != Descent.DEPTHS - 1:
+				continue
+			run.restore(index, [], false, 100)
+			var room := run.game.room
+			var spawn := run.game.hero_pos
+			for destination in run.connections():
+				var point := run.threshold(destination)
+				check.call(not room.path(spawn, point).is_empty() and point.length() > 8,
+					"Ebene %d, Raum %d führt bis zur entfernten Schwelle %d" % [depth, index, destination])
+			var reach := 18.0 if index == Dungeon.HUB else (10.0 if index == Dungeon.CACHE else 14.0)
+			check.call(not room.path(spawn, Vector2(reach, 0)).is_empty()
+				and not room.path(spawn, Vector2(-reach, 0)).is_empty(),
+				"Beide Seitenschiffe in Raum %d auf Ebene %d sind begehbar" % [index, depth])
+			for block in room.hall.blocks():
+				check.call(room.bounds.encloses(block) and not room.walkable(block.get_center()),
+					"Der Aufbau bei %s liegt in der Halle und sperrt den Weg" % block.get_center())
+		_entrance(run.plan, depth, check)
+	await _camera(check)
+
+
+func _entrance(plan: Dungeon, depth: int, check: Callable) -> void:
+	var crypt := Crypt.new()
+	var room := plan.room(Dungeon.ENTRY)
+	var landing := plan.stairs(Dungeon.ENTRY)
+	crypt.build(room, plan.seed_value, landing, false, depth)
+	var well := crypt.get_node_or_null("DarkWell")
+	check.call(well != null and well.has_node("Water"), "Im Eingang schimmert das Wasser im Brunnenschacht")
+	var left := Vector2(-10, -0.75)
+	var right := Vector2(-5.95, -0.75)
+	check.call(not room.clear(left, right) and room.path(left, right).size() > 1,
+		"Der Brunnen sperrt die Schlagbahn, lässt sich aber umgehen")
+	check.call(crypt.has_node("Gate") and not room.walkable(landing + Vector2.UP),
+		"Das Tor hinter der obersten Stufe ist ein Hindernis")
+	check.call(crypt.floor_height(landing) > 0.8 and crypt.floor_height(landing + Vector2.RIGHT) > 0.8
+		and crypt.floor_height(landing + Vector2.DOWN * 2.5) < 0.3,
+		"Der breite Treppenlauf führt vom Hallenboden aufs Podest")
+	crypt.set_loot(PackedVector2Array([landing]))
+	check.call(crypt._loot.get_child(0).position.y > 0.8, "Auch ein abgelegter Beutel steht auf dem Podest")
+	check.call(crypt.find_children("*", "OmniLight3D", true, false).size() <= 8,
+		"Das Licht der Halle bleibt im Budget des Mobile-Renderers")
+	var behind := Vector3(-9.9, 0, -2.75)
+	crypt.reveal([behind], Vector3(12, 9.8, 12), 1)
+	check.call(not well.visible and not room.walkable(Vector2(-7.9, -0.75)),
+		"Der ausgeblendete Brunnenschacht bleibt gesperrt")
+	crypt.reveal([], Vector3(12, 9.8, 12))
+	check.call(well.visible and not crypt._spans.is_empty(), "Freie Sicht auf Brunnen und Gewölbe")
+	crypt.build(plan.room(Dungeon.HUB), plan.seed_value + 1, Vector2.INF, false, depth)
+	check.call(crypt.find_children("Water", "MeshInstance3D", true, false).size() == 2
+		and not crypt.has_node("Gate") and crypt.floor_height(landing) == 0,
+		"Die Wegscheide hat zwei Brunnen und keine alte Treppe")
+	check.call(crypt.find_children("*", "OmniLight3D", true, false).size() <= 8,
+		"Auch die drei Türen und beide Brunnen der Wegscheide halten das Lichtbudget ein")
+	crypt.free()
+
+
+func _camera(check: Callable) -> void:
+	var tree: SceneTree = Engine.get_main_loop()
+	var scene := preload("res://game/duel.tscn").instantiate()
+	scene.store.path = "user://test-hall-%d.json" % OS.get_process_id()
+	scene.sound.levels.path = scene.store.path + ".audio"
+	tree.root.add_child(scene)
+	scene.set_physics_process(false)
+	scene.sound.muted = true
+	scene.journey.depart()
+	scene._begin()
+	var hud := scene.get_node("HUD")
+	var ring: PlaneMesh = scene.threat.get_child(0).mesh
+	var stairs: Array[AABB] = scene.game.room.hall.treads
+	for mark: PlaneMesh in [scene.halo.mesh, scene.goal.mesh, ring]:
+		check.call(mark.subdivide_width > 0 and mark.material.get_shader_parameter("landing_height") == stairs[-1].end.y,
+			"Ziel, Lichthof und Warnung folgen dem Höhenprofil der Treppe")
+	scene.game.hero_pos = Vector2(-15, 13)
+	scene._update_view(0.0)
+	await tree.process_frame
+	await tree.process_frame
+	var enemy: Rect2 = hud._enemy_bars.front()
+	check.call(scene._enemy_at(enemy.get_center()) == 0,
+		"Die entfernte Wache lässt sich am Lebensbalken anwählen")
+	var near: float = scene.camera.size
+	for tick in 12:
+		_scroll(scene, MOUSE_BUTTON_WHEEL_DOWN)
+	var area: Rect2 = scene.game.room.bounds
+	for i in 4:
+		var corner := area.position + area.size * Vector2(i % 2, i >> 1)
+		var pixel: Vector2 = scene.camera.unproject_position(Vector3(corner.x, 0, corner.y))
+		check.call(tree.root.get_visible_rect().grow(-12).has_point(pixel),
+			"Die Übersicht zeigt auch Hallenecke %d" % i)
+	for tick in 12:
+		_scroll(scene, MOUSE_BUTTON_WHEEL_UP)
+	check.call(is_equal_approx(scene.camera.size, near), "Das Mausrad führt zurück zur Kampfansicht")
+	scene.game.warden.hp = 0
+	for edge in [Vector2(15, -13), Vector2(-15, 13)]:
+		scene.game.hero_pos = edge
+		scene._update_view(1.0)
+		await tree.process_frame
+		await tree.process_frame
+		var field := tree.root.get_visible_rect()
+		check.call(field.grow(-150).has_point(scene.camera.unproject_position(scene.hero.position)),
+			"In der entfernten Hallenecke bleibt die Figur im Bild")
+		for index in scene.descent.connections():
+			var label: Rect2 = hud._targets[index]
+			check.call(field.encloses(label) and hud.target_at(label.get_center()) == index,
+				"Der Wegweiser zur entfernten Schwelle %d bleibt anklickbar" % index)
+	scene.descent.entered.disconnect(scene._save)
+	var known: Array[int] = [Dungeon.ENTRY]
+	scene.descent.restore(Dungeon.HUB, known, false, 100)
+	check.call(ring.material.get_shader_parameter("landing_height") == 0.0,
+		"Die Wegscheide übernimmt keine unsichtbaren Stufen")
+	scene.sound.stop()
+	scene.queue_free()
+	await tree.process_frame
+
+
+func _scroll(scene: Node, button: MouseButton) -> void:
+	var event := InputEventMouseButton.new()
+	event.pressed = true
+	event.button_index = button
+	scene._unhandled_input(event)
+	scene._update_view(0.0)

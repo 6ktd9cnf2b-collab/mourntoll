@@ -60,17 +60,17 @@ func run(check: Callable) -> void:
 		# Die Treppe steigt zur Rückwand hin an. Auf die sichtbaren Tritte klicken.
 		var entry: Vector2 = duel.descent.plan.stairs(Dungeon.ENTRY)
 		for step in range(7, 0, -1):
-			var top := Vector3(entry.x, step * 0.04, entry.y + (4 - step) * 0.3)
+			var top := Vector3(entry.x, step * 0.12, entry.y + 0.63 + (7 - step) * 0.34)
 			_click(tree.root, camera.unproject_position(top))
 			duel._physics_process(1.0 / 60)
 			var marked: bool = duel.goal.visible and duel.goal.position.y > top.y
-			for tick in 60:
+			for tick in 160:
 				if duel.game.route.is_empty():
 					break
 				duel._physics_process(1.0 / 60)
 			check.call(marked and duel.hero.position.distance_to(top) < 0.01,
 				"Klick trifft Stufe %d bei %s" % [step, resolution])
-		var floor_point := Vector3(entry.x + 1.2, 0, entry.y)
+		var floor_point := Vector3(entry.x + 4.1, 0, entry.y)
 		_click(tree.root, camera.unproject_position(floor_point))
 		for tick in 90:
 			duel._physics_process(1.0 / 60)
@@ -114,7 +114,7 @@ func run(check: Callable) -> void:
 		check.call(beam != null and beam.position.direction_to(direction).is_equal_approx(-beam.basis.z),
 			"Die Lichtführung weist wie die Glocke zur nächsten Schwelle")
 		duel.descent.travel(destination)
-		for i in 300:
+		for i in 600:
 			duel._physics_process(1.0 / 60)
 			if duel.descent.current == destination:
 				break
@@ -159,9 +159,11 @@ func run(check: Callable) -> void:
 	resumed.game.warden.hp = 1
 	resumed.game.warden_pos = resumed.game.hero_pos + Vector2.UP
 	resumed._cast()
-	var exit: Vector2 = resumed.descent.plan.stairs(Dungeon.EXIT)
-	_click(tree.root, resumed.camera.unproject_position(Vector3(exit.x, 0.16, exit.y)))
-	for step in 300:
+	await tree.process_frame
+	await tree.process_frame
+	var down: Rect2 = resumed.get_node("HUD")._targets[resumed.descent.DOWN]
+	_click(tree.root, down.get_center())
+	for step in 600:
 		resumed._physics_process(1.0 / 60)
 		if resumed.in_village() or resumed.descent.current == Dungeon.ENTRY:
 			break
@@ -173,9 +175,11 @@ func run(check: Callable) -> void:
 	check.call(Pilgrim.fight(resumed.descent), "Beide Wachen des Stollens besiegt")
 	for destination in [resumed.descent.UP, Dungeon.HUB, Dungeon.ENTRY]:
 		check.call(Pilgrim.visit(resumed.descent, destination), "Rückweg zum Dorf über %d" % destination)
-	var entrance: Vector2 = resumed.descent.plan.stairs(Dungeon.ENTRY)
-	_click(tree.root, resumed.camera.unproject_position(Vector3(entrance.x, 0.16, entrance.y)))
-	for step in 300:
+	await tree.process_frame
+	await tree.process_frame
+	var home: Rect2 = resumed.get_node("HUD")._targets[resumed.descent.HOME]
+	_click(tree.root, home.get_center())
+	for step in 600:
 		resumed._physics_process(1.0 / 60)
 		if resumed.in_village():
 			break

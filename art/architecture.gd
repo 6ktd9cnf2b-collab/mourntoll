@@ -247,7 +247,7 @@ func _smelter(length: int) -> void:
 		var anchor := _wall * Vector3(x, 0, -0.15)
 		if _in_belfry(anchor, 3.0):
 			continue
-		if _room._stair_center.y < 0 and absf(anchor.z - _room.Room.BOUNDS.position.y) < 0.2 \
+		if not _room._hall and _room._stair_center.y < 0 and absf(anchor.z - _room._area.position.y) < 0.2 \
 				and absf(anchor.x - _room._stair_center.x) < 1.95:
 			continue
 		if (i + pattern) % 2:
@@ -258,7 +258,8 @@ func _smelter(length: int) -> void:
 
 
 func _in_belfry(point: Vector3, margin: float) -> bool:
-	return _room._chamber and absf(point.x - _room.YOKE.x) < 0.21 and absf(point.z - _room.YOKE.z) < margin
+	return _room._chamber and not _room._hall and absf(point.x - _room.YOKE.x) < 0.21 \
+		and absf(point.z - _room.YOKE.z) < margin
 
 
 func _pipe(x: float) -> void:

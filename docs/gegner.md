@@ -96,6 +96,8 @@ Beim ersten Lauf der erweiterten Tests fehlten die neuen Gegner und
 Wellen. Mit den Figuren zeigten die [Anzeigetests](../tests/test_hud_layout.gd)
 verdeckte Köpfe und überlappende Lebensbalken am Kartenrand. Die
 Bewegungstests erfassten den Abstand der Keule zum Trollkopf und den
-Bodenkontakt. Nach den Korrekturen liefen unter Godot 4.8 alle 3.629
+Bodenkontakt. In den großen Hallen lassen sich beide entfernten Gegner
+über ihre Balken anwählen. Beim Herauszoomen verschwinden die Pfeile,
+sobald die Figuren im Bild sind. Unter Godot 4.8 liefen alle 3.884
 Prüfungen fehlerfrei. Die Anzeige wurde bei 1280 × 800, 1728 × 800
 und 1280 × 1280 geprüft, die Kämpfe im Metal-Fenster bei 1600 × 1000.

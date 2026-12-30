@@ -1,10 +1,16 @@
 shader_type spatial;
 render_mode unshaded, shadows_disabled, cull_disabled;
 
+#include "res://art/stairs.gdshaderinc"
+
 uniform vec4 ink : source_color;
 uniform float charge = -1.0;
 uniform float width = 0.04;
 uniform bool pilgrim = false;
+
+void vertex() {
+	VERTEX.y += floor_offset((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
+}
 
 void fragment() {
 	vec2 p = (UV - 0.5) * 2.0;

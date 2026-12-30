@@ -51,7 +51,7 @@ func _add_enemy(kind: String, spawn: Vector2) -> void:
 func _spawn_position(spawn: Vector2) -> Vector2:
 	# Zuerst quer zur Blickrichtung suchen, damit beide Ziele anklickbar bleiben.
 	var side := hero_pos.direction_to(spawn).orthogonal() if spawn != hero_pos else Vector2.RIGHT
-	for ring in ceili(Room.BOUNDS.size.length() / SPAWN_SPACING):
+	for ring in ceili(room.bounds.size.length() / SPAWN_SPACING):
 		for i in (1 if ring == 0 else 12):
 			var point := spawn + side.rotated(i * TAU / 12) * (ring * SPAWN_SPACING)
 			if hero_pos.distance_to(point) <= ALERT_DISTANCE or not room.walkable(point):

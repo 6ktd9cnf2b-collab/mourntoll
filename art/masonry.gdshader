@@ -9,6 +9,7 @@ uniform int depth; // -1 auf dem Dorfplatz, 0 bis 2 im Gewölbe
 uniform vec2 feet[3];
 uniform vec4 blocks[3];
 uniform vec2 shift;
+uniform vec2 half_room = vec2(8.0, 7.0);
 varying vec3 world;
 varying vec3 local;
 varying vec3 dimensions;
@@ -70,7 +71,7 @@ void fragment() {
 	float hot = step(0.88, tint.r) * (1.0 - step(0.33, tint.g));
 	float salt = float(depth == 1) * smoothstep(0.18, 0.54, tint.g);
 	float iron = float(depth == 2);
-	vec2 gap = vec2(8.0, 7.0) - abs(world.xz);
+	vec2 gap = half_room - abs(world.xz);
 	float wall = 1.0 - smoothstep(0.0, 1.4, min(gap.x, gap.y));
 	float path = 1.0 - smoothstep(0.2, 1.25, min(abs(world.x), abs(world.z)));
 	float traffic = (0.10 * path - 0.16 * wall) * (1.0 - smoothstep(0.0, 0.45, world.y));
@@ -110,13 +111,22 @@ void fragment() {
 		surface *= mix(vec3(1.0), residue, film);
 	}
 	// Nur die kamerafernen Mauern fangen oben noch Fackellicht ein.
-	float rear = smoothstep(-1.5, 0.34, min(world.x + 8.0, world.z + 7.0));
-	float front = smoothstep(-0.65, 1.82, min(8.0 - world.x, 7.0 - world.z));
+	float rear = smoothstep(-1.5, 0.34, min(world.x + half_room.x, world.z + half_room.y));
+	float front = smoothstep(-0.65, 1.82, min(half_room.x - world.x, half_room.y - world.z));
 	front = max(front, 0.68 * smoothstep(0.25, 0.8, world.y));
 	float rim = rear * front;
 	float focus = 1.0 - smoothstep(1.85, 8.5, distance(world.xz, feet[0]));
 	rim = max(rim, focus * 0.79 * smoothstep(-0.2, 0.37, min(gap.x, gap.y)));
 	float light = (0.18 + 0.72 * focus) * mix(0.015, 1.0, rim);
+	if (half_room.x > 8.0) {
+		light += 0.11 * (1.0 - focus) * rim;
+		// Feuchter Schiefer und kalte Schatten zwischen den Lichtinseln.
+		float pools = smoothstep(0.51, 0.67, dirt + 0.12 * (strata - 0.5));
+		float wet = pools * (1.0 - smoothstep(0.02, 0.19, world.y));
+		surface *= mix(vec3(0.52, 0.69, 0.90), vec3(1.0), focus);
+		surface *= 1.0 - 0.43 * wet;
+		film = max(film, wet);
+	}
 	if (depth < 0) {
 		light = 0.66 * (1.0 - 0.70 * smoothstep(5.0, 10.0, length(world.xz)));
 	}
@@ -132,7 +142,7 @@ void fragment() {
 		float heat = smoothstep(0.27, 0.77, texture(grain, flow).r + (grit - 0.5) * 0.34);
 		emission = mix(vec3(0.27, 0.009, 0.0), vec3(5.1, 1.12, 0.089), heat * heat);
 		if (world.y < 0.02) {
-			emission *= 0.47 * (1.0 - smoothstep(4.6, 6.96, abs(world.z)));
+			emission *= 0.47 * (1.0 - smoothstep(half_room.y - 2.4, half_room.y - 0.04, abs(world.z)));
 		}
 	}
 	EMISSION = emission * rim;

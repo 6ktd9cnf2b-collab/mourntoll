@@ -37,7 +37,7 @@ func run(check: Callable) -> void:
 		crypt.stones.clear()
 		crypt.build(room, 1873, stairs, variant == 1)
 		for direction in directions:
-			var threshold := Room.door_point(direction)
+			var threshold := room.door_point(direction)
 			var edge := threshold + Vector2(direction) * 0.7
 			for offset in [-0.86, 0.0, 0.86]:
 				var sample := edge + Vector2(direction).orthogonal() * float(offset)
@@ -77,7 +77,7 @@ func _depths(crypt: Probe, check: Callable) -> void:
 		crypt.stones.clear()
 		crypt.build(room, 1873, stairs, true, depth)
 		for direction in room.doors:
-			var threshold := Room.door_point(direction) + Vector2(direction) * 0.7
+			var threshold := room.door_point(direction) + Vector2(direction) * 0.7
 			for offset: float in [-0.86, 0.0, 0.86]:
 				var sample := threshold + Vector2(direction).orthogonal() * offset
 				for height: float in [0.19, 1.0, 1.8]:

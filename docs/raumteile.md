@@ -4,11 +4,21 @@
 
 Eine Godot-Einheit entspricht einem Meter. Im [Grundriss](../game/room.gd)
 sind die beiden Koordinaten X und Z der Szene. Y gibt die Höhe an. Der
-Ursprung liegt in der Mitte des 16 × 14 Meter großen Raums.
+Ursprung liegt in der Mitte der jeweiligen Halle. Mit Generator 3 hängen
+die Abmessungen von der Aufgabe des Raums ab.
+
+| Raum | Breite × Tiefe | Fläche |
+| --- | ---: | ---: |
+| Eingang | 32 × 28 m | 896 m² |
+| Wegscheide | 40 × 32 m | 1.280 m² |
+| Glockenschacht und Glockentor | 36 × 28 m | 1.008 m² |
+| Grabkammer | 24 × 20 m | 480 m² |
+| Glockenkammer | 36 × 32 m | 1.152 m² |
 
 Die [Raumdarstellung](../art/crypt.gd) übernimmt Lage und Größe von
 Säulen, Felsen, Öfen, Trennwänden und Durchgängen aus demselben Grundriss
-wie die Wegsuche. An der Mitte jeder
+wie die Wegsuche. Der [Hallenplan](../game/hall.gd) ergänzt die Pfeiler
+der Seitenschiffe, Brunnen, Treppen und das Glockenjoch. An der Mitte jeder
 verbundenen Außenwand bleiben zwei Meter offen. Der Klickpunkt liegt
 60 Zentimeter vor der Schwelle. Die Steine dahinter zeigen die Richtung
 zum Nachbarraum. Der Übergang erfolgt am Klickpunkt.
@@ -18,11 +28,19 @@ Sockel den Blick auf die Wege frei. Verdeckt ein Hindernis
 eine Figur, einen Fund oder das Laufziel, bleibt nur ihr Sockel stehen.
 Der Sockel zeigt weiterhin den gesperrten Bereich.
 
-Feuerschalen rahmen die Durchgänge ein. Die Ausgangstreppe unterscheidet
-sich von der Eingangstreppe durch zwei Feuer auf den oberen Pfosten.
-Beide Treppen haben sieben Stufen mit je vier Zentimetern Höhe. Die Figur
-und der [Beutebeutel](../art/pouch.gd) stehen auf der Höhe des jeweiligen
-Tritts. Die Beutel erkennt man am gebundenen Hals und zwei hellen Rauten.
+Feuerschalen rahmen die Durchgänge ein. Sieben Stufen mit je zwölf
+Zentimetern Höhe führen von allen Seiten auf das Torpodest. Kerzen säumen
+den Rückweg, zwei Feuer markieren den Abstieg. Die Figur und der
+[Beutebeutel](../art/pouch.gd) stehen auf der Höhe des jeweiligen Tritts.
+Die [Markierungen](../art/stairs.gdshaderinc) folgen den Stufenkanten.
+Die Beutel erkennt man am gebundenen Hals und zwei hellen Rauten.
+
+Die [Seitenschiffe](../art/gallery.gd) tragen Steinbögen, Grubenholz oder
+Eisenträger mit Hängelampen. Zwischen gebrochenen Pfeilern und Bannern
+zieht [Bodennebel](../art/mist.gdshader) über den Stein. Unter der
+Brunnenkette breiten sich [Wasserringe](../art/blackwater.gdshader) aus.
+Jede Wegscheide hat zwei Brunnen, die übrigen Hallen jeweils einen.
+Der Schacht versperrt den Weg und schützt vor Angriffen.
 
 ## Motive der Ebenen
 
@@ -186,3 +204,29 @@ M2 Pro erneut die Vorgabe. Bei 1280 × 800 lagen je Szene mindestens
 zwischen 10,64 und 14,03 ms. Bei 3456 × 2168 im Vollbild blieben alle
 1080 Bildabstände unter der Grenze, das 95. Perzentil lag je nach
 Szene zwischen 5,87 und 6,77 ms.
+
+### Große Hallen mit Generator 3
+
+Der [Hallentest](../tests/test_halls.gd) prüft in allen 13 Räumen die
+Seitenschiffe, Hindernisse und Wege zu den Schwellen. In der alten Fassung
+schlugen 60 Prüfungen fehl. Die [Wegeprüfung](../tests/test_dungeon.gd)
+umfasst 128 Seeds auf drei Ebenen und den Ersatzplan für Seed 2828.
+Der [Szenentest](../tests/test_scene.gd) klickt bei drei Fenstergrößen
+alle sieben Stufen an. Der [Speichertest](../tests/test_save.gd) prüft
+auch einen Fund zwölf Meter östlich der Raummitte. Dieser Ort gehört
+nur mit Generator 3 zur begehbaren Fläche.
+
+Beim lokalen Lauf mit Godot 4.8 bestanden alle 3.666 Prüfungen aus
+`tests/run.gd`. Eine prozentuale Codeabdeckung erfasst der Testläufer
+nicht. Der macOS-Export bestand `sh tests/check_macos.sh` mit Seed 13
+bis zur Rückkehr ins Dorf und mit Seed 42 bis zum ersten Sieg.
+
+Die Sichtprüfung mit Metal auf dem M2 Pro zeigte zunächst einen
+zu dichten Bodennebel und einen schwebenden Warnkreis am Treppenrand.
+Nach der Korrektur blieben die Steinplatten sichtbar und die Warnung
+folgte den Stufen bis zum Boden. In neun Stichproben mit Seed 1873
+wurden Eingang und Ausgang im Kampf sowie die Wegscheide in der
+Übersicht geprüft. Nach 20 Bildern Vorlauf wurden je 180 Bildabstände
+ohne VSync gemessen. Das 95. Perzentil lag bei 1280 × 800 zwischen
+11,49 und 13,76 ms, bei 3456 × 1922 im Fenster zwischen 11,11 und
+15,21 ms. Die Messung erfasst keine Ladezeiten.

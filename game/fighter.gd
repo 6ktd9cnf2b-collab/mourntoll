@@ -19,6 +19,9 @@ var windup: float
 var recovery: float
 var hp: int
 var phase := Phase.IDLE
+var follow_up := false
+var counter := false
+var _next_follow_up := false
 var _elapsed := 0.0
 var _rest := 0.0
 
@@ -34,7 +37,7 @@ func _init(stats: Dictionary) -> void:
 
 func set_attack(power: int, strike: Dictionary) -> void:
 	if power != damage or reach != strike.reach or windup != strike.windup or recovery != strike.recovery:
-		cancel_attack()
+		reset_chain()
 	damage = power
 	reach = strike.reach
 	windup = strike.windup
@@ -44,6 +47,7 @@ func set_attack(power: int, strike: Dictionary) -> void:
 func begin_attack() -> bool:
 	if hp == 0 or phase != Phase.IDLE:
 		return false
+	follow_up = counter or _next_follow_up
 	phase = Phase.WINDUP
 	# Ein späterer Waffenwechsel darf die laufende Erholung nicht abkürzen.
 	_rest = recovery
@@ -52,8 +56,21 @@ func begin_attack() -> bool:
 
 
 func cancel_attack() -> void:
+	counter = false
 	if phase == Phase.WINDUP:
 		phase = Phase.IDLE
+
+
+func reset_chain() -> void:
+	cancel_attack()
+	follow_up = false
+	_next_follow_up = false
+
+
+func prepare_counter() -> void:
+	# Nur eine gelungene Parade darf die eigene Erholung abkürzen.
+	phase = Phase.IDLE
+	counter = true
 
 
 func interrupt() -> void:
@@ -80,10 +97,12 @@ func advance_attack(delta: float, target: Fighter, hits: bool) -> void:
 		# Bei großen Zeitschritten zählt die Restzeit bereits zur Erholung.
 		_elapsed = maxf(0.0, _elapsed - windup)
 		phase = Phase.RECOVERY
+		_next_follow_up = not follow_up
 		if hits:
-			target.take_damage(damage)
+			target.take_damage(ceili(damage * 1.5) if counter else damage)
 	if phase == Phase.RECOVERY and _finished(_rest):
 		phase = Phase.IDLE
+		counter = false
 
 
 func _finished(duration: float) -> bool:
@@ -96,4 +115,5 @@ func take_damage(amount: int) -> void:
 	hp = maxi(0, hp - amount)
 	if hp == 0:
 		phase = Phase.IDLE
+		reset_chain()
 		died.emit()

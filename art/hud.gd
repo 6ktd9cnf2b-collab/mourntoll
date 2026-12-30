@@ -35,6 +35,7 @@ var _cast: Button
 var _pause: Button
 var _journey: Journey
 var save_failed := false
+var technique := ""
 var _run: Descent
 var _targets := {}
 var _enemy_bars: Array[Rect2] = []
@@ -424,7 +425,13 @@ func _player() -> void:
 	if _run and _run.finished():
 		return
 	var action := "Angriff" if _game.attacking else "Bereit"
-	if _game.hero.phase == Fighter.Phase.RECOVERY:
+	if _game.guarding:
+		action = "Parade"
+	elif _game.hero.counter:
+		action = "Pfeil zurück" if _game.reflecting() else "Konter"
+	elif _game.hero.follow_up and _game.hero.phase != Fighter.Phase.IDLE:
+		action = technique
+	elif _game.hero.phase == Fighter.Phase.RECOVERY:
 		action = "Erholung"
 	elif not _game.route.is_empty():
 		action = "In Bewegung"
@@ -467,11 +474,44 @@ func _combat_tip(right: Vector2) -> void:
 			"hound", "gnome": hint = "Geh einen Schritt zurück."
 			"vampire": hint = "Raus aus dem Blutkreis."
 			"boss": hint = "Weiche seitlich aus." if foe.line else "Verlasse den Kreis."
+		if foe.parryable() and foe.threatens(_game.hero_pos, _game.room):
+			_parry_hint(right, foe)
+			if _game.guarding:
+				hint = "In Deckung"
+			elif foe.parry_attempted:
+				hint = "Parade verpasst · Ausweichen!"
+			elif foe.parry_open():
+				hint = "Jetzt parieren!  [F] / Rechtsklick"
 		_text(right, Enemy.NAMES[foe.kind] + " holt aus", 18, GOLD)
 		_text(right + Vector2(0, 26), hint, 18, PAPER)
 		return
+	if _game.hero.counter:
+		_text(right, "Pariert!", 20, MINT)
+		var reply := "Pfeil zurück" if _game.reflecting() else technique
+		_text(right + Vector2(0, 26), reply + "   ·   1,5× Schaden", 17, PAPER)
+		return
 	_text(right, "Klicke zum Laufen auf den Boden", 18, PAPER)
-	_text(right + Vector2(0, 26), "und zum Angriff auf einen Gegner.", 18, PAPER)
+	_text(right + Vector2(0, 26), "Parade kurz vor dem Treffer  [F]", 18, PAPER)
+
+
+func _parry_hint(right: Vector2, foe: Enemy) -> void:
+	var start := right - Vector2(126, 38)
+	var length := 252.0
+	var window := length * Enemy.PARRY_WINDOW / foe.fighter.windup
+	var zone := start + Vector2.RIGHT * (length - window)
+	draw_rect(Rect2(start - Vector2(4, 4), Vector2(length + 8, 15)), INK)
+	draw_rect(Rect2(start, Vector2(length, 7)), Color("62554a"))
+	draw_rect(Rect2(zone, Vector2(window, 7)), MINT if not foe.parry_attempted else GOLD)
+	draw_line(zone + Vector2.UP * 4, zone + Vector2.DOWN * 11, PAPER, 2)
+	var cursor := start + Vector2(length * foe.fighter.progress(), 3.5)
+	_diamond(cursor, 10, INK)
+	_diamond(cursor, 7, PAPER)
+	if foe.parry_attempted or not foe.parry_open():
+		return
+	var mark := _screen(_game.hero_pos, 2.22)
+	draw_circle(mark, 17, INK)
+	draw_circle(mark, 15, MINT, false, 2.0, true)
+	_text(mark + Vector2.DOWN * 7, "F", 20, PAPER)
 
 
 func _bar_height(kind: String) -> float:
@@ -573,6 +613,11 @@ func _enemy() -> void:
 		if enemy.phase == Fighter.Phase.WINDUP:
 			message = "!  Ausweichen  !"
 			color = Color("ffbf76")
+			if foe.parryable() and foe.threatens(_game.hero_pos, _game.room):
+				if _game.guarding:
+					message = "Parade"
+				elif not foe.parry_attempted and foe.parry_open():
+					message = "Parade  [F]"
 		elif enemy.phase == Fighter.Phase.RECOVERY:
 			message = "Erschöpft"
 			color = MINT

@@ -22,8 +22,11 @@ static func turn(f, lift: float, contact: float) -> Vector3:
 		"longbow":
 			return Vector3(0.04, -0.84, 0.0) * (lift + contact)
 		"pike":
-			return Vector3(0.07, -0.45, 0.02) * lift + Vector3(-0.15, -0.62, 0.04) * contact
+			var draw := Vector3(-0.15, -0.66, 0.18) if f.follow_up else Vector3(0.07, -0.45, 0.02)
+			return draw * lift + Vector3(-0.15, -0.62, 0.04) * contact
 		_:
+			if f.follow_up:
+				return Vector3(-0.08, -0.68, 0.12) * lift + Vector3(-0.18, 0.42, -0.13) * contact
 			return Vector3(0.09, 0.52, -0.08) * lift + Vector3(-0.18, -0.37, 0.09) * contact
 
 
@@ -43,15 +46,23 @@ static func pose(f, stride: float, windup: float, recovery: float, lift: float, 
 	if spear:
 		rest = _hold(0.30, 0.23, -0.07, 0.42, 0.87, 0.81)
 		high = _hold(0.32, 0.32, 0.12, 0.08, 0.35, 0.53)
+		if f.follow_up:
+			high = _hold(0.47, 0.12, 0.03, -0.26, 0.61, 0.31)
 		hit = _hold(0.20, 0.245, -0.29, 0.015, 0.105, 0.57)
 	else:
 		rest = _hold(0.135, 0.17, -0.33, 0.80, 1.08, 1.22)
 		high = _hold(0.36, 0.72, -0.25, 1.31, -0.72, 0.56)
+		if f.follow_up:
+			high = _hold(0.42, 0.21, -0.38, -0.23, -1.42, -0.4)
 		hit = _hold(0.045, 0.415, -0.49, -0.08, 0.025, 0.96)
 	rest.origin.y += stride * 0.039
 	rest.origin.z += stride * 0.045
-	var swing := smoothstep(0.52, 1.0, windup) if recovery < 0 else 1.0
+	var swing := smoothstep(0.65 if f.follow_up else 0.52, 1.0, windup) if recovery < 0 else 1.0
 	var frame := rest.interpolate_with(high.interpolate_with(hit, swing), lift + contact)
+	if not spear and not f._interrupted and recovery > 0.0:
+		var through := smoothstep(0.0, 0.22, recovery) * (1.0 - smoothstep(0.22, 0.78, recovery))
+		var angle := 1.22 if f.follow_up else -0.68
+		frame.basis = Basis(Vector3.UP, angle * through) * frame.basis
 	var axis := -frame.basis.z
 	_hold_with_hands(f, frame, Vector3.FORWARD * (0.36 if spear else 0.145), Vector3.ZERO, axis)
 

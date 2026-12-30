@@ -31,6 +31,10 @@ const SPEED := {
 	"boss": 2.4,
 }
 const DRAIN := 10
+const PARRY_WINDOW := 0.32
+const BOWS := ["archer", "skeleton_axe"]
+const SPEARS := ["lancer", "skeleton_pike"]
+const BLADES := ["skeleton_sword", "gnome"]
 
 var kind: String
 var fighter: Fighter
@@ -41,6 +45,7 @@ var end: Vector2
 var radius: float
 var inner := 0.0
 var line := false
+var parry_attempted := false
 var _next_line := false
 
 
@@ -70,6 +75,7 @@ func begin_attack(target: Vector2, goal: Vector2, room: Room) -> void:
 	if not fighter.begin_attack():
 		return
 	# Die Warnung bleibt bis zum Treffer fest in der Welt.
+	parry_attempted = false
 	aim = target
 	center = pos
 	if kind == "boss":
@@ -90,12 +96,26 @@ func begin_attack(target: Vector2, goal: Vector2, room: Room) -> void:
 		center = target
 
 
-func advance_attack(delta: float, hero: Fighter, point: Vector2, room: Room) -> void:
-	var hits := fighter.phase == Fighter.Phase.WINDUP and contains(point) and room.clear(pos, point)
+func threatens(point: Vector2, room: Room) -> bool:
+	return fighter.phase == Fighter.Phase.WINDUP and contains(point) and room.clear(pos, point)
+
+
+func parryable() -> bool:
+	return kind in BLADES or kind in SPEARS or kind in BOWS
+
+
+func parry_open() -> bool:
+	var remaining := (1.0 - fighter.progress()) * fighter.windup
+	return remaining <= PARRY_WINDOW or is_equal_approx(remaining, PARRY_WINDOW)
+
+
+func advance_attack(delta: float, hero: Fighter, point: Vector2, room: Room, guarded := false) -> bool:
+	var hits := threatens(point, room)
 	var before := hero.hp
-	fighter.advance_attack(delta, hero, hits)
+	fighter.advance_attack(delta, hero, hits and not guarded)
 	if kind == "vampire" and hero.hp < before:
 		fighter.hp = mini(fighter.max_hp, fighter.hp + mini(DRAIN, before - hero.hp))
+	return guarded and hits and fighter.phase != Fighter.Phase.WINDUP
 
 
 func _line_end(room: Room, length: float) -> Vector2:
@@ -115,12 +135,23 @@ func _line_end(room: Room, length: float) -> Vector2:
 	return pos + direction * maxf(0.01, near - radius)
 
 
-func retreat(target: Vector2, room: Room, delta: float) -> void:
-	if kind != "archer" or fighter.progress() < 0.6 or pos.distance_to(target) >= 3:
-		return
-	var next := pos + target.direction_to(pos) * minf(delta * SPEED[kind], 1.0)
-	if room.path(pos, next).size() == 1:
-		pos = next
+func recovery_step(target: Vector2, delta: float) -> Vector2:
+	# Zuerst bleibt Zeit zum Kontern. Nur im letzten Teil der Erholung
+	# verlagert die Wache ihren Stand, mit weichem Antritt und Abbremsen.
+	var t := fighter.progress()
+	var weight := smoothstep(0.54, 0.96, t + delta / fighter.recovery) - smoothstep(0.54, 0.96, t)
+	if weight <= 0.0:
+		return pos
+	var offset := pos - target
+	var distance := offset.length()
+	if kind in BLADES and distance <= fighter.reach + 0.5:
+		var angle := 0.78 if kind == "gnome" else 0.54
+		return target + offset.rotated(weight * (-angle if fighter.follow_up else angle))
+	if kind in BOWS or kind in SPEARS:
+		var preferred := 3.2 if kind in BOWS else fighter.reach * 0.9
+		var stride := 1.1 if kind in BOWS else 0.65
+		return pos + offset.normalized() * clampf(preferred - distance, 0.0, stride * weight)
+	return pos
 
 
 func contains(point: Vector2) -> bool:

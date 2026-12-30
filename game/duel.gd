@@ -350,6 +350,7 @@ func _dress() -> void:
 	var weapon: Loot = journey.inventory.equipped.get(Loot.WEAPON)
 	var armor: Loot = journey.inventory.equipped.get(Loot.ARMOR)
 	hero.equip(weapon.id if weapon else "", armor.id if armor else "")
+	$HUD.technique = Figure.Stance.TITLES[hero._stance.technique]
 
 
 func _paused() -> bool:
@@ -464,6 +465,8 @@ func _input(event: InputEvent) -> void:
 		_toggle_skills()
 	elif event.keycode == KEY_Q:
 		_cast()
+	elif event.keycode == KEY_F and descent and not _paused():
+		descent.parry()
 	elif event.keycode == KEY_T:
 		_open_mixer()
 	elif event.keycode == KEY_M:
@@ -479,6 +482,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _paused() or (descent and descent.finished()):
 		return
 	if not event is InputEventMouseButton or not event.pressed:
+		return
+	if event.button_index == MOUSE_BUTTON_RIGHT and descent:
+		descent.parry()
 		return
 	if descent and game.room.hall and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		var step := 0.125 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -0.125
@@ -545,6 +551,7 @@ func _physics_process(delta: float) -> void:
 	var target := game.warden
 	var enemy_hp := target.hp
 	var swinging := game.hero.phase == Fighter.Phase.WINDUP
+	var defending := game.guarding
 	if in_village():
 		_town_step(delta)
 	else:
@@ -552,7 +559,10 @@ func _physics_process(delta: float) -> void:
 	if before != game:
 		return
 	sound.listen(game.hero_pos)
-	if not swinging and game.hero.phase == Fighter.Phase.WINDUP:
+	if defending and game.hero.counter:
+		sound.play(&"blade", game.hero_pos)
+		hero.trail.clash(hero.position, warden.position)
+	elif not swinging and game.hero.phase == Fighter.Phase.WINDUP:
 		sound.play(&"attack", game.hero_pos)
 	if game.hero.hp < hp:
 		var attacker := _warning if _warning else game.enemies[selected]
@@ -632,9 +642,17 @@ func _pose(figure: Figure, actor: Fighter, point: Vector2, rival: Vector2, delta
 	direction.y = 0.0
 	var distance := direction.length()
 	var preparing := actor.phase == Fighter.Phase.WINDUP
-	if preparing:
+	var defending := figure == hero and game.guarding
+	var repositioning := figure != hero and actor.phase == Fighter.Phase.RECOVERY and distance > 0.00001
+	var travel := direction
+	figure.follow_up = actor.follow_up
+	figure.guard = move_toward(figure.guard, 1.0 if defending else 0.0, delta * 14.0)
+	if preparing or defending:
 		figure.target_distance = point.distance_to(rival if figure == hero else game.hero_pos)
 		direction = Vector3(rival.x - point.x, 0, rival.y - point.y)
+	elif repositioning:
+		direction = hero.position - figure.position
+		direction.y = 0.0
 	if game.horde and figure != hero and actor.phase == Fighter.Phase.IDLE:
 		if direction.is_zero_approx():
 			direction = hero.position - figure.position
@@ -643,8 +661,14 @@ func _pose(figure: Figure, actor: Fighter, point: Vector2, rival: Vector2, delta
 			figure.rotation.y = rotate_toward(figure.rotation.y, heading, delta * 9.0)
 	elif not direction.is_zero_approx():
 		figure.look_at(figure.position + direction)
+	if repositioning:
+		var local := figure.basis.inverse() * travel
+		figure.shuffle = Vector2(local.x, local.z).normalized()
+	elif actor.phase != Fighter.Phase.RECOVERY:
+		figure.shuffle = Vector2.ZERO
 	figure.pose(delta, distance > 0.00001, actor.progress() if preparing else -1.0,
 		actor.progress() if actor.phase == Fighter.Phase.RECOVERY else -1.0, actor.hp == 0, distance)
+	figure.trace(delta, actor, figure == hero and game.reflecting())
 
 
 func _world(point: Vector2) -> Vector3:

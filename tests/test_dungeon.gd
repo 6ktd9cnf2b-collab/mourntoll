@@ -15,7 +15,7 @@ func run(check: Callable) -> void:
 		check.call(_walkable(plan), "Seed %d verbindet alle Türen, Treppen und Startpunkte" % value)
 		shapes[plan.cells] = true
 	check.call(shapes.size() > 8, "Mehrere Grundrisse aus derselben Teilemenge")
-	var fallback := Dungeon.new(1873, 0)
+	var fallback := Dungeon.new(2828)
 	check.call(fallback.fallback and _connected(fallback) and _walkable(fallback),
 		"Nach ausgeschöpften Versuchen ist der Ersatzplan spielbar")
 	for invalid in ["", "-1", "3,4", "1e9", "9999999999999999999999"]:
@@ -24,9 +24,12 @@ func run(check: Callable) -> void:
 
 
 func _connected(plan: Dungeon) -> bool:
-	var seen := [0]
+	var seen: Array[int] = [0]
 	var occupied := {}
-	for index in seen:
+	var cursor := 0
+	while cursor < seen.size():
+		var index := seen[cursor]
+		cursor += 1
 		var cell := plan.cells[index]
 		if occupied.has(cell):
 			return false

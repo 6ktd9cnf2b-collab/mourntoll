@@ -29,7 +29,9 @@ func run(check: Callable) -> void:
 		var goal := Vector3(-5, 0, 3)
 		_click(tree.root, camera.unproject_position(goal))
 		duel._physics_process(1.0 / 60)
-		check.call(duel.goal.position.distance_to(goal) < 0.03,
+		# Auf der Treppe steht die Markierung über dem Boden.
+		var flat := Vector3(duel.goal.position.x, 0, duel.goal.position.z)
+		check.call(flat.distance_to(goal) < 0.03 and duel.goal.position.y > 0.04,
 			"Klick wechselt zum richtigen Bodenziel bei %s" % resolution)
 		duel._restart()
 	for i in 3:
@@ -47,7 +49,10 @@ func run(check: Callable) -> void:
 		check.call(duel.game.hero.hp == duel.game.hero.max_hp and not duel.game.alert
 			and duel.hero._recoil == 0.0 and duel.find_children("Warden*", "", false, false).size() == 1,
 			"R startet ohne alte Trefferreaktion oder doppelten Gegner neu")
+	duel.sound.stop()
 	duel.queue_free()
+	# Der Audiothread gibt gestoppte Wiedergaben beim nächsten Mischvorgang frei.
+	await tree.create_timer(0.1).timeout
 
 
 func _click(window: Window, point: Vector2) -> void:

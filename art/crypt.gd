@@ -1,11 +1,15 @@
 extends Node3D
 
 const Room = preload("res://game/room.gd")
+const Pouch = preload("res://art/pouch.gd")
 const SLATE := Color("46515b")
 const TRIM := Color("66707b")
 const IRON := Color("232835")
 const BRASS := Color("ad7942")
 const EMBER := Color("ff802b")
+const BANNERS := [Color("702637"), Color("22515c"), Color("6b482a"), Color("44345e")]
+const STEP := Vector3(1.7, 0.04, 0.3)
+const STEPS := 7
 
 var _rng := RandomNumberGenerator.new()
 var _boxes: Array[Transform3D] = []
@@ -13,34 +17,65 @@ var _colors: Array[Color] = []
 var _obstacles: Array[MultiMeshInstance3D] = []
 var _bounds: Array[AABB] = []
 var _fires: Array[OmniLight3D] = []
+var _loot: Node3D
+var _banner: Color
+var _stair_center := Vector2.INF
 var _time := 0.0
 
 
-func _ready() -> void:
-	_rng.seed = 1873
-	_floor()
-	# Hohe Rückwände, niedriger Schnitt an den beiden kameranahen Seiten.
-	var bounds := Room.BOUNDS
-	_gallery(Vector3(bounds.position.x, 0, bounds.position.y), 0.0, int(bounds.size.x))
-	_gallery(Vector3(bounds.position.x, 0, bounds.end.y), PI / 2, int(bounds.size.y))
-	_wall_base(Rect2(bounds.position.x, bounds.end.y, bounds.size.x, 0.5))
-	_wall_base(Rect2(bounds.end.x, bounds.position.y, 0.5, bounds.size.y))
-	for rect: Rect2 in [Room.PILLAR] + Room.WALLS:
+func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool) -> void:
+	for child in get_children():
+		child.free()
+	_fires.clear()
+	_bounds.clear()
+	_obstacles.clear()
+	_time = 0.0
+	_rng.seed = room_seed
+	_stair_center = stairs
+	_banner = BANNERS[room.variant]
+	_loot = Node3D.new()
+	add_child(_loot)
+	_floor(room)
+	for direction: Vector2i in [Vector2i.UP, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.DOWN]:
+		_edge(direction, direction in room.doors)
+	_wall_base(Rect2(Room.BOUNDS.end, Vector2(0.5, 0.5)))
+	if stairs.is_finite():
+		_stairs(stairs, is_exit)
+	for rect: Rect2 in room.pillars + room.walls:
 		_wall_base(rect)
-		var height := 3.58 if rect == Room.PILLAR else 1.72
+		var height := 3.58 if rect in room.pillars else 1.72
 		var corner := Vector3(rect.position.x, 0, rect.position.y)
 		_bounds.append(AABB(corner, Vector3(rect.size.x, height, rect.size.y)).grow(0.25))
+	for side: int in [-1, 1]:
+		_brazier(Vector3(-7.6, 1.65, side * 4))
+		_brazier(Vector3(side * 4, 1.65, -6.6))
+	for wall in room.walls:
+		var z := wall.end.y - 0.45 if wall.position.y < 0 else wall.position.y + 0.45
+		_brazier(Vector3(wall.get_center().x, 0.7, z))
 	_batch()
-	_pillar()
-	_obstacles.append(_batch())
-	for rect: Rect2 in Room.WALLS:
+	for rect in room.pillars:
+		_pillar(rect.get_center())
+		_obstacles.append(_batch())
+	for rect in room.walls:
 		_partition(rect)
 		_obstacles.append(_batch())
-	for point in [Vector3(-7.6, 1.65, 2), Vector3(-7.6, 1.65, -4),
-			Vector3(-4, 1.65, -6.6), Vector3(2, 1.65, -6.6), Vector3(6, 1.65, -6.6),
-			Vector3(3.5, 0.7, 2.45), Vector3(3.5, 0.7, -0.45)]:
-		_brazier(point)
-	_batch()
+
+
+func set_loot(points: PackedVector2Array) -> void:
+	for child in _loot.get_children():
+		child.free()
+	for point in points:
+		var pouch := Pouch.new()
+		pouch.position = Vector3(point.x, floor_height(point), point.y)
+		_loot.add_child(pouch)
+
+
+func floor_height(point: Vector2) -> float:
+	var offset := point - _stair_center
+	if absf(offset.x) > STEP.x / 2 or absf(offset.y) > STEP.z * STEPS / 2:
+		return 0.0
+	var index := floori(STEPS * 0.5 - offset.y / STEP.z)
+	return STEP.y * clampi(1 + index, 1, STEPS)
 
 
 func reveal(points: Array[Vector3], camera_direction: Vector3) -> void:
@@ -61,18 +96,30 @@ func _process(delta: float) -> void:
 		_fires[i].light_energy = 5.0 + 0.38 * sin(t) + 0.24 * sin(t * 3.4)
 
 
-func _floor() -> void:
-	_box(Vector3(0, -0.38, 0), Vector3(16, 0.55, 14), Color("101825"))
-	for z in range(-7, 7):
-		var x := -8
-		while x < 8:
-			var width := 2 if _rng.randf() < 0.33 and x < 7 else 1
+func _floor(room: Room) -> void:
+	var bounds := Room.BOUNDS
+	_box(Vector3(0, -0.38, 0), Vector3(bounds.size.x, 0.55, bounds.size.y), Color("101825"))
+	for z in range(int(bounds.position.y), int(bounds.end.y)):
+		var x := int(bounds.position.x)
+		while x < bounds.end.x:
+			var width := 2 if _rng.randf() < 0.33 and x + 2 <= bounds.end.x else 1
 			var tone := _rng.randf_range(0.72, 1.10)
 			_box(Vector3(x + width * 0.5, -0.083, z + 0.5), Vector3(width - 0.024, 0.16, 0.975),
 				SLATE * tone)
 			x += width
+	_inlay(room.pillars[0].get_center())
+	for i in 115:
+		var edge := Vector3(_rng.randf_range(-7.9, 7.9), 0, -7 + _rng.randf() ** 3 * 1.5)
+		if i % 2:
+			edge = Vector3(edge.z - 1, 0, edge.x * 0.82)
+		if absf(edge.x) < 1.3 or absf(edge.z) < 1.3:
+			continue
+		var size := _rng.randf_range(0.04, 0.2)
+		_box(edge, Vector3(size, size * 0.75, size * 1.8), TRIM, _rng.randf() * PI)
+
+
+func _inlay(origin: Vector2) -> void:
 	# Eingelegte Messingbänder um das Fundament der alten Glocke.
-	var origin := Room.PILLAR.get_center()
 	for i in 64:
 		var angle := TAU * i / 64
 		var axis := Vector3(sin(angle), 0, cos(angle))
@@ -85,37 +132,98 @@ func _floor() -> void:
 			_box(tick, Vector3(0.16, 0.008, 0.16), BRASS, angle + PI / 4)
 		else:
 			_box(tick, Vector3(0.028, 0.006, 0.14), TRIM, angle)
-	for i in 115:
-		var edge := Vector3(_rng.randf_range(-7.9, 7.9), 0, -7 + _rng.randf() ** 3 * 1.5)
-		if i % 2:
-			edge = Vector3(edge.z - 1, 0, edge.x * 0.82)
-		var size := _rng.randf_range(0.04, 0.2)
-		_box(edge, Vector3(size, size * 0.75, size * 1.8), TRIM, _rng.randf() * PI)
 
 
-func _gallery(origin: Vector3, angle: float, length: int) -> void:
+func _edge(direction: Vector2i, opened: bool) -> void:
+	# Die lokale Z-Achse zeigt ins Gewölbe. An der Kameraseite bleiben nur Sockel.
+	var axis := Vector2(direction)
+	var point := Room.BOUNDS.size * axis * 0.5
+	var center := Vector3(point.x, 0, point.y)
+	var angle := atan2(-axis.x, -axis.y)
+	var right := Basis(Vector3.UP, angle).x
+	var length := int(Room.BOUNDS.size.x if direction.x == 0 else Room.BOUNDS.size.y)
+	var tall := direction.x + direction.y < 0
+	var width := int(length * 0.5) - 1 if opened else length
+	for i in (2 if opened else 1):
+		var start := center + right * (-length * 0.5 if i == 0 else 1.0)
+		if tall:
+			var jamb := width if i == 0 else 0
+			_gallery(start, angle, width, jamb if opened else -1)
+		else:
+			var middle := start + right * (width * 0.5)
+			var size := Vector2(0.5, width) if direction.x else Vector2(width, 0.5)
+			_wall_base(Rect2(Vector2(middle.x, middle.z) + 0.25 * axis - size * 0.5, size))
+	if opened:
+		_portal(center, angle, tall)
+
+
+func _portal(origin: Vector3, angle: float, tall: bool) -> void:
+	var frame := Basis(Vector3.UP, angle)
+	# Steine jenseits der Schwelle laufen in der Dunkelheit aus.
+	for i in 6:
+		var center := origin + frame * Vector3(0, -0.12, -0.2 - 0.4 * i)
+		_box(center, Vector3(2, 0.23, 0.39), SLATE.darkened(0.15 * i), angle)
+	for side: int in [-1, 1]:
+		var jamb := origin + frame * Vector3(side * 1.24, 0, -0.18)
+		for i in (5 if tall else 1):
+			_box(jamb + Vector3.UP * (0.25 + 0.5 * i), Vector3(0.44, 0.485, 0.77), TRIM, angle)
+		for y: float in [0.12, 0.48]:
+			_box(jamb + Vector3.UP * y, Vector3(0.47, 0.09, 0.81), BRASS, angle)
+		var offset := frame * Vector3(side * 0.12, 1.4 if tall else 0.55, 0.43 if tall else 0.0)
+		_brazier(jamb + offset, false)
+		var strip := origin + frame * Vector3(side * 0.8, 0.004, 0.58)
+		_box(strip, Vector3(0.045, 0.01, 1.85), BRASS, angle)
+	if tall:
+		_arch(origin + frame * Vector3(0, 2.45, -0.18), frame, 1.22, BRASS)
+	_light(origin + frame * Vector3(0, 1.45, 0.28))
+	_box(origin + frame * Vector3(0, 0.004, 0.02), Vector3(1.95, 0.012, 0.1), BRASS, angle)
+
+
+func _stairs(point: Vector2, is_exit: bool) -> void:
+	var origin := Vector3(point.x, 0, point.y)
+	var border := Color("efbd61") if is_exit else TRIM
+	for i in STEPS:
+		var height := STEP.y * (i + 1)
+		var tread := origin + Vector3(0, height, STEP.z * ((STEPS - 1) * 0.5 - i))
+		_box(tread - Vector3.UP * height * 0.5, Vector3(STEP.x, height, STEP.z - 0.008),
+			TRIM.lightened(i * 0.06) if is_exit else SLATE.darkened(i * 0.06))
+		_box(tread + Vector3.BACK * 0.125, Vector3(STEP.x, 0.008, 0.035), border)
+		for side: int in [-1, 1]:
+			var edge := tread + Vector3(side * 0.95, 0, 0)
+			_box(edge - Vector3.UP * 0.09, Vector3(0.19, 0.46, STEP.z), IRON)
+			_box(edge + Vector3.UP * 0.14, Vector3(0.195, 0.04, STEP.z), border)
+	if is_exit:
+		for side: int in [-1, 1]:
+			var post := origin + Vector3(0.95 * side, 0.4, -0.91)
+			_box(post, Vector3(0.28, 0.8, 0.28), TRIM)
+			_box(post + Vector3.UP * 0.16, Vector3(0.31, 0.06, 0.31), border)
+			_brazier(post + Vector3.UP * 0.4, false)
+		_light(origin + Vector3(0, 1.3, -0.75))
+
+
+func _gallery(origin: Vector3, angle: float, length: int, jamb: int) -> void:
 	# Nischen aus Mauerwerk mit keilförmig angeordneten Bogensteinen.
 	var basis := Basis(Vector3.UP, angle)
+	_box(origin + basis * Vector3(length * 0.5, 0.17, -0.42), Vector3(length, 0.34, 0.9),
+		IRON, angle)
 	for i in length:
 		var anchor := origin + basis * Vector3(i + 0.5, 0, -0.43)
 		_box(anchor + Vector3.UP * 1.9, Vector3(1, 3.8, 0.6), IRON, angle)
 		for y in [0.19, 3.35]:
 			_box(anchor + Vector3.UP * y, Vector3(0.99, 0.37, 1), TRIM, angle)
-	for i in range(0, length, 2):
+	for i in range(0, length + 1, 2):
 		var pier := origin + basis * Vector3(i, 0, -0.16)
-		for j in 6:
-			var size := 0.6 if j == 0 or j == 4 else 0.42
-			_box(pier + Vector3.UP * (0.25 + 0.5 * j), Vector3(size, 0.485, size),
-				SLATE.lightened(0.035 * (j % 3)), angle)
-		for j in 11:
-			var a := PI * (j + 0.5) / 11
-			var center := pier + basis * Vector3(1 + cos(a) * 0.95, 2.1 + sin(a) * 0.95, 0)
-			var key := j == 5
-			_stone(center, Vector3(0.49 if key else 0.34, 0.248, 0.48),
-				TRIM if key else SLATE, basis * Basis(Vector3.BACK, a))
+		if i != jamb:
+			for j in 6:
+				var size := 0.6 if j == 0 or j == 4 else 0.42
+				_box(pier + Vector3.UP * (0.25 + 0.5 * j), Vector3(size, 0.485, size),
+					SLATE.lightened(0.035 * (j % 3)), angle)
+		if i + 2 > length:
+			break
+		_arch(pier + basis * Vector3(1, 2.1, 0), basis, 0.95, SLATE)
 		if i % 4 == 2:
 			var banner := pier + basis * Vector3(1, 1.92, 0.12)
-			_box(banner, Vector3(0.86, 2.24, 0.05), Color("702637"), angle)
+			_box(banner, Vector3(0.86, 2.24, 0.05), _banner, angle)
 			for side in [-1, 1]:
 				_box(banner + basis * Vector3(0.35 * side, 0, 0.03),
 					Vector3(0.028, 2.23, 0.018), BRASS, angle)
@@ -124,14 +232,21 @@ func _gallery(origin: Vector3, angle: float, length: int) -> void:
 			_box(banner + basis * Vector3(0, 0, 0.05), Vector3(0.06, 1.48, 0.04), BRASS, angle)
 
 
+func _arch(origin: Vector3, frame: Basis, radius: float, color: Color) -> void:
+	for j in 11:
+		var a := PI * (j + 0.5) / 11
+		var center := origin + frame * Vector3(cos(a), sin(a), 0) * radius
+		var size := Vector3(0.49 if j == 5 else 0.34, 0.26 * radius, 0.48)
+		_stone(center, size, TRIM if j == 5 else color, frame * Basis(Vector3.BACK, a))
+
+
 func _wall_base(rect: Rect2) -> void:
 	var p := rect.get_center()
 	_box(Vector3(p.x, 0.14, p.y), Vector3(rect.size.x, 0.28, rect.size.y), SLATE)
 	_box(Vector3(p.x, 0.3, p.y), Vector3(rect.size.x + 0.08, 0.08, rect.size.y + 0.08), TRIM)
 
 
-func _pillar() -> void:
-	var p := Room.PILLAR.get_center()
+func _pillar(p: Vector2) -> void:
 	for j in 7:
 		var width := 1.02 if j > 0 and j < 6 else 1.4
 		_box(Vector3(p.x, 0.54 + j * 0.4, p.y), Vector3(width, 0.386, width), SLATE)
@@ -164,19 +279,24 @@ func _partition(rect: Rect2) -> void:
 		_box(Vector3(rect.get_center().x, 1.67, z), Vector3(0.72, 0.1, 0.98), SLATE)
 
 
-func _brazier(point: Vector3) -> void:
+func _light(point: Vector3) -> void:
+	var light := OmniLight3D.new()
+	add_child(light)
+	light.position = point
+	light.light_color = EMBER
+	light.omni_range = 4.6
+	_fires.append(light)
+
+
+func _brazier(point: Vector3, illuminate := true) -> void:
 	_box(point - Vector3.UP * 0.24, Vector3(0.24, 0.48, 0.24), IRON)
 	_box(point, Vector3(0.5, 0.14, 0.5), BRASS, PI / 4)
 	for i in 4:
 		var angle := i * PI / 2
 		var prong := Vector3(sin(angle), 0, cos(angle)) * 0.27
 		_box(point + prong + Vector3.UP * 0.08, Vector3(0.09, 0.3, 0.09), IRON, PI / 4)
-	var light := OmniLight3D.new()
-	add_child(light)
-	light.position = point + Vector3.UP * 0.45
-	light.light_color = EMBER
-	light.omni_range = 4.6
-	_fires.append(light)
+	if illuminate:
+		_light(point + Vector3.UP * 0.45)
 	var material := StandardMaterial3D.new()
 	material.emission_enabled = true
 	material.emission = Color("ff9f31")
@@ -190,8 +310,8 @@ func _brazier(point: Vector3) -> void:
 		cone.height = 0.58 if i == 1 else 0.32
 		flame.mesh = cone
 		flame.material_override = material
-		light.add_child(flame)
-		flame.position = Vector3((i - 1) * 0.12, -0.4 + cone.height * 0.5, 0)
+		add_child(flame)
+		flame.position = point + Vector3((i - 1) * 0.12, 0.05 + cone.height * 0.5, 0)
 		flame.rotation.z = (1 - i) * 0.31
 
 

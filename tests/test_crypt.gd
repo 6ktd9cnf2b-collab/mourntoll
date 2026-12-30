@@ -31,14 +31,25 @@ func run(check: Callable) -> void:
 		for direction in directions:
 			var threshold := Room.door_point(direction)
 			var edge := threshold + Vector2(direction) * 0.7
-			var blocked := crypt.has_stone(Vector3(edge.x, 0.19, edge.y))
-			check.call(blocked == (direction not in room.doors),
-				"Die Öffnungen im Mauerwerk stimmen mit Raum %d überein" % variant)
+			for offset in [-0.86, 0.0, 0.86]:
+				var sample := edge + Vector2(direction).orthogonal() * float(offset)
+				var blocked := crypt.has_stone(Vector3(sample.x, 0.19, sample.y))
+				check.call(blocked == (direction not in room.doors),
+					"Mauerwerk in Raum %d bei %s entspricht dem Grundriss" % [variant, sample])
 		check.call(crypt.has_stone(Vector3(stairs.x, 0.06, stairs.y)),
 			"Die Treppe steht am Interaktionspunkt in Raum %d" % variant)
+		check.call(is_equal_approx(crypt.floor_height(stairs), 0.16),
+			"Die Figur steht auf dem mittleren Tritt")
 		var behind := room.pillars[0].get_center() - Vector2.ONE * 1.5
 		crypt.reveal([Vector3(behind.x, 0, behind.y)], Vector3(12, 14, 12))
 		check.call(not crypt._obstacles[0].visible, "Die Säule gibt den Blick frei")
 		crypt.reveal([], Vector3(12, 14, 12))
 		check.call(crypt._obstacles[0].visible, "Die Säule wird wieder sichtbar")
+		crypt.set_loot(PackedVector2Array([stairs]))
+		check.call(crypt._loot.get_child_count() == 1
+			and is_equal_approx(crypt._loot.get_child(0).position.y, crypt.floor_height(stairs)),
+			"Der Beutel steht auf der Stufe")
+	crypt.build(Room.new(3), 1874, Vector2.INF, false)
+	check.call(crypt._loot.get_child_count() == 0 and crypt.floor_height(Vector2(4.8, -3.8)) == 0,
+		"Beim Wechsel in einen Raum ohne Treppe verschwinden alte Beutel und Stufen")
 	crypt.free()

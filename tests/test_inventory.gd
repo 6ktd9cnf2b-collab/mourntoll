@@ -41,12 +41,16 @@ func _test_full_bag(check: Callable) -> void:
 	check.call(not pack.pickup(Loot.make("bronze")) and pack.bag.size() == 12,
 		"Ein volles Raster nimmt nichts mehr auf")
 	check.call(not pack.unequip(sword), "Volles Raster hält die Waffe am Körper")
+	check.call(pack.preview(blade) == null, "Die Vorschau warnt schon vor einem unmöglichen Tausch")
 	check.call(not pack.equip(blade) and pack.equipped[Loot.WEAPON] == sword
 		and pack.bag.has(blade) and pack.bag.size() == 12, "Gescheiterter Tausch bleibt verlustfrei")
 	pack.drop(sword)
 	pack.equip(blade)
 	var other := Loot.make("bronze", "sharp", 3)
 	pack.pickup(other)
+	var preview := pack.preview(other)
+	check.call(preview.damage() == pack.damage() + 3 and preview.free_cells() == 0
+		and pack.equipped[Loot.WEAPON] == blade, "Die Vorschau zeigt den Unterschied ohne Tausch")
 	check.call(pack.equip(other) and pack.bag.has(blade) and pack.bag.size() == 12,
 		"Beim Tausch darf die alte Waffe den frei werdenden Platz nutzen")
 
@@ -77,14 +81,27 @@ func _test_panel(check: Callable) -> void:
 	var tree: SceneTree = Engine.get_main_loop()
 	tree.root.add_child(panel)
 	panel.open(pack, blade)
-	panel.close()
+	_click(panel.get_node("Close"))
 	check.call(not panel.visible and pack.bag.has(blade), "Abbruch der Vorschau verändert nichts")
 	panel.open(pack, blade)
-	panel.get_node("Equip").pressed.emit()
+	_click(panel.get_node("Cell31"))
+	check.call(pack.bag[blade] == Vector2i(3, 1), "Ein freies Feld wird zur neuen linken oberen Ecke")
+	_click(panel.get_node("Equip"))
 	check.call(pack.equipped.get(Loot.WEAPON) == blade, "Ein Klick legt den Fund an")
 	var ground := []
 	panel.dropped.connect(func(item): ground.append(item))
-	panel.get_node("Drop").pressed.emit()
+	_click(panel.get_node("Drop"))
 	check.call(ground == [blade] and pack.equipped.is_empty() and pack.bag.is_empty(),
 		"Abgelegter Gegenstand erscheint einmal am Boden")
 	panel.free()
+
+
+func _click(button: Button) -> void:
+	var window := button.get_window()
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.position = window.get_final_transform() * button.get_global_rect().get_center()
+	event.pressed = true
+	window.push_input(event)
+	event.pressed = false
+	window.push_input(event)

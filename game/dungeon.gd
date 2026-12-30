@@ -1,13 +1,15 @@
 extends RefCounted
 
 const Room = preload("res://game/room.gd")
-const VERSION := 2
+const Hall = preload("res://game/hall.gd")
+const VERSION := 3
 const MAX_SEED := 999999999
 const ATTEMPTS := 16
 const START := Vector2(-3.7, 2.4)
 const CACHE_LOOT := Vector2(-1, 1)
 const DIRECTIONS := [Vector2i.RIGHT, Vector2i.UP, Vector2i.LEFT, Vector2i.DOWN]
 enum { ENTRY, HUB, EXIT, CACHE, CHAMBER }
+const SIZES := [Vector2(32, 28), Vector2(40, 32), Vector2(36, 28), Vector2(24, 20), Vector2(36, 32)]
 
 var seed_value: int
 var version: int
@@ -15,6 +17,7 @@ var _depth: int
 var cells: Array[Vector2i]
 var variants: Array[int]
 var fallback := false
+var _rooms: Dictionary[int, Room] = {}
 
 
 func _init(value: int, depth := 0, generator := VERSION) -> void:
@@ -51,6 +54,8 @@ static func parse_seed(text: String) -> int:
 
 
 func doors(index: int) -> Array[Vector2i]:
+	if index == CHAMBER:
+		return [Vector2i.DOWN]
 	var result: Array[Vector2i] = []
 	for cell in cells:
 		var step := cell - cells[index]
@@ -60,10 +65,15 @@ func doors(index: int) -> Array[Vector2i]:
 
 
 func room(index: int) -> Room:
-	if index == CHAMBER:
-		return Room.new(1, [Vector2i.DOWN])
+	if _rooms.has(index):
+		return _rooms[index]
+	var chamber := index == CHAMBER
+	var layout := 1 if chamber else variants[index]
 	# Generator 1 verwendete auf allen Ebenen die Grundrisse der Vorkrypta.
-	return Room.new(variants[index], doors(index), 0 if version == 1 else _depth)
+	var depth := 0 if version == 1 or chamber else _depth
+	var hall := Hall.new(SIZES[index], stairs(index), layout, chamber) if version >= 3 else null
+	_rooms[index] = Room.new(layout, doors(index), depth, hall)
+	return _rooms[index]
 
 
 func guarded(index: int) -> bool:
@@ -73,10 +83,19 @@ func guarded(index: int) -> bool:
 func enemy(index: int) -> Vector2:
 	if index in [ENTRY, CHAMBER]:
 		return Vector2(1.25, -3.4)
+	if version >= 3:
+		# Vom Eingang der Ausgangshalle aus bleiben die Wachen in Sichtweite.
+		return Vector2(cells[HUB] - cells[EXIT]) * Vector2(6.5, 5.9)
 	return Vector2(cells[EXIT] - cells[HUB]) * 2.85
 
 
 func stairs(index: int) -> Vector2:
+	if version >= 3:
+		match index:
+			ENTRY: return Vector2(-8, 5.5)
+			EXIT: return Vector2(8, -8.5)
+			CHAMBER: return Vector2(-11, 10)
+		return Vector2.INF
 	match index:
 		ENTRY, CHAMBER:
 			return Vector2(-5.8, 3.8)

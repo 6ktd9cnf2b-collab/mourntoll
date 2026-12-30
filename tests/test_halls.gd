@@ -23,6 +23,9 @@ func run(check: Callable) -> void:
 			check.call(not room.path(spawn, Vector2(reach, 0)).is_empty()
 				and not room.path(spawn, Vector2(-reach, 0)).is_empty(),
 				"Beide Seitenschiffe in Raum %d auf Ebene %d sind begehbar" % [index, depth])
+			for block in room.hall.blocks():
+				check.call(room.bounds.encloses(block) and not room.walkable(block.get_center()),
+					"Der Aufbau bei %s liegt in der Halle und sperrt den Weg" % block.get_center())
 		_entrance(run.plan, depth, check)
 	await _camera(check)
 
@@ -47,6 +50,18 @@ func _entrance(plan: Dungeon, depth: int, check: Callable) -> void:
 	check.call(crypt._loot.get_child(0).position.y > 0.8, "Auch ein abgelegter Beutel steht auf dem Podest")
 	check.call(crypt.find_children("*", "OmniLight3D", true, false).size() <= 8,
 		"Das Licht der Halle bleibt im Budget des Mobile-Renderers")
+	var behind := Vector3(-9.9, 0, -2.75)
+	crypt.reveal([behind], Vector3(12, 9.8, 12), 1)
+	check.call(not well.visible and not room.walkable(Vector2(-7.9, -0.75)),
+		"Der ausgeblendete Brunnenschacht bleibt gesperrt")
+	crypt.reveal([], Vector3(12, 9.8, 12))
+	check.call(well.visible and not crypt._spans.is_empty(), "Freie Sicht auf Brunnen und Gewölbe")
+	crypt.build(plan.room(Dungeon.HUB), plan.seed_value + 1, Vector2.INF, false, depth)
+	check.call(crypt.find_children("Water", "MeshInstance3D", true, false).size() == 2
+		and not crypt.has_node("Gate") and crypt.floor_height(landing) == 0,
+		"Die Wegscheide hat zwei Brunnen und keine alte Treppe")
+	check.call(crypt.find_children("*", "OmniLight3D", true, false).size() <= 8,
+		"Auch die drei Türen und beide Brunnen der Wegscheide halten das Lichtbudget ein")
 	crypt.free()
 
 
@@ -59,9 +74,33 @@ func _camera(check: Callable) -> void:
 	scene.set_physics_process(false)
 	scene.sound.muted = true
 	scene.journey.depart()
-	scene.game.warden.hp = 0
 	scene._begin()
 	var hud := scene.get_node("HUD")
+	var ring: PlaneMesh = scene.threat.get_child(0).mesh
+	var stairs: Array[AABB] = scene.game.room.hall.treads
+	for mark: PlaneMesh in [scene.halo.mesh, scene.goal.mesh, ring]:
+		check.call(mark.subdivide_width > 0 and mark.material.get_shader_parameter("landing_height") == stairs[-1].end.y,
+			"Ziel, Lichthof und Warnung folgen dem Höhenprofil der Treppe")
+	scene.game.hero_pos = Vector2(-15, 13)
+	scene._update_view(0.0)
+	await tree.process_frame
+	await tree.process_frame
+	var enemy: Rect2 = hud._enemy_bars.front()
+	check.call(scene._enemy_at(enemy.get_center()) == 0,
+		"Die entfernte Wache lässt sich am Lebensbalken anwählen")
+	var near: float = scene.camera.size
+	for tick in 12:
+		_scroll(scene, MOUSE_BUTTON_WHEEL_DOWN)
+	var area: Rect2 = scene.game.room.bounds
+	for i in 4:
+		var corner := area.position + area.size * Vector2(i % 2, i >> 1)
+		var pixel: Vector2 = scene.camera.unproject_position(Vector3(corner.x, 0, corner.y))
+		check.call(tree.root.get_visible_rect().grow(-12).has_point(pixel),
+			"Die Übersicht zeigt auch Hallenecke %d" % i)
+	for tick in 12:
+		_scroll(scene, MOUSE_BUTTON_WHEEL_UP)
+	check.call(is_equal_approx(scene.camera.size, near), "Das Mausrad führt zurück zur Kampfansicht")
+	scene.game.warden.hp = 0
 	for edge in [Vector2(15, -13), Vector2(-15, 13)]:
 		scene.game.hero_pos = edge
 		scene._update_view(1.0)
@@ -74,6 +113,19 @@ func _camera(check: Callable) -> void:
 			var label: Rect2 = hud._targets[index]
 			check.call(field.encloses(label) and hud.target_at(label.get_center()) == index,
 				"Der Wegweiser zur entfernten Schwelle %d bleibt anklickbar" % index)
+	scene.descent.entered.disconnect(scene._save)
+	var known: Array[int] = [Dungeon.ENTRY]
+	scene.descent.restore(Dungeon.HUB, known, false, 100)
+	check.call(ring.material.get_shader_parameter("landing_height") == 0.0,
+		"Die Wegscheide übernimmt keine unsichtbaren Stufen")
 	scene.sound.stop()
 	scene.queue_free()
 	await tree.process_frame
+
+
+func _scroll(scene: Node, button: MouseButton) -> void:
+	var event := InputEventMouseButton.new()
+	event.pressed = true
+	event.button_index = button
+	scene._unhandled_input(event)
+	scene._update_view(0.0)

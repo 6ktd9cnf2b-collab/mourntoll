@@ -1,8 +1,11 @@
 extends Node3D
 
+const Hall = preload("res://game/hall.gd")
 const CODE := """
 shader_type spatial;
 render_mode unshaded, shadows_disabled, cull_disabled;
+
+#include "res://art/stairs.gdshaderinc"
 
 uniform vec4 ink : source_color;
 uniform vec4 light_edge : source_color;
@@ -14,6 +17,7 @@ varying vec2 point;
 
 void vertex() {
 	point = VERTEX.xz;
+	VERTEX.y += floor_offset((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
 }
 
 void fragment() {
@@ -58,6 +62,23 @@ func _init() -> void:
 	area.mesh = _plane
 	area.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(area)
+
+
+func fit_floor(hall: Hall, halo: PlaneMesh, goal: PlaneMesh) -> void:
+	var stairs := hall != null and not hall.treads.is_empty()
+	for plane: PlaneMesh in [_plane, halo, goal]:
+		var divisions := 63 if plane == _plane else 15
+		plane.subdivide_width = divisions if stairs else 0
+		plane.subdivide_depth = plane.subdivide_width
+		var surface := plane.material as ShaderMaterial
+		if not stairs:
+			surface.set_shader_parameter("landing_height", 0.0)
+			continue
+		var top := hall.treads[-1]
+		var p := top.get_center()
+		surface.set_shader_parameter("landing", Vector4(p.x, p.z, top.size.x * 0.5, top.size.z * 0.5))
+		surface.set_shader_parameter("landing_height", top.end.y)
+		surface.set_shader_parameter("gradient", Hall.RISE / Hall.RUN)
 
 
 func update_area(center: Vector2, radius: float, inner: float, line: bool, end: Vector2,

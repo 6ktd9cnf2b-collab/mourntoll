@@ -17,7 +17,7 @@ static func arrange(f, room: Room, depth: int, seed_value: int) -> void:
 	var primary := 1 if rng.randi() % 2 else -1
 	for wall in 2:
 		var frame := Basis(Vector3.UP, wall * PI / 2)
-		var edge := Room.BOUNDS.position.y if wall == 0 else Room.BOUNDS.position.x
+		var edge := room.bounds.position.y if wall == 0 else room.bounds.position.x
 		for side: int in [-1, 1]:
 			if f._chamber and wall == 1 and side < 0:
 				continue

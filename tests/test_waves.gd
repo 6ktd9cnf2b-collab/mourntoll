@@ -101,7 +101,7 @@ func _scene(check: Callable) -> void:
 	scene._physics_process(Pilgrim.STEP)
 	check.call(scene.threat.visible and scene.threat.position.y > scene.hero.position.y,
 		"Die Warnung vor dem Pfeil bleibt auch auf der Treppe ohne Ton sichtbar")
-	scene.game.warden_pos = scene.game.hero_pos + Vector2.UP
+	scene.game.warden_pos = scene.game.hero_pos + Vector2.RIGHT
 	scene.game.warden.hp = 1
 	scene.game.hero.hp = 10
 	scene._cast()

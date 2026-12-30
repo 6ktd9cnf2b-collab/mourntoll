@@ -132,7 +132,7 @@ func _travel(target: Variant) -> bool:
 		printerr("Wegweiser fehlt ", target)
 		return false
 	_click(hud._targets[target].get_center())
-	for frame in 420:
+	for frame in 600:
 		await get_tree().physics_frame
 		if before != duel.game:
 			print("Ziel ", target)
@@ -174,7 +174,7 @@ func _evade(danger: Enemy) -> void:
 	for i in 16:
 		var point := hero + Vector2.RIGHT.rotated(TAU * i / 16) * 1.75
 		if not danger.contains(point) and duel.game.room.clear(hero, point):
-			var cursor := duel.camera.unproject_position(Vector3(point.x, 0, point.y))
+			var cursor := duel.camera.unproject_position(duel._world(point))
 			if duel._enemy_at(cursor) == -1:
 				_click(cursor)
 				return
@@ -182,7 +182,7 @@ func _evade(danger: Enemy) -> void:
 
 func _attack(index: int) -> void:
 	var point := duel.game.enemies[index].pos
-	_click(duel.camera.unproject_position(Vector3(point.x, 0.8, point.y)))
+	_click(duel.camera.unproject_position(duel._world(point) + Vector3.UP * 0.8))
 
 
 func _click_button(panel: Control, key: String) -> void:

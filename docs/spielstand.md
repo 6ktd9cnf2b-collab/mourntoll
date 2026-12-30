@@ -79,10 +79,11 @@ Kammer dort bleiben.
 
 Die Karte zeigt beim Seed die Generatorversion des laufenden Abstiegs.
 Mit **v1** behalten auch der Salzstollen und die Glutgießerei die bisherigen
-Säulen und Trennwände. Alle Bodenfunde bleiben an ihren alten Positionen.
-Erst beim nächsten Aufbruch aus dem Dorf gilt **v2** mit versetzten
-Felsinseln im Salzstollen und einem freien Mittelgang zwischen den Öfen
-der Glutgießerei. Die Vorkrypta und die Glockenkammer bleiben unverändert.
+Säulen und Trennwände. **v2** verwendet versetzte Felsinseln im Salzstollen
+und einen freien Mittelgang zwischen den Öfen der Glutgießerei. In beiden
+Fällen bleiben die 16 × 14 Meter großen Räume und alle Bodenfunde bis zur
+Rückkehr ins Dorf erhalten. Beim nächsten Aufbruch gilt **v3** mit den
+[großen Hallen](raumteile.md). Die Datei bleibt im Speicherformat 4.
 
 Spielstände der Versionen 1 und 2 setzen den bisherigen Abstieg auf Ebene
 eins fort. Besuchte Räume und Funde bleiben erhalten. Die beiden tieferen

@@ -77,8 +77,8 @@ func _walkable(plan: Dungeon) -> bool:
 		var room := plan.room(index)
 		var points := PackedVector2Array()
 		for direction in room.doors:
-			points.append(Room.door_point(direction))
-			points.append(Room.arrival(direction))
+			points.append(room.door_point(direction))
+			points.append(room.arrival(direction))
 		if index == Dungeon.ENTRY:
 			points.append(Dungeon.START)
 		if index == Dungeon.CACHE:
@@ -87,7 +87,7 @@ func _walkable(plan: Dungeon) -> bool:
 			points.append(plan.stairs(index))
 		if plan.guarded(index):
 			var enemy := plan.enemy(index)
-			var spawn := Dungeon.START if index == Dungeon.ENTRY else Room.arrival(room.doors[0])
+			var spawn := Dungeon.START if index == Dungeon.ENTRY else room.arrival(room.doors[0])
 			if enemy.distance_to(spawn) <= Encounter.ALERT_DISTANCE:
 				return false
 			points.append(enemy)

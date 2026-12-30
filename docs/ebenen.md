@@ -43,8 +43,10 @@ der Rückkehr ins Dorf blieb der Stand bei 134 Münzen und 500 EP.
 [FloorState](../game/floor_state.gd) leitet für jede Ebene einen eigenen
 Seed ab. Ebene 1 nutzt den ursprünglichen Wert. Pro weiterer Ebene kommen
 104729 hinzu, nach 999999999 geht es bei 0 weiter. Generator 2 variiert
-zusätzlich die Deckung je Ebene. Bereits begonnene Abstiege mit Generator 1
-behalten ihren alten Grundriss. Der [Spielstand](spielstand.md) enthält
+zusätzlich die Deckung je Ebene. Generator 3 erweitert die Räume zu
+[Hallen mit Seitenschiffen und Brunnen](raumteile.md). Die Reihenfolge
+der Türen und die Würfe für Beute bleiben für denselben Seed erhalten.
+Begonnene Abstiege behalten ihren Grundriss. Der [Spielstand](spielstand.md) enthält
 pro Ebene die bereits besuchten Räume und die noch liegenden Gegenstände.
 
 ## Lokale Prüfung mit Godot 4.8

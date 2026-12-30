@@ -190,6 +190,12 @@ func attack(index := -1) -> void:
 		game.attack(index)
 
 
+func parry() -> void:
+	if not finished() and game.parry():
+		_destination = NONE
+		_target = null
+
+
 func travel(index: int) -> bool:
 	if guarded() or index not in connections() or not move_to(threshold(index)):
 		return false

@@ -6,6 +6,9 @@ const Loot = preload("res://game/loot.gd")
 const ARM_LENGTH := 0.4
 const MAX_REACH := ARM_LENGTH * 2.0 - 0.024
 
+const Move = Loot.Move
+
+var technique: Move
 var two_handed: bool
 var forward_grip := 0.29
 var cadence: float
@@ -24,8 +27,9 @@ var _drive := Vector3(-0.2, -0.44, 0.09)
 var _pole_length := 0.0
 
 
-func _init(id: String) -> void:
+func _init(id: String, follow_up := false) -> void:
 	two_handed = Weapon.two_handed(id)
+	technique = Loot.STRIKES[id].move if id else Move.SPIN
 	var reach := Weapon.grip_distance(id)
 	var style: StringName = Loot.STRIKES[id].impact if id != "" else &"blade"
 	cadence = 14.0
@@ -93,6 +97,51 @@ func _init(id: String) -> void:
 			_follow = _hold(0.101, 0.29, -0.511, -0.361, -0.997, -0.51)
 			_arc = Vector3(-0.132, 0.033, -0.126)
 		_contact = _hold(-0.092, 0.417, -reach, -0.061, -0.11, 0.34 if chop else -0.4)
+	if follow_up:
+		_second_strike()
+
+
+func _second_strike() -> void:
+	# Die zweite Bahn führt durch denselben Zielpunkt wie der erste Hieb.
+	# Die Rückhand kommt von der Gegenseite und dreht über den Treffer hinaus.
+	match technique:
+		Move.SPIN:
+			_raised = _hold(0.13, 0.23, -0.48, -0.16, -1.32, -0.56)
+			_follow = _hold(-0.42, 0.53, -0.44, 0.22, 0.74, 0.2)
+			_coil = Vector3(-0.14, -0.65, 0.15)
+			_drive = Vector3(-0.14, 0.32, -0.07)
+			_arc = Vector3(0.04, -0.07, -0.09)
+			_release = 0.44
+		Move.LUNGE:
+			_raised = _hold(-0.28, 0.55, -0.46, 0.38, -0.83, -0.86)
+			_follow = _hold(-0.52, 0.22, -0.4, -0.32, 0.87, 0.94)
+			_coil = Vector3(-0.14, -0.47, 0.22)
+			_drive = Vector3(-0.33, -0.15, 0.12)
+			_release = 0.41
+		Move.SWEEP:
+			_raised = _hold(-0.5, 0.31, -0.26, 0.18, 1.65, 1.33)
+			_follow = _hold(0.08, 0.39, -0.42, 0.08, -1.34, 1.46)
+			_coil = Vector3(-0.08, 0.73, -0.14)
+			_drive = Vector3(-0.18, -0.44, 0.17)
+			_contact.basis *= Basis(Vector3.BACK, 1.13)
+			_arc = Vector3(-0.14, -0.07, -0.09)
+		Move.LEAP:
+			_raised = _hold(-0.51 if two_handed else -0.33, 0.85, -0.33, 1.93, 0.61, 0.16)
+			_follow = _hold(-0.1, 0.17, -0.42, -0.55, 0.12)
+			_coil = Vector3(0.19, 0.22, -0.09)
+			_drive = Vector3(-0.37, -0.16, 0.06)
+			_release = 0.55
+			_arc = Vector3(-0.02, 0.12, -0.095)
+		Move.THRUST:
+			_raised = _hold(-0.52, 0.54, -0.17, 0.27, 0.81, 0.78)
+			_follow = _hold(-0.29, 0.17, -0.26, 0.11, -0.72, -0.34)
+			_coil = Vector3(0.09, 0.54, -0.14)
+			_arc = Vector3(-0.09, 0.03, -0.06)
+
+
+func guard() -> Transform3D:
+	# Die Schneide oder der Schaft liegt schräg vor dem Gesicht.
+	return _hold(-0.34, 0.38, -0.53, 0.58, -1.32, 0.56)
 
 
 # Der vorstehende Kopf und die Hauer des Trolls brauchen Platz beim Ausholen.

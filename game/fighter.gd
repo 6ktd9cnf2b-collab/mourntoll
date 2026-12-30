@@ -5,6 +5,8 @@ signal died
 enum Phase { IDLE, WINDUP, RECOVERY }
 
 const Fighter = preload("res://game/fighter.gd")
+const Loot = preload("res://game/loot.gd")
+const COUNTER_FACTOR := 1.5
 const HERO := {
 	"max_hp": 100, "damage": 15, "reach": 1.65, "windup": 0.22, "recovery": 0.65,
 }
@@ -19,6 +21,10 @@ var windup: float
 var recovery: float
 var hp: int
 var phase := Phase.IDLE
+var technique := Loot.Move.SPIN
+var follow_up := false
+var counter := false
+var _next_follow_up := false
 var _elapsed := 0.0
 var _rest := 0.0
 
@@ -29,12 +35,16 @@ func _init(stats: Dictionary) -> void:
 	reach = stats.reach
 	windup = stats.windup
 	recovery = stats.recovery
+	technique = stats.get("move", Loot.Move.SPIN)
 	hp = max_hp
 
 
 func set_attack(power: int, strike: Dictionary) -> void:
-	if power != damage or reach != strike.reach or windup != strike.windup or recovery != strike.recovery:
-		cancel_attack()
+	var form: Loot.Move = strike.get("move", Loot.Move.SPIN)
+	if (power != damage or reach != strike.reach or windup != strike.windup
+			or recovery != strike.recovery or technique != form):
+		reset_chain()
+	technique = form
 	damage = power
 	reach = strike.reach
 	windup = strike.windup
@@ -44,6 +54,7 @@ func set_attack(power: int, strike: Dictionary) -> void:
 func begin_attack() -> bool:
 	if hp == 0 or phase != Phase.IDLE:
 		return false
+	follow_up = counter or _next_follow_up
 	phase = Phase.WINDUP
 	# Ein späterer Waffenwechsel darf die laufende Erholung nicht abkürzen.
 	_rest = recovery
@@ -52,8 +63,21 @@ func begin_attack() -> bool:
 
 
 func cancel_attack() -> void:
+	counter = false
 	if phase == Phase.WINDUP:
 		phase = Phase.IDLE
+
+
+func reset_chain() -> void:
+	cancel_attack()
+	follow_up = false
+	_next_follow_up = false
+
+
+func prepare_counter() -> void:
+	# Nur eine gelungene Parade darf die eigene Erholung abkürzen.
+	phase = Phase.IDLE
+	counter = true
 
 
 func interrupt() -> void:
@@ -68,8 +92,13 @@ func progress() -> float:
 	return _elapsed / (windup if phase == Phase.WINDUP else _rest)
 
 
+func in_reach(distance: float) -> bool:
+	# Die Drehung um das Ziel kann den Radius um wenige Mikrometer ändern.
+	return distance <= reach or is_equal_approx(distance, reach)
+
+
 func advance(delta: float, target: Fighter, distance: float, clear: bool) -> void:
-	advance_attack(delta, target, clear and distance <= reach)
+	advance_attack(delta, target, clear and in_reach(distance))
 
 
 func advance_attack(delta: float, target: Fighter, hits: bool) -> void:
@@ -80,10 +109,12 @@ func advance_attack(delta: float, target: Fighter, hits: bool) -> void:
 		# Bei großen Zeitschritten zählt die Restzeit bereits zur Erholung.
 		_elapsed = maxf(0.0, _elapsed - windup)
 		phase = Phase.RECOVERY
+		_next_follow_up = not follow_up
 		if hits:
-			target.take_damage(damage)
+			target.take_damage(ceili(damage * COUNTER_FACTOR) if counter else damage)
 	if phase == Phase.RECOVERY and _finished(_rest):
 		phase = Phase.IDLE
+		counter = false
 
 
 func _finished(duration: float) -> bool:
@@ -96,4 +127,5 @@ func take_damage(amount: int) -> void:
 	hp = maxi(0, hp - amount)
 	if hp == 0:
 		phase = Phase.IDLE
+		reset_chain()
 		died.emit()

@@ -2,6 +2,7 @@ extends RefCounted
 
 const Encounter = preload("res://game/encounter.gd")
 const Loot = preload("res://game/loot.gd")
+const Stance = preload("res://art/stance.gd")
 const SOLE := 0.07
 const SETTLE := 0.09
 
@@ -31,6 +32,30 @@ func move(f, delta: float, walking: bool, distance: float, lift: float, fatigue:
 	var hips := _balance(f, lift, fatigue, windup, recovery)
 	var left := _ankle(f, 0, length)
 	var right := _ankle(f, 1, length)
+	var spin := 0.0
+	var air := 0.0
+	if f.follow_up and f._stance and not f._peaceful and f._fall == 0.0:
+		var planted: float = (1.0 - drive) * (1.0 - f._relax)
+		var press := smoothstep(0.1, 0.82, windup) if recovery < 0 else 1.0 - smoothstep(0.15, 0.85, recovery)
+		match f._stance.technique:
+			Stance.Move.SPIN:
+				spin = TAU * smoothstep(0.0, 0.86, recovery)
+				if windup >= 0.0:
+					left.y += 0.085 * sin(PI * press) * planted
+				right.y += 0.14 * sin(spin * 0.5) * planted
+			Stance.Move.LEAP:
+				var flight := clampf((windup - 0.11) / 0.89, 0.0, 1.0)
+				air = 4.0 * flight * (1.0 - flight) * 0.24 * planted
+				right.y += air * 0.64
+				left.z -= air * 0.5
+			Stance.Move.LUNGE, Stance.Move.THRUST:
+				var extension := press * planted
+				left.z -= 0.22 * extension
+				left.y += 0.07 * sin(PI * press) * planted
+				hips += Vector3(-0.035, -0.07, -0.045) * extension
+			Stance.Move.SWEEP:
+				right.y += 0.08 * sin(PI * press) * planted
+				hips.x -= press * planted * 0.08
 	if _resume < 1.0:
 		var travel := (_steps - previous_steps) * length
 		left = _blend(_ankles[0], left, travel)
@@ -43,8 +68,14 @@ func move(f, delta: float, walking: bool, distance: float, lift: float, fatigue:
 	var fallen := 0.23
 	if f.armor_id in f.Armor.SHIELDS and f._stance.two_handed:
 		fallen += 0.24
+	# Die Drehung schwenkt um den vorderen Fuß. Der Waffenarm und der
+	# hintere Fuß folgen derselben Bewegung, ohne den Standfuß zu versetzen.
+	if spin > 0.0:
+		var pivot := Vector3(left.x, 0.0, left.z)
+		hips = pivot + (hips - pivot).rotated(Vector3.UP, spin)
+	hips.y += air
 	f._hips.position = hips.lerp(Vector3.UP * fallen, f._fall)
-	f._hips.rotation.x = f._fall * PI / 2.0
+	f._hips.rotation = Vector3(f._fall * PI / 2.0, spin, 0.0)
 	# Die Waffenhand schwingt mit dem gegenüberliegenden Bein nach vorn.
 	return sin(PI * (0.24 - _steps)) * drive * (0.2 if f.kind == "cantor" else 1.0)
 
@@ -189,6 +220,11 @@ func _ankle(f, i: int, length: float) -> Vector3:
 	var stop := clampf(_stop - (1.0 if t < 1.0 else 0.0), 0.0, 1.0)
 	foot = foot.lerp(guard, smoothstep(0.0, 1.0, stop))
 	foot.y += 0.048 * sin(PI * stop)
+	if not f.shuffle.is_zero_approx():
+		# Kurze Nachstellschritte quer oder rückwärts mit Blick zum Gegner.
+		var travel := clampf(guard.z - foot.z, -0.15, 0.15)
+		foot.x = guard.x + f.shuffle.x * travel
+		foot.z = guard.z + f.shuffle.y * travel
 	return foot
 
 

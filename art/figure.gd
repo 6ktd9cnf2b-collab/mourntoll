@@ -12,6 +12,8 @@ const Anatomy = preload("res://art/anatomy.gd")
 const Collapse = preload("res://art/collapse.gd")
 const Bestiary = preload("res://art/bestiary.gd")
 const Gait = preload("res://art/gait.gd")
+const Fighter = preload("res://game/fighter.gd")
+const WeaponTrail = preload("res://art/weapon_trail.gd")
 const IVORY := Color("cbbfa4")
 const SCARF := Color("21464a")
 const RUST := Color("5b2920")
@@ -58,7 +60,14 @@ var _worn: MeshInstance3D
 var _wardrobe: Wardrobe
 var _feet: Array[Node3D] = []
 var _hood: MeshInstance3D
-var _stance: Stance
+var follow_up := false
+var guard := 0.0
+var deflection := 0.0
+var shuffle := Vector2.ZERO
+var trail: WeaponTrail
+var _second: Stance
+var _stance: Stance:
+	get: return _second if follow_up and _second else _stance
 var _peaceful := false
 var _forearms: Array[Node3D] = []
 var weapon_id := ""
@@ -90,6 +99,8 @@ func _init(is_warden: bool, enemy_kind := "warden") -> void:
 		_hound()
 	elif kind in Bestiary.ROLES:
 		Bestiary.build(self)
+		if kind == "gnome":
+			_second = Stance.new(weapon_id, true)
 	else:
 		_humanoid()
 	pose(0.0, false, -1.0, -1.0, false)
@@ -196,7 +207,12 @@ func equip(weapon: String, armor: String) -> void:
 		_windup = -1.0
 		_relax = 0.0
 		weapon_id = weapon
+		follow_up = false
+		guard = 0.0
+		if trail:
+			trail.reset()
 		_stance = Stance.new(weapon)
+		_second = Stance.new(weapon, true)
 		_weapon = _joint(_chest, Vector3.ZERO, Weapon.build.bind(self, weapon))
 	if armor != armor_id:
 		if _worn:
@@ -267,6 +283,12 @@ func reset(peaceful := false) -> void:
 		_forearms.clear()
 		Bestiary.build(self)
 	_peaceful = peaceful
+	follow_up = false
+	guard = 0.0
+	deflection = 0.0
+	shuffle = Vector2.ZERO
+	if trail:
+		trail.reset()
 	_time = 0.0
 	_gait.reset()
 	target_distance = INF
@@ -276,6 +298,21 @@ func reset(peaceful := false) -> void:
 	_impulse = Vector3.ZERO
 	_recoil = 0.0
 	_fall = 0.0
+
+
+func trace(delta: float, actor: Fighter, reflection: bool) -> void:
+	if not _weapon or kind in ["skeleton_axe", "cantor"]:
+		return
+	if not trail:
+		trail = WeaponTrail.new()
+		add_child(trail)
+	var preparing := actor.phase == Fighter.Phase.WINDUP
+	var spin := follow_up and _stance and _stance.technique == Stance.Move.SPIN
+	var swinging := preparing and actor.progress() > (0.35 if kind == "hero" else 0.62)
+	var through := actor.phase == Fighter.Phase.RECOVERY and actor.progress() < (0.8 if spin else 0.23)
+	if not _interrupted and guard < 0.5 and (swinging or through):
+		trail.sample(_weapon, kind == "hero", actor.counter)
+	trail.advance(delta, actor.progress() if reflection and preparing else -1.0)
 
 
 func pose(delta: float, walking: bool, windup: float, recovery: float, dead: bool,
@@ -333,6 +370,8 @@ func pose(delta: float, walking: bool, windup: float, recovery: float, dead: boo
 		if _stance.two_handed:
 			run.y = 0.11 * stride
 		turn = _stance.torso(windup, recovery) * (1.0 - _relax)
+		turn = turn.lerp(Vector3(-0.15, 0.26, 0.12), guard)
+	turn += Vector3(0.18, 0.25, -0.13) * deflection
 	_chest.rotation = (run + turn + _flinch()) * (1.0 - _fall)
 	if _head:
 		_head.rotation = Vector3(-0.74 * _chest.rotation.x, -0.82 * _chest.rotation.y, 0.038 * stride)
@@ -364,7 +403,7 @@ func _enemy_pose(stride: float, lift: float, fatigue: float) -> void:
 			_draw_bow(lift, fatigue, stride)
 		"lancer":
 			_weapon_arm.rotation.x = 0.59 - 1.24 * lift + 0.52 * fatigue - 0.08 * stride
-			_weapon_arm.rotation.y = _fall * PI / 2.0
+			_weapon_arm.rotation.y = _fall * PI / 2.0 + 0.56 * deflection
 			# Die Spitze bleibt trotz Vorbeugen auf der angekündigten Stoßbahn.
 			var level := -_chest.rotation.x - _weapon_arm.rotation.x
 			_weapon.rotation.x = level * (lift + fatigue)
@@ -385,7 +424,12 @@ func _armed_pose(stride: float, windup: float, recovery: float) -> void:
 	var grip := _stance.carry(stride) if _peaceful else _stance.grip(stride, windup, recovery, _fall)
 	if _relax > 0.0:
 		grip = grip.interpolate_with(_stance.grip(stride, -1.0, -1.0, 0.0), _relax)
-	var slide := _stance.slide(target_distance, windup, recovery) * (1.0 - _relax)
+	if guard > 0.0:
+		grip = grip.interpolate_with(_stance.guard(), guard)
+	if deflection > 0.0:
+		grip.origin.x -= 0.27 * deflection
+		grip.basis = Basis(Vector3.UP, deflection) * grip.basis
+	var slide := _stance.slide(target_distance, windup, recovery) * (1.0 - _relax) * (1.0 - guard)
 	if slide > 0.0:
 		grip = _stance.aim(grip, slide)
 	var local := _chest.transform.affine_inverse() * grip

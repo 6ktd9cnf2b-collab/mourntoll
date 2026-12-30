@@ -2,8 +2,10 @@ extends RefCounted
 
 const Enemy = preload("res://game/enemy.gd")
 const Fighter = preload("res://game/fighter.gd")
+const Loot = preload("res://game/loot.gd")
 const Room = preload("res://game/room.gd")
 const HERO_SPEED := 5.2
+const COUNTER_SPEED := HERO_SPEED * 1.65
 const ALERT_DISTANCE := 5.8
 const SPAWN_SPACING := 2.4
 const HORDE_SPACING := 1.1
@@ -26,6 +28,7 @@ var warden_pos: Vector2:
 var hero_pos := Vector2(-3.7, 2.4)
 var alert := false
 var attacking := false
+var guarding := false
 var route := PackedVector2Array()
 var _next_attacker := 0
 
@@ -43,8 +46,9 @@ func setup(kinds: Array, spawn: Vector2, formation: Array = []) -> void:
 	enemies.clear()
 	target_index = 0
 	attacking = false
+	guarding = false
 	alert = false
-	hero.cancel_attack()
+	hero.reset_chain()
 	for i in kinds.size():
 		_add_enemy(kinds[i], formation[i] if horde else _spawn_position(spawn))
 
@@ -73,6 +77,7 @@ func _spawn_position(spawn: Vector2) -> Vector2:
 
 func _enemy_defeated() -> void:
 	hero.cancel_attack()
+	guarding = false
 	attacking = false
 	alert = false
 	var nearest := INF
@@ -95,6 +100,7 @@ func move_to(goal: Vector2) -> bool:
 	if path.is_empty():
 		return false
 	hero.cancel_attack()
+	guarding = false
 	attacking = false
 	route = path
 	return true
@@ -107,16 +113,40 @@ func attack(index := -1) -> void:
 		if index < 0 or index >= enemies.size() or enemies[index].fighter.hp == 0:
 			return
 		hero.cancel_attack()
+		guarding = false
 		target_index = index
 	route.clear()
 	attacking = true
 
 
+func parry() -> bool:
+	if finished() or guarding:
+		return false
+	for i in enemies.size():
+		var foe := enemies[i]
+		if not foe.parryable() or foe.parry_attempted or not foe.threatens(hero_pos, room):
+			continue
+		foe.parry_attempted = true
+		if not foe.parry_open():
+			return false
+		attack(i)
+		hero.cancel_attack()
+		guarding = true
+		return true
+	return false
+
+
+func reflecting() -> bool:
+	return hero.counter and enemies[target_index].kind in Enemy.BOWS
+
+
 func advance(delta: float) -> void:
 	if hero.hp == 0:
 		return
-	if attacking:
-		_approach_target(HERO_SPEED * delta)
+	if guarding and warden.phase != Fighter.Phase.WINDUP:
+		guarding = false
+	if attacking and not guarding:
+		_approach_target((COUNTER_SPEED if hero.counter else HERO_SPEED) * delta)
 	elif not route.is_empty():
 		hero_pos = _follow(hero_pos, route, HERO_SPEED * delta)
 
@@ -125,15 +155,70 @@ func advance(delta: float) -> void:
 		return
 
 	_prepare_enemies(delta)
-	hero.advance(delta, warden, hero_pos.distance_to(warden_pos), room.clear(hero_pos, warden_pos))
+	_advance_strike(delta)
 	for enemy in enemies:
-		enemy.advance_attack(delta, hero, hero_pos, room)
+		var defended := guarding and enemy.fighter == warden
+		var remaining := (1.0 - warden.progress()) * warden.windup if defended else 0.0
+		if enemy.advance_attack(delta, hero, hero_pos, room, defended):
+			# Auch wenn der Kontakt zwischen zwei Physiktakten liegt, beginnt
+			# der Konter direkt am Trefferzeitpunkt.
+			var rest := maxf(0.0, delta - remaining)
+			hero.prepare_counter()
+			_approach_target(rest * COUNTER_SPEED)
+			_advance_strike(rest)
+		if defended and enemy.fighter.phase != Fighter.Phase.WINDUP:
+			guarding = false
+
+
+func _can_hit() -> bool:
+	return (reflecting() or hero.in_reach(hero_pos.distance_to(warden_pos))) and room.clear(hero_pos, warden_pos)
+
+
+func _advance_strike(delta: float) -> void:
+	if hero.counter and hero.phase == Fighter.Phase.WINDUP and not reflecting():
+		var point := _counter_step(delta)
+		if not point.is_equal_approx(hero_pos) and _can_counter_step(point):
+			hero_pos = point
+	hero.advance_attack(delta, warden, _can_hit())
+
+
+func _can_counter_step(point: Vector2) -> bool:
+	# Bei Platzmangel trifft die Waffe aus dem Stand. Nie hinter eine
+	# Säule gleiten oder einen zweiten Gegner durchqueren.
+	if not room.can_step(hero_pos, point) or not room.clear(point, warden_pos):
+		return false
+	for other in enemies:
+		if other.fighter == warden or other.fighter.hp == 0:
+			continue
+		var nearest := Geometry2D.get_closest_point_to_segment(other.pos, hero_pos, point)
+		if other.pos.distance_to(nearest) < Room.RADIUS * 2.0:
+			return false
+	return true
+
+
+func _counter_step(delta: float) -> Vector2:
+	var t := hero.progress()
+	var weight := smoothstep(0.0, 1.0, t + delta / hero.windup) - smoothstep(0.0, 1.0, t)
+	var offset := hero_pos - warden_pos
+	match hero.technique:
+		Loot.Move.LEAP:
+			return hero_pos.move_toward(warden_pos, minf(0.58 * weight, maxf(0.0, offset.length() - 0.9)))
+		Loot.Move.THRUST:
+			var room_for_step := maxf(0.0, hero.reach - 0.05 - offset.length())
+			return hero_pos + offset.normalized() * minf(0.68 * weight, room_for_step)
+	# Drehen um das Ziel hält den Klingenabstand auch im engen Duell.
+	var angle := -0.34
+	if hero.technique == Loot.Move.LUNGE:
+		angle = -0.68
+	elif hero.technique == Loot.Move.SWEEP:
+		angle = 0.39
+	return warden_pos + offset.rotated(angle * weight)
 
 
 func _approach_target(step: float) -> void:
 	if hero.phase != Fighter.Phase.IDLE:
 		return
-	if hero_pos.distance_to(warden_pos) <= hero.reach and room.clear(hero_pos, warden_pos):
+	if _can_hit():
 		hero.begin_attack()
 	else:
 		hero_pos = _follow(hero_pos, room.path(hero_pos, warden_pos), step)
@@ -158,7 +243,9 @@ func _prepare_enemies(delta: float) -> void:
 		var index := (first + offset) % enemies.size()
 		var enemy := enemies[index]
 		if enemy.fighter.phase == Fighter.Phase.RECOVERY:
-			enemy.retreat(hero_pos, room, delta)
+			var step := enemy.recovery_step(hero_pos, delta)
+			if step != enemy.pos and _spaced(enemy, step) and room.can_step(enemy.pos, step):
+				enemy.pos = step
 		if enemy.fighter.hp == 0 or enemy.fighter.phase != Fighter.Phase.IDLE:
 			continue
 		if enemy.pos.distance_to(hero_pos) > enemy.fighter.reach or not room.clear(enemy.pos, hero_pos):

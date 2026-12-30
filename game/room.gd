@@ -87,8 +87,12 @@ func clear(from: Vector2, to: Vector2) -> bool:
 	return _unblocked(from, to, 0.0)
 
 
+func can_step(from: Vector2, to: Vector2) -> bool:
+	return _unblocked(from, to, RADIUS)
+
+
 func path(from: Vector2, to: Vector2) -> PackedVector2Array:
-	if _unblocked(from, to, RADIUS):
+	if can_step(from, to):
 		return PackedVector2Array([to])
 	if not walkable(from) or not walkable(to):
 		return PackedVector2Array()

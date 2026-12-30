@@ -1,0 +1,67 @@
+extends RefCounted
+
+
+func run(check: Callable) -> void:
+	var tree: SceneTree = Engine.get_main_loop()
+	var scene := preload("res://game/duel.tscn").instantiate()
+	scene.store.path = "user://test-pause-%d-%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
+	scene.sound.levels.path = scene.store.path + ".audio"
+	tree.root.add_child(scene)
+	scene.set_physics_process(false)
+	_key(tree.root, KEY_ESCAPE)
+	check.call(scene.menu.visible, "Esc lässt die Spielauswahl offen")
+	scene._begin()
+	var button: Button = scene.get_node_or_null("HUD/Pause")
+	check.call(button != null and button.is_visible_in_tree() and "Esc" in button.text,
+		"Die Pause ist ab dem Dorf mit Taste sichtbar")
+	_key(tree.root, KEY_ESCAPE)
+	check.call(scene._paused(), "Esc pausiert die Reise")
+	if not scene._paused() or not button:
+		scene.free()
+		return
+	var menu: Control = scene.pause_menu
+	var back: Button = menu.get_node("Resume")
+	check.call(menu.visible and back.has_focus() and scene.sound.score.current.stream_paused,
+		"Fortsetzen erhält Fokus und Musik wartet")
+	_key(tree.root, KEY_T)
+	check.call(scene.mixer.visible and not menu.visible and scene._paused(), "Ton aus der Pause öffnen")
+	_key(tree.root, KEY_ESCAPE)
+	check.call(menu.visible and not scene.mixer.visible and back.has_focus(), "Zurück bleibt in der Pause")
+	_key(tree.root, KEY_ESCAPE)
+	check.call(not scene._paused() and not scene.sound.score.current.stream_paused, "Esc setzt das Spiel fort")
+	_key(tree.root, KEY_I)
+	_key(tree.root, KEY_ESCAPE)
+	check.call(not scene._paused() and not scene.panel.visible, "Esc schließt nur das aktive Menü")
+
+	scene.journey.depart()
+	scene._start()
+	scene.descent.attack()
+	for i in 200:
+		scene._physics_process(1.0 / 60)
+		if scene.threat.visible:
+			break
+	check.call(scene.threat.visible, "Angriff vor der Pause angekündigt")
+	var before := [scene.game.hero_pos, scene.game.warden.progress(), scene.game.hero.hp, scene.journey.skills.energy]
+	button.pressed.emit()
+	_key(tree.root, KEY_I)
+	_key(tree.root, KEY_Q)
+	for i in 100:
+		scene._physics_process(1.0 / 60)
+	check.call(menu.visible and not scene.panel.visible and not scene.sound.is_processing()
+		and before == [scene.game.hero_pos, scene.game.warden.progress(), scene.game.hero.hp, scene.journey.skills.energy],
+		"Keine Bewegung, Fähigkeit oder Treffer in der Pause")
+	back.pressed.emit()
+	for i in 100:
+		scene._physics_process(1.0 / 60)
+	check.call(not scene._paused() and scene.game.hero.hp < before[2], "Der unterbrochene Angriff läuft weiter")
+	scene.free()
+	await tree.process_frame
+
+
+func _key(root: Window, key: Key) -> void:
+	var event := InputEventKey.new()
+	event.keycode = key
+	event.pressed = true
+	root.push_input(event)
+	event.pressed = false
+	root.push_input(event)

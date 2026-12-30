@@ -413,6 +413,9 @@ func _update_view(delta: float) -> void:
 	var focus := Vector3.UP * 0.5
 	if descent:
 		focus += hero.position * _follow_weight
+		# In der vorderen Ecke Platz für Beutel oberhalb der Bedienleiste lassen.
+		var front := maxf(0.0, hero.position.x + hero.position.z - 10.0)
+		focus += Vector3(1, 0, 1) * front * 0.35
 	camera.position = focus + CAMERA_OFFSET
 	camera.look_at(focus)
 	_update_marks()

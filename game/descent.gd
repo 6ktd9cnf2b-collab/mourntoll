@@ -10,6 +10,7 @@ const Room = preload("res://game/room.gd")
 const Skills = preload("res://game/skills.gd")
 const HOME := 4
 const NONE := -1
+const DROP_SPACING := 1.125
 
 signal entered
 signal ground_changed
@@ -149,15 +150,40 @@ func collect(item: Loot) -> void:
 
 func drop(item: Loot) -> void:
 	# Das Inventar übergibt den bereits entnommenen Gegenstand.
-	var point := game.hero_pos
-	for i in ground().size() + 1:
-		if point not in ground().values():
-			break
-		var candidate := game.hero_pos + Vector2.RIGHT.rotated(i * 2.4) * (1.2 + i * 0.1)
-		if game.room.walkable(candidate) and game.room.clear(game.hero_pos, candidate):
-			point = candidate
-	ground()[item] = point
+	_place(item, game.hero_pos)
+
+
+func _place(item: Loot, origin: Vector2) -> void:
+	ground()[item] = _drop_point(origin)
 	ground_changed.emit()
+
+
+func _drop_point(origin: Vector2) -> Vector2:
+	var occupied := ground().values()
+	occupied.append(game.hero_pos)
+	if _has_space(origin, occupied):
+		return origin
+	# In Ringen nach außen suchen, auch wenn am Rand mehrere Richtungen ausfallen.
+	var alternative := Vector2.INF
+	for radius in range(1, ceili(Room.BOUNDS.size.length() / DROP_SPACING)):
+		for offset in range(1 - radius, radius + 1):
+			for axis: Vector2 in [Vector2.LEFT, Vector2.UP, Vector2.RIGHT, Vector2.DOWN]:
+				var step := axis * radius + axis.orthogonal() * offset
+				var point := origin + step * DROP_SPACING
+				if not _has_space(point, occupied):
+					continue
+				if game.room.path(origin, point).is_empty():
+					continue
+				if game.room.clear(origin, point):
+					return point
+				if not alternative.is_finite():
+					alternative = point
+	# Ist die Sichtfläche voll, darf der Weg auch um eine Ecke führen.
+	return alternative if alternative.is_finite() else origin
+
+
+func _has_space(point: Vector2, occupied: Array) -> bool:
+	return game.room.walkable(point) and occupied.all(func(p: Vector2): return p.distance_to(point) >= 1.0)
 
 
 func advance(delta: float) -> void:
@@ -185,8 +211,7 @@ func _reward() -> void:
 	var guarantee := Loot.WEAPON if current == Dungeon.ENTRY else ""
 	var item := Loot.roll(_loot_seed(current), guarantee)
 	if item != null:
-		ground()[item] = game.warden_pos
-		ground_changed.emit()
+		_place(item, game.warden_pos)
 	var coins := mini(8, Inventory.MAX_GOLD - inventory.gold)
 	inventory.gold += coins
 	var xp := mini(Skills.XP_STEP, Skills.MAX_XP - skills.xp)

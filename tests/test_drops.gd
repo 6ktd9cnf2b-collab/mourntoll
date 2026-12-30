@@ -50,3 +50,44 @@ func run(check: Callable) -> void:
 	camera.queue_free()
 	hud.queue_free()
 	await tree.process_frame
+	await _corner_clicks(tree, check)
+
+
+func _corner_clicks(tree: SceneTree, check: Callable) -> void:
+	var duel := preload("res://game/duel.tscn").instantiate()
+	duel.store.path = "user://test-corner-%d-%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
+	tree.root.add_child(duel)
+	duel.sound.muted = true
+	duel.journey.depart()
+	duel.game.warden.hp = 0
+	duel.game.hero_pos = Vector2(7.5, 6.5)
+	duel._begin()
+	duel.set_physics_process(false)
+	var items := [Loot.make("tonic"), Loot.make("mail")]
+	for item in items:
+		duel.descent.drop(item)
+	items.reverse()
+	for item in items:
+		await tree.process_frame
+		var point: Vector2 = duel.descent.ground()[item]
+		var cursor: Vector2 = duel.camera.unproject_position(duel._world(point) + Vector3.UP * 0.25)
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = tree.root.get_final_transform() * cursor
+		event.pressed = true
+		tree.root.push_input(event)
+		event.pressed = false
+		tree.root.push_input(event)
+		for tick in 60:
+			duel._physics_process(1.0 / 60)
+			if duel.panel.visible:
+				break
+		check.call(duel.journey.inventory.bag.has(item), "Die Bedienleiste fängt den Klick in der Ecke nicht ab")
+		duel.panel.hide()
+	var path: String = duel.store.path
+	duel.sound.stop()
+	duel.queue_free()
+	await tree.process_frame
+	for suffix in ["", ".bak"]:
+		if FileAccess.file_exists(path + suffix):
+			DirAccess.remove_absolute(path + suffix)

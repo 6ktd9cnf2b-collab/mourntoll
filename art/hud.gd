@@ -131,6 +131,19 @@ func ring() -> void:
 
 
 func target_at(cursor: Vector2) -> Variant:
+	var closest: Loot
+	var distance := 42.0
+	if _run:
+		for item: Loot in _run.ground():
+			var point: Vector2 = _run.ground()[item]
+			var center := _camera.unproject_position(Vector3(point.x, 0.25, point.y))
+			var offset := cursor.distance_to(center)
+			if offset < distance:
+				closest = item
+				distance = offset
+		# Ein direkter Treffer auf dem Beutel hat Vorrang vor fremden Etiketten.
+		if distance < 20.0:
+			return closest
 	for target in _targets:
 		if _targets[target].has_point(cursor):
 			return target
@@ -141,9 +154,8 @@ func target_at(cursor: Vector2) -> Variant:
 			if cursor.distance_to(nearest) < 52 or cursor.distance_to(_screen(point)) < 36:
 				return point
 		return null
-	for item: Loot in _run.ground():
-		if cursor.distance_to(_screen(_run.ground()[item])) < 42:
-			return item
+	if closest:
+		return closest
 	if not _run.guarded():
 		for index in _run.connections():
 			if cursor.distance_to(_screen(_run.threshold(index))) < 64:

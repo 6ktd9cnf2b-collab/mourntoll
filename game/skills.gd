@@ -23,12 +23,12 @@ const NAMES := {
 	"throw": "Klingenwurf", "drain": "Entzug", "judgment": "Urteil",
 }
 const EFFECTS := {
-	"smash": "Verursacht sofort %d Schaden im Nahkampf.",
-	"banish": "Bricht das Ausholen des Gegners ab und verursacht %d Schaden.",
+	"smash": "Drängt Gegner vor dir zurück und verursacht je %d Schaden.",
+	"banish": "Unterbricht alle Ausholenden für je %d Schaden.",
 	"mend": "Stellt bis zu %d Leben wieder her.",
-	"throw": "Verursacht %d Schaden aus der Ferne.",
-	"drain": "Entzieht dem Gegner bis zu %d Leben und heilt dich um diesen Wert.",
-	"judgment": "Trifft den Gegner nur während seiner Erholung für %d Schaden.",
+	"throw": "Durchschlägt eine Reihe für je %d Schaden.",
+	"drain": "Entzieht allen Leben und heilt dich insgesamt um bis zu %d.",
+	"judgment": "Trifft erschöpfte Gegner ringsum für je %d Schaden.",
 }
 
 var xp := 0
@@ -136,13 +136,38 @@ func use(game: Encounter) -> String:
 
 
 func _apply(game: Encounter, power: int) -> void:
+	game.hits.clear()
 	if active == "mend":
 		game.hero.hp = mini(game.hero.max_hp, game.hero.hp + power)
 		return
-	if active == "banish":
-		game.warden.interrupt()
-	if active == "drain":
-		var stolen := mini(power, game.warden.hp)
-		game.hero.hp = mini(game.hero.max_hp, game.hero.hp + stolen)
 	game.alert = true
-	game.warden.take_damage(power)
+	var axis := game.hero_pos.direction_to(game.warden_pos)
+	game.hits.append(game.target_index)
+	for i in game.enemies.size():
+		var foe := game.enemies[i]
+		if i == game.target_index or foe.fighter.hp == 0:
+			continue
+		if _covers(foe.fighter, axis, foe.pos - game.hero_pos) and game.room.clear(game.hero_pos, foe.pos):
+			game.hits.append(i)
+	if active == "smash":
+		game.push_wave(game.hits)
+	var stolen := 0
+	for i in game.hits:
+		var foe := game.enemies[i]
+		if active == "banish":
+			foe.fighter.interrupt()
+		stolen += mini(power, foe.fighter.hp)
+		foe.fighter.take_damage(power)
+	if active == "drain":
+		game.hero.hp = mini(game.hero.max_hp, game.hero.hp + mini(power, stolen))
+
+
+func _covers(foe: Fighter, axis: Vector2, offset: Vector2) -> bool:
+	if offset.length() > ACTIONS[active].reach:
+		return false
+	match active:
+		"banish": return foe.phase == Fighter.Phase.WINDUP
+		"judgment": return foe.phase == Fighter.Phase.RECOVERY
+		"throw": return axis.dot(offset) > 0 and absf(axis.cross(offset)) <= 0.55
+		"smash": return axis.dot(offset.normalized()) >= 0.5
+	return true

@@ -13,12 +13,16 @@ ausholt. Es muss sich danach erholen und du kannst weiter angreifen.
 
 | Stufe | Fähigkeit | Kraft | Reichweite | Wirkung |
 | --- | --- | ---: | --- | --- |
-| 1 | Wuchtstoß | 35 | 2,2 m | 28 Schaden |
-| 2 | Bannschlag | 30 | 3,2 m | Nur beim Ausholen des Gegners. Unterbricht ihn und verursacht 14 Schaden. |
+| 1 | Wuchtstoß | 35 | 2,2 m | Eine Druckwelle drängt Gegner im 120°-Kegel zurück und verursacht je 28 Schaden. |
+| 2 | Bannschlag | 30 | 3,2 m | Runen unterbrechen alle ausholenden Gegner für je 14 Schaden. |
 | 3 | Wundsegen | 55 | Selbst | Stellt bis zu 40 Leben wieder her. |
-| 4 | Klingenwurf | 35 | 5,2 m | 20 Schaden aus der Ferne |
-| 5 | Entzug | 55 | 1,8 m | Überträgt bis zu 21 Leben vom Gegner auf dich. |
-| 6 | Urteil | 65 | 2,4 m | 46 Schaden, nur wenn der Gegner erschöpft ist |
+| 4 | Klingenwurf | 35 | 5,2 m | Wirbelnde Klingen durchschneiden eine 1,1 m breite Reihe für je 20 Schaden. |
+| 5 | Entzug | 55 | 1,8 m | Blutströme entziehen jedem Gegner bis zu 21 Leben. Sie heilen dich insgesamt um höchstens 21. |
+| 6 | Urteil | 65 | 2,4 m | Der Geisterhammer trifft alle erschöpften Gegner für je 46 Schaden. |
+
+Für Bannschlag und Urteil muss das ausgewählte Ziel in der passenden
+Angriffsphase sein. Jeder Einsatz kostet einmal Kraft, unabhängig von
+der Zahl der Treffer. Hindernisse schützen auch die hinteren Reihen.
 
 Vor jedem Kampf hast du 100 Kraft. Pro Sekunde kommen bis zu 8 Kraft
 zurück. Nach einem Einsatz wartest du drei Sekunden, auch wenn du die

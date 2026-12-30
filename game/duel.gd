@@ -444,8 +444,7 @@ func _cast() -> void:
 	if _paused() or in_village() or descent.finished():
 		return
 	var selected := game.target_index
-	var foe := game.enemies[selected]
-	var hp := foe.fighter.hp
+	var aim := game.warden_pos
 	var failure := descent.cast()
 	if not failure.is_empty():
 		$HUD.notice(failure)
@@ -453,11 +452,26 @@ func _cast() -> void:
 	sound.play(&"attack", game.hero_pos)
 	_pulse = 0.36
 	effect.position = hero.position + Vector3.UP * 0.1
-	if journey.skills.active == "banish":
-		_figures[selected].interrupt()
-	if hp != foe.fighter.hp:
-		_hit(selected)
+	var id := journey.skills.active
+	var targets: Array[Vector3] = []
+	for i in game.hits:
+		targets.append(_figures[i].position)
+		if id == "banish":
+			_figures[i].interrupt()
+		_hit(i, &"hit", i == selected)
+		if id == "smash" and game.enemies[i].fighter.hp == 0:
+			_figures[i].death_mode = Collapse.Mode.HURL
+	if not targets.is_empty():
 		effect.position = _figures[selected].position + Vector3.UP * 0.1
+	if id in ["smash", "judgment"]:
+		_impact(effect.position)
+	var reach: float = journey.skills.ACTIONS[id].reach
+	if id == "throw":
+		var axis := game.hero_pos.direction_to(aim)
+		while reach > 0 and not game.room.clear(game.hero_pos, game.hero_pos + axis * reach):
+			reach -= 0.05
+	bursts.cast(id, hero.position, _world(aim), targets, reach)
+	game.hits.clear()
 
 
 func _impact(at: Vector3) -> void:
@@ -602,7 +616,8 @@ func _physics_process(delta: float) -> void:
 	var before := game
 	var real_delta := delta
 	# Der gesamte Kampf einschließlich der Warnzeiten verlangsamt sich gemeinsam.
-	delta -= minf(delta, maxf(0.0, _shock - 0.13)) * 0.72
+	if not game.finished():
+		delta -= minf(delta, maxf(0.0, _shock - 0.13)) * 0.72
 	_shock = maxf(0.0, _shock - real_delta)
 	var hp := game.hero.hp
 	var selected := game.target_index

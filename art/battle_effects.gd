@@ -6,6 +6,7 @@ const HIGH := Vector3(-0.354, 0.866, -0.354)
 const BLOOD := Color("a31423")
 const OCHRE := Color("e6ad64")
 const LIMIT := 64
+const Sigils = preload("res://art/sigils.gd")
 var active: Array[Dictionary] = []
 var bright := true
 var marks: Array[Dictionary] = []
@@ -36,6 +37,13 @@ func add(kind: String, origin: Vector3, direction: Vector3, duration: float) -> 
 	var event := {"kind": kind, "origin": origin, "dir": direction, "duration": duration, "age": 0.0}
 	active.append(event)
 	return event
+
+
+func cast(id: String, origin: Vector3, target: Vector3, points: Array[Vector3], reach: float) -> void:
+	var spell := add(id, origin, origin.direction_to(target).slide(Vector3.UP).normalized(), 0.62)
+	spell.points = points
+	spell.reach = reach
+	spell.target = target
 
 
 func impact(kind: String, origin: Vector3, direction: Vector3, killed: bool) -> void:
@@ -75,6 +83,9 @@ func advance(delta: float) -> void:
 
 
 func _draw_event(event: Dictionary, t: float) -> void:
+	if event.has("points"):
+		Sigils.draw(self, event, t)
+		return
 	var origin: Vector3 = event.origin
 	var direction: Vector3 = event.dir
 	if event.kind == "dust":
@@ -142,3 +153,18 @@ func _tri(a: Vector3, b: Vector3, c: Vector3, color: Color) -> void:
 	_batch.surface_add_vertex(a)
 	_batch.surface_add_vertex(b)
 	_batch.surface_add_vertex(c)
+
+
+func stroke(a: Vector3, b: Vector3, width: float, color: Color) -> void:
+	var edge := (b - a).cross(SIDE.cross(HIGH)).normalized() * width
+	_tri(a - edge, a + edge, b - edge, color)
+	_tri(a + edge, b + edge, b - edge, color)
+
+
+func ring(at: Vector3, radius: float, width: float, color: Color,
+		axis := Vector3.RIGHT, arc := TAU) -> void:
+	var prev := at + axis.rotated(Vector3.UP, -arc * 0.5) * radius
+	for i in range(1, 49):
+		var next := at + axis.rotated(Vector3.UP, arc * (i / 48.0 - 0.5)) * radius
+		stroke(prev, next, width, color)
+		prev = next

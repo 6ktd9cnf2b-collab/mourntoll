@@ -390,6 +390,18 @@ func _pursue(enemy: Enemy, delta: float) -> Vector2:
 	return enemy.pos
 
 
+func push_wave(indices: Array[int]) -> void:
+	# Zuerst Platz in der hinteren Reihe schaffen. Die Trefferreihenfolge bleibt erhalten.
+	var order := indices.duplicate()
+	order.sort_custom(func(a: int, b: int):
+		return enemies[a].pos.distance_squared_to(hero_pos) > enemies[b].pos.distance_squared_to(hero_pos))
+	for i in order:
+		var foe := enemies[i]
+		var next := foe.pos + hero_pos.direction_to(foe.pos) * 0.9
+		if room.can_step(foe.pos, next) and _spaced(foe, next):
+			foe.pos = next
+
+
 func _spaced(enemy: Enemy, point: Vector2) -> bool:
 	for other in enemies:
 		if other == enemy or other.fighter.hp == 0:

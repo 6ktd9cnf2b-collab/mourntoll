@@ -11,6 +11,7 @@ func run(check: Callable) -> void:
 	_limits(check)
 	_effects(check)
 	_groups(check)
+	_shapes(check)
 	_menu(check)
 
 
@@ -121,6 +122,17 @@ func _groups(check: Callable) -> void:
 			check.call(game.enemies[1].pos.x > -2.2, "Druckwelle bewegt die zweite Reihe")
 		if id == "drain":
 			check.call(game.hero.hp == 26, "Heilung ist pro Einsatz begrenzt")
+
+
+func _shapes(check: Callable) -> void:
+	var fx := preload("res://art/battle_effects.gd").new()
+	for id in Skills.ACTIONS:
+		fx.cast(id, Vector3.ZERO, Vector3.RIGHT, [Vector3.RIGHT], Skills.ACTIONS[id].reach)
+		fx.advance(0.13)
+		check.call(fx.mesh.get_surface_count() == 1, "Effekt sichtbar für " + id)
+		fx.advance(0.7)
+		check.call(fx.mesh.get_surface_count() == 0, "Effekt endet für " + id)
+	fx.free()
 
 
 func _menu(check: Callable) -> void:

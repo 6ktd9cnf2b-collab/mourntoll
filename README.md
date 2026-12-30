@@ -60,6 +60,8 @@ Ist bereits ein Menü offen, schließt **Esc** zuerst dieses Menü.
    [zerfällt das Skelett](docs/skelett.md#zerfall-beim-letzten-treffer).
    Seine Waffe bleibt bei den Knochen liegen. Beute erkennst du am Beutel.
    Die Treppe führt in den Salzstollen zu Grubengnomen und einem Steintroll.
+   In großen Hallen beim Grubengnom und beim Vampir rücken jeweils
+   30 Begleiter nach. Weiche bei Pfeilsalven beiden Bahnen aus.
    Die Wegweiser nennen das Ziel. Die Karte zeigt die aktuelle Ebene und den Raum.
    In der Glutgießerei entziehen dir Vampire Leben. Am Glockentor kämpfen
    zwei Paare nacheinander. Die [Übersicht der Wachen](docs/gegner.md)

@@ -58,6 +58,17 @@ func _formations(check: Callable) -> void:
 	game.setup(["troll", "gnome"], Vector2.ZERO, [Vector2(-4, -1), Vector2(-4, 0.1)])
 	game.advance(0.1)
 	check.call(absf(game.enemies[1].pos.x + 4) > 0.1, "Troll drängt kleinere Gegner zur Seite")
+	for depth in [1, 2]:
+		run.depth = depth
+		run.restore(Dungeon.ENTRY, [], true, 100)
+		run._wave = run._waves.size() - 1
+		run._setup_wave()
+		run.game.alert = true
+		for i in 200:
+			run.advance(Pilgrim.STEP)
+		check.call(run.game.enemies.size() == 31 and run.game.reserve == 0
+			and run.game.enemies[0].fighter.max_hp > run.game.enemies[1].fighter.max_hp,
+			"Volle Stärke der Wache und 30 Begleiter auf Ebene %d" % (depth + 1))
 
 
 func _horde(check: Callable) -> void:

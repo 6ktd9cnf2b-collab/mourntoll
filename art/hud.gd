@@ -463,6 +463,11 @@ func _combat_tip(right: Vector2) -> void:
 		_text(right, "Verstärkung naht", 19, GOLD)
 		return
 	for foe in _game.enemies:
+		if foe.volley and foe.fighter.phase == Fighter.Phase.WINDUP:
+			_text(right, "Pfeilsalve", 18, GOLD)
+			_text(right + Vector2(0, 26), "Meide die markierten Bahnen.", 18, PAPER)
+			return
+	for foe in _game.enemies:
 		if foe.fighter.phase != Fighter.Phase.WINDUP:
 			continue
 		var hint := "Verlasse den Kreis."
@@ -585,7 +590,8 @@ func _horde() -> void:
 		_distant_enemies[_game.target_index] = panel
 		draw_rect(panel, INK)
 		_arrow(panel, body, GOLD)
-	_text(center + Vector2.UP * 12, "Skeletthorde   ·   %d übrig" % count, 22, GOLD, _serif)
+	var title := "Skeletthorde" if _game.enemies[0].kind.begins_with("skeleton") else "Ansturm"
+	_text(center + Vector2.UP * 12, "%s   ·   %d übrig" % [title, count], 22, GOLD, _serif)
 	_health(center + Vector2.DOWN * 5, 248, 9, target.fighter, BLOOD)
 	_text(center + Vector2(-60, 33), Enemy.NAMES[target.kind], 17, PAPER)
 	_text(center + Vector2(82, 33), _score(target.fighter), 16, PAPER)

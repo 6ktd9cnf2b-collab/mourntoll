@@ -41,9 +41,16 @@ des Ausholens am Ort.
 | Vampir | Breitet den Mantel aus und legt den Blutkreis an deinen Standort | Aus dem Kreis laufen. Ein Treffer heilt den Vampir um bis zu 10 Lebenspunkte. |
 
 Die helle Kante begrenzt die gefährliche Fläche. Wenn die wandernde Linie
-den Rand erreicht, trifft der Angriff. Die Wachen einer Gruppe holen
-nacheinander aus. Der Boden bleibt frei begehbar. Die Warnung, der
+den Rand erreicht, trifft der Angriff. Eine Gruppe kündigt einen Angriff
+oder eine gemeinsame Pfeilsalve an. Beide Schussbahnen bleiben sichtbar.
+Nur eine zielt direkt auf den Pilger. Der Boden bleibt frei begehbar. Die Warnung, der
 Reaktionshinweis und die Erholung sind auch ohne Ton erkennbar.
+
+In den großen Hallen kommen Knochenwachen von den Flanken. Falltüren und
+Gräber brechen auf. Im Salzstollen springen Grubengnome aus der zweiten
+Reihe vor. Der Troll schiebt kleinere Gegner zur Seite. In der Gießerei
+stürzen sich Vampire zwischen den Hetzern auf dich. Bleib beim Ausweichen
+in Bewegung. Du kannst weiterhin zwischen den Gegnern hindurchlaufen.
 
 Bei einem Treffer fliegen Splitter in Schlagrichtung. Vampire lösen sich
 in Blutnebel und Fledermäuse auf, Steintrolle in Felsstücke. Gnome

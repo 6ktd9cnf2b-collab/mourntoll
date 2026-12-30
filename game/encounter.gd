@@ -67,6 +67,8 @@ func setup(kinds: Array, spawn: Vector2, formation: Array = []) -> void:
 
 func _add_enemy(kind: String, spawn: Vector2) -> void:
 	var enemy := Enemy.new(kind, spawn, horde)
+	if horde and kind == "skeleton_sword":
+		enemy.flank = enemies.size() % 3 - 1
 	enemy.fighter.died.connect(_enemy_defeated)
 	enemies.append(enemy)
 
@@ -303,7 +305,7 @@ func _approach_target(step: float) -> void:
 
 
 func _prepare_enemies(delta: float) -> void:
-	# Die Gruppe hört Schritte hinter Säulen, kündigt aber nur einen Angriff zugleich an.
+	# Nur ein Angriff oder eine gemeinsame Salve zur selben Zeit.
 	var can_attack := true
 	for enemy in enemies:
 		if enemy.fighter.hp > 0 and hero_pos.distance_to(enemy.pos) <= ALERT_DISTANCE:
@@ -322,6 +324,7 @@ func _prepare_enemies(delta: float) -> void:
 	for offset in enemies.size():
 		var index := (first + offset) % enemies.size()
 		var enemy := enemies[index]
+		enemy.leap = maxf(0.0, enemy.leap - delta)
 		if enemy.emergence > 0.0:
 			enemy.emergence = maxf(0.0, enemy.emergence - delta)
 			continue
@@ -331,6 +334,11 @@ func _prepare_enemies(delta: float) -> void:
 				enemy.pos = step
 		if enemy.fighter.hp == 0 or enemy.fighter.phase != Fighter.Phase.IDLE:
 			continue
+		if horde:
+			if enemy.kind == "troll":
+				_clear_lane(enemy, delta)
+			if _rush(enemy, delta):
+				continue
 		if enemy.pos.distance_to(hero_pos) > enemy.fighter.reach or not room.clear(enemy.pos, hero_pos):
 			enemy.pos = _pursue(enemy, delta)
 		elif can_attack:
@@ -338,9 +346,63 @@ func _prepare_enemies(delta: float) -> void:
 			if attacking and hero.phase == Fighter.Phase.IDLE and room.clear(hero_pos, warden_pos):
 				goal = warden_pos
 			enemy.begin_attack(hero_pos, goal, room)
+			if horde and enemy.kind in Enemy.BOWS:
+				_volley(enemy)
 			can_attack = false
 			if horde:
 				_next_attacker = (index + 1) % enemies.size()
+
+
+func _volley(lead: Enemy) -> void:
+	for other in enemies:
+		if other == lead or other.kind != lead.kind or other.fighter.hp == 0 or other.emergence > 0:
+			continue
+		if other.fighter.phase != Fighter.Phase.IDLE or other.pos.distance_to(hero_pos) > other.fighter.reach:
+			continue
+		# Eine freie Seite behalten. Die zweite Bahn deckt nur eine Flanke ab.
+		var side := other.pos.direction_to(hero_pos).orthogonal()
+		if side.dot(lead.pos - other.pos) > 0:
+			side = -side
+		var aim := hero_pos + side * 1.4
+		var escape := hero_pos - side * 1.1
+		if (other.pos.distance_to(hero_pos) > 1.4 and room.clear(other.pos, aim)
+				and not lead.contains(escape) and room.can_step(hero_pos, escape)):
+			other.begin_attack(aim, aim, room)
+			other.volley = true
+			return
+
+
+func _rush(enemy: Enemy, delta: float) -> bool:
+	if enemy.rushed or enemy.kind not in ["gnome", "vampire"]:
+		return false
+	var distance := enemy.pos.distance_to(hero_pos)
+	var reach := 1.4 if enemy.kind == "vampire" else 0.86
+	if distance > 4.8 or distance <= reach or not room.can_step(enemy.pos, hero_pos):
+		return false
+	var step := minf(8.5 * delta, distance - reach)
+	var point := enemy.pos.move_toward(hero_pos, step)
+	if not _spaced(enemy, point):
+		enemy.rushed = true
+		return false
+	if enemy.leap <= 0.0:
+		enemy.leap = 0.36
+	enemy.pos = point
+	enemy.rushed = distance - step <= reach + 0.001 or enemy.leap <= delta
+	return true
+
+
+func _clear_lane(troll: Enemy, delta: float) -> void:
+	var axis := troll.pos.direction_to(hero_pos)
+	for other in enemies:
+		var offset := other.pos - troll.pos
+		if other.fighter.hp == 0 or other.fighter.phase != Fighter.Phase.IDLE or other.kind == "troll":
+			continue
+		if offset.length() >= 2.0 or axis.dot(offset) <= 0:
+			continue
+		var side := axis.orthogonal()
+		var point := other.pos + side * (1 if side.dot(offset) >= 0 else -1) * 4.0 * delta
+		if room.can_step(other.pos, point) and _spaced(other, point):
+			other.pos = point
 
 
 func _reinforce(delta: float) -> void:
@@ -358,6 +420,10 @@ func _reinforce(delta: float) -> void:
 			if room.path(point, hero_pos).is_empty():
 				continue
 			var kind := "skeleton_pike" if reserve % 4 == 0 else "skeleton_sword"
+			match enemies[0].kind:
+				"gnome", "troll": kind = "archer" if reserve % 7 == 0 else "gnome"
+				"vampire": kind = "vampire" if reserve % 6 == 0 else "hound"
+			horde = true
 			_add_enemy(kind, point)
 			enemies.back().emergence = 0.32
 			reserve -= 1
@@ -371,6 +437,11 @@ func _pursue(enemy: Enemy, delta: float) -> Vector2:
 	# nach einem Ausweichschritt noch erreichbar ist.
 	if room.can_step(enemy.pos, hero_pos):
 		enemy.waypoint = hero_pos
+		if enemy.flank != 0 and enemy.pos.distance_to(hero_pos) > 2.5:
+			var arc := enemy.pos.direction_to(hero_pos).rotated(enemy.flank * 0.46)
+			var around := enemy.pos + arc * minf(speed * delta, 1.0)
+			if room.can_step(enemy.pos, around) and room.can_step(around, hero_pos):
+				enemy.waypoint = around
 	elif (not enemy.waypoint.is_finite() or enemy.pos.is_equal_approx(enemy.waypoint)
 			or not room.can_step(enemy.pos, enemy.waypoint)):
 		var path := room.path(enemy.pos, hero_pos)
@@ -383,6 +454,9 @@ func _pursue(enemy: Enemy, delta: float) -> Vector2:
 	# Nur schräg nach vorn ausweichen. Reine Seitenschritte führen im
 	# Gedränge zu einem ständigen Richtungswechsel auf der Stelle.
 	var step := point - enemy.pos
+	if point == enemy.waypoint:
+		enemy.waypoint = Vector2.INF
+		return enemy.pos
 	for angle in DETOURS:
 		var next := enemy.pos + step.rotated(angle)
 		if _spaced(enemy, next) and room.walkable(next) and room.clear(enemy.pos, next):

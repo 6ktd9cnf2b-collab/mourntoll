@@ -60,6 +60,7 @@ var _shock := 0.0
 @onready var halo := _mark(0.58, Color("82cbdedd"), true)
 @onready var goal := _mark(0.32, Color("ffedac"))
 var threat := WarningArea.new()
+var volley := WarningArea.new()
 var bursts := preload("res://art/battle_effects.gd").new()
 @onready var effect := _mark(1.0, Color("ffe6a5"))
 
@@ -69,7 +70,7 @@ func _ready() -> void:
 	hero.name = "Hero"
 	hero.footfall.connect(func(): sound.play(&"step", game.hero_pos))
 	warden.name = "Warden"
-	for node in [village, hero, warden, sound, menu, threat, bursts]:
+	for node in [village, hero, warden, sound, menu, threat, volley, bursts]:
 		add_child(node)
 	$HUD.add_child(pause_menu)
 	pause_menu.visibility_changed.connect(_pause)
@@ -261,6 +262,7 @@ func _enter_room() -> void:
 	$Crypt.build(game.room, plan.seed_value + index, plan.stairs(index), index == Dungeon.EXIT,
 		descent.depth, chamber)
 	threat.fit_floor(game.room.hall, halo.mesh, goal.mesh)
+	volley.fit_floor(game.room.hall, halo.mesh, goal.mesh)
 	_pulse = 0
 	_follow_weight = 0.55 if descent.guarded() else 0.28
 	hero.reset()
@@ -322,6 +324,8 @@ func _add_figures() -> void:
 		var figure := Figure.new(true, foe.kind)
 		if game.horde and figure.anatomy:
 			figure.anatomy.compact()
+		if foe.emergence > 0.0:
+			bursts.add("breach", _world(foe.pos), Vector3.ZERO, 0.58)
 		figure.name = "Warden" if _figures.is_empty() else "Companion"
 		_figures.append(figure)
 		_falls.append(0.0)
@@ -680,6 +684,9 @@ func _update_view(delta: float) -> void:
 				_pose(_figures[i], foe.fighter, foe.pos, foe.aim, delta)
 				if foe.emergence > 0:
 					_figures[i].position.y -= 1.8 * smoothstep(0.0, 0.32, foe.emergence)
+				elif foe.leap > 0:
+					var height := 1.25 if foe.kind == "vampire" else 0.72
+					_figures[i].position.y += height * sin(PI * foe.leap / 0.36)
 		for pieces in _remains:
 			pieces.advance(delta)
 	if descent and not descent.guarded():
@@ -805,11 +812,16 @@ func _update_marks() -> void:
 		if goal.position.y > 0.04:
 			goal.position.y += 0.1
 	var active: Enemy
+	volley.hide()
 	if descent and not descent.finished():
 		for foe in game.enemies:
 			if foe.fighter.phase == Fighter.Phase.WINDUP:
-				active = foe
-				break
+				if foe.volley:
+					volley.show()
+					volley.update_area(foe.center, foe.radius, 0, true, foe.end,
+						foe.fighter.progress(), maxf(_world(foe.center).y, hero.position.y))
+				else:
+					active = foe
 	if active and active != _warning:
 		sound.play(&"warn", active.pos)
 		if active.kind == "boss":

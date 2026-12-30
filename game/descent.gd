@@ -80,9 +80,7 @@ func _enter(index: int, spawn: Vector2, hero: Fighter) -> void:
 	if not cleared and plan.guarded(index):
 		_waves = _roster()
 		var formation := HORDE.keys() if depth == 0 and index == Dungeon.ENTRY else []
-		game.setup(_waves.front(), plan.enemy(index), formation)
-		if game.horde and game.room.hall:
-			game.reserve = 24
+		_setup_wave(formation)
 		skills.reset()
 		# Vor jedem neuen Kampf einmal erholen, auch mit frisch angelegter Rüstung.
 		hero.hp = hero.max_hp
@@ -91,6 +89,18 @@ func _enter(index: int, spawn: Vector2, hero: Fighter) -> void:
 	if index not in visited:
 		visited.append(index)
 	entered.emit()
+
+
+func _setup_wave(formation: Array = []) -> void:
+	game.setup(_waves[_wave], plan.enemy(current), formation)
+	if not game.room.hall:
+		return
+	if game.horde:
+		game.reserve = 24
+		return
+	match game.enemies[0].kind:
+		"gnome", "vampire": game.reserve = 30
+		"troll": game.reserve = 10
 
 
 func _roster() -> Array:
@@ -258,7 +268,7 @@ func advance(delta: float) -> void:
 		_delay = move_toward(_delay, 0.0, delta)
 		if _delay == 0.0:
 			_wave += 1
-			game.setup(_waves[_wave], plan.enemy(current))
+			_setup_wave()
 			game.hero.hp = game.hero.max_hp
 			skills.reset()
 			reinforcements.emit()

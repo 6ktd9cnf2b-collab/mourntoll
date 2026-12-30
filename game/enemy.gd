@@ -41,6 +41,10 @@ var fighter: Fighter
 var pos: Vector2
 var emergence := 0.0
 var waypoint := Vector2.INF
+var flank := 0
+var leap := 0.0
+var rushed := false
+var volley := false
 var aim: Vector2
 var center: Vector2
 var end: Vector2
@@ -78,6 +82,7 @@ func begin_attack(target: Vector2, goal: Vector2, room: Room) -> void:
 		return
 	# Die Warnung bleibt bis zum Treffer fest in der Welt.
 	parry_attempted = false
+	volley = false
 	aim = target
 	center = pos
 	if kind == "boss":

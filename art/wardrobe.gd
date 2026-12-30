@@ -75,7 +75,7 @@ func follow(chest: Node3D, arm: Node3D, other: Node3D, stride: float, drive: flo
 	# des Armsegments und die Drehung der Hand dürfen sie nicht verformen.
 	for i in 2:
 		var joint := arm if i == 0 else other
-		var axis := -joint.basis.z.normalized() if face else -joint.basis.y
+		var axis := -joint.basis.z.normalized()
 		var turn := Quaternion(Vector3.DOWN, axis)
 		shoulders[i].position = joint.position
 		shoulders[i].quaternion = Quaternion.IDENTITY.slerp(turn, 0.52 if face else 0.37)

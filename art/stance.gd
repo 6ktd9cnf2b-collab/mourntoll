@@ -3,7 +3,11 @@ extends RefCounted
 const Weapon = preload("res://art/weapon.gd")
 const Loot = preload("res://game/loot.gd")
 
+const ARM_LENGTH := 0.4
+const MAX_REACH := ARM_LENGTH * 2.0 - 0.024
+
 var two_handed: bool
+var forward_grip := 0.29
 var cadence: float
 var step: float
 var _ready: Transform3D
@@ -12,6 +16,12 @@ var _contact: Transform3D
 var _follow: Transform3D
 var _fallen: Transform3D
 var _turn: float
+var _release := 0.41
+var _brake := 0.22
+var _arc := Vector3.ZERO
+var _coil := Vector3(0.075, 0.45, -0.11)
+var _drive := Vector3(-0.2, -0.44, 0.09)
+var _pole_length := 0.0
 
 
 func _init(id: String) -> void:
@@ -27,36 +37,76 @@ func _init(id: String) -> void:
 		cadence = 12.5
 		step = 0.70
 		_turn = 0.09
-		_ready = _hold(-0.43, 0.23, -0.12, 0.42, -0.78)
-		_raised = _hold(-0.47, 0.37, 0.12, 0.08, -0.28)
-		_contact = _hold(-0.06, 0.44, -reach, 0.02, -0.03)
-		_follow = _hold(-0.22, 0.31, -0.32, 0.03, -0.11)
+		_pole_length = Loot.STRIKES[id].reach - reach
+		forward_grip = 0.34
+		_release = 0.49
+		_brake = 0.32
+		_coil = Vector3(0.063, 0.22, -0.057)
+		_drive = Vector3(-0.27, 0.31, -0.078)
+		_ready = _hold(-0.43, 0.23, -0.16, 0.36, -0.67)
+		_raised = _hold(-0.36, 0.3, -0.086, 0.05, -0.18)
+		_contact = _hold(-0.095, 0.44, -reach, 0.02, -0.043)
+		_follow = _hold(-0.33, 0.33, -0.21, 0.04, -0.14)
 	elif two_handed:
 		cadence = 11.0
 		step = 0.76
 		_turn = 0.11
+		_release = 0.5
+		_brake = 0.27
+		_coil = Vector3(0.085, 0.095, 0.055)
+		_drive = Vector3(-0.25, 0.265, 0.12)
 		_ready = _hold(-0.25, 0.13, -0.35, 0.52, -1.12)
-		_raised = _hold(-0.17, 0.75, -0.32, 1.65, 0.35)
-		_contact = _hold(-0.06, 0.48, -reach, -0.08, -0.04)
-		_follow = _hold(0.03, 0.24, -0.45, -0.36, -0.41)
+		if id == "maul":
+			_raised = _hold(-0.17, 0.776, -0.33, 1.73, 0.24)
+			_follow = _hold(0.04, 0.239, -0.47, -0.43, -0.22)
+			_arc = Vector3(-0.024, 0.1, -0.081)
+		else:
+			# Die Schneide geht diagonal über die Schulter, der Hammer senkrecht.
+			_raised = _hold(-0.165, 0.684, -0.303, 1.216, 0.92, 0.42)
+			_follow = _hold(0.1, 0.22, -0.46, -0.345, -0.73, 0.51)
+			_arc = Vector3(-0.062, 0.047, -0.059)
+			_release = 0.43
+		_contact = _hold(-0.055, 0.459, -reach, -0.085, -0.06, 0.0 if id == "maul" else 0.5)
 	elif id == "dirk":
 		cadence = 15.5
 		step = 0.58
+		_release = 0.29
+		_brake = 0.19
+		_coil = Vector3(-0.025, 0.28, 0.1)
+		_drive = Vector3(-0.19, -0.36, -0.038)
+		_arc = Vector3(-0.025, -0.052, -0.06)
 		_ready = _hold(-0.45, 0.29, -0.43, 0.21, 0.38)
-		_raised = _hold(-0.56, 0.13, -0.22, 0.13, 0.18)
-		_contact = _hold(-0.08, 0.38, -reach, 0.14, -0.16)
-		_follow = _hold(-0.05, 0.54, -0.52, 0.55, -0.54)
+		_raised = _hold(-0.5, 0.166, -0.28, -0.08, 0.1)
+		_contact = _hold(-0.084, 0.38, -reach, 0.165, -0.16)
+		_follow = _hold(-0.041, 0.546, -0.585, 0.64, -0.46)
 	else:
-		var heavy := style == &"heavy"
-		cadence = 12.5 if heavy else 14.0
-		_ready = _hold(-0.46, 0.2, -0.37, 0.70 if heavy else 0.34, 0.46)
-		_raised = _hold(-0.58, 0.86 if heavy else 0.63, -0.2, 1.2 if heavy else 0.65, 1.24)
-		_contact = _hold(-0.1, 0.44, -reach, -0.05, -0.13)
-		_follow = _hold(0.07, 0.24, -0.57, -0.53 if heavy else -0.32, -0.97)
+		var chop := style == &"heavy" or id in ["hatchet", "cleaver"]
+		cadence = 12.5 if style == &"heavy" else 14.0
+		_ready = _hold(-0.46, 0.2, -0.37, 0.7 if chop else 0.34, 0.46)
+		if chop:
+			_raised = _hold(-0.55, 0.793, -0.25, 1.25, 0.86, 0.21)
+			_follow = _hold(-0.036, 0.225, -0.58, -0.67, -0.46, 0.34)
+			_arc = Vector3(-0.113, 0.095, -0.08)
+			_brake = 0.25
+		else:
+			_raised = _hold(-0.616, 0.585, -0.21, 0.47, 1.213, -0.15)
+			_follow = _hold(0.101, 0.29, -0.511, -0.361, -0.997, -0.51)
+			_arc = Vector3(-0.132, 0.033, -0.126)
+		_contact = _hold(-0.092, 0.417, -reach, -0.061, -0.11, 0.34 if chop else -0.4)
 
 
-func _hold(x: float, y: float, z: float, pitch: float, yaw: float) -> Transform3D:
-	return Transform3D(Basis.from_euler(Vector3(pitch, yaw, 0)), Vector3(x, y, z))
+func _hold(x: float, y: float, z: float, pitch: float, yaw: float, roll := 0.0) -> Transform3D:
+	return Transform3D(Basis.from_euler(Vector3(pitch, yaw, roll)), Vector3(x, y, z))
+
+
+# Die Schultern beginnen mit der Drehung, während die Waffe noch ausholt.
+func torso(windup: float, recovery: float) -> Vector3:
+	if recovery >= 0:
+		var unload := smoothstep(_brake * 0.55, 0.91, recovery)
+		var dip := sin(PI * minf(recovery / (_brake * 1.4), 1.0))
+		return _drive * (1.0 - unload + dip * 0.21)
+	var coil := _coil * smoothstep(0.0, _release, windup)
+	return coil.lerp(_drive, smoothstep(_release - 0.065, 0.972, windup))
 
 
 func carry(stride: float) -> Transform3D:
@@ -71,27 +121,82 @@ func grip(stride: float, windup: float, recovery: float, fall: float) -> Transfo
 	rest.origin.z += stride * _turn
 	rest.basis = Basis(Vector3.RIGHT, -stride * _turn) * rest.basis
 	var frame := rest
-	# Ohne erneute Quaternion-Interpolation bleibt das Kontaktbild exakt gleich.
-	if windup >= 1.0 or (recovery >= 0.0 and recovery <= 0.05):
+	if windup >= 1.0 or recovery == 0.0:
 		frame = _contact
 	elif windup >= 0.0:
-		var high := 0.64 if two_handed else 0.52
-		frame = rest.interpolate_with(_raised, smoothstep(0, high, windup))
-		frame = frame.interpolate_with(_contact, smoothstep(high, 1.0, windup))
-	elif recovery >= 0.0:
-		# Der erste Physikschritt kann schon einen Teil der Erholung enthalten.
-		frame = _contact.interpolate_with(_follow, smoothstep(0.05, 0.34, recovery))
-		frame = frame.interpolate_with(rest, smoothstep(0.35, 1.0, recovery))
+		frame = _swing(rest, windup)
+	elif recovery > 0.0:
+		frame = _return_to_guard(rest, recovery)
 	return frame.interpolate_with(_fallen, fall)
+
+
+func _swing(rest: Transform3D, windup: float) -> Transform3D:
+	# Hand und Handgelenk zeitlich versetzen. Die Waffenspitze bewegt
+	# sich am Kontakt noch mit Schwung und folgt einer gekrümmten Bahn.
+	var hand := smoothstep(_release, 1.0, windup)
+	if _pole_length > 0.0:
+		var extension := clampf((windup - _release) / (1.0 - _release), 0.0, 1.0)
+		hand = extension * extension * (2.43 - 1.43 * extension)
+	var turn := _release + 0.055
+	var t := clampf((windup - turn) / (1.0 - turn), 0.0, 1.0)
+	var wrist := t * t * (2.12 - 1.12 * t)
+	var frame := rest.interpolate_with(_raised, smoothstep(0, _release, windup))
+	frame.origin = frame.origin.lerp(_contact.origin, hand) + _arc * sin(PI * hand)
+	frame.basis = frame.basis.slerp(_contact.basis, wrist)
+	return frame
+
+
+func _return_to_guard(rest: Transform3D, recovery: float) -> Transform3D:
+	var t := minf(1.0, recovery / _brake)
+	var brake := t * (2.0 - t)
+	# Die Stange wird gleich zurückgezogen. Hiebwaffen schwingen erst
+	# am Ziel vorbei, dann führt die Hand sie tief in die Deckung zurück.
+	var frame := _contact.interpolate_with(_follow, brake)
+	var back := smoothstep(_brake, 1.0, recovery)
+	frame = frame.interpolate_with(rest, back)
+	if _pole_length == 0.0:
+		frame.origin += Vector3(-0.067, -0.064, -0.05) * sin(back * PI)
+	return frame
+
+
+# Greift der Gegner in den Stoß hinein, schiebt der Pilger die Hände
+# weiter am Schaft nach vorn. Die Spitze bleibt auf der Angriffslinie.
+func slide(distance: float, windup: float, recovery: float) -> float:
+	if _pole_length == 0.0:
+		return 0.0
+	var short := clampf(_pole_length - _contact.origin.z + 0.09 - distance, 0.0, _pole_length - 1.0)
+	var load := smoothstep(0.0, _release, windup) if recovery < 0 else 1.0 - smoothstep(0.22, 0.97, recovery)
+	return short * load
+
+
+func aim(grip: Transform3D, slide_distance: float) -> Transform3D:
+	# Das hintere Ende neben der Hüfte vorbeiführen.
+	var shift := 0.29 * smoothstep(0.0, 0.55, slide_distance)
+	var outward := shift * smoothstep(-0.4, -0.095, grip.origin.x)
+	grip.origin.x -= outward
+	grip.basis = Basis(Vector3.UP, -atan2(outward, _pole_length - slide_distance)) * grip.basis
+	return grip
+
+
+# Auch beim Zurückweichen bleibt die Waffe starr zwischen beiden Händen.
+# Die vordere Schulter begrenzt den hinteren Griff im Abstand des Schafts.
+func fit(grip: Transform3D, rear: Vector3, front: Vector3) -> Transform3D:
+	grip.origin = rear + (grip.origin - rear).limit_length(MAX_REACH)
+	if two_handed:
+		var center := front + grip.basis.z * forward_grip
+		grip.origin = center + (grip.origin - center).limit_length(MAX_REACH)
+	return grip
 
 
 # Beide Arme folgen festen Griffpunkten. Der Ellenbogen liegt auf dem Kreis
 # zwischen Schulter und Hand und beugt sich nach außen und unten.
 static func reach(arm: Node3D, forearm: Node3D, hand: Vector3) -> void:
 	var offset := hand - arm.position
-	var side := Vector3(signf(arm.position.x), -1.0, 0.5)
-	var bend := side.slide(offset.normalized()).normalized()
-	var radius := sqrt(maxf(0.0, 0.4 * 0.4 - offset.length_squared() * 0.25))
+	# Mit dem Arm geführte Beugeebene. Eine feste Raumachse kann bei
+	# Stangenwaffen parallel zum Griff liegen und den Ellbogen umklappen.
+	var swing := Quaternion(Vector3.FORWARD, offset.normalized())
+	var bend := swing * Vector3(signf(arm.position.x) * 0.74, -1.0, 0).normalized()
+	var radius := sqrt(maxf(0.0, ARM_LENGTH * ARM_LENGTH - offset.length_squared() * 0.25))
 	var elbow := arm.position.lerp(hand, 0.5) + bend * radius
 	arm.basis = _segment(elbow - arm.position)
 	forearm.position = elbow

@@ -396,13 +396,16 @@ func _cast() -> void:
 	sound.play(&"attack", game.hero_pos)
 	_pulse = 0.36
 	effect.position = hero.position + Vector3.UP * 0.1
+	if journey.skills.active == "banish":
+		_figures[selected].interrupt()
 	if hp != foe.fighter.hp:
 		_hit(selected)
 		effect.position = _figures[selected].position + Vector3.UP * 0.1
 
 
 func _hit(index: int, cue: StringName = &"hit") -> void:
-	_figures[index].hit()
+	var push := game.enemies[index].pos - game.hero_pos
+	_figures[index].hit(Vector3(push.x, 0.0, push.y), cue)
 	sound.play(cue, game.enemies[index].pos)
 
 
@@ -510,7 +513,10 @@ func _physics_process(delta: float) -> void:
 	if not swinging and game.hero.phase == Fighter.Phase.WINDUP:
 		sound.play(&"attack", game.hero_pos)
 	if game.hero.hp < hp:
-		hero.hit()
+		var attacker := _warning if _warning else game.enemies[selected]
+		var push := game.hero_pos - attacker.pos
+		var cue: StringName = &"heavy" if attacker.kind in ["boss", "warden"] else &"hit"
+		hero.hit(Vector3(push.x, 0.0, push.y), cue)
 		if game.hero.hp > 0:
 			sound.play(&"hit", game.hero_pos)
 	if enemy_hp != target.hp:
@@ -572,6 +578,7 @@ func _pose(figure: Figure, actor: Fighter, point: Vector2, rival: Vector2, delta
 	var distance := direction.length()
 	var preparing := actor.phase == Fighter.Phase.WINDUP
 	if preparing:
+		figure.target_distance = point.distance_to(rival if figure == hero else game.hero_pos)
 		direction = Vector3(rival.x - point.x, 0, rival.y - point.y)
 	if not direction.is_zero_approx():
 		figure.look_at(figure.position + direction)

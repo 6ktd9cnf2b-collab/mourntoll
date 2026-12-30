@@ -18,6 +18,13 @@ schwingt ihn nach dem Treffer bis tief vor die Knie. Die schweren Waffen
 verändern die Schrittlänge und den Takt, die Laufgeschwindigkeit bleibt
 gleich. Ohne angelegte Waffe trägt der Pilger seine helle Startklinge.
 
+Beim Ausholen verlagert der Pilger das Gewicht auf das hintere Bein.
+Er dreht die Schultern, dann folgen Griff und Waffenspitze. Die Klinge
+schwingt seitlich aus, die Doppelaxt schräg nach unten. Beim Stoß zieht
+der Pilger die Spitze gleich wieder zurück. Steht der Gegner schon nahe,
+greift er an Pike, Gruftgabel und Hellebarde weiter vorn am Schaft.
+Reichweite, Schaden und Erholungszeit bleiben gleich.
+
 Die drei Schilde sitzen am freien Arm. Bei Doppelaxt, Glockenbrecher,
 Zweihänder, Eisenpike, Gruftgabel und Hellebarde wandert der Schild auf
 den Rücken. Sein Lebensbonus bleibt dabei erhalten. Kappe, Helm und Maske

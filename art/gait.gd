@@ -22,12 +22,13 @@ func reset() -> void:
 	drive = 0.0
 
 
-func move(f, delta: float, walking: bool, distance: float, lift: float, fatigue: float) -> float:
+func move(f, delta: float, walking: bool, distance: float, lift: float, fatigue: float,
+		windup: float = -1.0, recovery: float = -1.0) -> float:
 	var previous_steps := _steps
 	var length := _advance(f, delta, walking, distance, lift, fatigue)
 	var weight := smoothstep(0.0, 0.36, _steps) * (1.0 - smoothstep(0.0, 2.0, _stop))
 	drive = lerpf(drive, weight, _resume)
-	var hips := _balance(f, lift, fatigue)
+	var hips := _balance(f, lift, fatigue, windup, recovery)
 	var left := _ankle(f, 0, length)
 	var right := _ankle(f, 1, length)
 	if _resume < 1.0:
@@ -86,18 +87,70 @@ func _blend(previous: Vector3, next: Vector3, travel: float) -> Vector3:
 	return ankle
 
 
-func _balance(f, lift: float, fatigue: float) -> Vector3:
-	var brace := 0.042
-	if f.kind == "stalker":
-		brace = 0.12
-	elif f.kind == "boss" or (f._stance and f._stance.two_handed):
-		brace = 0.082
-	# Beim Ausholen über dem hinteren Fuß, beim Treffen über dem vorderen.
-	var hips := Vector3(0.035 * (lift - fatigue), 0.861 - brace * lift - 0.052 * fatigue,
-		0.074 * lift - 0.035 * fatigue)
+func _balance(f, lift: float, fatigue: float, windup: float, recovery: float) -> Vector3:
+	var hips := Vector3.UP * 0.861
+	if f.kind != "cantor" and (windup >= 0.0 or recovery >= 0.0):
+		hips += _transfer(f, windup, recovery) * (1.0 - f._relax)
+	elif lift > 0.0 or fatigue > 0.0:
+		# Der schwebende Kantor folgt weiter dem Heben des Stabs.
+		hips += Vector3(0.035 * (lift - fatigue), -0.042 * lift - 0.052 * fatigue,
+			0.074 * lift - 0.035 * fatigue)
 	var run := Vector3(-0.027 * cos((_steps - 0.22) * PI),
 		0.818 - 0.03 * cos((_steps - 0.25) * TAU), 0.0)
 	return hips.lerp(run, drive)
+
+
+func _transfer(f, windup: float, recovery: float) -> Vector3:
+	# Becken relativ zum Stand. Positives Z belastet das rechte, hintere Bein.
+	var loaded := Vector3(0.042, -0.052, 0.085)
+	var impact := Vector3(-0.046, -0.061, -0.07)
+	var release := 0.47 if f._stance else 0.68
+	var spring := 0.018
+	var style: StringName = Loot.STRIKES[f.weapon_id].impact if f.weapon_id else &"blade"
+	if f.weapon_id == "dirk":
+		loaded = Vector3(0.029, -0.031, 0.072)
+		impact = Vector3(-0.035, -0.041, -0.055)
+		release = 0.49
+		spring = 0.011
+	elif f.kind == "lancer" or style == &"thrust":
+		loaded = Vector3(0.032, -0.058, 0.09)
+		impact = Vector3(-0.045, -0.106, -0.096)
+		spring = 0.021
+	elif f.kind in ["warden", "boss"] or (f._stance and f._stance.two_handed):
+		loaded = Vector3(0.058, -0.091, 0.098)
+		impact = Vector3(-0.054, -0.073, -0.08)
+		release = 0.52 if f._stance else 0.64
+		spring = 0.03
+	elif style == &"heavy":
+		loaded = Vector3(0.048, -0.067, 0.089)
+		impact = Vector3(-0.049, -0.066, -0.074)
+		release = 0.5
+		spring = 0.023
+	elif f.kind == "stalker":
+		loaded = Vector3(0.035, -0.12, 0.074)
+	elif f.kind == "archer":
+		loaded = Vector3(0.034, -0.039, 0.069)
+		impact = Vector3(-0.021, -0.038, -0.05)
+		spring = 0.01
+	return _swing(loaded, impact, release, spring, windup, recovery)
+
+
+func _swing(loaded: Vector3, impact: Vector3, release: float, spring: float,
+		windup: float, recovery: float) -> Vector3:
+	if windup >= 1.0 or (recovery >= 0.0 and recovery <= 0.05):
+		return impact
+	if recovery >= 0.0:
+		# Das vordere Knie federt nach. Erst dann zieht der Kämpfer die Hüfte zurück.
+		var sink := smoothstep(0.05, 0.18, recovery) * (1.0 - smoothstep(0.18, 0.49, recovery))
+		var rise := smoothstep(0.32, 0.72, recovery) * (1.0 - smoothstep(0.72, 1.0, recovery))
+		return impact * (1.0 - smoothstep(0.16, 0.91, recovery)) + spring * (
+			Vector3(-0.25, -1.0, -0.36) * sink + Vector3(0.08, 0.36, 0.27) * rise)
+
+	# Das hintere Bein drückt den Körper hoch, bevor die Waffe durchschwingt.
+	var draw := loaded * smoothstep(0.0, release, windup)
+	var push := smoothstep(release - 0.05, release + 0.19, windup)
+	push *= 1.0 - smoothstep(release + 0.19, 1.0, windup)
+	return draw.lerp(impact, smoothstep(release, 1.0, windup)) + Vector3.UP * spring * 1.52 * push
 
 
 func _ankle(f, i: int, length: float) -> Vector3:

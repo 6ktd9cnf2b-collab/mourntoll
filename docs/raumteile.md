@@ -176,3 +176,13 @@ Im Vollbild mit 3456 × 2168 lagen alle 1080 Zeitabstände unter 16,7 ms.
 Das 95. Perzentil lag je nach Szene zwischen 5,87 und 6,76 ms.
 Die Stichprobe misst Abstände zwischen gerenderten Bildern ohne VSync.
 Sie sagt nichts über die Bildwiederholrate des Displays aus.
+
+### Kampfbewegungen
+
+Nach der Überarbeitung der [Angriffe](gegner.md#herkunft-und-prüfung)
+erfüllten alle sechs Szenen mit denselben Seeds und Kameras auf dem
+M2 Pro erneut die Vorgabe. Bei 1280 × 800 lagen je Szene mindestens
+178 von 180 Bildabständen bei höchstens 16,7 ms. Das 95. Perzentil lag
+zwischen 10,64 und 14,03 ms. Bei 3456 × 2168 im Vollbild blieben alle
+1080 Bildabstände unter der Grenze, das 95. Perzentil lag je nach
+Szene zwischen 5,87 und 6,77 ms.

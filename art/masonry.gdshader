@@ -2,8 +2,10 @@ shader_type spatial;
 
 // Körnung im Raum, Abrieb an den tatsächlichen Kanten jedes Bauteils.
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
+uniform sampler2D cracks : repeat_enable, filter_linear_mipmap;
 uniform int depth;
 uniform vec2 feet[3];
+uniform vec4 blocks[3];
 varying vec3 world;
 varying vec3 local;
 varying vec3 dimensions;
@@ -21,6 +23,11 @@ float contact(vec2 at) {
 	return 1.0 - smoothstep(0.0, 1.0, dot(offset, offset));
 }
 
+float footing(vec4 block) {
+	vec2 d = max(abs(world.xz - block.xy) - block.zw, vec2(0.0));
+	return 1.0 - smoothstep(0.0, 0.51, length(d));
+}
+
 void fragment() {
 	vec2 plane = world.xz + world.y * vec2(0.51, 0.83);
 	float strata = texture(grain, plane * 0.16).r;
@@ -29,7 +36,7 @@ void fragment() {
 	vec3 distances = (0.5 - abs(local)) * dimensions + face;
 	float edge = min(distances.x, min(distances.y, distances.z));
 	float bevel = 1.0 - smoothstep(0.0, 0.014 + 0.058 * grit, edge);
-	float raw = 0.54 + 0.51 * strata + 0.44 * grit;
+	float raw = 0.24 + 0.66 * strata + 0.86 * grit;
 	vec3 tint = COLOR.rgb;
 	float hot = step(0.88, tint.r) * (1.0 - step(0.33, tint.g));
 	float salt = float(depth == 1) * smoothstep(0.18, 0.54, tint.g);
@@ -40,8 +47,16 @@ void fragment() {
 	float path = 1.0 - smoothstep(0.2, 1.25, min(abs(world.x), abs(world.z)));
 	float traffic = (0.10 * path - 0.16 * wall) * (1.0 - smoothstep(0.0, 0.45, world.y));
 	float wear = smoothstep(0.34, 0.68, dirt + 0.18 * (grit - 0.5) + traffic);
-	vec3 surface = tint * raw * mix(0.60, 1.03, wear);
-	surface += bevel * (0.026 + tint * 0.18) * smoothstep(0.19, 0.68, grit);
+	vec2 fissure_uv = plane * 0.123 + vec2(strata, grit) * vec2(0.023, 0.006);
+	float fissure = 1.0 - smoothstep(0.01, 0.055, texture(cracks, fissure_uv).r);
+	float split = fissure * smoothstep(0.41, 0.66, strata + 0.09 * grit);
+	vec3 surface = tint * raw * mix(0.36, 1.12, wear);
+	surface *= 1.0 - split * 0.75;
+	surface += bevel * (0.013 + tint * 0.25) * smoothstep(0.26, 0.72, grit);
+	// Licht bricht sich an Unebenheiten und an ausgesplitterten Fugen.
+	float relief = 0.88 * grit + 0.31 * strata - 0.6 * split - 0.38 * bevel;
+	vec2 slope = clamp(vec2(dFdx(relief), dFdy(relief)), vec2(-0.34), vec2(0.34));
+	NORMAL = normalize(NORMAL + vec3(-slope, 0.0));
 	if (depth == 1) {
 		// Feine Salzsäume an Brüchen und am Fuß der Terrassen.
 		float vein = 1.0 - smoothstep(0.007, 0.042, abs(strata + 0.06 * grit - 0.54));
@@ -56,9 +71,18 @@ void fragment() {
 	float shade = 0.0;
 	if (world.y < 0.35) {
 		shade = max(contact(feet[0]), max(contact(feet[1]), contact(feet[2])));
+		float occlusion = max(footing(blocks[0]), max(footing(blocks[1]), footing(blocks[2])));
+		surface *= 1.0 - max(occlusion, wall * 0.65) * 0.67;
 	}
-	ALBEDO = surface * (1.0 - shade * 0.64);
+	// Hinter der begehbaren Kante fällt das Licht ins Dunkel des Schachts.
+	float distance_to_wall = min(gap.x, gap.y);
+	float rim = smoothstep(-1.65, 0.53, distance_to_wall);
+	float focus = 1.0 - smoothstep(2.2, 8.6, distance(world.xz, feet[0]));
+	float light = (0.17 + 0.66 * focus) * mix(0.09, 1.0, rim);
+	float damp = smoothstep(0.54, 0.68, dirt + 0.1 * strata - 0.04 * grit);
+	ALBEDO = surface * light * (1.0 - shade * 0.78);
 	METALLIC = iron * (0.33 + 0.28 * wear);
-	ROUGHNESS = clamp(0.88 - 0.2 * wear - 0.38 * salt - 0.26 * iron - 0.16 * bevel, 0.16, 1.0);
-	EMISSION = tint * (hot * 2.7 + salt * 0.17);
+	ROUGHNESS = clamp(0.93 - 0.16 * wear - 0.39 * damp - 0.36 * salt - 0.14 * iron - 0.13 * bevel, 0.2, 1.0);
+	float smelt = 1.15 + 1.65 * strata + 0.59 * grit;
+	EMISSION = tint * (hot * smelt + salt * 0.08) * (0.19 + 0.81 * rim);
 }

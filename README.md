@@ -93,7 +93,17 @@ spielbare Ersatzplan samt erwarteter Warnung aus dem Testlauf aufrufen.
 
 ## Lokale macOS-Demo
 
-Die getestete Demo basiert auf Commit [`771156e`](https://github.com/6ktd9cnf2b-collab/mourntoll/commit/771156e368eb3029c164ca137e571b1b0317f134).
+Die exportierte App startet unter macOS im nativen Vollbild. Mit
+**Ctrl + Cmd + F** wechselst du zwischen Vollbild und Fenster. Godot
+passt die Auflösung dem Display an. Auf dem getesteten MacBook Pro
+mit 3456 × 2234 Pixeln nutzt das Spiel 3456 × 2168 Pixel unterhalb der
+Kameraleiste. Der Editor startet weiterhin im Fenster. Die 1280 × 800
+in [project.godot](project.godot) sind das Bezugsmaß für die Oberfläche.
+Bei einem Aufruf der App mit `--windowed --resolution` gilt die angeforderte
+Fenstergröße erst nach dem Umschalten.
+
+Die [frühere Demo](https://github.com/6ktd9cnf2b-collab/mourntoll/commit/771156e368eb3029c164ca137e571b1b0317f134)
+ist im [Testbericht](docs/m4-pruefung.md) dokumentiert.
 Der lokale Release lief auf einem Apple M2 Pro mit macOS 27.3 und Metal.
 Verwendet wurden Godot `4.8.stable.official.6b1d9928d` und die passende
 Standard-Exportvorlage `4.8.stable/macos.zip`. Das [Exportprofil](export_presets.cfg)

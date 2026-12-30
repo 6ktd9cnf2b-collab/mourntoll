@@ -28,9 +28,9 @@ Tritts. Die Beutel erkennt man am gebundenen Hals und zwei hellen Rauten.
 
 | Ebene | Architektur | Boden |
 | --- | --- | --- |
-| Vorkrypta | Spitzbögen, gebrochene Grabplatten, Kerzen und vierkantige Pfeiler | Steinplatten, Messingring und ausgefranste Läufer |
-| Salzstollen | Versetzte Felsinseln mit Kristallfächern, Grubenholz und Seillampen | Durchgehender Fels mit Salzadern und Gleisen zwischen den Inseln |
-| Glutgießerei | Offener Mittelgang, seitliche Öfen und hängende Glockenformen | Genietete Randplatten, Lüftungsschlitze und Gussrinnen |
+| Vorkrypta | [Steinsarg](../art/tomb.gd) mit gebrochenem Nimbus, Grabkreuz und Kerzen unter Spitzbögen | Steinplatten, Messingring und ausgefranste Läufer |
+| Salzstollen | [Salzlore](../art/mine.gd) mit Spitzhacke, Felsinseln, Grubenholz und Seillampen | Durchgehender Fels mit Salzadern und Gleisen zwischen den Inseln |
+| Glutgießerei | [Kipptiegel](../art/foundry.gd) mit Handrad, Ketten und Schmelze, seitliche Öfen und Glockenformen | Genietete Randplatten und Gussrinnen unter begehbaren Rosten |
 
 Die Einlagen liegen flach unter den Lauf- und Angriffsmarkierungen.
 Vier Grundrisse je Ebene bestimmen die Laufwege. Begonnene Abstiege
@@ -40,8 +40,11 @@ Am letzten Ausgang hängt
 Querschnitt von Klöppel, Schlagring, Flanke und Krone.
 
 Der [Oberflächenshader](../art/masonry.gdshader) nutzt eine einmal pro Prozess
-erzeugte, nahtlos wiederholbare Körnung. Er betont Kanten, Salzablagerungen
-und Ruß am Mauerwerk. Jeder Raum hat ein gerichtetes Licht über der nächsten
+erzeugte, nahtlos wiederholbare Körnung und ein Netz aus feinen Rissen.
+An abgenutzten und feuchten Stellen reflektiert der Boden das Licht stärker.
+Die [Flammen](../art/flame.gdshader) flackern in zwei übereinander aufsteigenden
+Schichten. Ein warmes Licht folgt dem Pilger. Mit einem verdeckenden Aufbau
+verschwindet dessen eigenes Licht. Jeder Raum hat ein gerichtetes Licht über der nächsten
 Schwelle. Die Position folgt demselben Ziel wie das sichtbare Glockensignal.
 Weiche Schatten direkt unter dem Pilger und bis zu zwei Gegnern ergänzen
 den gerichteten Schattenwurf. Beutel und Laufziele lösen nur die Sichtfreigabe aus.
@@ -82,12 +85,23 @@ ohne `--fixed-fps`. Die Tabelle zeigt das 95. Perzentil in Millisekunden.
 
 | Ebene | Eingang vorher | Eingang nachher | Ausgang vorher | Ausgang nachher |
 | --- | ---: | ---: | ---: | ---: |
-| Vorkrypta | 13,88 | 13,13 | 13,21 | 13,56 |
-| Salzstollen | 13,45 | 13,68 | 13,57 | 13,89 |
-| Glutgießerei | 13,43 | 14,57 | 12,77 | 13,30 |
+| Vorkrypta | 13,88 | 14,11 | 13,21 | 13,82 |
+| Salzstollen | 13,45 | 13,39 | 13,57 | 12,46 |
+| Glutgießerei | 13,43 | 10,95 | 12,77 | 14,02 |
 
-Je nach Raum lagen nach dem Umbau 173 bis 179 von 180 Bildern bei
+Je nach Raum lagen nach dem Umbau 176 bis 179 von 180 Bildern bei
 höchstens 16,7 ms. Damit erreichten alle sechs Stichproben auf diesem Mac
 das Ziel von 95 %.
-Eine unabhängige KI-Sichtprüfung ordnete alle sechs unbeschrifteten Bilder
-anhand der Architektur richtig zu. Die menschliche Sichtprobe steht noch aus.
+
+Im nativen Vollbild des MacBook Pro mit 3456 × 2168 Pixeln blieben in
+denselben sechs Kampfszenen alle 1080 gemessenen Bildabstände unter
+16,7 ms. Das 95. Perzentil lag je nach Szene zwischen 4,46 und 6,82 ms.
+Die kurzen Messungen beschreiben diese Kämpfe ohne VSync. Sie treffen
+keine Aussage über die Bildrate bei längeren Spielsitzungen.
+
+Die erste Sichtprobe in Graustufen zeigte zu ähnliche Räume. Auch nach einer
+Änderung der Grundrisse wirkten sie auf die Testperson wie Gruft oder Höhle.
+Daraufhin bekamen die Ebenen jeweils einen eigenen Aufbau mit Grabkreuz,
+Lore oder Gusstiegel und eine überarbeitete Beleuchtung. Auch beim dritten
+Versuch konnte die Testperson die sechs unbeschrifteten Graustufenbilder
+nicht zuordnen. Das Kriterium zur Erkennbarkeit bleibt offen.

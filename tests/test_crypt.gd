@@ -64,6 +64,7 @@ func run(check: Callable) -> void:
 	_depths(crypt, check)
 	_architecture(crypt, check)
 	_layouts(crypt, check)
+	_landmarks(crypt, check)
 	_chamber(crypt, check)
 	crypt.free()
 
@@ -141,6 +142,42 @@ func _layouts(crypt: Probe, check: Callable) -> void:
 				crypt.reveal([focus - Vector3(2, 0, 2)], Vector3(12, 14, 12))
 				check.call(not obstacle.visible and _base_matches(crypt, rect),
 					"Verdeckender Aufbau weicht, Sockel folgt dem Grundriss bei %s" % center)
+
+
+func _landmarks(crypt: Probe, check: Callable) -> void:
+	var names := ["Sarcophagus", "Minecart", "Ladle"]
+	var eye := Vector3(12, 14, 12)
+	for depth in 3:
+		for variant in 4:
+			crypt.stones.clear()
+			var doors: Array[Vector2i] = [Vector2i.RIGHT]
+			if variant > 0:
+				doors.append_array([Vector2i.LEFT, Vector2i.UP])
+			var room := Room.new(variant, doors, depth)
+			crypt.build(room, 42, Vector2.INF, false, depth)
+			check.call(crypt.find_children("*", "OmniLight3D", true, false).size() <= 8,
+				"Die Feuer passen in das Lichtbudget des Mobile-Renderers")
+			var group := crypt.get_node_or_null(names[depth]) as MultiMeshInstance3D
+			check.call(group in crypt._obstacles and group.get_child(0) is OmniLight3D,
+				"%s und sein Licht gehören zum selben ausblendbaren Hindernis" % names[depth])
+			if not group:
+				continue
+			var rect := room.pillars[crypt._obstacles.find(group)]
+			var p := rect.get_center()
+			var behind := Vector3(p.x - 2, 0, p.y - 2)
+			crypt.reveal([behind], eye, 1)
+			check.call(not group.visible and _base_matches(crypt, rect),
+				"Auch hinter %s bleibt die Figur sichtbar" % names[depth])
+			var first := crypt._lantern.position
+			crypt.reveal([behind + Vector3.RIGHT, Vector3.ZERO], eye, 1)
+			check.call(crypt._lantern.position.is_equal_approx(first + Vector3.RIGHT),
+				"Das Licht folgt der Figur und ignoriert den Bodenfund")
+			crypt.reveal([], eye)
+			check.call(group.visible and not crypt._lantern.visible, "Kein Licht ohne Pilger")
+			if depth == 1 and variant == 3:
+				# Erst über der Ladung kreuzt der Blickstrahl die Fläche der Lore.
+				crypt.reveal([Vector3(-3.15, 0, -3.6)], eye, 1)
+				check.call(group.visible, "Freier Blick über die niedrige Lore lässt sie stehen")
 
 
 func _base_matches(crypt: Probe, rect: Rect2) -> bool:

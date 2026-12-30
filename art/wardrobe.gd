@@ -1,6 +1,7 @@
 extends RefCounted
 
 const MODELS = preload("res://art/characters.glb")
+const BESTIARY = preload("res://art/bestiary.glb")
 const SETS := {"hero": "Pilgrim", "warden": "Warden", "boss": "Sovereign"}
 const SUITS := {"jerkin": "Jerkin", "plate": "Plate", "mail": "Mail"}
 const NECK := Vector3(0, 0.679, -0.024)
@@ -19,10 +20,11 @@ var shoulders: Array[MeshInstance3D] = []
 # Gelenke und das Trefferlicht gehören jeweils zu einer einzelnen Figur.
 static func attach(parent: Node3D, part: String, material: ShaderMaterial) -> MeshInstance3D:
 	if _parts.is_empty():
-		var models := MODELS.instantiate()
-		for node: MeshInstance3D in models.get_children():
-			_parts[node.name] = node.mesh
-		models.free()
+		for library: PackedScene in [MODELS, BESTIARY]:
+			var models := library.instantiate()
+			for node: MeshInstance3D in models.get_children():
+				_parts[node.name] = node.mesh
+			models.free()
 	var piece := MeshInstance3D.new()
 	piece.name = part
 	piece.mesh = _parts[part]

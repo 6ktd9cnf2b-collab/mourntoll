@@ -57,10 +57,66 @@ func run(check: Callable) -> void:
 		check.call(score.end.y < cast.position.y and not score.intersects(hud._targets[item]),
 			"Die Lebenspunkte des Hetzers bleiben über der Leiste und neben der Beute")
 		_layout(hud, extent, message, check)
+	await _pair(hud, trip.run.game, viewport, camera, check)
+	await _distant_pair(hud, trip.run.game, viewport, camera, check)
 	hud.defeat()
 	check.call(hud.get_node("Restart").has_focus() and (not pause or not pause.visible),
 		"Bei Niederlage weicht Pause dem Neustart")
 	viewport.free()
+
+
+func _pair(hud: Probe, game: Duel.Encounter, viewport: SubViewport, camera: Camera3D,
+		check: Callable) -> void:
+	game.setup(["skeleton_pike", "gnome"], Vector2(5, 1))
+	for extent in [Vector2(1280, 800), Vector2(1728, 800), Vector2(1280, 1280)]:
+		viewport.size = Vector2i(extent)
+		camera.size = maxf(11.6, 18.56 / extent.aspect())
+		hud.size = extent
+		for offset: Vector2 in [Vector2.ZERO, Vector2(-5.4, 0), Vector2(0, -5.4)]:
+			game.enemies[0].pos = Vector2(-1, -0.5) + offset
+			game.enemies[1].pos = Vector2(0.6, -0.03) + offset
+			hud.queue_redraw()
+			await viewport.get_tree().process_frame
+			await viewport.get_tree().process_frame
+			var bars := hud._enemy_bars
+			check.call(bars.size() == 2 and not bars[0].intersects(bars[1]),
+				"Getrennte Lebensbalken für Gnom und Pikenskelett")
+			for foe in game.enemies:
+				var height: float = Duel.Figure.HEIGHTS[foe.kind]
+				var head := camera.unproject_position(Vector3(foe.pos.x, height, foe.pos.y))
+				check.call(not bars.any(func(bar: Rect2): return bar.has_point(head)),
+					"Beide Köpfe bleiben frei bei %s und %s" % [extent, offset])
+		for mirror in [false, true]:
+			# Getrennte Figuren, deren Balken der Titel oder die Karte zur Mitte schiebt.
+			game.enemies[0].pos = Vector2(3, -6.5) if mirror else Vector2(-6.5, 3)
+			game.enemies[1].pos = Vector2(-2, -6.6) if mirror else Vector2(-6.6, -2)
+			hud.queue_redraw()
+			await viewport.get_tree().process_frame
+			await viewport.get_tree().process_frame
+			var bars := hud._enemy_bars
+			check.call(bars.size() == 2 and not bars[0].intersects(bars[1]),
+				"Getrennte Lebensbalken neben Titel und Karte bei %s" % extent)
+
+
+func _distant_pair(hud: Probe, game: Duel.Encounter, viewport: SubViewport, camera: Camera3D,
+		check: Callable) -> void:
+	viewport.size = Vector2i(1280, 800)
+	hud.size = viewport.size
+	game.enemies[0].pos = Vector2(-14, 12)
+	game.enemies[1].pos = Vector2(-14, 9.5)
+	camera.size = Duel.HALL_VIEW.y
+	hud.queue_redraw()
+	await viewport.get_tree().process_frame
+	await viewport.get_tree().process_frame
+	for i in 2:
+		check.call(hud.distant_enemy_at(hud._enemy_bars[i].get_center()) == i,
+			"Beide Wachen außerhalb der Kamera bleiben einzeln anwählbar")
+	camera.size = 36.0
+	hud.queue_redraw()
+	await viewport.get_tree().process_frame
+	await viewport.get_tree().process_frame
+	check.call(hud._distant_enemies.is_empty() and not hud._enemy_bars[0].intersects(hud._enemy_bars[1]),
+		"In der Hallenübersicht verschwinden beide Richtungspfeile und die Balken bleiben getrennt")
 
 
 func _keyboard(hud: Probe, pause: Button, root: Viewport, check: Callable) -> void:

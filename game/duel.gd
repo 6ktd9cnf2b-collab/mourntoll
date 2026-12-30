@@ -505,6 +505,8 @@ func _enemy_at(cursor: Vector2) -> int:
 		var nearest := Geometry2D.get_closest_point_to_segment(cursor, head, feet)
 		var distance := cursor.distance_to(nearest)
 		var width := feet.distance_to(head) * (0.7 if figure.kind == "hound" else 0.35)
+		if figure.kind == "gnome":
+			width = maxf(width, 28.0)
 		if distance < width and distance < best:
 			index = i
 			best = distance
@@ -533,11 +535,12 @@ func _physics_process(delta: float) -> void:
 	if game.hero.hp < hp:
 		var attacker := _warning if _warning else game.enemies[selected]
 		var push := game.hero_pos - attacker.pos
-		var cue: StringName = &"heavy" if attacker.kind in ["boss", "warden"] else &"hit"
+		var heavy := attacker.kind in ["boss", "warden", "troll", "skeleton_axe"]
+		var cue: StringName = &"heavy" if heavy else &"hit"
 		hero.hit(Vector3(push.x, 0.0, push.y), cue)
 		if game.hero.hp > 0:
 			sound.play(&"hit", game.hero_pos)
-	if enemy_hp != target.hp:
+	if target.hp < enemy_hp:
 		var weapon: Loot = journey.inventory.equipped.get(Loot.WEAPON)
 		_hit(selected, Loot.STRIKES[weapon.id].impact if weapon else &"blade")
 	_update_view(delta)

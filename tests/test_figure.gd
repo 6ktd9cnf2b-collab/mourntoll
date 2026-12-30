@@ -3,17 +3,22 @@ extends RefCounted
 const Figure = preload("res://art/figure.gd")
 const Loot = preload("res://game/loot.gd")
 const Fighter = preload("res://game/fighter.gd")
+const Enemy = preload("res://game/enemy.gd")
 
 
 func run(check: Callable) -> void:
 	var silhouettes: Array[Vector3] = []
-	for kind: String in ["hero", "warden", "archer", "lancer", "cantor", "stalker", "hound", "boss"]:
+	for kind: String in ["hero"] + Enemy.STATS.keys():
 		var figure := Figure.new(kind != "hero") if kind in ["hero", "warden"] else Figure.new(true, kind)
 		var tree: SceneTree = Engine.get_main_loop()
 		tree.root.add_child(figure)
 		var bounds := _bounds(figure)
 		if kind == "boss":
 			check.call(bounds.end.y > 2.8 and bounds.size.x > 2.2, "Die Krone überragt den Glockenhüter")
+		if kind == "gnome":
+			check.call(bounds.end.y < 1.5, "Der Gnom bleibt auch mit Zipfelmütze klein")
+		if kind == "troll":
+			check.call(bounds.end.y > 2.5, "Der Troll überragt die Wachen")
 		check.call(figure.kind == kind and absf(bounds.end.y - figure.height) < 0.25,
 			"%s hat eine zur Figur passende Zielhöhe" % kind)
 		check.call(absf(bounds.position.y) < 0.15, "%s steht auf dem Boden" % kind)
@@ -23,7 +28,47 @@ func run(check: Callable) -> void:
 		_animation(figure, check)
 		figure.free()
 	_equipment(check)
+	_skeletons(check)
+	_club(check)
 	_footfalls(check)
+
+
+func _skeletons(check: Callable) -> void:
+	var weapons := []
+	var tree: SceneTree = Engine.get_main_loop()
+	for kind in ["skeleton_sword", "skeleton_pike", "skeleton_axe"]:
+		var foe := Figure.new(true, kind)
+		tree.root.add_child(foe)
+		var shape := foe._weapon.mesh.get_faces()
+		check.call(not shape.is_empty() and shape not in weapons, "Eigene Skelettwaffe für " + kind)
+		weapons.append(shape)
+		for phase in [0.0, 0.6, 1.0]:
+			foe.pose(0.0, false, phase, -1.0, false)
+			check.call(_grips(foe, kind != "skeleton_sword"), "Griff am Schaft oder Schild für " + kind)
+		var tip := 0.0
+		for vertex in shape:
+			tip = maxf(tip, -(foe._weapon.global_transform * vertex).z)
+		check.call(absf(tip - Enemy.STATS[kind].reach) < 0.22, "Sichtbare Waffenreichweite für " + kind)
+		foe.free()
+
+
+func _club(check: Callable) -> void:
+	var troll := Figure.new(true, "troll")
+	var tree: SceneTree = Engine.get_main_loop()
+	tree.root.add_child(troll)
+	var clear := true
+	var grip := true
+	for tick in 121:
+		var phase := tick / 60.0
+		troll.pose(1.0 / 60, false, phase if tick <= 60 else -1, phase - 1 if tick > 60 else -1, false)
+		var face := troll._head.global_transform * Vector3(0, 0.15, -0.062)
+		var club := troll._weapon.global_transform
+		var nearest := Geometry3D.get_closest_point_to_segment(face,
+			club * (Vector3.BACK * 0.22), club * (Vector3.FORWARD * 1.28))
+		clear = clear and nearest.distance_to(face) > 0.4
+		grip = grip and _grips(troll, true)
+	check.call(clear and grip, "Beide Hände führen die Keule am Kopf des Trolls vorbei")
+	troll.free()
 
 
 func _equipment(check: Callable) -> void:

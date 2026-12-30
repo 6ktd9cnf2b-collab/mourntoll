@@ -50,8 +50,10 @@ func move(f, delta: float, walking: bool, distance: float, lift: float, fatigue:
 
 
 func _advance(f, delta: float, walking: bool, distance: float, lift: float, fatigue: float) -> float:
-	var speed: float = Encounter.HERO_SPEED if f._stance else Encounter.Enemy.SPEED[f.kind]
-	var cadence: float = f._stance.cadence if f._stance else (9.0 if f.kind in ["warden", "boss"] else 14.0)
+	var speed: float = Encounter.HERO_SPEED if f.kind == "hero" else Encounter.Enemy.SPEED[f.kind]
+	var cadence: float = 9.0 if f.kind in ["warden", "boss", "troll"] else 14.0
+	if f.kind == "hero" or f.kind == "gnome":
+		cadence = f._stance.cadence
 	var length := speed * PI / cadence
 	stepped = false
 	if walking and distance != 0.0:
@@ -66,7 +68,7 @@ func _advance(f, delta: float, walking: bool, distance: float, lift: float, fati
 		_stop = 0.0
 	else:
 		var settle := SETTLE
-		if lift > 0.0 and not f.weapon_id.is_empty():
+		if lift > 0.0 and f.kind == "hero" and not f.weapon_id.is_empty():
 			# Beide Füße nacheinander absetzen und die letzten 10 % des
 			# Ausholens auch mit dem schnellen Dolch im festen Stand verbringen.
 			settle = minf(SETTLE, 0.45 * Loot.STRIKES[f.weapon_id].windup)

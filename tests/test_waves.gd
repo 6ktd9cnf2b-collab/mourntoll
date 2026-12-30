@@ -6,14 +6,17 @@ const Journey = preload("res://game/journey.gd")
 const Pilgrim = preload("res://tests/pilgrim.gd")
 const Loot = preload("res://game/loot.gd")
 const Fighter = preload("res://game/fighter.gd")
+const Checkpoint = preload("res://game/checkpoint.gd")
 const WAVES := [
-	{Dungeon.ENTRY: [["warden"]], Dungeon.EXIT: [["warden"]]},
-	{Dungeon.ENTRY: [["archer"], ["lancer"]], Dungeon.EXIT: [["cantor"]]},
-	{Dungeon.ENTRY: [["stalker"], ["hound"]], Dungeon.EXIT: [["archer", "hound"], ["lancer", "cantor"]]},
+	{Dungeon.ENTRY: [["warden"]], Dungeon.EXIT: [["skeleton_pike"]]},
+	{Dungeon.ENTRY: [["archer"], ["lancer"], ["gnome"]], Dungeon.EXIT: [["cantor"], ["troll"]]},
+	{Dungeon.ENTRY: [["stalker"], ["hound"], ["vampire"]],
+		Dungeon.EXIT: [["skeleton_axe", "gnome"], ["skeleton_sword", "vampire"]]},
 ]
 
 
 func run(check: Callable) -> void:
+	_skeletons(check)
 	for veteran in [false, true]:
 		var trip := Journey.new(1874)
 		trip.returned = veteran
@@ -27,6 +30,31 @@ func run(check: Callable) -> void:
 				check.call(Pilgrim.visit(trip.run, Descent.DOWN), "Abstieg nach dem letzten Sieg")
 	_intermission(check)
 	await _scene(check)
+
+
+func _skeletons(check: Callable) -> void:
+	var first := {}
+	for value in [1872, 1873, 1874, 999999999]:
+		var trip := Journey.new(value)
+		trip.depart()
+		var run := trip.run
+		check.call(Pilgrim.fight(run) and Pilgrim.visit(run, Dungeon.HUB)
+			and Pilgrim.visit(run, Dungeon.EXIT), "Schacht für Seed %d erreichbar" % value)
+		var guard := run.game.enemies[0].kind
+		first[guard] = true
+		var restored := Checkpoint.decode(Checkpoint.encode(trip))
+		check.call(restored.run.game.enemies[0].kind == guard, "Gleiche Waffe nach dem Laden")
+		var weapons := [guard]
+		for depth in 2:
+			check.call(Pilgrim.fight(run) and Pilgrim.visit(run, Descent.DOWN)
+				and Pilgrim.fight(run) and Pilgrim.visit(run, Dungeon.HUB)
+				and Pilgrim.visit(run, Dungeon.EXIT), "Glockentor über Ebene %d" % (depth + 1))
+		for wave in run._roster():
+			weapons.append(wave[0])
+		weapons.sort()
+		check.call(weapons == ["skeleton_axe", "skeleton_pike", "skeleton_sword"],
+			"Alle drei Skelettwaffen pro Abstieg, Seed %d" % value)
+	check.call(first.size() == 3, "Die erste Skelettwaffe wechselt mit dem Seed")
 
 
 func _room(run: Descent, waves: Array, check: Callable) -> void:

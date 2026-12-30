@@ -14,6 +14,7 @@ const UP := HOME + 1
 const DOWN := UP + 1
 const NONE := -1
 const DROP_SPACING := 1.125
+const SKELETONS := ["skeleton_axe", "skeleton_sword", "skeleton_pike"]
 
 signal entered
 signal reinforcements
@@ -75,13 +76,16 @@ func _enter(index: int, spawn: Vector2, hero: Fighter) -> void:
 func _roster() -> Array:
 	if current == Dungeon.CHAMBER:
 		return [["boss"]]
+	# Der Startseed bestimmt die Reihenfolge auch nach dem Laden und bei Seed-Überlauf.
+	var first := floors[0].plan.seed_value % SKELETONS.size()
 	if depth == 0:
-		return [["warden"]]
+		return [["warden"]] if current == Dungeon.ENTRY else [[SKELETONS[first]]]
 	if depth == 1:
-		return [["archer"], ["lancer"]] if current == Dungeon.ENTRY else [["cantor"]]
+		return [["archer"], ["lancer"], ["gnome"]] if current == Dungeon.ENTRY else [["cantor"], ["troll"]]
 	if current == Dungeon.ENTRY:
-		return [["stalker"], ["hound"]]
-	return [["archer", "hound"], ["lancer", "cantor"]]
+		return [["stalker"], ["hound"], ["vampire"]]
+	return [[SKELETONS[(first + 1) % SKELETONS.size()], "gnome"],
+		[SKELETONS[(first + 2) % SKELETONS.size()], "vampire"]]
 
 
 func fighting() -> bool:

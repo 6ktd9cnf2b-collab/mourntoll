@@ -4,6 +4,7 @@ uniform sampler2D weave : repeat_enable, filter_linear_mipmap;
 uniform vec3 glow : source_color = vec3(1., 0.675, 0.45);
 uniform float radiance = 0.0;
 uniform float flash = 0.0;
+uniform bool weathered = false;
 
 varying vec3 local;
 varying vec3 axis;
@@ -31,6 +32,13 @@ void fragment() {
 	float brushed = noise_at(local * vec3(1.7, 12.0, 1.7), weight);
 	float wear = (0.49 * grain + 0.37 * stain + 0.41 * metal * brushed)
 			* (1.0 - 0.78 * skin - eye);
+	if (weathered) {
+		// In den Furchen bleiben Rost und getrockneter Lehm haften.
+		float pits = noise_at(local * 1.17, weight) + 0.42 * grain;
+		float dust = smoothstep(0.02, 0.26, pits + 0.36 * stain);
+		dye *= mix(vec3(0.98, 0.94, 0.91), vec3(0.51, 0.29, 0.21), dust);
+		wear += grain * 0.43 + pits * 0.45;
+	}
 	vec2 slope = clamp(vec2(dFdx(wear), dFdy(wear)), vec2(-0.09), vec2(0.09));
 	NORMAL = normalize(NORMAL - vec3(slope, 0.0) * (0.34 + 0.17 * metal));
 	float grazing = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);

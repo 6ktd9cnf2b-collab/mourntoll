@@ -37,7 +37,7 @@ offen, schließt **Esc** zuerst dieses Menü.
    Rücken. **I** öffnet und schließt das Inventar. Solange es offen ist,
    pausiert das Spiel.
 3. **Wähle mit K eine Fähigkeit.** Nach dem ersten Sieg kannst du zum
-   Beispiel den Bannschlag wählen. Drücke **Q**, sobald der nächste Hüter
+   Beispiel den Bannschlag wählen. Drücke **Q**, sobald das Skelett am Schacht
    ausholt, um seinen Schlag zu unterbrechen. Alle Fähigkeiten sind freiwillig.
 4. **Klicke auf den Namen eines Durchgangs.** An der Wegscheide kannst du
    in der Grabkammer eine Rüstung holen oder direkt zum Glockenschacht gehen.
@@ -45,11 +45,13 @@ offen, schließt **Esc** zuerst dieses Menü.
    Mit **T** regelst du Gesamtlautstärke, Musik und Geräusche getrennt.
    **Esc** schließt das Tonmenü. Die Einstellungen bleiben beim nächsten Start
    erhalten. Sichtbare Wellen zeigen auch stumm die Richtung der Glocke.
-5. **Besiege den zweiten Hüter.** Die Treppe am Glockenschacht führt
-   in den Salzstollen, von dort geht es weiter zur Glutgießerei. Die
-   Wegweiser nennen das Ziel. Die Karte zeigt die aktuelle Ebene und
-   den Raum. Die Gegner stellen sich einzeln vor, bevor am Glockentor
-   zwei Paare kämpfen.
+5. **Besiege das Skelett am Glockenschacht.** Achte auf seine Waffe.
+   Weiche der Pike seitlich aus und halte bei der Doppelaxt Abstand.
+   Die Treppe führt in den Salzstollen zu Grubengnomen und einem Steintroll.
+   Die Wegweiser nennen das Ziel. Die Karte zeigt die aktuelle Ebene und den Raum.
+   In der Glutgießerei entziehen dir Vampire Leben. Am Glockentor kämpfen
+   zwei Paare nacheinander. Die [Übersicht der Wachen](docs/gegner.md)
+   zeigt dir, wie du ihren Angriffen ausweichst.
 6. **Betritt die Glockenkammer.** Wenn die Glocke ausschlägt, verlasse
    den Kreis oder weiche der geraden Schlagbahn seitlich aus. Klicke in
    der Erholung wieder auf den Erzgießer. Nach dem Sieg erhältst du

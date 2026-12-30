@@ -8,7 +8,8 @@ const DT := 1.0 / 60.0
 
 func run(check: Callable) -> void:
 	var tree: SceneTree = Engine.get_main_loop()
-	for kind: String in ["hero", "warden", "archer", "lancer", "stalker", "boss"]:
+	for kind: String in ["hero", "warden", "archer", "lancer", "stalker", "boss",
+			"skeleton_sword", "skeleton_axe", "skeleton_pike", "gnome", "troll", "vampire"]:
 		var figure := Figure.new(kind != "hero", kind)
 		tree.root.add_child(figure)
 		var speed: float = Encounter.HERO_SPEED if kind == "hero" else Encounter.Enemy.SPEED[kind]

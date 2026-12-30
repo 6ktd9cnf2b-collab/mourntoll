@@ -7,9 +7,15 @@ unten. Hinter dem letzten Tor liegt die Glockenkammer.
 
 | Ebene | In der Umgebung sichtbar | Wachen am Eingang | Wachen am Ausgang | Münzen pro Raumkampf |
 | --- | --- | --- | --- | ---: |
-| 1 · Vorkrypta | Steinplatten und goldene Intarsien | Glockenhüter | Glockenhüter | 8 |
-| 2 · Salzstollen | Felsinseln, Holzstützen und Schienen | Ascheschütze, dann Gratspieß | Kantor | 12 |
-| 3 · Glutgießerei | Offene Mittelachse, seitliche Öfen und Gussrinnen | Wegschneider, dann Hetzer | Ascheschütze mit Hetzer, danach Gratspieß mit Kantor | 16 |
+| 1 · Vorkrypta | Steinplatten und goldene Intarsien | Glockenhüter | Erstes Skelett | 8 |
+| 2 · Salzstollen | Felsinseln, Holzstützen und Schienen | Ascheschütze, Gratspieß, Grubengnom | Kantor, dann Steintroll | 12 |
+| 3 · Glutgießerei | Offene Mittelachse, seitliche Öfen und Gussrinnen | Wegschneider, Hetzer, Vampir | Zweites Skelett mit Grubengnom, danach drittes Skelett mit Vampir | 16 |
+
+Auf einem vollständigen Abstieg triffst du alle zwölf Gegnertypen vor
+dem Boss. Der Seed bestimmt, welches Skelett zuerst Wache hält. Bei
+Seed 1873 trägt es Schwert und Schild. Am Glockentor folgen Pike und
+Doppelaxt. Die Reihenfolge bleibt beim Laden erhalten. Auch in älteren
+Spielständen gilt die neue Besetzung für noch bewachte Räume.
 
 Die Kampfregeln bleiben gleich. Die [Wachen](gegner.md) greifen erst an,
 wenn du näher kommst. Nach einem Sieg über eine Gruppe hast du wieder
@@ -52,12 +58,11 @@ pro Ebene die bereits besuchten Räume und die noch liegenden Gegenstände.
 ## Lokale Prüfung mit Godot 4.8
 
 Der [Testpilger](../tests/pilgrim.gd) bewegt sich und greift an. Er kauft
-nichts, legt keine Beute an und nutzt keine Fähigkeit. Mit Generator 1
-brauchte er für die beiden Paare in der letzten Halle bei Seed 13
-etwa 36,7 Sekunden und traf
-22 Ausweichentscheidungen. Die zwei Säulen stehen dort oben rechts und
-unten links. Bei Seed 42 waren es 29,9 Sekunden und 14 Entscheidungen.
-Die Zeiten sind Simulationswerte bei 60 Schritten pro Sekunde.
+nichts, legt keine Beute an und nutzt keine Fähigkeit. Die
+[Wellentests](../tests/test_waves.gd) prüfen die Skelettwaffen mit den
+Seeds 1872, 1873, 1874 und 999999999. Mit Seed 1873 erreichte der Pilger
+im Metal-Fenster nach beiden Paaren die Glockenkammer mit 102 Münzen
+und 500 EP.
 
 Im Metal-Fenster führte Seed 13 vom Dorf bis zum Glockentor und über
 alle drei Ebenen zurück. Die Wegweiser wurden mit simulierten Mausklicks

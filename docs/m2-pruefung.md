@@ -51,8 +51,8 @@ Klasse mit sechs Fähigkeiten, drei Ebenen, sechs bis acht Gegnertypen,
 ein Boss und 30 bis 50 Basisgegenstände als Richtwerte bestehen. Schon
 zwei Kämpfe zeigen den Nutzen eines Waffenwechsels. Beide Hüter verlangen
 aber dasselbe Ausweichmanöver. Vor dem Ausbau der Beutetabelle sollte
-ein zweiter Gegnertyp eine andere Reaktion verlangen. Ob der volle
-Umfang trägt, bleibt bis zum ersten unbegleiteten Spieltest offen.
+ein zweiter Gegnertyp eine andere Reaktion verlangen. Wie sich der volle
+Umfang spielt, ließ sich in M2 noch nicht beurteilen.
 
 ## Technische Prüfung
 
@@ -80,8 +80,6 @@ Abstieg mit Seed 1873 und Ton gelangen dort. Git blieb sauber.
 
 1. **#11** · Die [Kopfhörerprobe](klang.md#manuelle-abnahme) wurde mit der
    fertigen Demo nachgeholt und als bestanden bestätigt.
-2. **#12** · Eine Person ohne Vorwissen soll ohne Anleitung starten.
-   Beobachten, ob sie den Hüter findet und besiegt, den Fund anlegt
-   und die Rückkehr erreicht. Seed, Zeit und erste Hürde festhalten.
-   Bei Schwierigkeiten die betreffende Bedienung vereinfachen und
-   dieselbe Stelle erneut testen.
+2. **#12** · Der [Spieltest ohne Anleitung](bedienung.md#spieltest-ohne-anleitung)
+   ist bestanden. Damit ist die manuelle Abnahme für den ersten Abstieg
+   mit Kampf, Anlegen eines Funds und Rückweg abgeschlossen.

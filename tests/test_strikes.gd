@@ -8,6 +8,7 @@ const DT := 1.0 / 60.0
 
 
 func run(check: Callable) -> void:
+	_trails(check)
 	var hero := Figure.new(false)
 	for id: String in [""] + Loot.STRIKES.keys():
 		hero.reset()
@@ -20,6 +21,20 @@ func run(check: Callable) -> void:
 	_recoil(hero, check)
 	hero.free()
 	_interrupt(check)
+
+
+func _trails(check: Callable) -> void:
+	var trail := preload("res://art/weapon_trail.gd").new()
+	check.call(trail.has_method("imbue"), "Die Spur folgt Waffe und Qualität")
+	if trail.has_method("imbue"):
+		for pair in [["dirk", "frost"], ["maul", "storm"], ["greataxe", "fire"], ["", "steel"]]:
+			trail.imbue(pair[0], false)
+			check.call(trail.element == pair[1], "Element für " + pair[0])
+		trail.imbue("maul", true)
+		check.call(trail.rare, "Seltener Fund verstärkt die Spur")
+		trail.imbue("", false)
+		check.call(not trail.rare and trail.element == "steel", "Ablegen entfernt den Effekt")
+	trail.free()
 
 
 func _strike(f: Figure, id: String, check: Callable) -> void:

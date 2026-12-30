@@ -88,6 +88,33 @@ spielbare Ersatzplan samt erwarteter Warnung aus dem Testlauf aufrufen.
 "$GODOT" --path . -- --seed=2828
 ```
 
+## Lokale macOS-Demo
+
+Die getestete Demo basiert auf Commit [`771156e`](https://github.com/6ktd9cnf2b-collab/mourntoll/commit/771156e368eb3029c164ca137e571b1b0317f134).
+Der lokale Release lief auf einem Apple M2 Pro mit macOS 27.3 und Metal.
+Verwendet wurden Godot `4.8.stable.official.6b1d9928d` und die passende
+Standard-Exportvorlage `4.8.stable/macos.zip`. Das [Exportprofil](export_presets.cfg)
+erstellt eine ad hoc signierte App für Apple Silicon. Sie ist für den lokalen
+Test gedacht und nicht notarisiert.
+
+In einem sauberen Klon mit installierter Exportvorlage ausführen.
+Die letzte Zeile startet die Demo im normalen lokalen Spielprofil.
+
+```sh
+GODOT="/Applications/Godot.app/Contents/MacOS/Godot"
+git status --short --branch
+mkdir -p build
+"$GODOT" --headless --path . --import
+"$GODOT" --headless --path . --script tests/run.gd
+"$GODOT" --headless --path . --export-release macOS "$PWD/build/Mourntoll.app"
+codesign --verify --deep --strict build/Mourntoll.app
+sh tests/check_macos.sh
+open build/Mourntoll.app
+```
+
+Der [Testbericht](docs/m4-pruefung.md) beschreibt den isolierten Export,
+die Offline-Prüfung mit zwei Seeds und die noch offene Erprobung ohne Anleitung.
+
 ## Spielinhalte und Prüfergebnisse
 
 - [Spielkonzept und Umfang der geplanten Demo](docs/spielkonzept.md)

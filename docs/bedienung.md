@@ -17,7 +17,13 @@ zum Sieg und zurück ins Dorf. Der [Kampftest](../tests/pilgrim.gd) nutzt auch
 beim Boss nur die Aktionen Angreifen und Ausweichen. Die Warnfläche zeigt die
 Form des Angriffs, dazu kommen Text und ein Hinweis auf die Ausweichrichtung.
 
-## Noch ausstehender Spieltest ohne Anleitung
+## Spieltest ohne Anleitung
+
+Der Projektverantwortliche hat den Spieltest ohne Anleitung für #21
+als bestanden bestätigt. Aus diesem Test wurden keine weiteren Hürden
+gemeldet.
+
+### Ablauf für eine Wiederholung
 
 Für den Test mit einer Person, die das Spiel noch nicht kennt, ein leeres
 Testprofil verwenden und das Spiel stumm starten. Den folgenden Ablauf nur
@@ -29,5 +35,3 @@ für die Beobachtung verwenden. Keine Lösung vorab erklären.
 4. Bei jedem Stocken den sichtbaren Hinweis, unnötige Klicks, Irrwege und
    benötigte Hilfe festhalten. Die Ursache eingrenzen und nach einer
    Korrektur denselben Schritt erneut prüfen.
-
-Es liegen noch keine Beobachtungen einer Testperson vor.

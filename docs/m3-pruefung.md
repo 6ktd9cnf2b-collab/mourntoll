@@ -48,13 +48,11 @@ Beschriftung. Die [Dorfprüfung](dorf.md) beschreibt die sechs Haltepunkte.
   im Glockenschacht bleiben der erste Hüter besiegt und seine Belohnungen
   genau einmal vorhanden.
 
-## Offene Abnahme
+## Manuelle Abnahme und Grenzen
 
-Für die Roadmap fehlt weiterhin ein unbegleiteter Spieltest mit einer
-Person ohne Vorwissen. Besonders beobachten, ob sie den Weg am Brunnen
-erkennt, den ersten Kampf gewinnt, den Fund anlegt und nach dem Neustart
-die Reise fortsetzt. Die simulierten Eingaben erlauben keine Aussage
-darüber, wie leicht das beim ersten Versuch fällt.
+Die Eingaben in M3 waren simuliert. Der Projektverantwortliche hat den
+späteren [Spieltest ohne Anleitung](bedienung.md#spieltest-ohne-anleitung)
+als bestanden bestätigt.
 
 Eine prozentuale Testabdeckung und ein separater GDScript-Linter sind im
 Projekt nicht eingerichtet. Die Tests simulieren Schreibfehler und

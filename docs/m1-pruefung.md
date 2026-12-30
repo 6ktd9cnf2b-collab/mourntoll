@@ -37,8 +37,7 @@ blieben Figur und Laufziel sichtbar, die alte Trefferreaktion verschwand.
 
 ## Grenzen
 
-Die grafischen Läufe verwendeten simulierte Eingaben. Die Beobachtung einer
-Person ohne Vorwissen gemäß #1 steht aus. Vor weiteren Räumen prüfen, ob sie
-den Wechsel zwischen Angriff und Ausweichen selbst entdeckt und die Warnzeit
-ausreicht. Ein separater Linter und eine prozentuale Abdeckungsmessung sind
-im Projekt nicht eingerichtet.
+Die grafischen Läufe in M1 verwendeten simulierte Eingaben. Der spätere
+[Spieltest ohne Anleitung](bedienung.md#spieltest-ohne-anleitung) mit der
+Demo ist bestanden. Ein separater Linter und eine prozentuale
+Abdeckungsmessung sind im Projekt nicht eingerichtet.

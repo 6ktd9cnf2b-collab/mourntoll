@@ -51,6 +51,12 @@ func hit() -> void:
 	_recoil = 1.0
 
 
+func reset() -> void:
+	_time = 0.0
+	_recoil = 0.0
+	_fall = 0.0
+
+
 func pose(delta: float, walking: bool, windup: float, recovery: float, dead: bool) -> void:
 	_time += delta
 	_recoil = move_toward(_recoil, 0.0, delta * 5.0)

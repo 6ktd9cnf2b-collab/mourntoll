@@ -4,6 +4,7 @@ const Encounter = preload("res://game/encounter.gd")
 const Fighter = preload("res://game/fighter.gd")
 const Figure = preload("res://art/figure.gd")
 const CAMERA_OFFSET := Vector3(12, 14, 12)
+const VIEW_SIZE := Vector2(18.56, 11.6)
 
 var game := Encounter.new()
 var hero := Figure.new(false)
@@ -21,11 +22,20 @@ func _ready() -> void:
 	add_child(hero)
 	add_child(warden)
 	$HUD.restart.connect(_restart)
+	get_viewport().size_changed.connect(_resize)
+	_resize()
 	_restart()
+
+
+func _resize() -> void:
+	var viewport := get_viewport().get_visible_rect().size
+	camera.size = maxf(VIEW_SIZE.y, VIEW_SIZE.x / viewport.aspect())
 
 
 func _restart() -> void:
 	game = Encounter.new()
+	hero.reset()
+	warden.reset()
 	hero.position = _world(game.hero_pos)
 	warden.position = _world(game.warden_pos)
 	hero.look_at(warden.position)
@@ -75,7 +85,10 @@ func _update_view(delta: float) -> void:
 	camera.position = focus + CAMERA_OFFSET
 	camera.look_at(focus)
 	_update_marks()
-	$Crypt.reveal(game.hero_pos, game.warden_pos)
+	var points: Array[Vector3] = [hero.position, warden.position]
+	if goal.visible:
+		points.append(goal.position)
+	$Crypt.reveal(points, CAMERA_OFFSET)
 	$HUD.queue_redraw()
 	var hover := not game.finished() and _targets_warden(get_viewport().get_mouse_position())
 	Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if hover else Input.CURSOR_ARROW)

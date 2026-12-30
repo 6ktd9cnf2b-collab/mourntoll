@@ -10,7 +10,8 @@ const EMBER := Color("ff802b")
 var _rng := RandomNumberGenerator.new()
 var _boxes: Array[Transform3D] = []
 var _colors: Array[Color] = []
-var _obstacles: Array[Node3D] = []
+var _obstacles: Array[MultiMeshInstance3D] = []
+var _bounds: Array[AABB] = []
 var _fires: Array[OmniLight3D] = []
 var _time := 0.0
 
@@ -26,6 +27,9 @@ func _ready() -> void:
 	_wall_base(Rect2(bounds.end.x, bounds.position.y, 0.5, bounds.size.y))
 	for rect: Rect2 in [Room.PILLAR] + Room.WALLS:
 		_wall_base(rect)
+		var height := 3.47 if rect == Room.PILLAR else 1.65
+		var corner := Vector3(rect.position.x, 0, rect.position.y)
+		_bounds.append(AABB(corner, Vector3(rect.size.x, height, rect.size.y)).grow(0.25))
 	_batch()
 	_pillar()
 	_obstacles.append(_batch())
@@ -39,18 +43,15 @@ func _ready() -> void:
 	_batch()
 
 
-func reveal(hero: Vector2, warden: Vector2) -> void:
-	# Die Kamera blickt entlang der Diagonalen. Nur der Sockel bleibt sichtbar,
-	# wenn ein Aufbau zwischen einer Figur und der Kamera liegt.
-	var blocks := [Room.PILLAR] + Room.WALLS
-	for i in blocks.size():
-		var rect: Rect2 = blocks[i]
-		var behind := false
-		for point: Vector2 in [hero, warden]:
-			for offset in ([0.0, 0.8, 1.6, 2.4] if i == 0 else [0.0, 0.6, 1.2]):
-				if rect.grow(0.44).has_point(point + Vector2.ONE * offset):
-					behind = true
-		_obstacles[i].visible = not behind
+func reveal(points: Array[Vector3], camera_direction: Vector3) -> void:
+	# Die Sockel bleiben sichtbar. Ein Aufbau weicht nur dann, wenn er eine
+	# Figur oder deren Laufziel aus der Kameraperspektive verdeckt.
+	for i in _obstacles.size():
+		_obstacles[i].visible = true
+		for point in points:
+			if _bounds[i].intersects_segment(point, point + camera_direction) != null:
+				_obstacles[i].visible = false
+				break
 
 
 func _process(delta: float) -> void:

@@ -1,0 +1,28 @@
+# Godot 4 import cache and local export credentials
+.godot/
+*.translation
+export_credentials.cfg
+keystore.properties
+*.keystore
+*.jks
+*.p12
+*.pfx
+
+# Local builds and exports
+/build/
+/builds/
+/dist/
+/exports/
+*.log
+*.tmp
+*.blend[0-9]*
+
+# Local environment and editor state
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

@@ -1,0 +1,3 @@
+# Das native ECC-Plugin für dieses Projekt aktivieren.
+[plugins."ecc@ecc"]
+enabled = true

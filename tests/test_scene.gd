@@ -51,13 +51,25 @@ func run(check: Callable) -> void:
 		duel._physics_process(1.0 / 60)
 		check.call(duel.goal.visible and not duel.get_node("Crypt")._obstacles[0].visible,
 			"Zielmarke hinter der Säule sichtbar bei %s" % resolution)
-		var goal := Vector3(-5, 0, 3)
-		_click(tree.root, camera.unproject_position(goal))
-		duel._physics_process(1.0 / 60)
-		# Auf der Treppe steht die Markierung über dem Boden.
-		var flat := Vector3(duel.goal.position.x, 0, duel.goal.position.z)
-		check.call(flat.distance_to(goal) < 0.03 and duel.goal.position.y > 0.04,
-			"Klick wechselt zum richtigen Bodenziel bei %s" % resolution)
+		# Die Treppe steigt zur Rückwand hin an. Auf die sichtbaren Tritte klicken.
+		var entry: Vector2 = duel.descent.plan.stairs(Dungeon.ENTRY)
+		for step in range(7, 0, -1):
+			var top := Vector3(entry.x, step * 0.04, entry.y + (4 - step) * 0.3)
+			_click(tree.root, camera.unproject_position(top))
+			duel._physics_process(1.0 / 60)
+			var marked: bool = duel.goal.visible and duel.goal.position.y > top.y
+			for tick in 60:
+				if duel.game.route.is_empty():
+					break
+				duel._physics_process(1.0 / 60)
+			check.call(marked and duel.hero.position.distance_to(top) < 0.01,
+				"Klick trifft Stufe %d bei %s" % [step, resolution])
+		var floor_point := Vector3(entry.x + 1.2, 0, entry.y)
+		_click(tree.root, camera.unproject_position(floor_point))
+		for tick in 90:
+			duel._physics_process(1.0 / 60)
+		check.call(duel.hero.position.distance_to(floor_point) < 0.01,
+			"Zielwechsel auf den Boden neben der Treppe bei %s" % resolution)
 		duel._restart()
 	for i in 3:
 		_click(tree.root, camera.unproject_position(duel.warden.position + Vector3.UP))
@@ -116,7 +128,8 @@ func run(check: Callable) -> void:
 	resumed.game.warden.hp = 1
 	resumed.game.warden_pos = resumed.game.hero_pos + Vector2.UP
 	resumed._cast()
-	resumed.descent.travel(resumed.descent.HOME)
+	var exit: Vector2 = resumed.descent.plan.stairs(Dungeon.EXIT)
+	_click(tree.root, resumed.camera.unproject_position(Vector3(exit.x, 0.16, exit.y)))
 	for step in 300:
 		resumed._physics_process(1.0 / 60)
 		if resumed.in_village():

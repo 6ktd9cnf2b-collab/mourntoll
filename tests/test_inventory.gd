@@ -12,6 +12,7 @@ func run(check: Callable) -> void:
 	_test_stats(check)
 	_test_weapons(check)
 	_test_panel(check)
+	_test_visible_swap(check)
 
 
 func _test_weapons(check: Callable) -> void:
@@ -122,6 +123,47 @@ func _test_panel(check: Callable) -> void:
 	check.call(ground == [blade] and pack.equipped.is_empty() and pack.bag.is_empty(),
 		"Abgelegter Gegenstand erscheint einmal am Boden")
 	panel.free()
+
+
+func _test_visible_swap(check: Callable) -> void:
+	var duel := preload("res://game/duel.tscn").instantiate()
+	var tree: SceneTree = Engine.get_main_loop()
+	duel.store.path = "user://test-swap-%d-%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
+	duel.sound.levels.path = duel.store.path + ".audio"
+	tree.root.add_child(duel)
+	duel.sound.muted = true
+	duel.journey.depart()
+	duel._begin()
+	duel.descent.attack()
+	var pack: Inventory = duel.journey.inventory
+	var panel: InventoryPanel = duel.panel
+	var pike := Loot.make("pike")
+	pack.pickup(pike)
+	panel.open(pack, pike, duel.game.hero)
+	_click(panel.get_node("Equip"))
+	var lance: int = duel.hero._weapon.get_instance_id()
+	check.call(duel.hero.weapon_id == "pike" and duel.hero._weapon.is_visible_in_tree(),
+		"Die angelegte Pike ist bereits während der Inventarpause sichtbar")
+	# Die Klinge gibt nur zwei der drei für die Pike benötigten Felder frei.
+	for i in 12:
+		pack.pickup(Loot.make("bronze"))
+	_click(panel.get_node("Cell00"))
+	_click(panel.get_node("weapon"))
+	check.call(panel.get_node("Equip").disabled and pack.equipped[Loot.WEAPON] == pike
+		and duel.hero.weapon_id == "pike" and duel.hero._weapon.get_instance_id() == lance,
+		"Ein abgelehnter Tausch am Waffenplatz lässt die Pike in der Hand")
+	_click(panel.get_node("Cell02"))
+	_click(panel.get_node("Drop"))
+	_click(panel.get_node("Cell00"))
+	_click(panel.get_node("Equip"))
+	check.call(pack.bag.has(pike) and duel.hero.weapon_id == "bronze"
+		and duel.hero._weapon.get_instance_id() != lance and duel.hero._weapon.is_visible_in_tree(),
+		"Nach Freigabe der unteren Felder wechselt die sichtbare Waffe zur Bronzeklinge")
+	_click(panel.get_node("Drop"))
+	check.call(pack.equipped.is_empty() and duel.hero.weapon_id == "" and duel.hero._weapon.is_visible_in_tree(),
+		"Beim Abwerfen der angelegten Klinge erscheint die Startwaffe")
+	duel.sound.stop()
+	duel.free()
 
 
 func _click(button: Button) -> void:

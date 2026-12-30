@@ -1,6 +1,8 @@
 extends RefCounted
 
 const Figure = preload("res://art/figure.gd")
+const Loot = preload("res://game/loot.gd")
+const Fighter = preload("res://game/fighter.gd")
 
 
 func run(check: Callable) -> void:
@@ -20,6 +22,113 @@ func run(check: Callable) -> void:
 		silhouettes.append(size)
 		_animation(figure, check)
 		figure.free()
+	_equipment(check)
+	_footfalls(check)
+
+
+func _equipment(check: Callable) -> void:
+	var hero := Figure.new(false)
+	var tree: SceneTree = Engine.get_main_loop()
+	tree.root.add_child(hero)
+	var original := _pose(hero)
+	var parts := original.size()
+	var weapons := [hero._weapon.mesh.get_faces()]
+	var armors := []
+	for id: String in Loot.TEMPLATES:
+		match Loot.TEMPLATES[id].slot:
+			Loot.WEAPON:
+				hero.equip(id, "")
+				var shape := hero._weapon.mesh.get_faces()
+				check.call(not shape.is_empty() and shape not in weapons, "Eigene Waffe für " + id)
+				weapons.append(shape)
+				_contact(hero, id, check)
+			Loot.ARMOR:
+				hero.equip("", id)
+				var shape := hero._worn.mesh.get_faces()
+				check.call(not shape.is_empty() and shape not in armors, "Eigenes Rüstungsteil für " + id)
+				armors.append(shape)
+				check.call(hero._hood.visible == (id not in ["cap", "helm", "mask"])
+					and hero._cloak.visible == (id not in ["shawl", "cape", "shroud"]),
+					"Kapuze und Mantel weichen dem Ersatz " + id)
+	for id: String in Loot.STRIKES:
+		var two := id in ["maul", "greataxe", "greatsword", "pike", "fork", "halberd"]
+		hero.equip(id, "")
+		hero.pose(0.0, false, 0.6, -1.0, false)
+		var raised := hero._weapon.global_transform
+		for armor: String in Loot.TEMPLATES:
+			if Loot.TEMPLATES[armor].slot == Loot.ARMOR:
+				hero.equip(id, armor)
+				check.call(hero._worn.is_visible_in_tree() and hero._weapon.global_transform == raised,
+					"Anlegen von %s erhält das Ausholen mit %s" % [armor, id])
+		hero.equip(id, "tower")
+		var shield := hero._worn
+		hero.equip(id, "tower")
+		check.call(hero._worn == shield and (shield.position.z > 0) == two,
+			"Turmschild bleibt für %s am richtigen Platz" % id)
+		for stage: float in [0.0, 0.25, 0.55, 0.8, 1.0]:
+			hero.pose(0.0, false, stage, -1.0, false)
+			check.call(_grips(hero, two), "Hände beim Ausholen mit %s bei %.2f" % [id, stage])
+			hero.pose(0.0, false, -1.0, stage, false)
+			check.call(_grips(hero, two), "Hände beim Ausschwingen mit %s bei %.2f" % [id, stage])
+		hero.pose(0.6, false, -1.0, -1.0, true)
+		check.call(_bounds(hero).end.y < hero.height * 0.7, "Auch mit %s fällt der Pilger" % id)
+		hero.reset()
+	hero.equip("", "")
+	hero.pose(0, false, -1, -1, false)
+	check.call(hero._weapon.mesh.get_faces() == weapons[0] and hero._worn == null
+		and _pose(hero) == original and hero.find_children("*", "MeshInstance3D", true, false).size() == parts,
+		"Nach allen Wechseln bleibt allein die Grundausstattung")
+	hero.free()
+
+
+func _footfalls(check: Callable) -> void:
+	var hero := Figure.new(false)
+	var steps := []
+	hero.footfall.connect(func():
+		steps.append(minf(absf(hero._legs[0].rotation.x), absf(hero._legs[1].rotation.x))))
+	for id: String in ["dirk", "maul"]:
+		hero.reset()
+		hero.equip(id, "")
+		steps.clear()
+		for tick in 120:
+			hero.pose(1.0 / 60, true, -1, -1, false)
+		hero.pose(0.5, false, -1, -1, false)
+		var expected := 9 if id == "dirk" else 7
+		check.call(steps.size() == expected and steps.all(func(angle): return absf(angle) < 0.21),
+			"Schrittgeräusche mit %s folgen dem auftretenden Bein und enden beim Anhalten" % id)
+	hero.free()
+
+
+func _grips(hero: Figure, two: bool) -> bool:
+	var hand := hero._forearms[0].transform * Vector3.FORWARD
+	var other := hero._forearms[1].transform * Vector3.FORWARD
+	if not hand.is_equal_approx(hero._weapon.position):
+		return false
+	if not two:
+		return other.is_equal_approx(hero._worn.position)
+	var local := hero._weapon.transform.affine_inverse() * other
+	return absf(local.x) < 0.001 and absf(local.y) < 0.001 and local.z < -0.25 and local.z > -0.5
+
+
+func _contact(hero: Figure, id: String, check: Callable) -> void:
+	var fighter := Fighter.new(Fighter.HERO)
+	var target := Fighter.new(Fighter.WARDEN)
+	fighter.set_attack(20, Loot.STRIKES[id])
+	fighter.begin_attack()
+	fighter.advance(fighter.windup * 0.9, target, fighter.reach, true)
+	hero.pose(0, false, fighter.progress(), -1, false)
+	var approach := hero._weapon.global_transform
+	hero.pose(0, false, 1, -1, false)
+	var impact := hero._weapon.global_transform
+	fighter.advance(fighter.windup * 0.1, target, fighter.reach, true)
+	hero.pose(0, false, -1, fighter.progress(), false)
+	check.call(target.hp == target.max_hp - 20 and approach != impact
+		and impact.is_equal_approx(hero._weapon.global_transform),
+		"Kontaktpose und Schaden fallen bei %s zusammen" % id)
+	var tip := 0.0
+	for vertex: Vector3 in hero._weapon.mesh.get_faces():
+		tip = maxf(tip, -(impact * vertex).z)
+	check.call(absf(tip - fighter.reach) < 0.22, "Sichtbare Reichweite für %s bei %.2f m" % [id, tip])
 
 
 func _animation(figure: Figure, check: Callable) -> void:

@@ -15,6 +15,9 @@ func run(check: Callable) -> void:
 	var sword := Loot.make("bronze", "sharp", 3)
 	trip.inventory.pickup(sword)
 	trip.inventory.equip(sword)
+	var cap := Loot.make("cap", "lined", 6)
+	trip.inventory.pickup(cap)
+	trip.inventory.equip(cap)
 	var potion := Loot.make("tonic")
 	trip.inventory.pickup(potion)
 	trip.inventory.move_item(potion, Vector2i(3, 1))
@@ -265,6 +268,7 @@ func _files(data: Dictionary, check: Callable) -> void:
 	var store := SaveStore.new(path)
 	check.call(store.read() == null and store.message.is_empty(), "Leerer Testordner ohne Fehler")
 	check.call(store.write(data), "Erster Speicherpunkt")
+	_loaded_village(path, check)
 	# Ein Verzeichnis am temporären Pfad simuliert einen fehlgeschlagenen Schreibzugriff.
 	DirAccess.make_dir_absolute(path + ".tmp")
 	check.call(not store.write(data) and not store.message.is_empty()
@@ -298,6 +302,21 @@ func _files(data: Dictionary, check: Callable) -> void:
 	for suffix in ["", ".bak", ".tmp"]:
 		if FileAccess.file_exists(path + suffix):
 			DirAccess.remove_absolute(path + suffix)
+
+
+func _loaded_village(path: String, check: Callable) -> void:
+	var duel := preload("res://game/duel.tscn").instantiate()
+	var tree: SceneTree = Engine.get_main_loop()
+	duel.store.path = path
+	duel.sound.levels.path = path + ".audio"
+	tree.root.add_child(duel)
+	duel.sound.muted = true
+	duel._continue()
+	check.call(duel.in_village() and duel.hero.weapon_id == "bronze" and duel.hero.armor_id == "cap"
+		and duel.hero._weapon.is_visible_in_tree() and duel.hero._worn.is_visible_in_tree(),
+		"Fortsetzen im Dorf zeigt die seltene Bronzeklinge und die gefütterte Kappe")
+	duel.sound.stop()
+	duel.free()
 
 
 func _write(path: String, text: String) -> void:

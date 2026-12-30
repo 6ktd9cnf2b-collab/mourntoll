@@ -46,7 +46,6 @@ var _town := Encounter.new()
 var _target := Vector2.INF
 var _resume: Journey
 var _safe := {}
-var _step := 0.0
 var _falls: Array[float] = [0.0]
 var _warning: Enemy
 var _follow_weight := 0.55
@@ -61,6 +60,7 @@ var threat := WarningArea.new()
 func _ready() -> void:
 	get_window().min_size = Vector2i(720, 480)
 	hero.name = "Hero"
+	hero.footfall.connect(func(): sound.play(&"step", game.hero_pos))
 	warden.name = "Warden"
 	for node in [village, hero, warden, sound, menu, threat]:
 		add_child(node)
@@ -166,7 +166,6 @@ func _show_village() -> void:
 	$Crypt.set_process(false)
 	for figure in _figures:
 		figure.hide()
-	_step = 0.0
 	_pulse = 0.0
 	_target = Vector2.INF
 	_town.warden.hp = 0
@@ -175,6 +174,7 @@ func _show_village() -> void:
 	journey.inventory.apply_to(game.hero)
 	game.hero.hp = game.hero.max_hp
 	hero.reset()
+	_dress()
 	hero.position = _world(game.hero_pos)
 	hero.look_at(_world(Village.STAIRS))
 	$HUD.reset(journey, game, camera)
@@ -241,9 +241,9 @@ func _enter_room() -> void:
 	$Crypt.build(game.room, plan.seed_value + index, plan.stairs(index), index == Dungeon.EXIT,
 		descent.depth, chamber)
 	_pulse = 0
-	_step = 0
 	_follow_weight = 0.55 if descent.guarded() else 0.28
 	hero.reset()
+	_dress()
 	hero.position = _world(game.hero_pos)
 	_spawn()
 	_refresh_loot()
@@ -306,9 +306,16 @@ func _inspect(item: Loot) -> void:
 
 func _change() -> void:
 	journey.inventory.apply_to(game.hero)
+	_dress()
 	if in_village():
 		game.hero.hp = game.hero.max_hp
 	_save()
+
+
+func _dress() -> void:
+	var weapon: Loot = journey.inventory.equipped.get(Loot.WEAPON)
+	var armor: Loot = journey.inventory.equipped.get(Loot.ARMOR)
+	hero.equip(weapon.id if weapon else "", armor.id if armor else "")
 
 
 func _paused() -> bool:
@@ -492,7 +499,6 @@ func _physics_process(delta: float) -> void:
 	var target := game.warden
 	var enemy_hp := target.hp
 	var swinging := game.hero.phase == Fighter.Phase.WINDUP
-	var previous := game.hero_pos
 	if in_village():
 		_town_step(delta)
 	else:
@@ -500,10 +506,6 @@ func _physics_process(delta: float) -> void:
 	if before != game:
 		return
 	sound.listen(game.hero_pos)
-	_step += previous.distance_to(game.hero_pos)
-	if _step > 1.15:
-		sound.play(&"step", game.hero_pos)
-		_step = 0.0
 	if not swinging and game.hero.phase == Fighter.Phase.WINDUP:
 		sound.play(&"attack", game.hero_pos)
 	if game.hero.hp < hp:

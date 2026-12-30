@@ -13,6 +13,7 @@ neue Reise im Dorf den bisherigen Fortschritt ersetzt.
 | Raum- oder Ebenenwechsel | Am sicheren Eintrittspunkt des jeweiligen Raums |
 | Während eines laufenden Kampfes | Stand vor dem Kampf, einschließlich der damals vorhandenen Heilmittel |
 | Sieg über die letzte Gruppe im Raum | Geräumter Raum, Erfahrung, Münzen und gegebenenfalls ein Fund am Boden |
+| Sieg in der Glockenkammer | Abgeschlossener Auftrag und einmalige Münzprämie |
 | Nach einem Kampf | Auch Änderungen an Beute, Ausrüstung, Rucksack und Fähigkeitsauswahl |
 | Rückkehr | Am Dorfbrunnen mit allem, was du trägst. Der nächste Abstieg hat einen neuen Seed. |
 
@@ -27,6 +28,12 @@ Auf dem Rückweg durch die drei Ebenen bleiben besiegte Wachen fort.
 Liegen gelassene Funde kannst du später abholen, auch nach dem Laden.
 Erst bei der Rückkehr ins Dorf endet der Abstieg und alle Gegenstände
 am Boden bleiben im alten Gewölbe zurück.
+
+Nach einer Niederlage in der Glockenkammer beginnt der nächste Versuch
+am sicheren Eingang. Der Erzgießer hat wieder volles Leben. Nach dem Sieg
+kannst du die Kammer verlassen und wieder betreten. Die Prämie gibt es
+pro Reise nur einmal. Der Abschluss bleibt beim Laden im Dorf und bei
+weiteren Abstiegen erhalten.
 
 ## Dateien und Fehler
 
@@ -51,11 +58,12 @@ passende Spielfassung. **Ohne Speichern spielen** lässt die Dateien unberührt.
 
 ## Datenformat
 
-[Version 3](../game/checkpoint.gd) ist JSON. `hero` bezeichnet den Pilger
-(`pilgrim`), `quest` den Auftrag (`find_bell`). `returned` und `spoke`
-beschreiben Rückkehr und Gespräch. `xp` bestimmt die freigeschalteten
-Fähigkeiten. `active` ist die ID der gewählten Fähigkeit. `gold` enthält
-die Münzen. Jeder Gegenstand speichert Vorlage, Zusatz und Bonus sowie
+[Version 4](../game/checkpoint.gd) ist JSON. `hero` bezeichnet den Pilger
+(`pilgrim`), `quest` den Auftrag (`find_bell`). `completed` hält den Sieg
+über den Erzgießer fest. `returned` und `spoke` beschreiben Rückkehr und
+Gespräch. `xp` bestimmt die freigeschalteten Fähigkeiten. `active` ist die
+ID der gewählten Fähigkeit. `gold` enthält die Münzen. Jeder Gegenstand
+speichert Vorlage, Zusatz und Bonus sowie
 Ausrüstungsplatz oder Rasterposition. Kampfwerte werden daraus berechnet.
 
 Im Dorf ist `level` leer. Unter der Erde bestimmen der Seed und
@@ -65,9 +73,14 @@ verbleibende Wache und die Lebenspunkte fest. Jeder der drei Einträge in
 `level.floors` enthält die besuchten Räume (`visited`) und die Bodenfunde
 (`ground`) der jeweiligen Ebene. Das Spiel prüft beim Laden unter anderem
 die Verbindungen zwischen den Ebenen und die Fundorte im jeweiligen Raum.
+Die Glockenkammer (`chamber`) lässt sich nur über das Glockentor auf der
+dritten Ebene betreten. Bis zum Sieg muss die Figur nach Betreten der
+Kammer dort bleiben.
 
 Spielstände der Versionen 1 und 2 setzen den bisherigen Abstieg auf Ebene
 eins fort. Besuchte Räume und Funde bleiben erhalten. Die beiden tieferen
 Ebenen entstehen mit ihren eigenen Funden. Bei Version 1 fehlen Angaben
 zur aktiven Fähigkeit und zum Gespräch. Dann gelten Wuchtstoß und ein
-ausstehendes Gespräch. Erst beim nächsten Speichern entsteht Version 3.
+ausstehendes Gespräch. Version 3 behält alle drei Ebenen und den aktuellen
+Raum. Bei allen drei älteren Versionen ist der Auftrag noch offen.
+Erst beim nächsten Speichern entsteht Version 4.

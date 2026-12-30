@@ -80,6 +80,8 @@ func _ready() -> void:
 	var detail := ""
 	if _resume:
 		var place: String = $HUD.place(_resume.run) if _resume.run else "Dorf"
+		if _resume.completed:
+			place = "Abschluss · " + place
 		detail = "%s  ·  Stufe %d  ·  %d Münzen" % [place, _resume.skills.level(), _resume.inventory.gold]
 	menu.show_title(detail, store.message, store.locked)
 
@@ -110,8 +112,7 @@ func _begin() -> void:
 	$HUD.show()
 	if in_village():
 		_show_village()
-		sound.enter_room(Village.STAIRS)
-		sound.listen(game.hero_pos)
+		_town_sound()
 	else:
 		_start()
 
@@ -136,7 +137,13 @@ func in_village() -> bool:
 	return descent == null
 
 
+func _town_sound() -> void:
+	sound.enter_room(Vector2.INF if journey.completed else Village.STAIRS)
+	sound.listen(game.hero_pos)
+
+
 func _show_village() -> void:
+	village.commemorate(journey.completed)
 	village.show()
 	$Crypt.hide()
 	$Crypt.set_process(false)
@@ -171,7 +178,7 @@ func _town_step(delta: float) -> void:
 			_save()
 		Village.RESIDENT:
 			journey.spoke = true
-			menu.talk(journey.returned)
+			menu.talk(journey.returned, journey.completed)
 			_save()
 		Village.SMITH, Village.MERCHANT:
 			shop.open(journey.inventory, 0 if destination == Village.SMITH else 1)
@@ -199,6 +206,8 @@ func _start() -> void:
 
 func _win(gold: int, xp: int, explanation: String) -> void:
 	var text := "+%d Münzen" % gold
+	if descent.current == Dungeon.CHAMBER:
+		text = "Namenstafel geborgen   ·   " + text
 	if xp > 0:
 		text += "   ·   +%d EP" % xp
 	if not explanation.is_empty():
@@ -210,7 +219,9 @@ func _win(gold: int, xp: int, explanation: String) -> void:
 func _enter_room() -> void:
 	var index := descent.current
 	var plan := descent.plan
-	$Crypt.build(game.room, plan.seed_value + index, plan.stairs(index), index == Dungeon.EXIT, descent.depth)
+	var chamber := index == Dungeon.CHAMBER
+	$Crypt.build(game.room, plan.seed_value + index, plan.stairs(index), index == Dungeon.EXIT,
+		descent.depth, chamber)
 	_pulse = 0
 	_step = 0
 	_follow_weight = 0.55 if descent.guarded() else 0.28
@@ -221,7 +232,8 @@ func _enter_room() -> void:
 	$HUD.reset(journey, game, camera)
 	if plan.fallback:
 		$HUD.notice("Ersatzplan für Seed %d auf Ebene %d" % [journey.seed_value, descent.depth + 1])
-	sound.enter_room(descent.threshold(descent.forward()), descent.depth)
+	var silence := chamber or journey.completed
+	sound.enter_room(Vector2.INF if silence else descent.threshold(descent.forward()), descent.depth)
 	sound.listen(game.hero_pos)
 	_resize()
 	_update_view(0.0)
@@ -256,8 +268,7 @@ func _end_run() -> void:
 		return
 	journey.return_home()
 	_show_village()
-	sound.enter_room(Village.STAIRS)
-	sound.listen(game.hero_pos)
+	_town_sound()
 	$HUD.notice("Zurück im Dorf. Deine Funde sind gesichert.")
 	_save()
 
@@ -533,6 +544,9 @@ func _update_marks() -> void:
 				break
 	if active and active != _warning:
 		sound.play(&"warn", active.pos)
+		if active.kind == "boss":
+			$Crypt.ring()
+			sound.strike(active.pos)
 	_warning = active
 	threat.visible = active != null
 	if active:

@@ -14,8 +14,15 @@ const SALT := 1
 const FOUNDRY := 2
 const ICE := Color("71e4df")
 const COPPER := Color("bd6945")
+const YOKE := Vector3(-8.0, 3.42, 3.0)
+const RING_TIME := 2.4
 
 var _depth := 0
+var _chamber := false
+var _swing := 0.0
+var _great_bell: Node3D
+var _clapper: Node3D
+var _bronze: StandardMaterial3D
 var _rng := RandomNumberGenerator.new()
 var _boxes: Array[Transform3D] = []
 var _colors: Array[Color] = []
@@ -29,7 +36,7 @@ var _treads: Array[AABB] = []
 var _time := 0.0
 
 
-func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 0) -> void:
+func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 0, chamber := false) -> void:
 	for child in get_children():
 		child.free()
 	_fires.clear()
@@ -38,6 +45,11 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 	_treads.clear()
 	_time = 0.0
 	_depth = depth
+	_chamber = chamber
+	_great_bell = null
+	_clapper = null
+	_bronze = null
+	_swing = 0.0
 	_rng.seed = room_seed
 	_stair_center = stairs
 	_banner = BANNERS[room.variant]
@@ -49,13 +61,15 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 	_wall_base(Rect2(Room.BOUNDS.end, Vector2(0.5, 0.5)))
 	if stairs.is_finite():
 		_stairs(stairs, is_exit)
+	if chamber:
+		_belfry()
 	for rect: Rect2 in room.pillars + room.walls:
 		_wall_base(rect)
 		var height := 3.58 if rect in room.pillars else 1.72
 		var corner := Vector3(rect.position.x, 0, rect.position.y)
 		_bounds.append(AABB(corner, Vector3(rect.size.x, height, rect.size.y)).grow(0.25))
 	for side: int in [-1, 1]:
-		_brazier(Vector3(-7.6, 1.65, side * 4))
+		_brazier(Vector3(-7.6, 1.65, 0 if chamber and side == 1 else side * 4))
 		_brazier(Vector3(side * 4, 1.65, -6.6))
 	for wall in room.walls:
 		var z := wall.end.y - 0.45 if wall.position.y < 0 else wall.position.y + 0.45
@@ -71,8 +85,8 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 		_salt_veins()
 	elif depth == FOUNDRY:
 		_casting_channels()
-		if is_exit and stairs.is_finite():
-			_bell(stairs)
+		if is_exit and stairs.is_finite() and not chamber:
+			_bell(Vector3(stairs.x, 1.8, Room.BOUNDS.position.y + 0.32))
 
 
 func set_loot(points: PackedVector2Array) -> void:
@@ -115,8 +129,21 @@ func reveal(points: Array[Vector3], camera_direction: Vector3) -> void:
 				break
 
 
+func ring() -> void:
+	if _great_bell:
+		_swing = RING_TIME
+		_bronze.emission_energy_multiplier = 1.45
+
+
 func _process(delta: float) -> void:
 	_time += delta
+	if _swing > 0.0:
+		_swing = maxf(0.0, _swing - delta)
+		var phase := (RING_TIME - _swing) * TAU
+		var strength := _swing / RING_TIME
+		_great_bell.rotation.z = sin(phase) * 0.32 * strength
+		_clapper.rotation.z = -sin(phase * 1.5) * 0.51 * strength
+		_bronze.emission_energy_multiplier = 0.25 + 1.2 * strength ** 5
 	for i in _fires.size():
 		var t := _time * 7.0 + i * 2.5
 		_fires[i].light_energy = 5.0 + 0.38 * sin(t) + 0.24 * sin(t * 3.4)
@@ -231,12 +258,27 @@ func _shine(label: String, color: Color, strength: float) -> void:
 	group.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
-func _bell(stairs: Vector2) -> void:
-	# Die Glocke hängt an der Rückwand außerhalb des Laufwegs.
+func _belfry() -> void:
+	# Die tiefe Nische lässt Platz für die schwingende Glocke.
+	_box(YOKE + Vector3(-1.6, -1.7, 0), Vector3(0.24, 3.8, 4.0), IRON)
+	_box(YOKE, Vector3(0.5, 0.23, 4.5), BRASS)
+	_box(YOKE + Vector3.UP * 0.16, Vector3(0.64, 0.1, 4.7), IRON)
+	_box(YOKE + Vector3.DOWN * 0.16, Vector3(0.22, 0.34, 0.22), COPPER)
+	for side: int in [-1, 1]:
+		var post := YOKE + Vector3.BACK * side * 2.0
+		_box(post + Vector3(-0.65, -1.7, 0), Vector3(1.85, 3.6, 0.47), IRON)
+		for i in 5:
+			_box(post + Vector3.DOWN * 0.78 * i, Vector3(0.74, 0.17, 0.57), COPPER)
+		_box(YOKE + Vector3.BACK * side * 0.54, Vector3(0.69, 0.48, 0.23), IRON)
+	_light(YOKE + Vector3(1.4, -1.9, 0))
+	_bell(YOKE)
+
+
+func _bell(anchor: Vector3) -> void:
 	var bell := Node3D.new()
 	bell.name = "Bell"
 	add_child(bell)
-	bell.position = Vector3(stairs.x, 1.8, Room.BOUNDS.position.y + 0.32)
+	bell.position = anchor
 	var bronze := StandardMaterial3D.new()
 	bronze.albedo_color = Color("f6ae45")
 	bronze.emission_enabled = true
@@ -244,6 +286,17 @@ func _bell(stairs: Vector2) -> void:
 	bronze.emission_energy_multiplier = 0.52
 	var rim := StandardMaterial3D.new()
 	rim.albedo_color = COPPER
+	if _chamber:
+		_great_bell = bell
+		_bronze = bronze
+		bronze.albedo_color = Color("c48841")
+		bronze.emission_energy_multiplier = 0.25
+		bell.rotation = Vector3(-0.26, PI / 4.0, 0)
+		bell.scale = Vector3.ONE * 1.43
+		_clapper = Node3D.new()
+		_clapper.name = "Clapper"
+		_clapper.position.y = -1.32
+		bell.add_child(_clapper)
 	# Y-Koordinate und Radius von Klöppel, Schlagring, Flanke und Krone.
 	var profile := [Vector2(-0.88, 0.11), Vector2(-0.69, 0.16), Vector2(-0.58, 0.07),
 		Vector2(-0.57, 0.78), Vector2(-0.45, 0.78), Vector2(-0.29, 0.59),
@@ -257,8 +310,16 @@ func _bell(stairs: Vector2) -> void:
 		ring.height = profile[i].x - profile[i - 1].x
 		part.mesh = ring
 		part.material_override = rim if i in [1, 4, 7] else bronze
-		part.position.y = (profile[i].x + profile[i - 1].x) / 2.0
-		bell.add_child(part)
+		if _chamber and i <= 2:
+			# Der Klöppel pendelt am Aufhängepunkt innerhalb der Flanke.
+			ring.height *= 2.0
+			ring.top_radius *= 1.3
+			ring.bottom_radius *= 1.3
+			part.position.y = profile[i].x + profile[i - 1].x + 1.04
+			_clapper.add_child(part)
+		else:
+			part.position.y = (profile[i].x + profile[i - 1].x) / 2.0 - (0.96 if _chamber else 0.0)
+			bell.add_child(part)
 
 
 func _edge(direction: Vector2i, opened: bool) -> void:
@@ -345,11 +406,15 @@ func _gallery(origin: Vector3, angle: float, length: int, jamb: int) -> void:
 		IRON, angle)
 	for i in length:
 		var anchor := origin + basis * Vector3(i + 0.5, 0, -0.43)
+		if _chamber and anchor.x < YOKE.x and absf(anchor.z - YOKE.z) < 2.0:
+			continue
 		_box(anchor + Vector3.UP * 1.9, Vector3(1, 3.8, 0.6), IRON, angle)
 		for y in [0.19, 3.35]:
 			_box(anchor + Vector3.UP * y, Vector3(0.99, 0.37, 1), TRIM, angle)
 	for i in range(0, length + 1, 2):
 		var pier := origin + basis * Vector3(i, 0, -0.16)
+		if _chamber and pier.x < YOKE.x and absf(pier.z - 1.0 - YOKE.z) < 2.0:
+			continue
 		if i != jamb:
 			for j in 6:
 				var size := 0.6 if j == 0 or j == 4 else 0.42

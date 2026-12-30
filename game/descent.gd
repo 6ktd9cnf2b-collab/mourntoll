@@ -10,9 +10,9 @@ const FloorState = preload("res://game/floor_state.gd")
 const Room = preload("res://game/room.gd")
 const Skills = preload("res://game/skills.gd")
 const DEPTHS := 3
-const HOME := 4
-const UP := 5
-const DOWN := 6
+const HOME := Dungeon.CHAMBER + 1
+const UP := HOME + 1
+const DOWN := UP + 1
 const NONE := -1
 const DROP_SPACING := 1.125
 
@@ -35,6 +35,7 @@ var inventory: Inventory
 var skills: Skills
 var current := Dungeon.ENTRY
 var returned := false
+var completed := false
 var _destination := NONE
 var _target: Loot
 var _waves: Array = []
@@ -58,7 +59,8 @@ func _enter(index: int, spawn: Vector2, hero: Fighter) -> void:
 	_delay = 0.0
 	_waves = []
 	apply_gear()
-	if index not in visited and plan.guarded(index):
+	var cleared := index in visited or (index == Dungeon.CHAMBER and completed)
+	if not cleared and plan.guarded(index):
 		_waves = _roster()
 		game.setup(_waves.front(), plan.enemy(index))
 		skills.reset()
@@ -72,6 +74,8 @@ func _enter(index: int, spawn: Vector2, hero: Fighter) -> void:
 
 
 func _roster() -> Array:
+	if current == Dungeon.CHAMBER:
+		return [["boss"]]
 	if depth == 0:
 		return [["warden"]]
 	if depth == 1:
@@ -90,7 +94,7 @@ func restore(index: int, known: Array[int], guarded_room: bool, hp: int) -> void
 	if guarded_room:
 		visited.erase(index)
 	var spawn := Dungeon.START
-	if index != Dungeon.ENTRY:
+	if index not in [Dungeon.ENTRY, Dungeon.CHAMBER]:
 		var previous := Dungeon.ENTRY if index == Dungeon.HUB else Dungeon.HUB
 		spawn = Room.arrival(plan.cells[previous] - plan.cells[index])
 	_enter(index, spawn, Fighter.new(Fighter.HERO))
@@ -122,12 +126,16 @@ func forward() -> int:
 		Dungeon.HUB:
 			return Dungeon.EXIT
 		Dungeon.EXIT:
-			return DOWN if depth + 1 < DEPTHS else HOME
+			return DOWN if depth + 1 < DEPTHS else Dungeon.CHAMBER
+		Dungeon.CHAMBER:
+			return HOME
 		_:
 			return Dungeon.HUB
 
 
 func connections() -> Array[int]:
+	if current == Dungeon.CHAMBER:
+		return [Dungeon.EXIT, HOME]
 	var neighbors: Array[int] = []
 	for direction in game.room.doors:
 		neighbors.append(plan.cells.find(plan.cells[current] + direction))
@@ -139,7 +147,9 @@ func connections() -> Array[int]:
 
 
 func threshold(index: int) -> Vector2:
-	if index in [HOME, UP, DOWN]:
+	if current == Dungeon.CHAMBER and index == Dungeon.EXIT:
+		return Room.door_point(Vector2i.DOWN)
+	if index in [HOME, UP, DOWN, Dungeon.CHAMBER]:
 		return plan.stairs(current)
 	return Room.door_point(plan.cells[index] - plan.cells[current])
 
@@ -246,6 +256,12 @@ func _finish_wave() -> void:
 	if _wave + 1 < _waves.size():
 		_delay = 1.0
 		return
+	if current == Dungeon.CHAMBER:
+		completed = true
+		var reward := mini(32, Inventory.MAX_GOLD - inventory.gold)
+		inventory.gold += reward
+		victory.emit(reward, 0, "")
+		return
 	var guarantee := Loot.WEAPON if current == Dungeon.ENTRY else ""
 	var item := Loot.roll(floors[depth].loot_seed(current), guarantee)
 	if item != null:
@@ -279,5 +295,10 @@ func _arrive() -> void:
 	elif _destination != NONE:
 		var index := _destination
 		_destination = NONE
-		var direction := plan.cells[current] - plan.cells[index]
-		_enter(index, Room.arrival(direction), game.hero)
+		if index == Dungeon.CHAMBER:
+			_enter(index, Dungeon.START, game.hero)
+		elif current == Dungeon.CHAMBER:
+			_enter(index, plan.stairs(index), game.hero)
+		else:
+			var direction := plan.cells[current] - plan.cells[index]
+			_enter(index, Room.arrival(direction), game.hero)

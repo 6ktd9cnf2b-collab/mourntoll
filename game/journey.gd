@@ -11,6 +11,12 @@ var skills := Skills.new()
 var spoke := false
 var returned := false
 var run: Descent
+var completed := false:
+	get: return run.completed if run else completed
+	set(value):
+		completed = value
+		if run:
+			run.completed = value
 
 
 func _init(value: int) -> void:
@@ -20,11 +26,14 @@ func _init(value: int) -> void:
 func depart() -> void:
 	if run:
 		return
+	var remembered := completed
 	run = Descent.new(seed_value, inventory, skills)
+	run.completed = remembered
 
 
 func return_home() -> void:
 	if run and run.returned:
+		completed = run.completed
 		run = null
 		returned = true
 		seed_value = (seed_value + 1) % (Dungeon.MAX_SEED + 1)

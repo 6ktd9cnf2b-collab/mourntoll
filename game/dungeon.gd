@@ -7,7 +7,7 @@ const ATTEMPTS := 16
 const START := Vector2(-3.7, 2.4)
 const CACHE_LOOT := Vector2(-1, 1)
 const DIRECTIONS := [Vector2i.RIGHT, Vector2i.UP, Vector2i.LEFT, Vector2i.DOWN]
-enum { ENTRY, HUB, EXIT, CACHE }
+enum { ENTRY, HUB, EXIT, CACHE, CHAMBER }
 
 var seed_value: int
 var cells: Array[Vector2i]
@@ -56,22 +56,24 @@ func doors(index: int) -> Array[Vector2i]:
 
 
 func room(index: int) -> Room:
+	if index == CHAMBER:
+		return Room.new(1, [Vector2i.DOWN])
 	return Room.new(variants[index], doors(index))
 
 
 func guarded(index: int) -> bool:
-	return index == ENTRY or index == EXIT
+	return index in [ENTRY, EXIT, CHAMBER]
 
 
 func enemy(index: int) -> Vector2:
-	if index == ENTRY:
+	if index in [ENTRY, CHAMBER]:
 		return Vector2(1.25, -3.4)
 	return Vector2(cells[EXIT] - cells[HUB]) * 2.85
 
 
 func stairs(index: int) -> Vector2:
 	match index:
-		ENTRY:
+		ENTRY, CHAMBER:
 			return Vector2(-5.8, 3.8)
 		EXIT:
 			return Vector2(4.8, -3.8)

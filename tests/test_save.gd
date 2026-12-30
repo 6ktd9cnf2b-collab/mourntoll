@@ -29,6 +29,7 @@ func run(check: Callable) -> void:
 	_files(data, check)
 	_old_levels(data, check)
 	_bad_levels(check)
+	_finale(check)
 	_journey(trip, check)
 
 
@@ -36,6 +37,7 @@ func _old_levels(data: Dictionary, check: Callable) -> void:
 	for version in [1, 2]:
 		var old := data.duplicate(true)
 		old.version = version
+		old.erase("completed")
 		old.xp = 200
 		old.active = "banish"
 		if version == 1:
@@ -52,7 +54,8 @@ func _old_levels(data: Dictionary, check: Callable) -> void:
 			and trip.skills.active == ("smash" if version == 1 else "banish") and trip.spoke == (version == 2),
 			"Version %d erhält Raum, Lebenspunkte, Gespräch und Fortschritt" % version)
 		var saved := Checkpoint.encode(trip)
-		check.call(saved.version == 3 and saved.level.depth == 0 and saved.level.floors.size() == 3,
+		check.call(saved.version == 4 and not saved.completed
+			and saved.level.depth == 0 and saved.level.floors.size() == 3,
 			"Version %d wird auf der ersten von drei Ebenen fortgesetzt" % version)
 		check.call(saved.level.floors[0].ground == old.level.ground
 			and saved.level.floors[1].ground.size() == 1 and saved.level.floors[2].ground.size() == 1,
@@ -111,6 +114,69 @@ func _bad_levels(check: Callable) -> void:
 	check.call(Checkpoint.decode(invalid) == null, "Zu viele Bodenfunde auf einer Ebene")
 
 
+func _finale(check: Callable) -> void:
+	var trip := Journey.new(42)
+	trip.depart()
+	var old := Checkpoint.encode(trip)
+	old.version = 3
+	old.erase("completed")
+	old.level.depth = 2
+	old.level.room = "shaft"
+	old.level.guarded = false
+	for state in old.level.floors:
+		state.visited = ["entry", "junction", "shaft"]
+	trip = Checkpoint.decode(old)
+	var gate := Checkpoint.encode(trip)
+	check.call(gate.version == 4 and not gate.completed and gate.level == old.level,
+		"Version 3 bleibt am geöffneten Glockentor mit allen Funden und offenem Auftrag")
+	check.call(Pilgrim.visit(trip.run, Dungeon.CHAMBER), "Der alte Spielstand führt in die Glockenkammer")
+	var chamber := Checkpoint.encode(trip)
+	_bad_finale(chamber, check)
+	trip = Checkpoint.decode(chamber)
+	check.call(trip != null and trip.run.guarded() and not trip.run.game.alert,
+		"Vor dem letzten Kampf wird die Kammer sicher wiederhergestellt")
+	if not trip:
+		return
+	trip.run.game.warden_pos = trip.run.game.hero_pos + Vector2.UP
+	trip.run.game.warden.hp = 1
+	check.call(trip.run.cast().is_empty() and not trip.run.guarded(), "Der letzte Schlag befreit die Kammer")
+	trip.run.drop(Loot.make("elixir"))
+	var won := Checkpoint.encode(trip)
+	trip = Checkpoint.decode(JSON.parse_string(JSON.stringify(won, "", true, true)))
+	check.call(won.completed and won.gold == gate.gold + 32 and not trip.run.guarded() and Checkpoint.encode(trip) == won,
+		"Der Sieg mit Bodenfunden und einmaliger Belohnung übersteht das Laden")
+	check.call(Pilgrim.visit(trip.run, Dungeon.EXIT), "Nach dem Sieg ist der Weg zum Glockentor frei")
+	trip = Checkpoint.decode(Checkpoint.encode(trip))
+	check.call(Pilgrim.visit(trip.run, Dungeon.CHAMBER) and not trip.run.guarded()
+		and trip.inventory.gold == won.gold and trip.run.ground().size() == 1,
+		"Wiederbesuch nach dem Laden erhält den Fund und vergibt die Prämie kein zweites Mal")
+	check.call(Pilgrim.visit(trip.run, trip.run.HOME), "Nach dem Sieg ist die Rückkehr möglich")
+	trip.return_home()
+	trip = Checkpoint.decode(Checkpoint.encode(trip))
+	check.call(trip.run == null and trip.returned and trip.completed,
+		"Das Dorf behält den Abschluss")
+	trip.depart()
+	trip = Checkpoint.decode(Checkpoint.encode(trip))
+	check.call(trip.run.completed and trip.run.guarded() and trip.inventory.gold == won.gold,
+		"Beim nächsten Abstieg bleibt der einmalige Sieg trotz unbesuchter Kammer gültig")
+
+
+func _bad_finale(chamber: Dictionary, check: Callable) -> void:
+	for key in ["completed", "upper", "item", "gate", "alive", "unguarded", "left", "old"]:
+		var broken := chamber.duplicate(true)
+		var level: Dictionary = broken.level
+		match key:
+			"completed": broken.erase("completed")
+			"upper": level.floors[0].visited.append("chamber")
+			"item": level.floors[1].ground[0].place = "chamber"
+			"gate": level.floors[2].visited.erase("shaft")
+			"alive": broken.completed = true
+			"unguarded": level.guarded = false
+			"left": level.room = "shaft"
+			"old": broken.version = 3
+		check.call(Checkpoint.decode(broken) == null, "Ungültiger Kammerzustand %s" % key)
+
+
 func _journey(trip: Journey, check: Callable) -> void:
 	trip.depart()
 	var run := trip.run
@@ -150,7 +216,7 @@ func _wait(trip: Journey) -> void:
 
 func _bad_records(data: Dictionary, check: Callable) -> void:
 	for pair in [["gold", -1], ["gold", 2.5], ["gold", "30"], ["xp", 9999999],
-			["active", "unknown"], ["seed", true], ["version", 20], ["quest", "other"]]:
+			["active", "unknown"], ["seed", true], ["version", 20], ["quest", "other"], ["completed", 1]]:
 		var broken := data.duplicate(true)
 		broken[pair[0]] = pair[1]
 		check.call(Checkpoint.decode(broken) == null, "Ungültiges Feld %s zurückgewiesen" % pair[0])
@@ -162,6 +228,7 @@ func _bad_records(data: Dictionary, check: Callable) -> void:
 	check.call(Checkpoint.decode(unknown) == null, "Unbekannte Gegenstände verhindern Teilladen")
 	var old := data.duplicate(true)
 	old.version = 1
+	old.erase("completed")
 	old.erase("active")
 	old.erase("spoke")
 	var migrated := Checkpoint.decode(old)

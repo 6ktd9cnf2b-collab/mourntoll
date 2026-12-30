@@ -26,6 +26,9 @@ func run(check: Callable) -> void:
 			"Seed %d · sechs Raumprämien, je Ebene vier Münzen mehr pro Sieg" % value)
 		if backtrack:
 			check.call(_return_path(trial), "Seed %d · freie Rückwege und keine doppelten Funde" % value)
+		else:
+			check.call(Pilgrim.visit(trial, Dungeon.CHAMBER) and Pilgrim.fight(trial) and trial.completed,
+				"Seed %d · ohne Funde bis zum Sieg in der Glockenkammer" % value)
 		check.call(Pilgrim.visit(trial, Descent.HOME) and trial.returned,
 			"Seed %d · über die richtige Treppe zurück ins Dorf" % value)
 	for depth in 3:
@@ -42,7 +45,7 @@ func _floor(trial: Descent, depth: int, backtrack: bool) -> bool:
 		return false
 	if not Pilgrim.visit(trial, Dungeon.EXIT):
 		return false
-	var down := Descent.DOWN if depth < 2 else Descent.HOME
+	var down := Descent.DOWN if depth < 2 else Dungeon.CHAMBER
 	if not _safe(trial, down) or not Pilgrim.fight(trial):
 		return false
 	return depth == 2 or Pilgrim.visit(trial, Descent.DOWN)

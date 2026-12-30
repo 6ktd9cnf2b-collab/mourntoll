@@ -37,6 +37,10 @@ func _passages(depth: int, check: Callable) -> void:
 	for variant in Room.PILLAR_CENTERS.size():
 		var room := Room.new(variant, doors, depth)
 		var stairs := plan.stairs(Dungeon.ENTRY if variant == 0 else Dungeon.EXIT)
+		for block: Rect2 in room.pillars + room.walls:
+			check.call(not room.walkable(block.get_center())
+				and room.path(stairs, block.get_center()).is_empty(),
+				"Auch ausgeblendete Aufbauten auf Ebene %d bleiben gesperrt" % (depth + 1))
 		for side in room.doors:
 			var arrival := Room.arrival(side)
 			var door := Room.door_point(side)

@@ -341,38 +341,24 @@ func _bronze_dust() -> void:
 
 
 func _person(role: Vector2, angle: float, cloth: Color) -> void:
+	const Resident = preload("res://art/resident.gd")
 	_place(landmark(role), angle)
-	var skin := Color("bd8259")
-	var pale := Color("ead6b4")
-	var width := 0.34 if role == SMITH else 0.28
-	for side: int in [-1, 1]:
-		_post(Vector3(side * 0.13, 0, 0), 0.115, 0.105, 0.72, SHADE)
-		var shoulder := Vector3(side * width, 1.16, 0)
-		var hand := Vector3(side * (width + 0.07), 0.83, 0.26)
-		_beam(shoulder, hand, 0.17, skin if role == SMITH else cloth)
-		_box(hand, Vector3.ONE * 0.16, skin)
-	_post(Vector3.UP * 0.62, width * 0.8, width, 0.66, cloth)
-	_post(Vector3.UP * 0.73, width * 0.88, width * 0.94, 0.11, SHADE)
-	_post(Vector3.UP * 1.27, 0.18, 0.22, 0.35, skin)
-	for x in [-0.08, 0.08]:
-		_box(Vector3(x, 1.48, 0.18), Vector3(0.048, 0.04, 0.035), SHADE)
+	var kind := Resident.Role.ELDER
 	if role == SMITH:
-		_post(Vector3.UP * 1.55, 0.23, 0.15, 0.13, Color("7a3928"))
-		_post(Vector3(0, 1.16, 0.17), 0.045, 0.175, 0.25, Color("983b22"))
-		_box(Vector3(0, 0.88, 0.25), Vector3(0.43, 0.67, 0.1), OAK)
-		_beam(Vector3(0.42, 0.78, 0.06), Vector3(0.42, 1.13, 0.64), 0.08, WOOD)
-		_box(Vector3(0.42, 1.13, 0.64), Vector3(0.2, 0.41, 0.21), IRON, Basis(Vector3.RIGHT, 0.54))
+		kind = Resident.Role.SMITH
 	elif role == MERCHANT:
-		_post(Vector3.UP * 0.1, 0.39, 0.23, 0.65, cloth)
-		_box(Vector3(0, 0.54, 0.31), Vector3(0.37, 0.46, 0.055), pale)
-		_post(Vector3(0, 1.53, -0.04), 0.25, 0.19, 0.18, pale)
-		_post(Vector3(0, 1.65, -0.15), 0.14, 0.09, 0.15, pale)
-		_post(Vector3.UP * 1.17, 0.35, 0.16, 0.19, Color("337069"))
-	else:
-		_post(Vector3.UP * 0.16, 0.35, 0.23, 0.63, cloth)
-		_post(Vector3(0, 0.99, 0.22), 0.02, 0.15, 0.4, pale)
-		_post(Vector3.UP * 1.56, 0.36, 0.36, 0.07, OAK)
-		_post(Vector3.UP * 1.62, 0.245, 0.175, 0.19, WOOD)
-		_box(Vector3(0.43, 0.84, 0.43), Vector3(0.07, 1.68, 0.07), OAK)
-		_lantern(Vector3(0.43, 1.58, 0.43))
-		_light(Vector3(0.56, 1.65, 0.52), FIRE, 1.45, 3.65)
+		kind = Resident.Role.MERCHANT
+	var person := Resident.new().model(kind, cloth)
+	person.transform = _frame
+	if role == MERCHANT:
+		person.scale = Vector3.ONE * 0.95
+	add_child(person)
+	if role == RESIDENT:
+		var lamp := Resident.STAFF + Vector3.UP * 1.443
+		_post(lamp - Vector3.UP * 0.122, 0.089, 0.101, 0.242, LIGHT, 8, true)
+		_post(lamp - Vector3.UP * 0.158, 0.062, 0.121, 0.058, BRONZE)
+		_post(lamp + Vector3.UP * 0.121, 0.136, 0.04, 0.09, SHADE)
+		for i in 4:
+			var post := lamp + Vector3.BACK.rotated(Vector3.UP, i * PI / 2) * 0.101
+			_post(post - Vector3.UP * 0.125, 0.012, 0.012, 0.25, SHADE)
+		_light(lamp + Vector3(0.17, 0.11, 0.085), FIRE, 1.45, 3.65)

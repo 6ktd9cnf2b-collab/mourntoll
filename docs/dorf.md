@@ -12,9 +12,11 @@ am Zaun. Handel und Gespräch sind freiwillig.
 ## Aufbau und lokale Prüfung
 
 Die [Dorfansicht](../art/village.gd) und ihre [Bauteile](../art/village_parts.gd)
-sind eigene GDScript-Modelle. Godot baut sie beim Start aus einfachen
-Formen auf. Es gibt keine zusätzlichen Modelle, Texturen oder Importschritte.
-Eine Einheit entspricht wie im [Gewölbe](raumteile.md) einem Meter.
+sind eigene GDScript-Modelle. Holz und Pflaster nutzen denselben
+[Materialatlas](raumteile.md#quellen-und-prüfung) wie das Gewölbe.
+Die drei [Dorfbewohner](../art/resident.gd) tragen Schürze, Schultertuch
+oder Mantel. Der Pilger senkt die Klinge und hält lange Waffen aufrecht.
+Beim Abstieg wechselt er in Kampfhaltung. Eine Einheit entspricht einem Meter.
 
 Alle Laufziele liegen auf einem konvexen Platz. Deshalb kann die Figur
 zwischen beliebigen Zielen geradeaus laufen. Die Personen und der Brunnen

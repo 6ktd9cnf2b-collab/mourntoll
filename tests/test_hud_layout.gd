@@ -2,6 +2,7 @@ extends RefCounted
 
 const Journey = preload("res://game/journey.gd")
 const Loot = preload("res://game/loot.gd")
+const Duel = preload("res://game/duel.gd")
 
 
 class Probe extends "res://art/hud.gd":
@@ -24,7 +25,7 @@ func run(check: Callable) -> void:
 	var camera := Camera3D.new()
 	viewport.add_child(camera)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.position = Vector3(12, 14.5, 12)
+	camera.position = Duel.VAULT_OFFSET + Vector3.UP * 0.5
 	camera.look_at(Vector3.UP * 0.5)
 	var hud := Probe.new()
 	viewport.add_child(hud)

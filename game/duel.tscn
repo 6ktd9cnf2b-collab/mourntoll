@@ -6,15 +6,15 @@
 
 [sub_resource type="Environment" id="Environment_crypt"]
 background_mode = 1
-background_color = Color(0.022, 0.036, 0.06, 1)
+background_color = Color(0.003, 0.004, 0.006, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.53, 0.66, 0.82, 1)
-ambient_light_energy = 0.33
+ambient_light_color = Color(0.61, 0.67, 0.75, 1)
+ambient_light_energy = 0.21
 tonemap_mode = 2
 tonemap_white = 4.0
 glow_enabled = true
-glow_intensity = 0.9
-glow_bloom = 0.04
+glow_intensity = 0.67
+glow_bloom = 0.025
 
 [node name="Duel" type="Node3D"]
 script = ExtResource("1_duel")
@@ -24,8 +24,8 @@ environment = SubResource("Environment_crypt")
 
 [node name="Moon" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-44, 108, 0)
-light_color = Color(0.52, 0.84, 1, 1)
-light_energy = 0.85
+light_color = Color(0.78, 0.85, 1, 1)
+light_energy = 0.64
 shadow_enabled = true
 shadow_blur = 0.8
 directional_shadow_max_distance = 42.0

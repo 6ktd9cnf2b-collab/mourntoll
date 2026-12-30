@@ -28,22 +28,26 @@ Tritts. Die Beutel erkennt man am gebundenen Hals und zwei hellen Rauten.
 
 | Ebene | Architektur | Boden |
 | --- | --- | --- |
-| Vorkrypta | [Steinsarg](../art/tomb.gd) mit gebrochenem Nimbus, Grabkreuz und Kerzen unter Spitzbögen | Steinplatten, Messingring und ausgefranste Läufer |
-| Salzstollen | [Salzlore](../art/mine.gd) mit Spitzhacke, Felsinseln, Grubenholz und Seillampen | Durchgehender Fels mit Salzadern und Gleisen zwischen den Inseln |
-| Glutgießerei | [Kipptiegel](../art/foundry.gd) mit Handrad, Ketten und Schmelze, seitliche Öfen und Glockenformen | Genietete Randplatten und Gussrinnen unter begehbaren Rosten |
+| Vorkrypta | Geflügelte Trauernde auf dem [Steinsarg](../art/tomb.gd), Grabnischen und vergitterte Arkaden | Abgetretene Steinplatten, Wachsreste, Messingring und ausgefranste Läufer |
+| Salzstollen | [Salzlore](../art/mine.gd) mit Spitzhacke, gebrochene Felswände, Grubenholz und Seillampen | Salzkrusten, Geröll und Gleise zwischen den Felsinseln |
+| Glutgießerei | [Kipptiegel](../art/foundry.gd) mit Handrad und fließender Schmelze, Ofenrohre und Feuer hinter Rosten | Genietete Randplatten, Ölflecken und Gussrinnen unter begehbaren Rosten |
 
 Die Einlagen liegen flach unter den Lauf- und Angriffsmarkierungen.
 Vier Grundrisse je Ebene bestimmen die Laufwege. Begonnene Abstiege
 behalten die [Geometrie ihrer Generatorversion](spielstand.md).
 Am letzten Ausgang hängt
-über der Treppe eine Glocke am Joch. Ihr Umriss entsteht aus dem
-Querschnitt von Klöppel, Schlagring, Flanke und Krone.
+über der Treppe eine [Glocke](../art/bell.gd) am Joch. In der Glockenkammer
+schwingen Flanke, Schlagring und Krone gemeinsam. Der Klöppel pendelt separat.
 
 Der [Oberflächenshader](../art/masonry.gdshader) nutzt eine einmal pro Prozess
-erzeugte, nahtlos wiederholbare Körnung und ein Netz aus feinen Rissen.
+erzeugte Körnung und einen Atlas mit Kalkstein, Salzgestein, Eisen und Eiche.
+Die [Steine](../art/ashlar.gd) haben abgeschrägte Kanten. Relief und
+Rauheit folgen den Poren, Rissen und Ablagerungen des Materials.
 An abgenutzten und feuchten Stellen reflektiert der Boden das Licht stärker.
 Die [Flammen](../art/flame.gdshader) flackern in zwei übereinander aufsteigenden
-Schichten. Ein warmes Licht folgt dem Pilger. Mit einem verdeckenden Aufbau
+Schichten. Ein warmes Licht folgt dem Pilger. In diesem Licht werfen
+nur die Figuren Schatten, damit Mauern neben dem Pilger ihn nicht
+verdunkeln. Mit einem verdeckenden Aufbau
 verschwindet dessen eigenes Licht. Jeder Raum hat ein gerichtetes Licht über der nächsten
 Schwelle. Die Position folgt demselben Ziel wie das sichtbare Glockensignal.
 Weiche Schatten direkt unter dem Pilger und bis zu zwei Gegnern ergänzen
@@ -51,12 +55,27 @@ den gerichteten Schattenwurf. Beutel und Laufziele lösen nur die Sichtfreigabe 
 
 ## Quellen und Prüfung
 
-Modelle, Materialfarben und Licht der Raumteile und Beutel entstehen aus
-eigenem GDScript, Shadercode und Godots Grundformen. Die Skripte sind die Quelldateien.
-Es gibt keine externen Modelle oder Texturen, zusätzliche Lizenzen oder
-separate Exportdateien für diese Teile. Der [Projektimport](../README.md)
-genügt. Beim Spielstart und Raumwechsel baut Godot die Modelle aus den
-Skripten auf. Der Raum-Seed bestimmt die Plattenfolge und das Geröll.
+Der [Projektimport](../README.md) genügt zum Spielen und Testen.
+Godot baut die [Rückwände](../art/architecture.gd), die [Gegenstände am Rand](../art/relics.gd)
+und die übrigen Raumteile aus eigenen Skripten auf. Der Raum-Seed bestimmt
+die Plattenfolge, die Ablagerungen und das Geröll.
+
+Der [Materialatlas](../art/surfaces.png) entstand mit dem integrierten
+Werkzeug OpenAI Imagegen für Mourntoll, ohne Bildvorlage. Die
+[Grabfigur](../art/mourner.glb) wurde mit einem eigenen
+[Blender-Skript](../tools/mourner.py) modelliert. Es erzeugt das Netz
+und die Farbwerte der Oberflächen. Beide Dateien liegen mitsamt den
+Godot-Importvorgaben im Repository. Das Spiel benötigt keine Verbindung
+zu einem Bilderdienst. Zur erneuten Erzeugung der GLB-Datei im Projektordner
+mit Blender 5.3.1 genügt folgender Aufruf.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 --python tools/mourner.py
+```
+
+Danach den Godot-Import wiederholen. Der [Materialtest](../tests/test_materials.gd)
+prüft die Kanten der Steine, die Schattenebenen und die Ausdehnung der
+Grabfigur einschließlich ihrer Flügel.
 
 Der [Geometrietest](../tests/test_crypt.gd) tastet die Steine an allen vier
 Wänden ab und prüft freie Sicht, Stufen und Beutel beim Raumwechsel. Im
@@ -67,7 +86,7 @@ abgelaufen. Anhand der Bilder wurden die vordere Ecke geschlossen und
 die Bögen neben den Durchgängen abgestützt. Der zweite Durchlauf zeigte
 die Figur an allen vier Türseiten und auf beiden Treppen.
 
-### Vergleich der Architektur in #27
+### Erster Vergleich der Architektur in #27
 
 Auf dem M2 Pro mit Godot 4.8, Metal und 1280 × 800 wurden der Eingang
 (Seed 13) und der Ausgang (Seed 42) aller drei Ebenen mit dem Stand
@@ -104,4 +123,35 @@ Die erste Sichtprobe in Graustufen zeigte zu ähnliche Räume. Auch nach einer
 Daraufhin bekamen die Ebenen jeweils einen eigenen Aufbau mit Grabkreuz,
 Lore oder Gusstiegel und eine überarbeitete Beleuchtung. Auch beim dritten
 Versuch konnte die Testperson die sechs unbeschrifteten Graustufenbilder
-nicht zuordnen. Das Kriterium zur Erkennbarkeit bleibt offen.
+nicht zuordnen.
+
+### Zweiter Vergleich mit neuen Modellen und Materialien
+
+Der Vergleich mit `ad3dca9` nutzt dieselben Positionen, Seeds, Auflösungen
+und Messintervalle. Im Gewölbe blickt die Kamera nun unter einem Winkel
+von 30 Grad auf den Boden. Im Dorf bleibt der bisherige Winkel erhalten.
+Für die sechs Bildpaare bei 1280 × 800 wurde auch der alte Stand in
+einer separaten Kopie mit 30 Grad aufgenommen. Die Zeitmessungen nutzen
+jeweils den regulären Kamerawinkel der beiden Versionen.
+
+Die Tabelle zeigt das 95. Perzentil der Bildzeiten in Millisekunden
+bei 1280 × 800 und den Anteil bis einschließlich 16,7 ms nach dem Umbau.
+
+| Ebene | Seed | Vorher | Nachher | Im Zeitbudget |
+| --- | ---: | ---: | ---: | ---: |
+| Vorkrypta | 13 | 13,48 | 13,17 | 178/180 |
+| Vorkrypta | 42 | 8,52 | 13,10 | 179/180 |
+| Salzstollen | 13 | 13,59 | 10,71 | 178/180 |
+| Salzstollen | 42 | 8,50 | 13,74 | 178/180 |
+| Glutgießerei | 13 | 8,47 | 13,61 | 178/180 |
+| Glutgießerei | 42 | 8,54 | 13,47 | 176/180 |
+
+Alle sechs Stichproben auf dem M2 Pro erfüllen die Grenze von 95 %.
+Bei 3456 × 2168 im Vollbild lagen alle 1080 Zeitabstände unter
+16,7 ms, das 95. Perzentil je nach Szene zwischen 5,83 und 6,67 ms.
+Bei einer zusätzlichen Sichtprobe blieben im Titelbild, im Dorf, beim
+Angriff, im Inventar und im Pausenmenü alle sichtbaren Schaltflächen
+innerhalb des Bildschirms.
+
+Die neue Sichtprobe umfasst die sechs Räume in Graustufen ohne HUD.
+Die Zuordnung aller sechs Bilder durch eine Testperson steht noch aus.

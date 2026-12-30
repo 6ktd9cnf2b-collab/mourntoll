@@ -21,29 +21,37 @@ static func build(f, id: String) -> void:
 		"shroud":
 			_cloak(f, f.SCARF, 0.94, 0.44, 0.24)
 			# Ein hoher, heller Kragen rahmt die Kapuze auch von hinten.
-			f._span(Vector3(0, -0.15, 0), Vector3(0, 0.13, 0.04), 0.28, 0.42, f.IVORY, 0.44)
-			f._span(Vector3(0, 0.11, 0.04), Vector3(0, 0.15, 0.04), 0.42, 0.43, f.GOLD, 0.45)
+			for i in 4:
+				var r := 0.252 + 0.021 * i
+				var start := Vector3(0, -0.116 + i * 0.049, 0.047)
+				f._span(start, start + Vector3.UP * 0.056, r, r + 0.02, f.IVORY, 0.43)
+			f._span(Vector3(0, 0.069, 0.047), Vector3(0, 0.094, 0.047), 0.332, 0.336, f.GOLD, 0.45)
 
 
 static func _jerkin(f) -> void:
-	f._band(0.13, 0.52, 0.27, 0.41, f.ASH)
+	f._band(0.13, 0.52, 0.295, 0.427, f.ASH)
 	f._band(0.08, 0.16, 0.28, 0.29, f.DARK)
 	for side: int in [-1, 1]:
 		var shoulder := Vector3(side * 0.29, 0.61, -0.17)
-		f._span(shoulder, Vector3(0, 0.36, -0.3), 0.065, 0.04, f.DARK, 0.6)
-		f._span(shoulder, Vector3(side * 0.33, 0.67, 0.18), 0.1, 0.09, f.BRONZE)
-	f._span(Vector3(0, 0.36, -0.29), Vector3(0, 0.36, -0.36), 0.09, 0.07, f.GOLD, 1.0, 4)
+		var clasp := Vector3(0, 0.36, -0.337)
+		f._span(shoulder, clasp, 0.065, 0.04, f.DARK, 0.6)
+		f._span(shoulder, Vector3(side * 0.33, 0.618, 0.18), 0.061, 0.058, f.LEATHER)
+		for i in 4:
+			var stud := shoulder.lerp(clasp, i * 0.23) + Vector3.FORWARD * 0.039
+			f._span(stud, stud + Vector3.FORWARD * 0.021, 0.017, 0.012, f.GOLD)
+	f._span(Vector3(0, 0.36, -0.313), Vector3(0, 0.36, -0.373), 0.09, 0.07, f.GOLD, 1.0, 4)
 
 
 static func _plate(f) -> void:
 	f._band(0.09, 0.5, 0.27, 0.44, f.GOLD)
-	f._band(0.5, 0.63, 0.44, 0.31, f.IVORY)
+	f._band(0.5, 0.608, 0.44, 0.271, f.SILVER)
 	f._span(Vector3(0, 0.56, -0.32), Vector3(0, 0.09, -0.23), 0.095, 0.035, f.SILVER, 0.75, 4)
 	for side: int in [-1, 1]:
 		var pad := Vector3(side * 0.39, 0.55, 0)
-		f._span(pad, pad + Vector3.UP * 0.15, 0.24, 0.18, f.SILVER)
-		f._span(pad + Vector3.UP * 0.13, pad + Vector3.UP * 0.19, 0.21, 0.11, f.GOLD)
-		f._span(pad, pad + Vector3.DOWN * 0.045, 0.25, 0.24, f.STEEL)
+		f._sculpture.oval(pad, Vector3(0.232, 0.15, 0.232), f.SILVER, f.Sculpture.METAL, 24)
+		f._span(pad + Vector3.UP * 0.09, pad + Vector3.UP * 0.117, 0.206, 0.153, f.GOLD)
+		f._span(pad, pad + Vector3.DOWN * 0.034, 0.249, 0.257, f.STEEL)
+		f._span(pad + Vector3.DOWN * 0.034, pad + Vector3.DOWN * 0.047, 0.257, 0.25, f.GOLD)
 
 
 static func _mail(f) -> void:
@@ -70,15 +78,20 @@ static func _cap(f) -> void:
 
 
 static func _helm(f) -> void:
-	f._band(0.72, 0.94, 0.27, 0.31, f.GOLD)
+	f._band(0.72, 0.94, 0.27, 0.31, f.BRONZE)
 	f._band(0.88, 0.97, 0.32, 0.32, f.DARK)
-	f._band(0.96, 1.19, 0.32, 0.3, f.GOLD)
-	f._band(1.16, 1.21, 0.32, 0.31, f.SILVER)
-	f._span(Vector3.UP * 1.2, Vector3.UP * 1.235, 0.19, 0.13, f.BRONZE, 1.0, 4)
+	f._band(0.96, 1.136, 0.32, 0.297, f.STEEL)
+	f._band(0.955, 0.993, 0.334, 0.324, f.GOLD)
+	f._band(1.117, 1.149, 0.312, 0.298, f.SILVER)
+	f._band(1.148, 1.191, 0.302, 0.247, f.STEEL)
+	f._band(1.187, 1.214, 0.248, 0.123, f.STEEL)
 	f._span(Vector3(0, 0.74, -0.33), Vector3(0, 1.17, -0.25), 0.056, 0.038, f.SILVER)
 	for side: int in [-1, 1]:
 		var cheek := Vector3(0.123 * side, 0.8, -0.21)
 		f._span(cheek, cheek + Vector3.FORWARD * 0.11, 0.127, 0.088, f.BRONZE, 1.05, 6)
+		for i in 3:
+			var vent := cheek + Vector3(0.044 * (i - 1), 0, -0.114)
+			f._span(vent - Vector3.UP * 0.043, vent + Vector3.UP * 0.042, 0.013, 0.013, f.DARK)
 
 
 static func _mask(f) -> void:
@@ -102,9 +115,12 @@ static func _handle(f) -> void:
 
 static func _buckler(f) -> void:
 	_handle(f)
-	f._span(Vector3.FORWARD * 0.07, Vector3.FORWARD * 0.15, 0.29, 0.27, f.BRONZE, 1.0, 12)
-	f._span(Vector3.FORWARD * 0.14, Vector3.FORWARD * 0.17, 0.235, 0.21, f.STEEL, 1.0, 12)
+	f._span(Vector3.FORWARD * 0.07, Vector3.FORWARD * 0.15, 0.29, 0.27, f.BRONZE, 1.0, 24)
+	f._span(Vector3.FORWARD * 0.14, Vector3.FORWARD * 0.17, 0.235, 0.21, f.STEEL, 1.0, 24)
 	f._span(Vector3.FORWARD * 0.16, Vector3.FORWARD * 0.25, 0.14, 0.055, f.GOLD)
+	for i in 12:
+		var stud := Vector3.FORWARD * 0.15 + Vector3.UP.rotated(Vector3.FORWARD, TAU * i / 12) * 0.25
+		f._span(stud, stud + Vector3.FORWARD * 0.012, 0.015, 0.012, f.GOLD)
 
 
 static func _shield(f, tower: bool) -> void:
@@ -128,12 +144,5 @@ static func _shield(f, tower: bool) -> void:
 
 
 static func _cloak(f, cloth: Color, length: float, width: float, fringe: float) -> void:
-	for i in range(-2, 3):
-		var fold := Vector3(i * 0.12, 0, 0)
-		var hem := Vector3(i * width * 0.5, -length + 0.045 * absf(i), 0.29 - 0.075 * absf(i))
-		var tint: Color = f.IVORY if abs(i) == 1 else cloth
-		var radius := width * 0.31
-		f._span(fold, hem, 0.1, radius, tint, 0.44)
-		var end := hem + Vector3(0, -fringe * (1.0 if i % 2 == 0 else 0.4), 0.055)
-		f._span(hem, end, radius, 0.015, tint, 0.44)
-	f._span(Vector3(0, -0.18, 0.07), Vector3(0, -0.18, 0.15), 0.105, 0.055, f.GOLD, 1.35, 4)
+	f._sculpture.mantle(cloth, f.GOLD, length, width, fringe)
+	f._span(Vector3(0, -0.18, 0.099), Vector3(0, -0.18, 0.177), 0.081, 0.056, f.GOLD, 1.35, 4)

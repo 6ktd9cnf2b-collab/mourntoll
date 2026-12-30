@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Room = preload("res://game/room.gd")
+const Duel = preload("res://game/duel.gd")
 
 
 # Der Headless-Renderer liefert für MultiMesh nur Identitätstransformationen.
@@ -28,7 +29,7 @@ class Probe extends "res://art/crypt.gd":
 func run(check: Callable) -> void:
 	var crypt := Probe.new()
 	var directions: Array[Vector2i] = [Vector2i.UP, Vector2i.LEFT, Vector2i.DOWN, Vector2i.RIGHT]
-	var ray := Vector3(-12, -14, -12).normalized()
+	var ray := -Duel.VAULT_OFFSET.normalized()
 	var ground := Vector2.ZERO
 	for variant in [0, 1]:
 		var room := Room.new(variant, directions.slice(variant * 2, variant * 2 + 2))
@@ -108,10 +109,10 @@ func _architecture(crypt: Probe, check: Callable) -> void:
 			var obstacle := crypt._obstacles[i]
 			var rect := blocks[i]
 			var behind := rect.get_center() - Vector2.ONE * 1.5
-			crypt.reveal([Vector3(behind.x, 0, behind.y)], Vector3(12, 14, 12))
+			crypt.reveal([Vector3(behind.x, 0, behind.y)], Duel.VAULT_OFFSET)
 			check.call(not obstacle.visible and _base_matches(crypt, rect),
 				"Ebene %d gibt die Sicht frei und behält den Sockel bei %s" % [depth + 1, rect])
-			crypt.reveal([], Vector3(12, 14, 12))
+			crypt.reveal([], Duel.VAULT_OFFSET)
 			var shape := crypt.stones[obstacle]
 			check.call(obstacle.visible and not shape.is_empty(), "Der Aufbau bei %s kehrt zurück" % rect.get_center())
 			var previous: Array = forms.get_or_add(rect, [])
@@ -139,14 +140,14 @@ func _layouts(crypt: Probe, check: Callable) -> void:
 				check.call((obstacle.transform * focus).is_equal_approx(focus)
 					and (obstacle.scale * 1.5).is_equal_approx(Vector3(rect.size.x, 1.5, rect.size.y)),
 					"Aufbau über dem tatsächlichen Hindernis bei %s" % center)
-				crypt.reveal([focus - Vector3(2, 0, 2)], Vector3(12, 14, 12))
+				crypt.reveal([focus - Vector3(2, 0, 2)], Duel.VAULT_OFFSET)
 				check.call(not obstacle.visible and _base_matches(crypt, rect),
 					"Verdeckender Aufbau weicht, Sockel folgt dem Grundriss bei %s" % center)
 
 
 func _landmarks(crypt: Probe, check: Callable) -> void:
 	var names := ["Sarcophagus", "Minecart", "Ladle"]
-	var eye := Vector3(12, 14, 12)
+	var eye := Duel.VAULT_OFFSET
 	for depth in 3:
 		for variant in 4:
 			crypt.stones.clear()
@@ -175,8 +176,11 @@ func _landmarks(crypt: Probe, check: Callable) -> void:
 			crypt.reveal([], eye)
 			check.call(group.visible and not crypt._lantern.visible, "Kein Licht ohne Pilger")
 			if depth == 1 and variant == 3:
-				# Erst über der Ladung kreuzt der Blickstrahl die Fläche der Lore.
-				crypt.reveal([Vector3(-3.15, 0, -3.6)], eye, 1)
+				# Bei steilerem Blick kreuzt derselbe Strahl erst über der Ladung die Lore.
+				var foot := Vector3(-3.15, 0, -3.6)
+				crypt.reveal([foot], eye, 1)
+				check.call(not group.visible, "Bei flachem Blick gibt die Lore das Ziel frei")
+				crypt.reveal([foot], Duel.CAMERA_OFFSET, 1)
 				check.call(group.visible, "Freier Blick über die niedrige Lore lässt sie stehen")
 
 

@@ -5,19 +5,25 @@ signal footfall
 const Weapon = preload("res://art/weapon.gd")
 const Armor = preload("res://art/armor.gd")
 const Stance = preload("res://art/stance.gd")
-const IVORY := Color("f7e6bd")
-const SCARF := Color("258390")
-const RUST := Color("ae3924")
-const DARK := Color("211e29")
-const STEEL := Color("495568")
-const GOLD := Color("e6ad58")
-const BRONZE := Color("b4743c")
-const ASH := Color("aa7542")
-const BLUE := Color("265597")
-const VIOLET := Color("703e89")
-const MOSS := Color("2c806e")
-const JADE := Color("89ffca")
-const SILVER := Color("b2c8e1")
+const Sculpture = preload("res://art/sculpture.gd")
+const IVORY := Color("cbbfa4")
+const SCARF := Color("2c6466")
+const RUST := Color("5b2920")
+const DARK := Color("231f1e")
+const STEEL := Color("535b64")
+const GOLD := Color("b78c5c")
+const BRONZE := Color("815b3a")
+const ASH := Color("795239")
+const BLUE := Color("354f77")
+const VIOLET := Color("593859")
+const MOSS := Color("285445")
+const JADE := Color("8bddb6")
+const SILVER := Color("a6adb6")
+const LEATHER := Color("4a3123")
+const SKIN := Color("b47856")
+const FUR := Color("655d56")
+const HIP_HEIGHT := 0.88
+const SHADOW_LAYER := 1 << 1
 const HEIGHTS := {
 	"hero": 1.89, "warden": 2.31, "archer": 2.03, "lancer": 2.44,
 	"cantor": 2.40, "stalker": 2.03, "hound": 1.25, "boss": 3.04,
@@ -30,12 +36,11 @@ var height: float
 var _armor: Color
 var _trim: Color
 var _cloth: Color
-var _material := StandardMaterial3D.new()
-static var _weave: ImageTexture
-static var _relief: ImageTexture
-var _surface := SurfaceTool.new()
+var _material := Sculpture.raiment()
+static var _meshes := {}
+var _sculpture := Sculpture.new()
 var _hips := Node3D.new()
-var _chest: Node3D
+var _chest: MeshInstance3D
 var _cloak: Node3D
 var _weapon_arm: Node3D
 var _off_arm: Node3D
@@ -43,6 +48,7 @@ var _weapon: MeshInstance3D
 var _worn: MeshInstance3D
 var _hood: MeshInstance3D
 var _stance: Stance
+var _peaceful := false
 var _forearms: Array[MeshInstance3D] = []
 var weapon_id := ""
 var armor_id := ""
@@ -63,12 +69,6 @@ var _fall := 0.0
 func _init(is_warden: bool, enemy_kind := "warden") -> void:
 	kind = enemy_kind if is_warden else "hero"
 	height = HEIGHTS[kind]
-	_material.vertex_color_use_as_albedo = true
-	_material.vertex_color_is_srgb = true
-	_surface_detail()
-	_material.emission_enabled = true
-	_material.emission = Color("ffac73")
-	_material.emission_energy_multiplier = 0.0
 	add_child(_hips)
 	if kind == "hound":
 		_hound()
@@ -77,54 +77,30 @@ func _init(is_warden: bool, enemy_kind := "warden") -> void:
 	pose(0.0, false, -1.0, -1.0, false)
 
 
-func _surface_detail() -> void:
-	# Die Körnung liegt im lokalen Raum der Gliedmaßen und bewegt sich mit ihnen.
-	if not _weave:
-		var noise := FastNoiseLite.new()
-		noise.seed = 1873
-		noise.frequency = 0.15
-		var grain := noise.get_seamless_image(256, 256)
-		var relief := grain.duplicate() as Image
-		relief.bump_map_to_normal_map(1.6)
-		relief.generate_mipmaps()
-		_relief = ImageTexture.create_from_image(relief)
-		grain.convert(Image.FORMAT_RGB8)
-		grain.adjust_bcs(1.65, 0.77, 1.0)
-		grain.generate_mipmaps()
-		_weave = ImageTexture.create_from_image(grain)
-	_material.uv1_triplanar = true
-	_material.uv1_scale = Vector3.ONE * 0.72
-	_material.albedo_texture = _weave
-	_material.normal_enabled = true
-	_material.normal_texture = _relief
-	_material.normal_scale = 0.65
-	_material.roughness = 0.64
-
-
 func _humanoid() -> void:
 	_armor = STEEL
 	_trim = GOLD
 	match kind:
 		"hero":
-			_armor = IVORY
+			_armor = SILVER
 			_cloth = SCARF
 		"warden":
-			scale = Vector3(1.38, 1.18, 1.26)
+			scale = Vector3(1.34, 1.11, 1.2)
 			_trim = BRONZE
 			_cloth = RUST
 		"boss":
-			scale = Vector3(1.63, 1.36, 1.45)
+			scale = Vector3(1.72, 1.31, 1.55)
 			_armor = Color("372c32")
-			_cloth = Color("9a1532")
+			_cloth = Color("581c1e")
 		"archer":
 			_armor = Color("604838")
 			_cloth = ASH
 		"lancer":
-			scale = Vector3(1.12, 1.11, 1.1)
+			scale = Vector3(1.12, 1.075, 1.1)
 			_trim = SILVER
 			_cloth = BLUE
 		"cantor":
-			scale = Vector3(1.05, 1.09, 1.05)
+			scale = Vector3(1.05, 1.0, 1.05)
 			_armor = VIOLET
 			_cloth = Color("3c244e")
 		"stalker":
@@ -132,25 +108,25 @@ func _humanoid() -> void:
 			_trim = JADE
 			_cloth = MOSS
 	for side: int in [-1, 1]:
-		var leg := _joint(_hips, Vector3(0.14 * side, 0, 0.06 * side), _leg)
+		var leg := _joint(_hips, Vector3(0.118 * side, 0, 0.086 * side), _leg)
 		_legs.append(leg)
-		if kind == "hero":
-			_boots.append(_joint(leg, Vector3(0, -0.33, 0), _boot))
+		_boots.append(_joint(leg, Vector3(0, -0.415, -0.05), _boot))
 	_chest = _joint(_hips, Vector3.ZERO, _torso)
-	_cloak = _joint(_chest, Vector3(0, 0.65, 0.18), _mantle)
+	_cloak = _joint(_chest, Vector3(0, 0.565, 0.128), _mantle)
 	if kind == "hero":
-		_hood = _joint(_chest, Vector3.ZERO, _hood_tip)
-		_weapon_arm = _joint(_chest, Vector3(-0.34, 0.55, 0), _sleeve)
-		_off_arm = _joint(_chest, Vector3(0.34, 0.55, 0), _sleeve)
-		for i in 2:
-			_forearms.append(_joint(_chest, Vector3.ZERO, _gauntlet))
+		_hood = _joint(_chest, Vector3.ZERO, _hood_shape)
+		_weapon_arm = _joint(_chest, Vector3(-0.26, 0.545, 0), _sleeve)
+		_off_arm = _joint(_chest, Vector3(0.26, 0.545, 0), _sleeve)
+		for side: int in [-1, 1]:
+			_forearms.append(_joint(_chest, Vector3.ZERO, _gauntlet.bind(side)))
 		equip("", "")
 		return
 	var eyes := {"archer": GOLD, "cantor": Color("eea2ff"), "stalker": JADE, "lancer": SILVER}
-	_glow(_chest, Vector3(0, 0.846, -0.265), Vector3(0.27, 0.053, 0.111),
-		eyes.get(kind, Color("ff8c35")))
-	_weapon_arm = _joint(_chest, Vector3(-0.34, 0.55, 0), _arm.bind(true))
-	_off_arm = _joint(_chest, Vector3(0.34, 0.55, 0), _arm.bind(false))
+	for side: int in [-1, 1]:
+		_glow(_chest, Vector3(0.044 * side, 0.829, -0.151), Vector3(0.044, 0.016, 0.019),
+			eyes.get(kind, Color("ff8c35")))
+	_weapon_arm = _joint(_chest, Vector3(-0.26, 0.545, 0), _arm.bind(true))
+	_off_arm = _joint(_chest, Vector3(0.26, 0.545, 0), _arm.bind(false))
 	match kind:
 		"boss":
 			for side: int in [-1, 1]:
@@ -166,9 +142,9 @@ func _humanoid() -> void:
 			_weapon = _joint(_weapon_arm, GRIP, _bell_staff)
 		"stalker":
 			_orb = _joint(_chest, Vector3(0, 0.62, -0.83), _spell)
-			var glow := _material.duplicate() as StandardMaterial3D
-			glow.emission = JADE
-			glow.emission_energy_multiplier = 0.65
+			var glow := _material.duplicate() as ShaderMaterial
+			glow.set_shader_parameter("glow", JADE)
+			glow.set_shader_parameter("flash", 0.65)
 			_orb.material_override = glow
 
 
@@ -202,7 +178,8 @@ func hit() -> void:
 	_recoil = 1.0
 
 
-func reset() -> void:
+func reset(peaceful := false) -> void:
+	_peaceful = peaceful
 	_time = 0.0
 	_gait = 0.0
 	_recoil = 0.0
@@ -213,7 +190,7 @@ func pose(delta: float, walking: bool, windup: float, recovery: float, dead: boo
 	_time += delta
 	_recoil = move_toward(_recoil, 0.0, delta * 5.0)
 	_fall = minf(_fall + delta * 2.4, 1.0) if dead else 0.0
-	_material.emission_energy_multiplier = _recoil * _recoil
+	_material.set_shader_parameter("flash", _recoil * _recoil)
 	var moving := walking and not dead
 	var phase := _time * (9.0 if kind in ["warden", "boss"] else 14.0)
 	var stepped := false
@@ -232,21 +209,26 @@ func pose(delta: float, walking: bool, windup: float, recovery: float, dead: boo
 		return
 	if kind == "cantor":
 		stride *= 0.2
-	_hips.position.y = 0.678 - absf(stride) * 0.035 - _fall * 0.38
+	_hips.position.y = lerpf(HIP_HEIGHT - absf(stride) * 0.035, 0.23, _fall)
 	if armor_id in Armor.SHIELDS and _stance.two_handed:
 		# Beim Sturz landet der Pilger auf dem Rückenschild.
 		_hips.position.y += _fall * 0.24
 	_hips.rotation.x = _fall * PI / 2.0
 	for i in 2:
 		var side := 1.0 if i == 0 else -1.0
+		# Breiter Stand im Kampf. Im Lauf setzen die Füße näher zur Mitte auf.
+		var ready := (0.25 if moving else 1.0) * (1.0 - _fall)
+		_legs[i].rotation.z = -side * (0.106 + lift * 0.058) * ready
+		_legs[i].rotation.y = side * 0.17 * ready
 		if _stance:
 			# Beim Vorschwingen zieht der Pilger die Ferse an.
 			var lift_heel := maxf(0, side * cos(phase)) if moving else 0.0
 			_legs[i].rotation.x = side * stride * _stance.step + 0.36 * lift_heel
 			_boots[i].rotation.x = -0.94 * lift_heel
 		else:
-			_legs[i].rotation.x = side * stride * 0.65
-	var swing := -0.08 - absf(stride) * 0.25 + sin(_time * 3.0) * 0.05
+			_legs[i].rotation.x = side * stride * 0.55
+			_boots[i].rotation.x = -0.65 * maxf(0, side * cos(phase)) if moving else 0.0
+	var swing := -0.097 - absf(stride) * 0.25 + sin(_time * 3.0) * 0.05
 	_cloak.rotation.x = lerpf(swing, 0.24, _fall)
 
 	var lean := -0.08 + sin(_time * 2.5) * 0.024 + 0.25 * _recoil
@@ -290,7 +272,8 @@ func pose(delta: float, walking: bool, windup: float, recovery: float, dead: boo
 
 
 func _pilgrim(stride: float, windup: float, recovery: float) -> void:
-	_weapon.transform = _chest.transform.affine_inverse() * _stance.grip(stride, windup, recovery, _fall)
+	var grip := _stance.carry(stride) if _peaceful else _stance.grip(stride, windup, recovery, _fall)
+	_weapon.transform = _chest.transform.affine_inverse() * grip
 	Stance.reach(_weapon_arm, _forearms[0], _weapon.position)
 	var hand := Vector3(0.45, 0.23, -0.34 - 0.2 * stride)
 	if _stance.two_handed:
@@ -305,7 +288,9 @@ func _pilgrim(stride: float, windup: float, recovery: float) -> void:
 
 
 func _wear(hand: Vector3) -> void:
-	if armor_id in Armor.CLOAKS:
+	if armor_id in Armor.HELMETS:
+		_worn.transform = Transform3D(Basis.from_scale(Vector3(0.555, 0.65, 0.699)), Vector3(0, 0.257, -0.004))
+	elif armor_id in Armor.CLOAKS:
 		_worn.transform = _cloak.transform
 	elif armor_id in Armor.SHIELDS:
 		if _stance.two_handed:
@@ -313,6 +298,8 @@ func _wear(hand: Vector3) -> void:
 			_worn.transform = _cloak.transform * Transform3D(back, Vector3(0, -0.37, 0.15))
 		else:
 			_worn.transform = Transform3D(Basis(Vector3.UP, -0.58), hand)
+	elif _worn:
+		_worn.scale = Vector3(0.69, 1.0, 0.666)
 
 
 func _swing(lift: float, fatigue: float, stride: float) -> void:
@@ -323,18 +310,31 @@ func _swing(lift: float, fatigue: float, stride: float) -> void:
 
 func _draw_bow(lift: float, fatigue: float, stride: float) -> void:
 	var aim := lift + fatigue
-	_chest.rotation.y = -stride * 0.12
-	_weapon_arm.rotation.x = lerpf(-0.15, 0.15, aim) + stride * 0.08
+	# Im Anschlag gleicht die Bogenhand das Vorbeugen des Oberkörpers aus.
+	_chest.rotation.y = -stride * 0.12 * (1.0 - aim)
+	_weapon_arm.rotation.x = lerpf(-0.15 + stride * 0.08, -_chest.rotation.x, aim)
 	_weapon_arm.rotation.z = lerpf(-0.57, 0.12, aim)
 	_weapon_arm.rotation.y = PI / 2.0 * _fall
-	_string.scale.z = 0.05 + lift * 0.93
-	_arrow.position = _string.position + Vector3.BACK * 0.5 * _string.scale.z
-	_arrow.visible = lift > 0.05
-	_off_arm.rotation.y = lift * -1.42
-	# Die Zughand folgt der Sehne beim Spannen und Lösen.
-	var hand := _off_arm.transform.affine_inverse() * (_weapon_arm.transform * _arrow.position)
-	var reach := hand - ELBOW
-	_forearm.basis = Basis.looking_at(reach).scaled_local(Vector3(1, 1, reach.length()))
+	_string.scale.z = 0.05 + lift * 0.53
+	_arrow.position = _string.transform * (Vector3.BACK * 0.5)
+	_arrow.visible = lift > 0.05 and _fall == 0.0
+	var nock := _weapon_arm.transform * _arrow.position
+	# Beim Sturz löst sich die Zughand vom Bogen und fällt seitlich herab.
+	var hand := (nock - _off_arm.position).lerp(Vector3(0.26, -0.62, -0.08), _fall)
+	_draw_arm(hand)
+
+
+func _draw_arm(hand: Vector3) -> void:
+	# Das Ellenbogengelenk liegt auf dem Schnittkreis zweier Kugeln mit
+	# festen Armlängen um Schulter und Zughand. Der Arm beugt sich nach außen.
+	const FOREARM := 0.395
+	var axis := hand.normalized()
+	var along := (ELBOW.length_squared() + hand.length_squared() - FOREARM ** 2) / (2.0 * hand.length())
+	var radius := sqrt(maxf(0.0, ELBOW.length_squared() - along * along))
+	var elbow := axis * along + Vector3(1, -0.75, -0.35).slide(axis).normalized() * radius
+	_off_arm.basis = Basis(Quaternion(ELBOW.normalized(), elbow.normalized()))
+	var reach := _off_arm.basis.inverse() * hand - ELBOW
+	_forearm.basis = Basis.looking_at(reach).scaled_local(Vector3(1, 1, FOREARM))
 
 
 func _conjure(lift: float, fatigue: float, stride: float) -> void:
@@ -351,32 +351,75 @@ func _conjure(lift: float, fatigue: float, stride: float) -> void:
 
 
 func _leg() -> void:
-	if kind == "hero":
-		_span(Vector3.ZERO, Vector3(0, -0.4, 0), 0.13, 0.09, DARK)
-		return
-	_span(Vector3.ZERO, Vector3(0, -0.49, 0), 0.13, 0.09, DARK)
-	_span(Vector3(0, -0.33, 0), Vector3(0, -0.65, -0.07), 0.115, 0.105, STEEL)
-	_span(Vector3(0, -0.61, 0), Vector3(0, -0.61, -0.22), 0.11, 0.095, DARK, 0.62)
+	_sculpture.lathe(Vector3.ZERO, Vector3.DOWN, [
+		Vector3(-0.048, 0.084, 0.08), Vector3(0.06, 0.108, 0.126),
+		Vector3(0.16, 0.113, 0.115), Vector3(0.34, 0.077, 0.099),
+		Vector3(0.405, 0.079, 0.09)], LEATHER, Sculpture.HIDE)
+	for i in 3:
+		_band(-0.24 - 0.048 * i, -0.227 - 0.048 * i, 0.104, 0.109, DARK)
+	_sculpture.oval(Vector3(0, -0.407, -0.078), Vector3(0.088, 0.105, 0.081), STEEL, Sculpture.METAL)
+	_span(Vector3(0, -0.4, -0.14), Vector3(0, -0.41, -0.17), 0.043, 0.01, _trim, 1.1, 4)
 
 
 func _boot() -> void:
-	_span(Vector3.ZERO, Vector3(0, -0.32, -0.07), 0.115, 0.105, STEEL)
-	_span(Vector3(0, -0.28, 0), Vector3(0, -0.28, -0.22), 0.11, 0.095, DARK, 0.62)
+	_sculpture.lathe(Vector3.ZERO, Vector3(0, -1, 0.17), [
+		Vector3(0.0, 0.067, 0.068), Vector3(0.11, 0.091, 0.105),
+		Vector3(0.19, 0.094, 0.093), Vector3(0.32, 0.062, 0.062),
+		Vector3(0.42, 0.076, 0.073)], LEATHER, Sculpture.HIDE)
+	for h: float in [0.09, 0.165, 0.31]:
+		var p := Vector3(0, -h, h * 0.17)
+		var radius := 0.076 if h > 0.2 else 0.1
+		_span(p, p + Vector3.DOWN * 0.028, radius, radius, DARK)
+		_span(p + Vector3.FORWARD * radius, p + Vector3.FORWARD * (radius + 0.009), 0.017, 0.017, BRONZE, 1.0, 4)
+	_sculpture.oval(Vector3(0, -0.21, -0.035), Vector3(0.072, 0.15, 0.037), STEEL, Sculpture.METAL)
+	_sculpture.oval(Vector3(0, -0.397, -0.037), Vector3(0.086, 0.07, 0.17), DARK, Sculpture.HIDE)
+	_sculpture.oval(Vector3(0, -0.407, -0.142), Vector3(0.081, 0.046, 0.082), STEEL, Sculpture.METAL)
+	_span(Vector3(0, -0.452, -0.045), Vector3(0, -0.465, -0.045), 0.085, 0.083, DARK, 2.0)
 
 
 func _torso() -> void:
-	_band(-0.21, 0.15, 0.34, 0.23, _armor)
-	_band(0.12, 0.58, 0.21, 0.35, STEEL if kind == "warden" else _cloth)
-	_band(0.04, 0.15, 0.26, 0.25, DARK)
-	_band(0.12, 0.15, 0.27, 0.26, _trim)
-	_band(0.49, 0.72, 0.39, 0.19, _armor)
-	_band(0.6, 0.76, 0.31, 0.28, _cloth)
+	var breast := STEEL if kind == "hero" else _armor
+	_sculpture.lathe(Vector3.ZERO, Vector3.UP, [
+		Vector3(-0.181, 0.257, 0.168), Vector3(-0.146, 0.255, 0.172),
+		Vector3(0, 0.208, 0.157), Vector3(0.135, 0.169, 0.128),
+		Vector3(0.41, 0.208, 0.142), Vector3(0.53, 0.21, 0.116)], _cloth, Sculpture.CLOTH, 32, 0.105)
+	_sculpture.lathe(Vector3.ZERO, Vector3.UP, [
+		Vector3(0.085, 0.18, 0.139), Vector3(0.16, 0.175, 0.149),
+		Vector3(0.35, 0.228, 0.183), Vector3(0.435, 0.254, 0.196),
+		Vector3(0.53, 0.252, 0.154), Vector3(0.59, 0.225, 0.123),
+		Vector3(0.645, 0.114, 0.088)], breast, Sculpture.METAL, 24)
+	for i in 3:
+		var y := 0.16 + 0.064 * i
+		var r := 0.193 + i * 0.013
+		_band(y, y + 0.071, r, r + 0.012, breast)
+		_band(y - 0.011, y, r, r + 0.003, BRONZE)
+	_span(Vector3(0, 0.331, -0.18), Vector3(0, 0.546, -0.152), 0.009, 0.031, _trim, 1.0, 4)
+	for side: int in [-1, 1]:
+		var shoulder := Vector3(side * 0.174, 0.529, -0.112)
+		var sternum := Vector3(side * 0.117, 0.427, -0.176)
+		_span(shoulder, sternum, 0.017, 0.012, _trim)
+		_span(sternum, Vector3(0, 0.34, -0.186), 0.012, 0.007, _trim)
+		var tab := Vector3(side * 0.168, -0.07, -0.103)
+		_sculpture.oval(tab, Vector3(0.082, 0.114, 0.046), breast, Sculpture.METAL)
+		for j in 3:
+			var stud := tab + Vector3(0, -0.06 + 0.055 * j, -0.045)
+			_span(stud, stud + Vector3.FORWARD * 0.009, 0.014, 0.01, _trim)
+	_band(0.035, 0.134, 0.214, 0.187, LEATHER)
+	for i in range(-5, 6):
+		var r := Vector3(sin(i * 0.27), 0, -0.835 * cos(i * 0.27))
+		_span(Vector3.UP * 0.084 + r * 0.196, Vector3.UP * 0.084 + r * 0.213, 0.011, 0.009, _trim)
+	_span(Vector3(0, 0.086, -0.15), Vector3(0, 0.086, -0.185), 0.067, 0.058, _trim, 0.84, 4)
+	var pouch := Vector3(-0.219, 0.042, -0.004)
+	_sculpture.oval(pouch, Vector3(0.081, 0.107, 0.069), LEATHER, Sculpture.HIDE)
+	_span(pouch + Vector3.UP * 0.077, pouch + Vector3.UP * 0.101, 0.045, 0.047, _trim)
+	_band(0.55, 0.79, 0.11, 0.086, DARK)
+	for i in 4:
+		_band(0.562 + i * 0.032, 0.617 + i * 0.032, 0.221 - 0.022 * i, 0.193 - 0.022 * i, _cloth)
+	_span(Vector3(0.08, 0.595, -0.153), Vector3(0.08, 0.595, -0.183), 0.048, 0.041, _trim)
 	if kind == "hero":
-		_band(0.73, 1.04, 0.25, 0.23, IVORY)
-		_span(Vector3(0, 0.75, -0.15), Vector3(0, 0.99, -0.18), 0.14, 0.13, DARK)
-		_span(Vector3(0, 0.81, -0.21), Vector3(0, 1.04, -0.19), 0.14, 0.03, SCARF)
+		_face()
 		return
-	_band(0.71, 0.97, 0.28, 0.25, DARK)
+	_sculpture.oval(Vector3(0, 0.825, -0.022), Vector3(0.136, 0.15, 0.13), DARK, Sculpture.HIDE)
 	match kind:
 		"warden":
 			_bell_helm()
@@ -392,65 +435,112 @@ func _torso() -> void:
 			_antlers()
 
 
+func _face() -> void:
+	_sculpture.lathe(Vector3(0, 0, -0.047), Vector3.UP, [
+		Vector3(0.702, 0.048, 0.084), Vector3(0.724, 0.078, 0.1),
+		Vector3(0.793, 0.104, 0.108), Vector3(0.839, 0.102, 0.096),
+		Vector3(0.876, 0.11, 0.107), Vector3(0.937, 0.095, 0.084),
+		Vector3(0.964, 0.056, 0.06)], SKIN, Sculpture.SKIN)
+	_sculpture.oval(Vector3(0, 0.866, 0.007), Vector3(0.123, 0.131, 0.128), LEATHER, Sculpture.HIDE)
+	_sculpture.oval(Vector3(0, 0.716, -0.13), Vector3(0.066, 0.06, 0.04), LEATHER, Sculpture.HIDE)
+	_span(Vector3(0, 0.797, -0.171), Vector3(0, 0.872, -0.143), 0.022, 0.009, SKIN)
+	for side: int in [-1, 1]:
+		var brow := Vector3(0.022 * side, 0.846, -0.15)
+		_span(brow, brow + Vector3(0.066 * side, 0.014, 0.022), 0.012, 0.006, DARK)
+		_sculpture.oval(brow + Vector3(0.023 * side, -0.017, 0.01), Vector3(0.023, 0.008, 0.009), DARK, Sculpture.SKIN)
+		_span(Vector3(0.095 * side, 0.81, -0.078), Vector3(0, 0.68, -0.146), 0.027, 0.041, LEATHER)
+		for j in 4:
+			var start := Vector3(0.02 * j * side, 0.74, -0.149 + 0.009 * j)
+			_span(start, start + Vector3(-0.009 * side, -0.088 + 0.009 * j, -0.011), 0.019, 0.003, DARK)
+	_span(Vector3(-0.058, 0.768, -0.139), Vector3(0.058, 0.768, -0.139), 0.024, 0.022, LEATHER)
+
+
 func _bell_helm() -> void:
-	_band(0.73, 0.81, 0.34, 0.27, BRONZE)
-	_band(0.88, 1.12, 0.33, 0.19, STEEL)
-	_band(0.88, 0.92, 0.34, 0.31, BRONZE)
-	_band(1.1, 1.22, 0.2, 0.075, BRONZE)
-	_band(1.2, 1.28, 0.055, 0.065, STEEL)
+	_sculpture.lathe(Vector3.ZERO, Vector3.UP, [
+		Vector3(0.851, 0.19, 0.189), Vector3(0.876, 0.174, 0.169),
+		Vector3(0.96, 0.15, 0.153), Vector3(1.05, 0.115, 0.108),
+		Vector3(1.108, 0.061, 0.054)], STEEL, Sculpture.METAL, 24)
+	_band(0.855, 0.878, 0.204, 0.196, BRONZE)
+	_band(1.091, 1.152, 0.071, 0.045, BRONZE)
+	_band(1.146, 1.194, 0.035, 0.046, STEEL)
+	for i in range(-4, 5):
+		var r := Vector3.FORWARD.rotated(Vector3.UP, 0.38 * i)
+		_span(Vector3.UP * 0.88 + r * 0.169, Vector3.UP * 1.103 + r * 0.05, 0.013, 0.009, BRONZE)
+		_span(Vector3.UP * 0.692 + r * 0.187, Vector3.UP * 0.799 + r * 0.141, 0.033, 0.024, STEEL)
+	_span(Vector3(0, 0.788, -0.162), Vector3(0, 0.923, -0.168), 0.018, 0.027, BRONZE)
+	_band(0.669, 0.693, 0.227, 0.211, BRONZE)
 
 
 func _crown() -> void:
-	_band(0.7, 0.8, 0.21, 0.32, BRONZE)
-	_band(0.88, 1.14, 0.34, 0.23, _armor)
-	_band(0.88, 0.95, 0.35, 0.33, GOLD)
-	_band(1.1, 1.2, 0.28, 0.28, BRONZE)
-	for i in 8:
-		var ray := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 8.0)
-		var peak := 1.58 if i % 2 == 0 else 1.42
-		_span(Vector3.UP * 1.11 + ray * 0.24, Vector3.UP * peak + ray * 0.39,
-			0.115, 0.005, GOLD, 0.65, 4)
+	_band(0.69, 0.8, 0.18, 0.162, BRONZE)
+	_band(0.88, 1.14, 0.21, 0.23, _armor)
+	_band(0.868, 0.92, 0.23, 0.21, GOLD)
+	_sculpture.oval(Vector3(0, 1.086, 0), Vector3(0.218, 0.216, 0.187), STEEL, Sculpture.METAL)
+	_band(1.068, 1.103, 0.251, 0.252, GOLD)
+	for i in 12:
+		var ray := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 12)
+		var peak := 1.491 if i % 3 == 0 else 1.321
+		var point := Vector3.UP * 1.093 + ray * 0.209
+		_span(point, Vector3.UP * peak + ray * 0.292, 0.071, 0.005, GOLD, 0.65, 4)
 	for side: int in [-1, 1]:
-		var bend := Vector3(side * 0.53, 1.07, 0)
-		_span(Vector3(side * 0.24, 0.99, 0), bend, 0.137, 0.102, BRONZE)
-		_span(bend, Vector3(side * 0.7, 1.44, 0.11), 0.107, 0.005, IVORY)
-		_span(Vector3(0, 0.21, -0.26), Vector3(side * 0.29, 0.58, -0.21), 0.041, 0.071, GOLD)
-	_span(Vector3(0, 0.5, -0.28), Vector3(0, 0.5, -0.37), 0.117, 0.061, RUST, 1.3, 4)
+		var last := Vector3(side * 0.149, 0.969, 0)
+		for j in range(1, 11):
+			var t := j * 0.125
+			var horn := Vector3(side * (0.15 + 0.558 * sin(1.65 * t)), 0.969 + 0.315 * t * t, 0.157 * t)
+			var r := 0.121 - 0.0118 * j
+			_span(last, horn, r + 0.014, r, BRONZE if j < 5 else IVORY)
+			last = horn
+		_span(Vector3(0, 0.337, -0.198), Vector3(side * 0.21, 0.568, -0.135), 0.023, 0.044, GOLD)
+	_span(Vector3(0, 0.447, -0.192), Vector3(0, 0.447, -0.234), 0.091, 0.061, RUST, 1.3, 4)
 
 
 func _quiver() -> void:
-	_band(0.91, 0.98, 0.43, 0.28, ASH)
-	_span(Vector3(0, 0.96, 0), Vector3(0, 1.18, 0.19), 0.28, 0.06, ASH)
-	_span(Vector3(-0.15, 1.03, 0), Vector3(-0.29, 1.32, 0.38), 0.1, 0.01, IVORY, 0.35)
-	var rim := Vector3(0.41, 0.78, 0.35)
-	_span(Vector3(-0.17, 0.01, 0.38), rim, 0.13, 0.17, _armor)
-	_span(rim, rim + Vector3(0.03, 0.04, 0), 0.18, 0.18, GOLD)
-	for i in range(-1, 2):
-		var tip := rim + Vector3(0.22 + 0.11 * i, 0.32 - 0.06 * i, 0)
-		_span(rim, tip, 0.021, 0.021, ASH)
-		_span(tip, tip + (tip - rim) * 0.4, 0.03, 0.056, IVORY, 0.48)
+	_sculpture.hood(ASH, BRONZE)
+	var rim := Vector3(0.32, 0.69, 0.31)
+	var bottom := Vector3(-0.17, 0.041, 0.39)
+	var axis := (rim - bottom).normalized()
+	_span(bottom, rim, 0.074, 0.108, LEATHER)
+	for t: float in [0.07, 0.152, 0.832, 0.926, 0.968]:
+		var p := bottom.lerp(rim, t)
+		var r := 0.082 + t * 0.036
+		_span(p, p + 0.016 * axis, r, r, GOLD if t > 0.91 else BRONZE)
+	_span(rim, rim + axis * 0.015, 0.096, 0.096, DARK)
+	for i in range(-2, 3):
+		var start := rim + Vector3(0, 0, 0.029 * i)
+		var tip := start + Vector3(0.224 + 0.042 * i, 0.298 - 0.036 * i, 0)
+		_span(start, tip, 0.011, 0.011, ASH)
+		_span(tip, tip + (tip - start) * 0.36, 0.022, 0.038, IVORY, 0.36, 4)
 
 
 func _crest() -> void:
-	_band(0.73, 0.81, 0.21, 0.3, SILVER)
-	_band(0.88, 1.12, 0.3, 0.18, STEEL)
-	_band(0.88, 0.92, 0.32, 0.32, SILVER)
-	_band(1.1, 1.24, 0.17, 0.09, GOLD)
-	var crest := Vector3(0, 1.38, 0.12)
-	_span(Vector3(0, 1.21, 0), crest, 0.08, 0.14, RUST)
-	_span(crest, Vector3(0, 1.16, 0.66), 0.14, 0.08, RUST)
-	_span(Vector3(0, 1.16, 0.66), Vector3(0, 0.88, 0.85), 0.085, 0.01, RUST)
+	_band(0.73, 0.8, 0.118, 0.163, SILVER)
+	_band(0.88, 1.064, 0.171, 0.104, STEEL)
+	_band(0.86, 0.89, 0.183, 0.181, SILVER)
+	_band(1.04, 1.16, 0.117, 0.058, GOLD)
+	for feather in range(-2, 3):
+		var crest := Vector3(0.018 * feather, 1.117, 0)
+		for i in range(1, 10):
+			var angle := i * 0.281
+			var plume := Vector3(0.026 * feather, 1.12 + 0.234 * sin(angle * 1.8), 0.369 * (1.0 - cos(angle)))
+			var r := 0.046 - 0.004 * i
+			_span(crest, plume, r + 0.005, r, RUST, 1.6)
+			crest = plume
 
 
 func _vestments() -> void:
-	_band(-0.65, 0.08, 0.48, 0.22, VIOLET)
-	_band(-0.62, -0.56, 0.49, 0.47, GOLD)
-	_band(0.88, 1.08, 0.28, 0.31, IVORY)
-	_band(1.07, 1.43, 0.32, 0.01, IVORY)
-	_band(0.89, 0.96, 0.3, 0.3, GOLD)
+	_sculpture.lathe(Vector3.ZERO, Vector3.UP, [Vector3(-0.812, 0.43, 0.37),
+		Vector3(-0.27, 0.32, 0.293), Vector3(0.08, 0.217, 0.186)], VIOLET, Sculpture.CLOTH, 40, 0.108)
+	_band(-0.794, -0.759, 0.45, 0.438, GOLD)
+	_band(0.88, 1.08, 0.173, 0.211, IVORY)
+	_band(1.07, 1.43, 0.211, 0.01, IVORY)
+	_band(0.875, 0.91, 0.195, 0.195, GOLD)
 	for side: int in [-1, 1]:
-		_span(Vector3(0.22 * side, 0.63, -0.22), Vector3(0.14 * side, -0.58, -0.4),
-			0.07, 0.1, GOLD, 0.24)
+		var collar := Vector3(0.156 * side, 0.602, -0.104)
+		var sash := Vector3(0.127 * side, 0.105, -0.179)
+		var hem := Vector3(0.152 * side, -0.655, -0.367)
+		_span(collar, sash, 0.056, 0.053, GOLD, 0.28)
+		_span(sash, hem, 0.053, 0.079, GOLD, 0.28)
+		_span(hem, hem + Vector3.DOWN * 0.033, 0.081, 0.078, BRONZE, 0.28)
 		# Offener Nimbus mit drei Strahlen auf jeder Seite.
 		var center := Vector3(0, 0.9, 0.28)
 		var last := center + Vector3.DOWN * 0.62
@@ -464,60 +554,105 @@ func _vestments() -> void:
 
 
 func _antlers() -> void:
-	_band(0.88, 1.08, 0.34, 0.23, MOSS)
-	_span(Vector3(0, 1.03, 0), Vector3(0, 1.23, 0.49), 0.24, 0.01, MOSS)
+	_sculpture.hood(MOSS, SILVER)
 	for side: int in [-1, 1]:
-		var fork := Vector3(side * 0.58, 1.22, -0.06)
-		_span(Vector3(side * 0.2, 0.94, 0), fork, 0.11, 0.073, IVORY)
-		_span(fork, Vector3(side * 0.64, 1.52, -0.2), 0.075, 0.002, IVORY)
-		_span(fork, Vector3(side * 0.88, 1.37, 0.16), 0.075, 0.002, JADE)
+		var prev := Vector3(side * 0.111, 0.92, 0)
+		for j in range(1, 9):
+			var t := j * 0.125
+			var p := Vector3(side * (0.111 + 0.54 * sin(t * PI * 0.71)), 0.92 + 0.49 * t * t, -0.165 * t)
+			var r := 0.071 - 0.0086 * j
+			_span(prev, p, r + 0.013, r, IVORY)
+			if j == 4 or j == 6:
+				_span(p, p + Vector3(0.118 * side, 0.164, 0.082), 0.037, 0.002, JADE)
+			prev = p
 
 
 func _glow(parent: Node3D, at: Vector3, size: Vector3, color: Color) -> void:
-	var slit := BoxMesh.new()
-	slit.size = size
+	var slit := SphereMesh.new()
+	slit.radius = 0.5
+	slit.height = 1.0
+	slit.radial_segments = 12
+	slit.rings = 5
 	var glow := StandardMaterial3D.new()
 	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	glow.albedo_color = color
 	slit.material = glow
 	var eyes := MeshInstance3D.new()
 	eyes.mesh = slit
+	eyes.scale = size
 	eyes.position = at
 	parent.add_child(eyes)
 
 
-func _hood_tip() -> void:
-	_span(Vector3(0, 0.95, 0), Vector3(0, 1.2, 0.08), 0.24, 0.025, IVORY)
+func _hood_shape() -> void:
+	_sculpture.hood(IVORY, BRONZE)
 
 
 func _sleeve() -> void:
-	_span(Vector3.ZERO, Vector3.FORWARD, 0.12, 0.09, DARK)
-	_span(Vector3.BACK * 0.26, Vector3.FORWARD * 0.38, 0.13, 0.18, IVORY)
-	_span(Vector3.FORWARD * 0.37, Vector3.FORWARD * 0.46, 0.185, 0.16, GOLD)
+	_span(Vector3.ZERO, Vector3.FORWARD, 0.089, 0.063, LEATHER)
+	_sculpture.oval(Vector3.FORWARD, Vector3(0.078, 0.078, 0.201), DARK, Sculpture.HIDE)
+	_sculpture.lathe(Vector3.ZERO, Vector3.FORWARD, [
+		Vector3(-0.26, 0.041, 0.041), Vector3(-0.15, 0.106, 0.106),
+		Vector3(0.06, 0.123, 0.123), Vector3(0.324, 0.114, 0.114)], SILVER, Sculpture.METAL)
+	for i in 3:
+		var r := 0.119 - i * 0.009
+		var point := Vector3.FORWARD * (0.28 + i * 0.114)
+		_span(point, point + Vector3.FORWARD * 0.127, r, r - 0.004, STEEL)
+		_span(point, point + Vector3.FORWARD * 0.024, r + 0.005, r + 0.005, GOLD)
 
 
-func _gauntlet() -> void:
-	_span(Vector3.BACK * 0.12, Vector3.FORWARD * 0.86, 0.115, 0.08, STEEL)
-	_span(Vector3.FORWARD * 0.58, Vector3.FORWARD * 0.75, 0.108, 0.1, GOLD)
-	_span(Vector3.FORWARD * 0.78, Vector3.FORWARD * 1.22, 0.105, 0.082, IVORY)
+func _gauntlet(side: int) -> void:
+	_sculpture.lathe(Vector3.ZERO, Vector3.FORWARD, [
+		Vector3(-0.17, 0.053, 0.053), Vector3(0.043, 0.078, 0.078),
+		Vector3(0.198, 0.089, 0.089), Vector3(0.68, 0.057, 0.057),
+		Vector3(0.99, 0.052, 0.052)], STEEL, Sculpture.METAL)
+	for i in 3:
+		var point := Vector3.FORWARD * (0.45 + 0.104 * i)
+		_span(point, point + Vector3.FORWARD * 0.045, 0.079, 0.079, GOLD if i == 1 else DARK)
+	_glove(Vector3.FORWARD, Vector3(0.068, 0.065, 0.167), side)
+
+
+func _glove(grip: Vector3, size: Vector3, side := 1) -> void:
+	_sculpture.oval(grip, size, LEATHER, Sculpture.HIDE)
+	for i in 4:
+		var x := 0.03 * (i - 1.5)
+		var finger := grip + Vector3(x, 0.062 - absf(x) * 0.3, -size.z * 0.3)
+		var joint := grip + Vector3(x, 0.033, -size.z * 0.924)
+		var tip := grip + Vector3(x, -0.045, -size.z * 0.782)
+		_span(finger + Vector3.BACK * size.z * 0.72, finger, 0.012, 0.016, STEEL)
+		_span(finger, joint, 0.017, 0.015, SILVER)
+		_span(joint, tip, 0.015, 0.013, STEEL)
+		_span(tip, tip + Vector3(0, -0.014, size.z * 0.59), 0.014, 0.011, DARK)
+	var thumb := grip + Vector3(-0.066 * side, -0.038, -size.z * 0.204)
+	_span(grip + Vector3(-0.047 * side, 0.029, size.z * 0.49), thumb, 0.031, 0.026, DARK)
+	_span(thumb, thumb + Vector3(0.043 * side, -0.023, -size.z * 0.4), 0.024, 0.02, STEEL)
 
 
 func _arm(armed: bool) -> void:
-	var width := 0.26 if kind == "warden" else 0.19
-	_band(-0.14, 0.1, width, 0.125, _armor)
-	_band(-0.14, -0.1, width + 0.005, width, _trim)
+	var width := 0.168 if kind == "warden" else 0.129
+	_sculpture.oval(Vector3.ZERO, Vector3(width, width * 0.91, width), _armor, Sculpture.METAL)
+	for i in 3:
+		var y := 0.021 - 0.063 * i
+		var r := width * (1.0 - i * 0.075)
+		_band(y - 0.061, y, r, r - 0.009, _armor)
+		_band(y - 0.068, y - 0.055, r + 0.005, r + 0.005, _trim)
 	if kind == "archer":
 		_bow(armed)
 		return
-	if kind == "warden":
-		_band(0.07, 0.14, 0.16, 0.08, BRONZE)
-	_span(Vector3.ZERO, Vector3(0, -0.36, -0.21), 0.11, 0.1, DARK)
-	_span(Vector3(0, -0.24, -0.1), Vector3(0, -0.4, -0.27), 0.13, 0.095, STEEL)
+	var elbow := Vector3(0, -0.312, -0.024)
+	_span(Vector3.ZERO, elbow, 0.106, 0.082, LEATHER)
+	_sculpture.oval(elbow, Vector3(0.087, 0.088, 0.09), STEEL, Sculpture.METAL)
+	_span(elbow, GRIP, 0.097, 0.062, STEEL)
+	_span(elbow.lerp(GRIP, 0.6), elbow.lerp(GRIP, 0.75), 0.08, 0.075, _trim)
+	_glove(GRIP, Vector3(0.084, 0.072, 0.08))
 	match kind:
 		"boss":
-			_band(-0.15, 0.04, 0.29, 0.32, BRONZE)
-			_band(0.04, 0.18, 0.33, 0.18, _armor)
-			_band(0.16, 0.23, 0.18, 0.12, GOLD)
+			_sculpture.oval(Vector3.ZERO, Vector3(0.248, 0.191, 0.235), STEEL, Sculpture.METAL)
+			for i in 3:
+				_band(-0.146 + 0.044 * i, -0.111 + 0.044 * i, 0.261, 0.243, BRONZE)
+			for j in 6:
+				var p := Vector3.FORWARD.rotated(Vector3.UP, j * TAU / 6) * 0.146
+				_span(p + Vector3.UP * 0.132, p * 1.69 + Vector3.UP * 0.281, 0.045, 0.004, GOLD, 1, 4)
 			if armed:
 				_forge_hammer()
 			return
@@ -538,9 +673,12 @@ func _arm(armed: bool) -> void:
 	var head := Vector3(0, -0.39, -1.24)
 	for side: int in [-1, 1]:
 		var edge := head + Vector3.UP * 0.24 * side
-		_span(head, edge, 0.21, 0.25, STEEL)
-		_span(edge, edge + Vector3.UP * 0.07 * side, 0.25, 0.21, BRONZE)
-	_span(head - Vector3.UP * 0.05, head + Vector3.UP * 0.05, 0.23, 0.23, BRONZE)
+		_span(head, edge, 0.135, 0.18, STEEL)
+		_span(edge, edge + Vector3.UP * 0.07 * side, 0.188, 0.154, BRONZE)
+	_span(head - Vector3.UP * 0.05, head + Vector3.UP * 0.05, 0.166, 0.166, BRONZE)
+	for j in 8:
+		var v := Vector3.FORWARD.rotated(Vector3.UP, TAU * j / 8.0)
+		_span(head + v * 0.149, head + v * 0.192, 0.033, 0.014, GOLD, 1.0, 4)
 
 
 func _forge_hammer() -> void:
@@ -562,8 +700,9 @@ func _bow(armed: bool) -> void:
 		_span(Vector3.ZERO, ELBOW, 0.12, 0.09, DARK)
 		return
 	var grip := Vector3(0.28, 0, -0.84)
-	_span(Vector3.ZERO, grip, 0.115, 0.082, _armor)
-	_span(grip * 0.65, grip * 0.9, 0.108, 0.095, BRONZE)
+	_span(Vector3.ZERO, grip, 0.093, 0.063, _armor)
+	_span(grip * 0.65, grip * 0.9, 0.086, 0.071, BRONZE)
+	_glove(grip, Vector3(0.072, 0.069, 0.088))
 	for side: int in [-1, 1]:
 		var bend := grip + Vector3(0, side * 0.53, 0.09)
 		var tip := grip + Vector3(0, side * 0.88, 0.30)
@@ -575,6 +714,7 @@ func _bow(armed: bool) -> void:
 func _bracer() -> void:
 	_span(Vector3.ZERO, Vector3.FORWARD, 0.105, 0.085, _armor)
 	_span(Vector3.FORWARD * 0.72, Vector3.FORWARD * 0.81, 0.097, 0.094, GOLD)
+	_glove(Vector3.FORWARD, Vector3(0.071, 0.066, 0.123))
 
 
 func _bowstring() -> void:
@@ -633,14 +773,9 @@ func _spell() -> void:
 
 
 func _mantle() -> void:
-	for i in range(-2, 3):
-		var hem := Vector3(i * 0.18, -0.93 + absf(i) * 0.05, 0.28 - absf(i) * 0.08)
-		var cloth := IVORY if kind == "hero" else _cloth
-		if i == 0:
-			cloth = SCARF if kind == "hero" else _trim
-		_span(Vector3(i * 0.11, 0, 0), hem, 0.085, 0.13, cloth, 0.46)
-		var length := 0.19 if i % 2 == 0 else 0.07
-		_span(hem, hem + Vector3(0, -length, 0.07), 0.13, 0.005, cloth, 0.46)
+	var width := 0.42 if kind in ["boss", "warden"] else 0.34
+	var length := 0.83 if kind in ["stalker", "archer"] else 1.13
+	_sculpture.mantle(_cloth, _trim, length, width, 0.225)
 
 
 func _hound() -> void:
@@ -650,48 +785,83 @@ func _hound() -> void:
 	_jaw = _joint(head, Vector3(0, -0.06, -0.12), _teeth)
 	_tail = _joint(_chest, Vector3(0, 0.05, 0.42), _brush)
 	for side: int in [-1, 1]:
-		_glow(head, Vector3(0.134 * side, 0.045, -0.213), Vector3(0.11, 0.055, 0.105), Color("ff5322"))
+		_glow(head, Vector3(0.115 * side, 0.042, -0.222), Vector3(0.064, 0.036, 0.045), Color("ff5322"))
 		_legs.append(_joint(_hips, Vector3(0.17 * side, 0, -0.32), _paw.bind(false)))
 		_legs.append(_joint(_hips, Vector3(0.16 * side, 0, 0.41), _paw.bind(true)))
 
 
 func _hide() -> void:
-	_span(Vector3(0, 0.01, 0.56), Vector3.ZERO, 0.21, 0.17, DARK)
-	_span(Vector3.ZERO, Vector3(0, 0.12, -0.37), 0.17, 0.31, STEEL)
-	_span(Vector3(0, 0.12, -0.37), Vector3(0, 0.16, -0.52), 0.33, 0.25, RUST)
+	# Eingezogene Flanken zwischen den hohen Schulterblättern und dem Becken.
+	_sculpture.lathe(Vector3(0, 0.04, 0), Vector3(0, 0.147, -1), [
+		Vector3(-0.56, 0.116, 0.127), Vector3(-0.411, 0.189, 0.224),
+		Vector3(-0.206, 0.142, 0.154), Vector3(0.064, 0.17, 0.207),
+		Vector3(0.273, 0.222, 0.285), Vector3(0.36, 0.205, 0.274),
+		Vector3(0.48, 0.157, 0.157)], FUR, Sculpture.HIDE)
+	var neck := Vector3(0, 0.13, -0.394)
+	var axis := Vector3(0, 0.18, -0.98)
+	_span(neck, neck + axis * 0.113, 0.229, 0.198, RUST)
+	_span(neck, neck + axis * 0.022, 0.233, 0.232, GOLD)
+	_span(neck + axis * 0.098, neck + axis * 0.117, 0.208, 0.204, BRONZE)
+	for i in 12:
+		var ray := Vector3.RIGHT.rotated(axis.normalized(), TAU * i / 12)
+		var spike := neck + axis * 0.045 + ray * 0.21
+		_span(spike, spike + ray * 0.05, 0.034, 0.007, GOLD)
 	for i in range(-2, 3):
-		var ridge := Vector3(i * 0.11, 0.27 - absf(i) * 0.065, -0.34)
-		_span(ridge, ridge + Vector3(i * 0.09, 0.27, 0.36), 0.14, 0.001, BRONZE)
+		var base := Vector3(0.081 * i, 0.298 - abs(i) * 0.056, -0.301)
+		var tip := base + Vector3(i * 0.043, 0.208, 0.312)
+		_span(base, tip, 0.077, 0.001, SILVER, 0.425, 6)
+		_span(base, base.lerp(tip, 0.26), 0.082, 0.066, BRONZE, 0.45, 6)
 
 
 func _skull() -> void:
-	_span(Vector3.ZERO, Vector3(0, 0, -0.23), 0.235, 0.18, DARK)
-	_span(Vector3(0, 0.07, 0), Vector3(0, 0.17, -0.2), 0.2, 0.16, IVORY)
-	_span(Vector3(0, 0.1, -0.18), Vector3(0, -0.04, -0.5), 0.127, 0.095, IVORY, 0.7)
-	_span(Vector3(0, -0.04, -0.46), Vector3(0, -0.04, -0.54), 0.092, 0.071, DARK, 0.7)
+	_sculpture.oval(Vector3(0, 0.029, -0.094), Vector3(0.181, 0.164, 0.186), FUR, Sculpture.HIDE)
+	_sculpture.lathe(Vector3(0, 0.084, -0.149), Vector3(0, -0.345, -1), [
+		Vector3(0.0, 0.099, 0.119), Vector3(0.106, 0.091, 0.086),
+		Vector3(0.217, 0.088, 0.061), Vector3(0.325, 0.093, 0.069)], ASH, Sculpture.HIDE)
+	_sculpture.oval(Vector3(0, -0.009, -0.47), Vector3(0.077, 0.048, 0.04), FUR, Sculpture.HIDE)
 	for side: int in [-1, 1]:
-		_span(Vector3(0.12 * side, 0.16, -0.03), Vector3(0.24 * side, 0.48, 0.11), 0.12, 0.002, IVORY)
-		_span(Vector3(0.09 * side, -0.04, -0.38), Vector3(0.1 * side, -0.22, -0.43), 0.045, 0.002, GOLD)
+		var ear := Vector3(0.101 * side, 0.117, -0.043)
+		var tip := Vector3(0.211 * side, 0.383, 0.092)
+		_span(ear, tip, 0.11, 0.003, FUR, 0.567)
+		_span(ear + Vector3.FORWARD * 0.034, tip.lerp(ear, 0.174), 0.081, 0.002, LEATHER, 0.47)
+		_span(Vector3(0.041 * side, 0.092, -0.246), Vector3(0.153 * side, 0.132, -0.117), 0.024, 0.055, IVORY)
+		_sculpture.oval(Vector3(0.063 * side, -0.016, -0.392), Vector3(0.052, 0.056, 0.079), ASH, Sculpture.HIDE)
+		for j in 4:
+			var tooth := Vector3(0.079 * side, -0.042, -0.381 + j * 0.037)
+			var length := 0.131 if j == 0 else 0.062
+			_span(tooth, tooth + Vector3(0, -length, 0.024), 0.018, 0.002, IVORY)
 
 
 func _teeth() -> void:
-	_span(Vector3.ZERO, Vector3(0, -0.1, -0.32), 0.13, 0.08, RUST, 0.53)
-	_span(Vector3(0, -0.04, 0), Vector3(0, -0.14, -0.32), 0.12, 0.079, IVORY, 0.54)
+	_span(Vector3.ZERO, Vector3(0, -0.026, -0.305), 0.095, 0.066, RUST, 0.424)
+	_span(Vector3(0, -0.031, 0), Vector3(0, -0.071, -0.302), 0.109, 0.07, DARK, 0.458)
+	for side: int in [-1, 1]:
+		var tooth := Vector3(0.049 * side, -0.049, -0.28)
+		_span(tooth, tooth + Vector3(0, 0.059, 0.009), 0.015, 0.003, IVORY)
 
 
 func _brush() -> void:
-	var bend := Vector3(0.09, 0.25, 0.42)
-	_span(Vector3.ZERO, bend, 0.088, 0.13, DARK)
-	_span(bend, Vector3(0.18, 0.04, 0.76), 0.13, 0.005, RUST)
+	var previous := Vector3.ZERO
+	for i in range(1, 10):
+		var t := i / 9.0
+		var point := Vector3(0.184 * t, 0.27 * sin(t * 3.64), 0.734 * t)
+		var r := 0.051 + 0.05 * sin(t * PI) - 0.046 * t
+		_span(previous, point, r + 0.012, r, FUR if i < 7 else LEATHER)
+		previous = point
 
 
 func _paw(rear: bool) -> void:
 	var knee := Vector3(0, -0.24, -0.17 if rear else 0.085)
 	var heel := Vector3(0, -0.43, 0.065 if rear else 0.0)
-	_span(Vector3.ZERO, knee, 0.145, 0.098, STEEL)
-	_span(knee, heel, 0.1, 0.069, DARK)
-	_span(heel, Vector3(0, -0.56, -0.03), 0.078, 0.061, BRONZE)
-	_span(Vector3(0, -0.55, -0.02), Vector3(0, -0.56, -0.18), 0.093, 0.07, DARK, 0.76)
+	_sculpture.oval(Vector3(0, -0.02, 0), Vector3(0.113, 0.208, 0.139), FUR, Sculpture.HIDE)
+	_span(Vector3.ZERO, knee, 0.103, 0.07, FUR)
+	_span(knee, heel, 0.072, 0.043, FUR)
+	_span(heel, Vector3(0, -0.578, -0.032), 0.043, 0.04, LEATHER)
+	_span(heel, heel + Vector3.DOWN * 0.048, 0.06, 0.055, BRONZE)
+	for i in range(-1, 2):
+		var toe := Vector3(i * 0.04, -0.558, -0.075 + 0.024 * abs(i))
+		_sculpture.oval(toe, Vector3(0.038, 0.056, 0.077), FUR, Sculpture.HIDE, 8)
+		_span(toe + Vector3.FORWARD * 0.04, toe + Vector3(0, -0.034, -0.114), 0.021, 0.001, IVORY)
 
 
 func _gallop(stride: float, lift: float, fatigue: float) -> void:
@@ -707,16 +877,20 @@ func _gallop(stride: float, lift: float, fatigue: float) -> void:
 		_legs[i].rotation.x = reach + (lift * 0.61 + fatigue * 0.47) * (1 if i % 2 == 0 else -1)
 
 
-# Ein Netz pro beweglichem Teil, mit flachen Facetten und gemeinsamen Materialwerten.
+# Nur die Form wird geteilt. Material und Gelenke bleiben je Figur getrennt.
 func _joint(parent: Node3D, pivot: Vector3, build: Callable) -> MeshInstance3D:
 	var joint := MeshInstance3D.new()
+	joint.layers = SHADOW_LAYER
 	parent.add_child(joint)
 	joint.position = pivot
-	_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_surface.set_smooth_group(-1)
-	build.call()
-	_surface.generate_normals()
-	joint.mesh = _surface.commit()
+	var args := build.get_bound_arguments()
+	# Waffen und Rüstungen binden die Figur zur Konstruktion. Keine Nodes speichern.
+	var key := [kind, build.get_method(), args.back() if not args.is_empty() else null]
+	if not _meshes.has(key):
+		_sculpture.begin()
+		build.call()
+		_meshes[key] = _sculpture.finish()
+	joint.mesh = _meshes[key]
 	joint.material_override = _material
 	return joint
 
@@ -727,18 +901,14 @@ func _band(bottom: float, top: float, base: float, rim: float, color: Color) -> 
 
 func _span(a: Vector3, b: Vector3, base: float, rim: float, color: Color,
 		depth: float = 1.0, sides: int = 8) -> void:
-	var axis := (b - a).normalized()
-	var cross := axis.cross(Vector3.RIGHT if absf(axis.x) < 0.99 else Vector3.UP).normalized()
-	var tangent := cross.cross(axis)
-	_surface.set_color(color)
-	var previous := tangent
-	for i in range(1, sides + 1):
-		var angle := TAU * i / sides
-		var radial := tangent * cos(angle) + cross * depth * sin(angle)
-		var p := a + previous * base
-		var q := a + radial * base
-		var r := b + previous * rim
-		var s := b + radial * rim
-		for vertex in [a, p, q, b, s, r, p, r, q, q, r, s]:
-			_surface.add_vertex(vertex)
-		previous = radial
+	var finish := Sculpture.CLOTH
+	if color in [STEEL, SILVER, Weapon.EDGE]:
+		finish = Sculpture.METAL
+	elif color in [GOLD, BRONZE]:
+		finish = Sculpture.TRIM
+	elif color in [LEATHER, DARK, ASH]:
+		finish = Sculpture.HIDE
+	if sides == 8 and maxf(base, rim) > 0.048:
+		sides = 24 if maxf(base, rim) > 0.137 else 14
+	_sculpture.lathe(a, b - a, [Vector3(0, base, base * depth),
+		Vector3(a.distance_to(b), rim, rim * depth)], color, finish, sides)

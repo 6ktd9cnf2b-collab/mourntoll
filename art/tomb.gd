@@ -1,5 +1,6 @@
 extends RefCounted
 
+const MOURNER = preload("res://art/mourner.glb")
 const STONE := Color("a39c8b")
 const PALE := Color("c8bfa9")
 const MOSS := Color("65665a")
@@ -8,10 +9,34 @@ const BRONZE := Color("805333")
 const SHADE := Color("211e23")
 
 
+static func column(f, base: Vector3) -> void:
+	# Hohlkehlen und Gesimse aus demselben Material wie die Wandarkaden.
+	f._box(base + Vector3.UP * 0.435, Vector3(1.36, 0.19, 1.36), STONE)
+	f._box(base + Vector3.UP * 3.26, Vector3(1.44, 0.245, 1.44), MOSS)
+	f._box(base + Vector3.UP * 3.405, Vector3(1.47, 0.076, 1.47), STONE)
+	for i in 18:
+		var frame := Basis(Vector3.UP, TAU * i / 18)
+		var y := 0.53
+		for measure: Vector2 in [Vector2(0.14, 0.655), Vector2(0.105, 0.584), Vector2(0.08, 0.53),
+				Vector2(0.67, 0.48), Vector2(0.65, 0.469), Vector2(0.61, 0.458),
+				Vector2(0.093, 0.51), Vector2(0.13, 0.565), Vector2(0.14, 0.628)]:
+			var h := measure.x
+			var r := measure.y
+			var at := base + Vector3.UP * (y + 0.5 * h)
+			var tint := STONE.darkened(0.12 + 0.04 * sin(i * 0.77)) if h > 0.5 else MOSS
+			f._stone(at + frame.z * (r - 0.11), Vector3(0.351 * r, h - 0.004, 0.22), tint, frame)
+			if h > 0.5:
+				f._stone(at + frame.z * r, Vector3(0.055, h - 0.014, 0.058), STONE, frame)
+			y += h
+		if i % 2:
+			var leaf := base + frame * Vector3(0, 3.006, 0.576)
+			f._stone(leaf, Vector3(0.137, 0.32, 0.142), STONE, frame * Basis(Vector3.RIGHT, 0.43))
+			f._stone(leaf + frame.z * 0.114, Vector3.ONE * 0.078, BRONZE, frame)
+
+
 static func sarcophagus(f, base: Vector3) -> void:
 	# Quer zum Blick liegt der Sarg auf der Diagonale des vorhandenen Sockels.
 	var frame := Basis(Vector3.UP, PI / 4)
-	_cross(f, base, frame)
 	_coffin(f, base, frame)
 	_urn(f, base + frame * Vector3(-0.25, 0.34, 0.54), frame, 1.0)
 	_urn(f, base + frame * Vector3(0.31, 0.34, 0.53), frame, 0.77)
@@ -24,33 +49,16 @@ static func sarcophagus(f, base: Vector3) -> void:
 			f.EMBER, frame * Basis(Vector3.BACK, 0.22))
 
 
-static func _cross(f, base: Vector3, frame: Basis) -> void:
-	f._stone(base + frame * Vector3(0, 0.76, -0.52), Vector3(0.63, 0.84, 0.3), MOSS, frame)
-	f._stone(base + frame * Vector3(0, 1.25, -0.39), Vector3(0.68, 0.15, 0.53), STONE, frame)
-	var center := base + frame * Vector3(0, 2.73, -0.25)
-	# Aus dem steinernen Nimbus sind unten links zwei Segmente herausgebrochen.
-	for i in 16:
-		if i in [9, 10]:
-			continue
-		var arc := frame * Basis(Vector3.BACK, (i + 0.5) * TAU / 16)
-		var point := center - frame.z * 0.14 + arc.x * 0.45
-		f._stone(point, Vector3(0.09, 0.19, 0.12), MOSS if i % 3 else STONE, arc)
-	f._stone(center - Vector3.UP * 0.42, Vector3(0.25, 2.01, 0.23), STONE, frame)
-	f._stone(center + Vector3.UP * 0.62, Vector3(0.32, 0.14, 0.27), PALE,
-		frame * Basis(Vector3.BACK, -0.08))
-	for side: int in [-1, 1]:
-		var arm := center + frame.x * side * 0.35
-		f._stone(arm, Vector3(0.46, 0.23, 0.21), STONE, frame)
-		var end := center + frame.x * side * 0.58
-		f._stone(end, Vector3(0.13, 0.32, 0.27), PALE if side == 1 else MOSS, frame)
-		f._stone(arm + frame.z * 0.11, Vector3(0.33, 0.055, 0.02), GOLD, frame)
-	# Ein erhabenes Siegel verbindet die eingelegten Bänder.
-	var face := center + frame.z * 0.12
-	f._stone(face - Vector3.UP * 0.34, Vector3(0.058, 1.71, 0.025), GOLD, frame)
-	var seal := frame * Basis(Vector3.BACK, PI / 4)
-	f._stone(face, Vector3(0.31, 0.31, 0.09), BRONZE, seal)
-	f._stone(face + frame.z * 0.055, Vector3(0.23, 0.23, 0.06), GOLD, seal)
-	f._stone(face + frame.z * 0.1, Vector3(0.12, 0.12, 0.055), SHADE, seal)
+static func mourner(base: Vector3, material: ShaderMaterial) -> MeshInstance3D:
+	var scene := MOURNER.instantiate()
+	var statue := scene.get_node("Mourner") as MeshInstance3D
+	scene.remove_child(statue)
+	scene.free()
+	statue.material_override = material
+	statue.rotation.y = PI / 4
+	statue.scale = Vector3.ONE * 0.94
+	statue.position = base + Vector3.UP * 1.15 - statue.basis.z * 0.07
+	return statue
 
 
 static func _coffin(f, base: Vector3, frame: Basis) -> void:

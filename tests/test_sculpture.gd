@@ -1,0 +1,63 @@
+extends RefCounted
+
+const Figure = preload("res://art/figure.gd")
+
+
+func run(check: Callable) -> void:
+	var hero := Figure.new(false)
+	var second := Figure.new(false)
+	# Die Beinlänge ist der Abstand zwischen Sohle und Hüftgelenk.
+	check.call(hero._hips.position.y / hero.height > 0.45, "Beinlänge des Pilgers passt zum erwachsenen Körper")
+	check.call(hero._hood.mesh.get_aabb().size.x < 0.36, "Kapuze folgt dem Kopf")
+	check.call(hero._chest.mesh == second._chest.mesh and hero._material != second._material,
+		"Gleiches Netz, unabhängige Trefferreaktion")
+	var arrays := hero._chest.mesh.surface_get_arrays(0)
+	var finishes := {}
+	if arrays[Mesh.ARRAY_TEX_UV] != null:
+		for uv: Vector2 in arrays[Mesh.ARRAY_TEX_UV]:
+			finishes[uv] = true
+	check.call(finishes.size() >= 3, "Stoff, gegerbtes Leder und blankes Metall tragen eigene Materialwerte")
+	hero.hit()
+	hero.pose(0.01, false, -1.0, -1.0, false)
+	check.call(hero._material.get_shader_parameter("flash") > 0.0
+		and second._material.get_shader_parameter("flash") == 0.0,
+		"Ein Treffer beleuchtet nur die getroffene Figur")
+	var mail := Figure.new(true, "warden")
+	check.call(mail._chest.mesh != hero._chest.mesh and mail._weapon_arm.mesh != mail._off_arm.mesh,
+		"Geteilte Netze unterscheiden Figur und Waffenhand")
+	mail.free()
+	hero.free()
+	second.free()
+	_bow(check)
+
+
+func _bow(check: Callable) -> void:
+	var archer := Figure.new(true, "archer")
+	var contact := true
+	var longest := 0.0
+	var shortest := INF
+	var nearest := INF
+	var aligned := true
+	for phase in 3:
+		for i in 101:
+			var t := i * 0.01
+			archer.pose(0.0042, false, t if phase == 0 else -1.0, t if phase == 1 else -1.0, phase == 2)
+			var length := archer._forearm.basis.z.length()
+			longest = maxf(longest, length)
+			shortest = minf(shortest, length)
+			if phase == 2:
+				continue
+			var hand := archer._off_arm.transform * (archer._forearm.transform * Vector3.FORWARD)
+			var nock := archer._string.transform * (Vector3.BACK * 0.5)
+			contact = contact and nock.is_equal_approx(archer._arrow.position)
+			contact = contact and hand.is_equal_approx(archer._weapon_arm.transform * nock)
+			nearest = minf(nearest, -hand.z)
+			if phase == 0 and i in [64, 75, 84]:
+				var aim := archer._chest.basis * archer._weapon_arm.basis * archer._arrow.basis
+				aligned = aligned and archer._arrow.visible and aim.z.dot(Vector3.BACK) > 0.995
+	check.call(nearest > 0.21, "Die Zughand bleibt mit dem Handschuh vor dem Brustpanzer")
+	check.call(shortest >= 0.34 and longest <= 0.43 and longest - shortest < 0.001,
+		"Die Länge des Unterarms bleibt beim Spannen und Fallen konstant")
+	check.call(contact, "Pfeil und Zughand bleiben bis zum Lösen an der Sehnenmitte")
+	check.call(aligned and not archer._arrow.visible, "Der Pfeil zielt nach vorn und verschwindet nach dem Schuss")
+	archer.free()

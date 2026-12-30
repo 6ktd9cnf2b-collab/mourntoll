@@ -3,6 +3,7 @@ extends RefCounted
 const Journey = preload("res://game/journey.gd")
 const Loot = preload("res://game/loot.gd")
 const Hud = preload("res://art/hud.gd")
+const Duel = preload("res://game/duel.gd")
 
 
 func run(check: Callable) -> void:
@@ -21,7 +22,7 @@ func run(check: Callable) -> void:
 		run.game.warden.hp = 0
 		run.game.hero_pos = origin
 		var focus := Vector3(origin.x, 0, origin.y)
-		camera.look_at_from_position(focus + Vector3(12, 14, 12), focus)
+		camera.look_at_from_position(focus + Duel.VAULT_OFFSET, focus)
 		hud.reset(trip, run.game, camera)
 		for i in 24:
 			run.drop(Loot.make("tonic"))

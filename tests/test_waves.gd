@@ -43,18 +43,18 @@ func _skeletons(check: Callable) -> void:
 		var guard := run.game.enemies[0].kind
 		first[guard] = true
 		var restored := Checkpoint.decode(Checkpoint.encode(trip))
-		check.call(restored.run.game.enemies[0].kind == guard, "Gleiche Waffe nach dem Laden")
-		var weapons := [guard]
+		check.call(restored.run.game.enemies[0].kind == guard, "Gleiche Wache nach dem Laden")
+		var guards := [guard]
 		for depth in 2:
 			check.call(Pilgrim.fight(run) and Pilgrim.visit(run, Descent.DOWN)
 				and Pilgrim.fight(run) and Pilgrim.visit(run, Dungeon.HUB)
 				and Pilgrim.visit(run, Dungeon.EXIT), "Glockentor über Ebene %d" % (depth + 1))
 		for wave in run._roster():
-			weapons.append(wave[0])
-		weapons.sort()
-		check.call(weapons == ["skeleton_axe", "skeleton_pike", "skeleton_sword"],
-			"Alle drei Skelettwaffen pro Abstieg, Seed %d" % value)
-	check.call(first.size() == 3, "Die erste Skelettwaffe wechselt mit dem Seed")
+			guards.append(wave[0])
+		guards.sort()
+		check.call(guards == ["skeleton_axe", "skeleton_pike", "skeleton_sword"],
+			"Alle drei Skelettwachen pro Abstieg, Seed %d" % value)
+	check.call(first.size() == 3, "Die erste Skelettwache wechselt mit dem Seed")
 
 
 func _room(run: Descent, waves: Array, check: Callable) -> void:

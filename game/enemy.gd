@@ -5,7 +5,7 @@ const Room = preload("res://game/room.gd")
 const NAMES := {
 	"warden": "Glockenhüter", "archer": "Ascheschütze", "lancer": "Gratspieß",
 	"cantor": "Kantor", "stalker": "Wegschneider", "hound": "Hetzer",
-	"skeleton_sword": "Schwertskelett", "skeleton_axe": "Axtskelett", "skeleton_pike": "Pikenskelett",
+	"skeleton_sword": "Knochenwache", "skeleton_axe": "Hornwache", "skeleton_pike": "Grabwache",
 	"gnome": "Grubengnom", "troll": "Steintroll", "vampire": "Vampir",
 	"boss": "Erzgießer",
 }
@@ -16,9 +16,9 @@ const STATS := {
 	"cantor": {"max_hp": 68, "damage": 28, "reach": 3.8, "windup": 1.2, "recovery": 1.5},
 	"stalker": {"max_hp": 64, "damage": 23, "reach": 4.1, "windup": 0.85, "recovery": 1.3},
 	"hound": {"max_hp": 46, "damage": 14, "reach": 1.3, "windup": 0.6, "recovery": 0.95},
-	"skeleton_sword": {"max_hp": 96, "damage": 30, "reach": 1.65, "windup": 0.72, "recovery": 0.8},
-	"skeleton_axe": {"max_hp": 84, "damage": 35, "reach": 1.9, "windup": 1.05, "recovery": 1.55},
-	"skeleton_pike": {"max_hp": 72, "damage": 26, "reach": 2.85, "windup": 0.9, "recovery": 1.35},
+	"skeleton_sword": {"max_hp": 96, "damage": 30, "reach": 1.0, "windup": 0.72, "recovery": 0.8},
+	"skeleton_axe": {"max_hp": 84, "damage": 35, "reach": 1.0, "windup": 1.05, "recovery": 1.55},
+	"skeleton_pike": {"max_hp": 72, "damage": 26, "reach": 1.0, "windup": 0.9, "recovery": 1.35},
 	"gnome": {"max_hp": 40, "damage": 13, "reach": 1.0, "windup": 0.55, "recovery": 0.95},
 	"troll": {"max_hp": 135, "damage": 42, "reach": 2.5, "windup": 1.25, "recovery": 1.8},
 	"vampire": {"max_hp": 75, "damage": 24, "reach": 4.5, "windup": 1.0, "recovery": 1.55},
@@ -50,9 +50,9 @@ func _init(type: String, spawn: Vector2) -> void:
 	pos = spawn
 	radius = fighter.reach
 	match kind:
-		"archer", "lancer", "skeleton_pike":
+		"archer", "lancer":
 			line = true
-			radius = {"archer": 0.42, "lancer": 0.8, "skeleton_pike": 0.56}[kind]
+			radius = {"archer": 0.42, "lancer": 0.8}[kind]
 		"cantor":
 			inner = 1.75
 		"stalker":

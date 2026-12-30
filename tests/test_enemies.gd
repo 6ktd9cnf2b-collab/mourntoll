@@ -44,7 +44,13 @@ func _solo(kind: String, check: Callable) -> void:
 
 
 func _zones(check: Callable) -> void:
-	for kind in ["archer", "lancer", "skeleton_pike"]:
+	for kind in ["skeleton_sword", "skeleton_pike", "skeleton_axe"]:
+		var foe := Enemy.new(kind, Vector2.ZERO)
+		foe.begin_attack(Vector2.LEFT, Vector2.LEFT, Room.new(1))
+		check.call(not foe.line and foe.contains(Vector2.LEFT * foe.radius)
+			and not foe.contains(Vector2.LEFT * (foe.radius + 0.01)),
+			kind + " trifft nur im angezeigten Nahkampfkreis")
+	for kind in ["archer", "lancer"]:
 		var game := _duel(kind)
 		game.hero_pos = Vector2(-2, 1)
 		game.advance(STEP)

@@ -9,9 +9,9 @@ Boden klicken, um dich aus der Gefahrenzone zu bewegen.
 | Wache | Erkennungszeichen | Reaktion |
 | --- | --- | --- |
 | Glockenhüter | Hebt den Hammer über den Kopf | Den Kreis verlassen und in der Erholung zuschlagen. |
-| Schwertskelett | Blanker Schädel, Bronzeklinge und Faustschild | Bei der kurzen Ausholbewegung sofort zurücktreten. |
-| Pikenskelett | Spitzhelm und lange Pike | Seitlich aus der markierten Stoßbahn treten. |
-| Axtskelett | Hörnerhelm und Doppelaxt | Den Kreis verlassen und die lange Erholung zum Kontern nutzen. |
+| Knochenwache | Blanker Schädel, schlägt mit einer Hand zu | Bei der kurzen Ausholbewegung sofort zurücktreten. |
+| Grabwache | Spitzhelm, streckt die Arme vor | Beim Griff mit beiden Händen zurücktreten. |
+| Hornwache | Hörnerhelm, hebt die Arme über den Kopf | Den Kreis verlassen und die lange Erholung zum Kontern nutzen. |
 | Ascheschütze | Spannt den Bogen, eine gestrichelte Linie zeigt die Flugbahn | Seitlich aus der schmalen Schussbahn treten. |
 | Gratspieß | Richtet die Lanze aus | Neben die breite Stoßbahn laufen, auch an der Spitze Abstand halten. |
 | Grubengnom | Kleine Gestalt mit Zipfelmütze und Dolch, schneller Anlauf | Kurz zurückweichen und die eigene Reichweite nutzen. |
@@ -30,7 +30,7 @@ Reaktionshinweis und die Erholung sind auch ohne Ton erkennbar.
 
 Die [Figuren](../art/figure.gd) verbinden [bewegliche Gliedmaßen](../art/sculpture.gd)
 mit 26 eigenen Modellteilen aus Blender. Das [Bestiarium](../art/bestiary.gd)
-ergänzt 24 Teile für die sechs neuen Wachen. Die [Aufhängung](../art/wardrobe.gd)
+ergänzt 17 Teile und das [Skelett mit 206 Einzelknochen](skelett.md). Die [Aufhängung](../art/wardrobe.gd)
 teilt Netze zwischen Instanzen. Blickrichtung, Lidschlag, Faltenwurf
 und Trefferlicht bleiben für jede Figur unabhängig. Die Schulterplatten
 folgen der Drehung der Oberarme und behalten ihre Größe. Beim Übergang
@@ -98,6 +98,6 @@ verdeckte Köpfe und überlappende Lebensbalken am Kartenrand. Die
 Bewegungstests erfassten den Abstand der Keule zum Trollkopf und den
 Bodenkontakt. In den großen Hallen lassen sich beide entfernten Gegner
 über ihre Balken anwählen. Beim Herauszoomen verschwinden die Pfeile,
-sobald die Figuren im Bild sind. Unter Godot 4.8 liefen alle 3.884
+sobald die Figuren im Bild sind. Unter Godot 4.8 liefen alle 4.142
 Prüfungen fehlerfrei. Die Anzeige wurde bei 1280 × 800, 1728 × 800
 und 1280 × 1280 geprüft, die Kämpfe im Metal-Fenster bei 1600 × 1000.

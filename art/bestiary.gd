@@ -3,13 +3,11 @@ extends RefCounted
 const Wardrobe = preload("res://art/wardrobe.gd")
 const Stance = preload("res://art/stance.gd")
 const Weapon = preload("res://art/weapon.gd")
-const Armor = preload("res://art/armor.gd")
 const ROLES := {
 	"skeleton_sword": "Bone", "skeleton_axe": "Bone", "skeleton_pike": "Bone",
 	"gnome": "Gnome", "troll": "Troll", "vampire": "Vampire",
 }
 const WEAPONS := {
-	"skeleton_sword": "bronze", "skeleton_axe": "greataxe", "skeleton_pike": "pike",
 	"gnome": "dirk", "troll": "maul",
 }
 
@@ -18,16 +16,34 @@ static func build(f) -> void:
 	var role: String = ROLES[f.kind]
 	f._material.set_shader_parameter("weathered", true)
 	f._trim = f.GOLD
+	if role == "Bone":
+		f.anatomy = f.Anatomy.new(f)
+		for side in [-1, 1]:
+			f._glow(f._head, Vector3(0.031 * side, 0.047, -0.083),
+				Vector3(0.016, 0.011, 0.013), Color(4.0, 0.15, 0.01))
+		if f.kind != "skeleton_sword":
+			var helm := "HornHelm" if f.kind == "skeleton_axe" else "SpireHelm"
+			var piece := Wardrobe.attach(f._head, helm, f._material)
+			piece.scale = Vector3.ONE * 0.64
+			piece.position = Vector3(0, -0.048, -0.021)
+		return
+	_creature(f, role)
+	if f.kind == "vampire":
+		return
+	f.weapon_id = WEAPONS[f.kind]
+	f._stance = Stance.new(f.weapon_id)
+	if f.kind == "troll":
+		f._stance.fit_club()
+		f._weapon = Wardrobe.attach(f._chest, "TrollClub", f._material)
+	else:
+		f._weapon = f._joint(f._chest, Vector3.ZERO, Weapon.build.bind(f, f.weapon_id))
+
+
+static func _creature(f, role: String) -> void:
 	f._chest = Wardrobe.attach(f._hips, role + "Body", f._material)
 	f._head = Wardrobe.attach(f._chest, role + "Head", f._material)
 	f._head.position = Wardrobe.NECK
 	match role:
-		"Bone":
-			f._head.scale = Vector3.ONE * 1.12
-			_eyes(f, Vector3(0.048, 0.15, -0.143), Color("ff6223"))
-			if f.kind != "skeleton_sword":
-				var helm := "HornHelm" if f.kind == "skeleton_axe" else "SpireHelm"
-				Wardrobe.attach(f._head, helm, f._material)
 		"Gnome":
 			f.scale = Vector3(0.81, 0.58, 0.8)
 			f._head.scale = Vector3(1.81, 1.95, 1.69)
@@ -46,18 +62,6 @@ static func build(f) -> void:
 			f._cloak = Wardrobe.attach(f._chest, "VampireMantle", f._material)
 			f._cloak.position = Vector3(0, 0.57, 0.13)
 	_limbs(f, role)
-	if f.kind == "vampire":
-		return
-	f.weapon_id = WEAPONS[f.kind]
-	f._stance = Stance.new(f.weapon_id)
-	if f.kind == "troll":
-		f._stance.fit_club()
-		f._weapon = Wardrobe.attach(f._chest, "TrollClub", f._material)
-	else:
-		f._weapon = f._joint(f._chest, Vector3.ZERO, Weapon.build.bind(f, f.weapon_id))
-	if f.kind == "skeleton_sword":
-		f.armor_id = "buckler"
-		f._worn = f._joint(f._chest, Vector3.ZERO, Armor.build.bind(f, f.armor_id))
 
 
 static func _eyes(f, offset: Vector3, color: Color) -> void:
@@ -69,7 +73,7 @@ static func _limbs(f, role: String) -> void:
 	if role in ["Gnome", "Vampire"]:
 		f._trousers()
 	for side: int in [-1, 1]:
-		if role in ["Bone", "Troll"]:
+		if role == "Troll":
 			var thigh := Wardrobe.attach(f._hips, role + "Thigh", f._material)
 			thigh.position = Vector3(0.118 * side, 0, 0.086 * side)
 			var shin := Wardrobe.attach(thigh, role + "Shin", f._material)

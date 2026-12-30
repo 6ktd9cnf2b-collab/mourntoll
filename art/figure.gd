@@ -8,6 +8,7 @@ const Hammer = preload("res://art/hammer.gd")
 const Stance = preload("res://art/stance.gd")
 const Sculpture = preload("res://art/sculpture.gd")
 const Wardrobe = preload("res://art/wardrobe.gd")
+const Anatomy = preload("res://art/anatomy.gd")
 const Bestiary = preload("res://art/bestiary.gd")
 const Gait = preload("res://art/gait.gd")
 const IVORY := Color("cbbfa4")
@@ -35,6 +36,7 @@ const HEIGHTS := {
 const ELBOW := Vector3(0.06, -0.15, -0.31)
 const GRIP := Vector3(0, -0.39, -0.27)
 
+var anatomy: Anatomy
 var kind: String
 var height: float
 var _armor: Color
@@ -44,23 +46,23 @@ var _material := Sculpture.raiment()
 static var _meshes := {}
 var _sculpture := Sculpture.new()
 var _hips := Node3D.new()
-var _chest: MeshInstance3D
-var _head: MeshInstance3D
+var _chest: Node3D
+var _head: Node3D
 var _cloak: Node3D
 var _weapon_arm: Node3D
 var _off_arm: Node3D
 var _weapon: MeshInstance3D
 var _worn: MeshInstance3D
 var _wardrobe: Wardrobe
-var _feet: Array[MeshInstance3D] = []
+var _feet: Array[Node3D] = []
 var _hood: MeshInstance3D
 var _stance: Stance
 var _peaceful := false
-var _forearms: Array[MeshInstance3D] = []
+var _forearms: Array[Node3D] = []
 var weapon_id := ""
 var armor_id := ""
 var _legs: Array[Node3D] = []
-var _boots: Array[MeshInstance3D] = []
+var _boots: Array[Node3D] = []
 var _string: Node3D
 var _arrow: Node3D
 var _forearm: Node3D
@@ -311,6 +313,9 @@ func pose(delta: float, walking: bool, windup: float, recovery: float, dead: boo
 		_armed_pose(stride, windup, recovery)
 		if kind == "hero" and _gait.stepped:
 			footfall.emit()
+		return
+	if anatomy:
+		Anatomy.strike(self, stride, lift, fatigue)
 		return
 	if kind == "vampire":
 		Bestiary.drain(self, stride, lift, fatigue)

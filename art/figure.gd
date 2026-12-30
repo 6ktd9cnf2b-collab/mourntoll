@@ -1,5 +1,10 @@
 extends Node3D
 
+signal footfall
+
+const Weapon = preload("res://art/weapon.gd")
+const Armor = preload("res://art/armor.gd")
+const Stance = preload("res://art/stance.gd")
 const IVORY := Color("f7e6bd")
 const SCARF := Color("258390")
 const RUST := Color("ae3924")
@@ -32,8 +37,15 @@ var _chest: Node3D
 var _cloak: Node3D
 var _weapon_arm: Node3D
 var _off_arm: Node3D
-var _weapon: Node3D
+var _weapon: MeshInstance3D
+var _worn: MeshInstance3D
+var _hood: MeshInstance3D
+var _stance: Stance
+var _forearms: Array[MeshInstance3D] = []
+var weapon_id := ""
+var armor_id := ""
 var _legs: Array[Node3D] = []
+var _boots: Array[MeshInstance3D] = []
 var _string: Node3D
 var _arrow: Node3D
 var _forearm: Node3D
@@ -41,6 +53,7 @@ var _orb: Node3D
 var _jaw: Node3D
 var _tail: Node3D
 var _time := 0.0
+var _gait := 0.0
 var _recoil := 0.0
 var _fall := 0.0
 
@@ -92,13 +105,23 @@ func _humanoid() -> void:
 			_trim = JADE
 			_cloth = MOSS
 	for side: int in [-1, 1]:
-		_legs.append(_joint(_hips, Vector3(0.14 * side, 0, 0.06 * side), _leg))
+		var leg := _joint(_hips, Vector3(0.14 * side, 0, 0.06 * side), _leg)
+		_legs.append(leg)
+		if kind == "hero":
+			_boots.append(_joint(leg, Vector3(0, -0.33, 0), _boot))
 	_chest = _joint(_hips, Vector3.ZERO, _torso)
 	_cloak = _joint(_chest, Vector3(0, 0.65, 0.18), _mantle)
-	if kind != "hero":
-		var eyes := {"archer": GOLD, "cantor": Color("eea2ff"), "stalker": JADE, "lancer": SILVER}
-		_glow(_chest, Vector3(0, 0.846, -0.265), Vector3(0.27, 0.053, 0.111),
-			eyes.get(kind, Color("ff8c35")))
+	if kind == "hero":
+		_hood = _joint(_chest, Vector3.ZERO, _hood_tip)
+		_weapon_arm = _joint(_chest, Vector3(-0.34, 0.55, 0), _sleeve)
+		_off_arm = _joint(_chest, Vector3(0.34, 0.55, 0), _sleeve)
+		for i in 2:
+			_forearms.append(_joint(_chest, Vector3.ZERO, _gauntlet))
+		equip("", "")
+		return
+	var eyes := {"archer": GOLD, "cantor": Color("eea2ff"), "stalker": JADE, "lancer": SILVER}
+	_glow(_chest, Vector3(0, 0.846, -0.265), Vector3(0.27, 0.053, 0.111),
+		eyes.get(kind, Color("ff8c35")))
 	_weapon_arm = _joint(_chest, Vector3(-0.34, 0.55, 0), _arm.bind(true))
 	_off_arm = _joint(_chest, Vector3(0.34, 0.55, 0), _arm.bind(false))
 	match kind:
@@ -122,12 +145,39 @@ func _humanoid() -> void:
 			_orb.material_override = glow
 
 
+func equip(weapon: String, armor: String) -> void:
+	if kind != "hero" or (_weapon and weapon == weapon_id and armor == armor_id):
+		return
+	var new_weapon := not _weapon or weapon != weapon_id
+	if new_weapon:
+		if _weapon:
+			_weapon.free()
+		weapon_id = weapon
+		_stance = Stance.new(weapon)
+		_weapon = _joint(_chest, Vector3.ZERO, Weapon.build.bind(self, weapon))
+	if armor != armor_id:
+		if _worn:
+			_worn.free()
+			_worn = null
+		armor_id = armor
+		_hood.visible = armor not in Armor.HELMETS
+		_cloak.visible = armor not in Armor.CLOAKS
+		if armor != "":
+			_worn = _joint(_chest, Vector3.ZERO, Armor.build.bind(self, armor))
+	# Im offenen Inventar steht die Simulation still.
+	if new_weapon:
+		_pilgrim(0.0, -1.0, -1.0)
+	else:
+		_wear(_forearms[1].transform * Vector3.FORWARD)
+
+
 func hit() -> void:
 	_recoil = 1.0
 
 
 func reset() -> void:
 	_time = 0.0
+	_gait = 0.0
 	_recoil = 0.0
 	_fall = 0.0
 
@@ -137,8 +187,15 @@ func pose(delta: float, walking: bool, windup: float, recovery: float, dead: boo
 	_recoil = move_toward(_recoil, 0.0, delta * 5.0)
 	_fall = minf(_fall + delta * 2.4, 1.0) if dead else 0.0
 	_material.emission_energy_multiplier = _recoil * _recoil
-	var cadence := 9.0 if kind in ["warden", "boss"] else 14.0
-	var stride := sin(_time * cadence) if walking and not dead else 0.0
+	var moving := walking and not dead
+	var phase := _time * (9.0 if kind in ["warden", "boss"] else 14.0)
+	var stepped := false
+	if _stance and moving:
+		var next := _gait + delta * _stance.cadence
+		stepped = floori(next / PI) != floori(_gait / PI)
+		_gait = fmod(next, TAU)
+		phase = _gait
+	var stride := sin(phase) if moving else 0.0
 	# Die Endpose des Angriffs ist zugleich das erste Bild der Erholung.
 	var strike := smoothstep(0.55 if kind == "hero" else 0.84, 1.0, windup)
 	var lift := smoothstep(0.0, 0.64, windup) * (1.0 - strike)
@@ -149,15 +206,32 @@ func pose(delta: float, walking: bool, windup: float, recovery: float, dead: boo
 	if kind == "cantor":
 		stride *= 0.2
 	_hips.position.y = 0.678 - absf(stride) * 0.035 - _fall * 0.38
+	if armor_id in Armor.SHIELDS and _stance.two_handed:
+		# Beim Sturz landet der Pilger auf dem Rückenschild.
+		_hips.position.y += _fall * 0.24
 	_hips.rotation.x = _fall * PI / 2.0
-	_legs[0].rotation.x = stride * 0.65
-	_legs[1].rotation.x = -stride * 0.65
+	for i in 2:
+		var side := 1.0 if i == 0 else -1.0
+		if _stance:
+			# Beim Vorschwingen zieht der Pilger die Ferse an.
+			var lift_heel := maxf(0, side * cos(phase)) if moving else 0.0
+			_legs[i].rotation.x = side * stride * _stance.step + 0.36 * lift_heel
+			_boots[i].rotation.x = -0.94 * lift_heel
+		else:
+			_legs[i].rotation.x = side * stride * 0.65
 	var swing := -0.08 - absf(stride) * 0.25 + sin(_time * 3.0) * 0.05
 	_cloak.rotation.x = lerpf(swing, 0.24, _fall)
 
 	var lean := -0.08 + sin(_time * 2.5) * 0.024 + 0.25 * _recoil
 	_chest.rotation.x = lerpf(lean + 0.12 * lift - 0.22 * fatigue, 0.0, _fall)
 	_chest.rotation.y = (-0.18 * stride + 0.38 * lift - 0.3 * fatigue) * (1.0 - _fall)
+	if kind == "hero":
+		if _stance.two_handed:
+			_chest.rotation.y *= -0.64
+		_pilgrim(stride, windup, recovery)
+		if stepped:
+			footfall.emit()
+		return
 	_off_arm.rotation.z = _fall * 0.85
 	match kind:
 		"archer":
@@ -186,6 +260,32 @@ func pose(delta: float, walking: bool, windup: float, recovery: float, dead: boo
 			_off_arm.rotation.z += 0.39 + 0.92 * lift
 		_:
 			_swing(lift, fatigue, stride)
+
+
+func _pilgrim(stride: float, windup: float, recovery: float) -> void:
+	_weapon.transform = _chest.transform.affine_inverse() * _stance.grip(stride, windup, recovery, _fall)
+	Stance.reach(_weapon_arm, _forearms[0], _weapon.position)
+	var hand := Vector3(0.45, 0.23, -0.34 - 0.2 * stride)
+	if _stance.two_handed:
+		hand = _weapon.transform * (Vector3.FORWARD * 0.34)
+	else:
+		# Beim Ausschwingen die Schildhand aus der Bahn der Klinge nehmen.
+		var open := smoothstep(0.45, 1.0, windup) if recovery < 0 else 1.0 - smoothstep(0.45, 0.85, recovery)
+		hand += Vector3(0.2, 0.04, 0.24) * open
+		hand = hand.lerp(Vector3(0.62, 0.1, 0), _fall)
+	Stance.reach(_off_arm, _forearms[1], hand)
+	_wear(hand)
+
+
+func _wear(hand: Vector3) -> void:
+	if armor_id in Armor.CLOAKS:
+		_worn.transform = _cloak.transform
+	elif armor_id in Armor.SHIELDS:
+		if _stance.two_handed:
+			var back := Basis(Vector3.RIGHT, -0.29) * Basis(Vector3.UP, PI)
+			_worn.transform = _cloak.transform * Transform3D(back, Vector3(0, -0.37, 0.15))
+		else:
+			_worn.transform = Transform3D(Basis(Vector3.UP, -0.58), hand)
 
 
 func _swing(lift: float, fatigue: float, stride: float) -> void:
@@ -224,9 +324,17 @@ func _conjure(lift: float, fatigue: float, stride: float) -> void:
 
 
 func _leg() -> void:
+	if kind == "hero":
+		_span(Vector3.ZERO, Vector3(0, -0.4, 0), 0.13, 0.09, DARK)
+		return
 	_span(Vector3.ZERO, Vector3(0, -0.49, 0), 0.13, 0.09, DARK)
 	_span(Vector3(0, -0.33, 0), Vector3(0, -0.65, -0.07), 0.115, 0.105, STEEL)
 	_span(Vector3(0, -0.61, 0), Vector3(0, -0.61, -0.22), 0.11, 0.095, DARK, 0.62)
+
+
+func _boot() -> void:
+	_span(Vector3.ZERO, Vector3(0, -0.32, -0.07), 0.115, 0.105, STEEL)
+	_span(Vector3(0, -0.28, 0), Vector3(0, -0.28, -0.22), 0.11, 0.095, DARK, 0.62)
 
 
 func _torso() -> void:
@@ -238,7 +346,6 @@ func _torso() -> void:
 	_band(0.6, 0.76, 0.31, 0.28, _cloth)
 	if kind == "hero":
 		_band(0.73, 1.04, 0.25, 0.23, IVORY)
-		_span(Vector3(0, 0.95, 0), Vector3(0, 1.2, 0.08), 0.24, 0.025, IVORY)
 		_span(Vector3(0, 0.75, -0.15), Vector3(0, 0.99, -0.18), 0.14, 0.13, DARK)
 		_span(Vector3(0, 0.81, -0.21), Vector3(0, 1.04, -0.19), 0.14, 0.03, SCARF)
 		return
@@ -352,6 +459,22 @@ func _glow(parent: Node3D, at: Vector3, size: Vector3, color: Color) -> void:
 	parent.add_child(eyes)
 
 
+func _hood_tip() -> void:
+	_span(Vector3(0, 0.95, 0), Vector3(0, 1.2, 0.08), 0.24, 0.025, IVORY)
+
+
+func _sleeve() -> void:
+	_span(Vector3.ZERO, Vector3.FORWARD, 0.12, 0.09, DARK)
+	_span(Vector3.BACK * 0.26, Vector3.FORWARD * 0.38, 0.13, 0.18, IVORY)
+	_span(Vector3.FORWARD * 0.37, Vector3.FORWARD * 0.46, 0.185, 0.16, GOLD)
+
+
+func _gauntlet() -> void:
+	_span(Vector3.BACK * 0.12, Vector3.FORWARD * 0.86, 0.115, 0.08, STEEL)
+	_span(Vector3.FORWARD * 0.58, Vector3.FORWARD * 0.75, 0.108, 0.1, GOLD)
+	_span(Vector3.FORWARD * 0.78, Vector3.FORWARD * 1.22, 0.105, 0.082, IVORY)
+
+
 func _arm(armed: bool) -> void:
 	var width := 0.26 if kind == "warden" else 0.19
 	_band(-0.14, 0.1, width, 0.125, _armor)
@@ -384,21 +507,13 @@ func _arm(armed: bool) -> void:
 			return
 	if not armed:
 		return
-	_span(Vector3(0, -0.39, 0), Vector3(0, -0.39, -1.19 if kind == "warden" else -0.4),
-		0.045, 0.045, _trim)
-	if kind == "warden":
-		var head := Vector3(0, -0.39, -1.24)
-		for side: int in [-1, 1]:
-			var edge := head + Vector3.UP * 0.24 * side
-			_span(head, edge, 0.21, 0.25, STEEL)
-			_span(edge, edge + Vector3.UP * 0.07 * side, 0.25, 0.21, BRONZE)
-		_span(head - Vector3.UP * 0.05, head + Vector3.UP * 0.05, 0.23, 0.23, BRONZE)
-	else:
-		var guard := Vector3(0, -0.39, -0.39)
-		var tip := guard + Vector3.FORWARD * 0.8
-		_span(guard + Vector3.LEFT * 0.21, guard + Vector3.RIGHT * 0.21, 0.04, 0.04, GOLD)
-		_span(guard, tip, 0.083, 0.058, Color("dceffd"), 0.4, 4)
-		_span(tip, tip + Vector3.FORWARD * 0.19, 0.058, 0.001, IVORY, 0.4, 4)
+	_span(Vector3(0, -0.39, 0), Vector3(0, -0.39, -1.19), 0.045, 0.045, _trim)
+	var head := Vector3(0, -0.39, -1.24)
+	for side: int in [-1, 1]:
+		var edge := head + Vector3.UP * 0.24 * side
+		_span(head, edge, 0.21, 0.25, STEEL)
+		_span(edge, edge + Vector3.UP * 0.07 * side, 0.25, 0.21, BRONZE)
+	_span(head - Vector3.UP * 0.05, head + Vector3.UP * 0.05, 0.23, 0.23, BRONZE)
 
 
 func _forge_hammer() -> void:

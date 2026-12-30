@@ -34,7 +34,9 @@ Tropfen im Stollen und dem Dampf der Gießerei bis zum Luftzug in der Kammer.
 Die [Tonsteuerung](../audio/soundscape.gd) setzt die Glocke an den
 weiterführenden Weg. Beim Vorbeilaufen wandert das Läuten im Stereobild.
 Schritt, Schwung, Warnung, Treffer und Fund haben je eine eigene
-Stimme. In der Kammer schlägt der Gegner selbst die Glocke an.
+Stimme. Der Schritt erklingt beim Auftreten des Fußes. Mit schweren
+Zweihandwaffen folgt er dem langsameren Gang des Pilgers. In der Kammer
+schlägt der Gegner selbst die Glocke an.
 
 Beim Treffer klingt die Klinge hell nach. Beim Stoß knackt der Schaft,
 der schwere Schlag klingt tief und dumpf. Die drei Klänge werden beim

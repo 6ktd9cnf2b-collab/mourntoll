@@ -2,6 +2,7 @@ extends RefCounted
 
 const Village = preload("res://art/village.gd")
 const Dungeon = preload("res://game/dungeon.gd")
+const Loot = preload("res://game/loot.gd")
 const Pilgrim = preload("res://tests/pilgrim.gd")
 
 
@@ -98,6 +99,11 @@ func run(check: Callable) -> void:
 	duel.game.warden_pos = duel.game.hero_pos + Vector2.UP
 	duel.game.warden.hp = 1
 	duel._cast()
+	for item in [Loot.make("maul"), Loot.make("buckler")]:
+		duel.journey.inventory.pickup(item)
+		duel.panel.open(duel.journey.inventory, item, duel.game.hero)
+		_click(tree.root, duel.panel.get_node("Equip").get_global_rect().get_center())
+		duel.panel.close()
 	for destination in [Dungeon.HUB, Dungeon.EXIT]:
 		var beam := duel.get_node_or_null("Crypt/Guide") as SpotLight3D
 		var point: Vector2 = duel.descent.threshold(destination)
@@ -109,6 +115,7 @@ func run(check: Callable) -> void:
 			duel._physics_process(1.0 / 60)
 			if duel.descent.current == destination:
 				break
+	check.call(_wears_gear(duel), "Glockenbrecher und Faustschild bleiben beim Raumwechsel sichtbar")
 	duel.sound.stop()
 	duel.queue_free()
 	await tree.process_frame
@@ -125,11 +132,24 @@ func run(check: Callable) -> void:
 	_click(tree.root, resumed.menu.get_node("Continue").get_global_rect().get_center())
 	check.call(resumed.descent.current == Dungeon.EXIT and resumed.journey.skills.xp == 100,
 		"Fortsetzen startet wieder vor dem zweiten Kampf")
+	check.call(_wears_gear(resumed), "Fortsetzen im Gewölbe zeigt Glockenbrecher und Faustschild")
 	resumed.descent.attack()
+	# Während des Kampfes bleibt der Stand vor dem ersten Angriff gesichert.
+	resumed._toggle_bag()
+	for button in ["weapon", "Equip", "armor", "Equip"]:
+		_click(tree.root, resumed.panel.get_node(button).get_global_rect().get_center())
+	check.call(resumed.journey.inventory.equipped.is_empty() and resumed.hero.weapon_id == ""
+		and resumed.hero.armor_id == "" and resumed.hero._worn == null,
+		"Nach dem Ablegen beider Teile trägt der Pilger wieder die Grundausstattung")
+	_click(tree.root, resumed.panel.get_node("Equip").get_global_rect().get_center())
+	resumed.panel.close()
 	for tick in 600:
 		resumed._physics_process(1.0 / 60)
 	check.call(resumed.game.hero.hp == 0, "Niederlage im geladenen zweiten Kampf")
+	check.call(resumed.hero.weapon_id == "" and resumed.hero.armor_id == "buckler"
+		and resumed.hero._worn.is_visible_in_tree(), "Der gefallene Pilger trägt noch den wieder angelegten Schild")
 	resumed._restart()
+	check.call(_wears_gear(resumed), "Nach dem Tod trägt der Pilger wieder die Ausrüstung des sicheren Stands")
 	check.call(resumed.descent.current == Dungeon.EXIT and resumed.journey.inventory.gold == 38
 		and resumed.journey.skills.xp == 100 and resumed.descent.room_items(Dungeon.ENTRY).size() == 1,
 		"Neustart am Schacht ohne Verdopplung von Münzen, EP und Bodenfund")
@@ -158,6 +178,7 @@ func run(check: Callable) -> void:
 			break
 	check.call(resumed.in_village() and resumed.store.read().returned
 		and resumed.journey.inventory.gold == 58, "Sichere Rückkehr aktualisiert den lokalen Spielstand")
+	check.call(_wears_gear(resumed), "Glockenbrecher und Faustschild bleiben am Dorfbrunnen sichtbar")
 	resumed.shop.open(resumed.journey.inventory, 1)
 	_click(tree.root, resumed.shop.get_node("Trade").get_global_rect().get_center())
 	var inventory_key := InputEventKey.new()
@@ -173,6 +194,13 @@ func run(check: Callable) -> void:
 	for suffix in ["", ".bak", ".tmp"]:
 		if FileAccess.file_exists(save_path + suffix):
 			DirAccess.remove_absolute(save_path + suffix)
+
+
+func _wears_gear(duel: Node) -> bool:
+	var equipped: Dictionary = duel.journey.inventory.equipped
+	return (equipped.has(Loot.WEAPON) and equipped[Loot.WEAPON].id == "maul" and duel.hero.weapon_id == "maul"
+		and equipped.has(Loot.ARMOR) and equipped[Loot.ARMOR].id == "buckler" and duel.hero.armor_id == "buckler"
+		and duel.hero._weapon.is_visible_in_tree() and duel.hero._worn.is_visible_in_tree())
 
 
 func _click(window: Window, point: Vector2) -> void:

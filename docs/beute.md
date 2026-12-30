@@ -10,6 +10,33 @@ dann ein freies Feld als neue linke obere Ecke. Ein erneuter Klick auf den
 Gegenstand hebt die Auswahl auf. Für einen Tausch muss die bisherige
 Ausrüstung ins Raster passen. Die frei werdenden Felder zählen dabei mit.
 
+## Am Pilger sichtbar
+
+Der Grabdolch sticht von unten zu. Die Eisenpike schiebt der Pilger mit
+beiden Händen nach vorn. Den Glockenbrecher hebt er über den Kopf und
+schwingt ihn nach dem Treffer bis tief vor die Knie. Die schweren Waffen
+verändern die Schrittlänge und den Takt, die Laufgeschwindigkeit bleibt
+gleich. Ohne angelegte Waffe trägt der Pilger seine helle Startklinge.
+
+Die drei Schilde sitzen am freien Arm. Bei Doppelaxt, Glockenbrecher,
+Zweihänder, Eisenpike, Gruftgabel und Hellebarde wandert der Schild auf
+den Rücken. Sein Lebensbonus bleibt dabei erhalten. Kappe, Helm und Maske
+ersetzen die Spitze der Kapuze. Tücher und Mäntel bewegen sich beim Laufen
+mit. Wams, Ringhemd und Panzer bedecken den Oberkörper.
+
+Die [Waffen](../art/weapon.gd), [Rüstungsteile](../art/armor.gd) und
+[Bewegungen](../art/stance.gd) entstehen aus eigenem GDScript. Die
+[Figur](../art/figure.gd) erhält die Gegenstands-IDs aus dem Inventar.
+Zusätze ändern die Werte und lassen die Form der jeweiligen Vorlage bestehen.
+
+Im Metal-Fenster bei 1280 × 800 wurden Stand, Lauf, Ausholen und Treffer
+aus zwei Richtungen vor und nach dem ersten Fund verglichen. Bei Seed 13
+wechselte der Pilger von der Startklinge zum Glockenbrecher (28 Schaden),
+bei Seed 42 zum Grabdolch (20 Schaden). In einer Sichtprobe ohne Inventar
+erkannte eine Testperson alle vier Waffenfamilien. Die [Figurentests](../tests/test_figure.gd)
+prüfen die Handpositionen, die Reichweite beim Treffer und jede Kombination
+aus Waffe und Rüstung beim Ausholen.
+
 ## Den richtigen Augenblick treffen
 
 Ein Klick auf den Gegner genügt. Der Pilger geht in Reichweite, holt aus

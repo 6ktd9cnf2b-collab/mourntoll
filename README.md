@@ -24,8 +24,10 @@ offen, schließt **Esc** zuerst dieses Menü.
    Mit **Q** kannst du zusätzlich den Wuchtstoß einsetzen.
 2. **Klicke auf den Fund** und vergleiche Schaden, Reichweite, Schlagabstand
    und Platz im Rucksack. Der Dolch trifft schnell, die Pike aus der Ferne.
-   Wähle **Anlegen**, um die Waffe zu benutzen. **I** öffnet und schließt
-   das Inventar. Solange es offen ist, pausiert das Spiel.
+   Wähle **Anlegen**. Der Pilger trägt die neue Waffe und passt seinen
+   Gang und Schwung an. Für Zweihandwaffen hängt er den Schild auf den
+   Rücken. **I** öffnet und schließt das Inventar. Solange es offen ist,
+   pausiert das Spiel.
 3. **Wähle mit K eine Fähigkeit.** Nach dem ersten Sieg kannst du zum
    Beispiel den Bannschlag wählen. Drücke **Q**, sobald der nächste Hüter
    ausholt, um seinen Schlag zu unterbrechen. Alle Fähigkeiten sind freiwillig.

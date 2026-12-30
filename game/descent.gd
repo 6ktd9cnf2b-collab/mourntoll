@@ -43,11 +43,11 @@ var _wave := 0
 var _delay := 0.0
 
 
-func _init(value: int, carried := Inventory.new(), learned := Skills.new()) -> void:
+func _init(value: int, carried := Inventory.new(), learned := Skills.new(), generator := Dungeon.VERSION) -> void:
 	skills = learned
 	inventory = carried
 	for i in DEPTHS:
-		floors.append(FloorState.new(value, i))
+		floors.append(FloorState.new(value, i, generator))
 	_enter(Dungeon.ENTRY, Dungeon.START, Fighter.new(Fighter.HERO))
 
 

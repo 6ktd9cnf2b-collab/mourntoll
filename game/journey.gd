@@ -23,11 +23,11 @@ func _init(value: int) -> void:
 	seed_value = value
 
 
-func depart() -> void:
+func depart(generator := Dungeon.VERSION) -> void:
 	if run:
 		return
 	var remembered := completed
-	run = Descent.new(seed_value, inventory, skills)
+	run = Descent.new(seed_value, inventory, skills, generator)
 	run.completed = remembered
 
 

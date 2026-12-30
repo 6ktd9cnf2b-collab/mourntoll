@@ -31,7 +31,7 @@ static func encode(trip: Journey) -> Dictionary:
 		for state in run.floors:
 			floors.append(_encode_floor(state))
 		result.level = {
-			"generator": Dungeon.VERSION, "room": ROOMS[run.current], "depth": run.depth,
+			"generator": run.plan.version, "room": ROOMS[run.current], "depth": run.depth,
 			"guarded": run.guarded(), "hp": run.game.hero.hp, "floors": floors,
 		}
 	return result
@@ -122,7 +122,7 @@ static func _read_item(row: Variant) -> Loot:
 
 
 static func _restore_level(trip: Journey, level: Variant, version: int) -> bool:
-	if not level is Dictionary or not _int_in(level.get("generator"), Dungeon.VERSION, Dungeon.VERSION):
+	if not level is Dictionary or not _int_in(level.get("generator"), 1, Dungeon.VERSION):
 		return false
 	if not level.get("room") is String or not level.get("guarded") is bool:
 		return false
@@ -139,7 +139,7 @@ static func _restore_level(trip: Journey, level: Variant, version: int) -> bool:
 			return false
 		depth = int(level.depth)
 		floors = level.floors
-	trip.depart()
+	trip.depart(int(level.generator))
 	var run := trip.run
 	var reachable := true
 	for i in floors.size():

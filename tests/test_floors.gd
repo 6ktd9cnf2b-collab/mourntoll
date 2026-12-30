@@ -11,13 +11,16 @@ const Pilgrim = preload("res://tests/pilgrim.gd")
 func run(check: Callable) -> void:
 	var variants := [{}, {}, {}]
 	check.call(Descent.DEPTHS == 3, "Drei Ebenen führen zur Quelle")
-	for value: int in [0, 7, 13, 19, 42, 1873, 1874]:
+	# Jede Ausgangsvariante aus jeder der vier Richtungen betreten.
+	for value: int in [0, 1, 7, 8, 9, 13, 19, 25, 26, 36, 42, 44, 53, 124, 1873, 1874]:
 		var trial := Descent.new(value)
 		var gold := trial.inventory.gold
 		# Beim kurzen Weg bleiben selbst die optionalen Kammern unberührt.
 		var backtrack := value != 42
 		for depth in 3:
-			variants[depth][trial.plan.variants[Dungeon.EXIT]] = true
+			var layout := trial.plan.variants[Dungeon.EXIT]
+			var entry := trial.plan.doors(Dungeon.EXIT)[0]
+			variants[depth][[layout, entry]] = true
 			var success := _floor(trial, depth, backtrack)
 			check.call(success, "Seed %d · Ebene %d mit Startwerten und sicheren Ankünften" % [value, depth + 1])
 			if not success:
@@ -32,7 +35,7 @@ func run(check: Callable) -> void:
 		check.call(Pilgrim.visit(trial, Descent.HOME) and trial.returned,
 			"Seed %d · über die richtige Treppe zurück ins Dorf" % value)
 	for depth in 3:
-		check.call(variants[depth].size() == 3, "Alle Ausgangsvarianten auf Ebene %d gespielt" % (depth + 1))
+		check.call(variants[depth].size() == 12, "Alle Ausgangsvarianten und Zugänge auf Ebene %d gespielt" % (depth + 1))
 
 
 func _floor(trial: Descent, depth: int, backtrack: bool) -> bool:

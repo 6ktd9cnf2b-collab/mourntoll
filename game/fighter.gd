@@ -20,6 +20,7 @@ var recovery: float
 var hp: int
 var phase := Phase.IDLE
 var _elapsed := 0.0
+var _rest := 0.0
 
 
 func _init(stats: Dictionary) -> void:
@@ -31,10 +32,21 @@ func _init(stats: Dictionary) -> void:
 	hp = max_hp
 
 
+func set_attack(power: int, strike: Dictionary) -> void:
+	if power != damage or reach != strike.reach or windup != strike.windup or recovery != strike.recovery:
+		cancel_attack()
+	damage = power
+	reach = strike.reach
+	windup = strike.windup
+	recovery = strike.recovery
+
+
 func begin_attack() -> bool:
 	if hp == 0 or phase != Phase.IDLE:
 		return false
 	phase = Phase.WINDUP
+	# Ein späterer Waffenwechsel darf die laufende Erholung nicht abkürzen.
+	_rest = recovery
 	_elapsed = 0.0
 	return true
 
@@ -53,7 +65,7 @@ func interrupt() -> void:
 func progress() -> float:
 	if phase == Phase.IDLE:
 		return 0.0
-	return _elapsed / (windup if phase == Phase.WINDUP else recovery)
+	return _elapsed / (windup if phase == Phase.WINDUP else _rest)
 
 
 func advance(delta: float, target: Fighter, distance: float, clear: bool) -> void:
@@ -70,7 +82,7 @@ func advance_attack(delta: float, target: Fighter, hits: bool) -> void:
 		phase = Phase.RECOVERY
 		if hits:
 			target.take_damage(damage)
-	if phase == Phase.RECOVERY and _finished(recovery):
+	if phase == Phase.RECOVERY and _finished(_rest):
 		phase = Phase.IDLE
 
 

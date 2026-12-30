@@ -9,6 +9,9 @@ const PROFILE := {
 	&"attack": [0.22, 0.11],
 	&"warn": [0.59, 0.22],
 	&"hit": [0.33, 0.19],
+	&"blade": [0.23, 0.15],
+	&"thrust": [0.17, 0.17],
+	&"heavy": [0.32, 0.19],
 	&"loot": [0.42, 0.13],
 }
 
@@ -151,6 +154,21 @@ static func _sample(cue: StringName, t: float, noise: float, air: float, rumble:
 		&"hit":
 			var impact := noise * exp(-63 * t) + sin(phase * (152 - 350 * t)) * exp(-23 * t)
 			return impact + 0.22 * sin(phase * 1067) * exp(-13 * t)
+		&"blade":
+			# Die Schneide kratzt kurz und schwingt in zwei hellen Teiltönen nach.
+			var edge := (noise - air) * exp(-70 * t)
+			var steel := sin(phase * 2173) + 0.6 * sin(phase * 3547)
+			return edge + 0.54 * steel * exp(-21 * t) + 0.7 * sin(phase * 208) * exp(-45 * t)
+		&"thrust":
+			# Trockener Anstoß der Spitze mit kurzem Knacken des Schafts.
+			var point := (air + 0.35 * noise) * exp(-95 * t)
+			var shaft := sin(phase * 329) + 0.5 * sin(phase * 812)
+			return point + shaft * exp(-39 * t) + air * exp(-1800 * (t - 0.038) ** 2)
+		&"heavy":
+			# Der dumpfe Schlag sinkt nach dem Aufprall rasch in die Tiefe.
+			var thud := sin(phase * 76 + 9 * (1.0 - exp(-80 * t)))
+			var crack := (air + 0.28 * noise) * exp(-65 * t)
+			return crack + thud * exp(-17 * t) + 0.46 * sin(phase * 183) * exp(-25 * t)
 		&"loot":
 			return (sin(phase * 1613) + 0.55 * sin(phase * 2526)) * exp(-10 * t)
 	return 0.0

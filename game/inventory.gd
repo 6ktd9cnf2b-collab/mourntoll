@@ -99,13 +99,24 @@ func damage() -> int:
 	return Fighter.HERO.damage + (weapon.damage if weapon else 0)
 
 
+func reach() -> float:
+	var weapon: Loot = equipped.get(Loot.WEAPON)
+	return weapon.reach() if weapon else Fighter.HERO.reach
+
+
+func attack_time() -> float:
+	var weapon: Loot = equipped.get(Loot.WEAPON)
+	return weapon.attack_time() if weapon else Fighter.HERO.windup + Fighter.HERO.recovery
+
+
 func max_hp() -> int:
 	var armor: Loot = equipped.get(Loot.ARMOR)
 	return Fighter.HERO.max_hp + (armor.life if armor else 0)
 
 
 func apply_to(hero: Fighter) -> void:
-	hero.damage = damage()
+	var weapon: Loot = equipped.get(Loot.WEAPON)
+	hero.set_attack(damage(), Loot.STRIKES[weapon.id] if weapon else Fighter.HERO)
 	hero.max_hp = max_hp()
 	hero.hp = mini(hero.hp, hero.max_hp)
 

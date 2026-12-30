@@ -8,11 +8,96 @@ const ShopPanel := preload("res://art/shop_panel.gd")
 const InventoryPanel := preload("res://art/inventory_panel.gd")
 
 
+class InventoryProbe extends InventoryPanel:
+	var captions: Array[String] = []
+
+	func _text(x: float, y: float, text: String, height: int, color: Color,
+			font: Font = ThemeDB.fallback_font) -> void:
+		captions.append(text)
+		super._text(x, y, text, height, color, font)
+
+
+class ShopProbe extends ShopPanel:
+	var captions: Array[String] = []
+
+	func _text(x: float, y: float, text: String, height: int, color: Color,
+			font: Font = ThemeDB.fallback_font) -> void:
+		captions.append(text)
+		super._text(x, y, text, height, color, font)
+
+
 func run(check: Callable) -> void:
 	_test_merchants(check)
 	_test_limits(check)
 	_test_consumption(check)
 	_test_controls(check)
+	await _test_weapon_preview(check)
+
+
+func _test_weapon_preview(check: Callable) -> void:
+	var tree: SceneTree = Engine.get_main_loop()
+	var pack := Inventory.new()
+	var weapon := Loot.make("maul", "sharp", 3)
+	pack.pickup(weapon)
+	var equipped := pack.preview(weapon)
+	var base := pack.copy()
+	var inventory := InventoryProbe.new()
+	tree.root.add_child(inventory)
+	inventory.open(pack, weapon)
+	await tree.process_frame
+	await tree.process_frame
+	check.call(inventory.captions.has("Beim Anlegen") and _compares(inventory.captions, base, equipped),
+		"Vor dem Anlegen stehen Grundwerte und Werte des seltenen Hammers im Vergleich")
+	inventory.captions.clear()
+	_click(inventory.get_node("Equip"))
+	await tree.process_frame
+	check.call(inventory.captions.has("Beim Ablegen") and _compares(inventory.captions, equipped, base),
+		"Beim Ablegen führt die Vorschau wieder zu den Grundwerten")
+	inventory.free()
+
+	var shop := ShopProbe.new()
+	tree.root.add_child(shop)
+	var gold := pack.gold
+	shop.open(pack, Shop.SMITH)
+	await tree.process_frame
+	var offer := shop._selected
+	var bought := pack.copy()
+	bought.pickup(offer)
+	var swapped := bought.preview(offer)
+	check.call(shop.captions.has("Beim Anlegen") and _compares(shop.captions, equipped, swapped),
+		"Der Schmied vergleicht den angebotenen Dolch mit dem angelegten Hammer")
+	check.call(pack.gold == gold and pack.bag.is_empty() and pack.equipped.get(Loot.WEAPON) == weapon,
+		"Der Vergleich beim Schmied lässt Rucksack, Münzen und Ausrüstung unverändert")
+	_click(shop.get_node("Trade"))
+	shop.free()
+	inventory = InventoryProbe.new()
+	tree.root.add_child(inventory)
+	inventory.open(pack, offer)
+	await tree.process_frame
+	check.call(_compares(inventory.captions, equipped, swapped),
+		"Nach dem Kauf zeigt das Inventar denselben Tausch wie der Schmied")
+	for i in 23:
+		pack.pickup(Loot.make("tonic"))
+	inventory.captions.clear()
+	inventory.open(pack, offer)
+	await tree.process_frame
+	check.call(inventory.get_node("Equip").disabled and _compares(inventory.captions, equipped, swapped)
+		and inventory.captions.has("Im Rucksack fehlt Platz."), "Auch ein blockierter Tausch zeigt die Werte")
+	inventory.free()
+
+
+func _compares(captions: Array[String], before: Inventory, after: Inventory) -> bool:
+	var rows := [
+		["Schaden", str(before.damage()), str(after.damage())],
+		["Reichweite", "%.2f m" % before.reach(), "%.2f m" % after.reach()],
+		["Schlagabstand", "%.2f s" % before.attack_time(), "%.2f s" % after.attack_time()],
+	]
+	for row in rows:
+		var start := captions.find(row[0])
+		var expected := [row[0], row[1].replace(".", ","), row[2].replace(".", ",")]
+		if start < 0 or captions.slice(start, start + 3) != expected:
+			return false
+	return true
 
 
 func _test_merchants(check: Callable) -> void:

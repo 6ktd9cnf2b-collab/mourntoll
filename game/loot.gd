@@ -38,6 +38,21 @@ const TEMPLATES := {
 	"balm": {"slot": CONSUMABLE, "size": Vector2i(2, 1), "value": 44, "price": 16, "symbol": 28},
 	"resin": {"slot": CONSUMABLE, "size": Vector2i(2, 1), "value": 72, "price": 28, "symbol": 29},
 }
+# Reichweite in Metern, Ausholen und Erholung in Sekunden.
+const STRIKES := {
+	"bronze": {"reach": 1.65, "windup": 0.20, "recovery": 0.60, "impact": &"blade"},
+	"dirk": {"reach": 1.20, "windup": 0.15, "recovery": 0.40, "impact": &"blade"},
+	"hatchet": {"reach": 1.35, "windup": 0.20, "recovery": 0.50, "impact": &"blade"},
+	"greataxe": {"reach": 1.90, "windup": 0.35, "recovery": 0.65, "impact": &"heavy"},
+	"cleaver": {"reach": 1.45, "windup": 0.25, "recovery": 0.55, "impact": &"blade"},
+	"mallet": {"reach": 1.40, "windup": 0.25, "recovery": 0.50, "impact": &"heavy"},
+	"maul": {"reach": 1.85, "windup": 0.40, "recovery": 0.65, "impact": &"heavy"},
+	"greatsword": {"reach": 2.00, "windup": 0.30, "recovery": 0.60, "impact": &"blade"},
+	"mace": {"reach": 1.50, "windup": 0.25, "recovery": 0.60, "impact": &"heavy"},
+	"pike": {"reach": 2.85, "windup": 0.30, "recovery": 0.65, "impact": &"thrust"},
+	"fork": {"reach": 2.45, "windup": 0.30, "recovery": 0.60, "impact": &"thrust"},
+	"halberd": {"reach": 2.35, "windup": 0.35, "recovery": 0.70, "impact": &"thrust"},
+}
 const AFFIXES := {
 	"sharp": {"slot": WEAPON, "min": 2, "max": 4},
 	"lined": {"slot": ARMOR, "min": 6, "max": 12},
@@ -70,6 +85,15 @@ var healing := 0
 var bonus := 0
 var rare: bool:
 	get: return bonus > 0
+
+
+func reach() -> float:
+	return STRIKES[id].reach
+
+
+func attack_time() -> float:
+	var strike: Dictionary = STRIKES[id]
+	return strike.windup + strike.recovery
 
 
 static func make(template_id: String, affix := "", extra := 0) -> Loot:

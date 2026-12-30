@@ -22,7 +22,8 @@ offen, schließt **Esc** zuerst dieses Menü.
    um dich zu nähern und wiederholt zuzuschlagen. Sobald er ausholt, klicke
    außerhalb des Warnkreises auf den Boden. Greife in seiner Erholung erneut an.
    Mit **Q** kannst du zusätzlich den Wuchtstoß einsetzen.
-2. **Klicke auf den Fund** und vergleiche Schaden und Platz im Rucksack.
+2. **Klicke auf den Fund** und vergleiche Schaden, Reichweite, Schlagabstand
+   und Platz im Rucksack. Der Dolch trifft schnell, die Pike aus der Ferne.
    Wähle **Anlegen**, um die Waffe zu benutzen. **I** öffnet und schließt
    das Inventar. Solange es offen ist, pausiert das Spiel.
 3. **Wähle mit K eine Fähigkeit.** Nach dem ersten Sieg kannst du zum

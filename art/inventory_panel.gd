@@ -190,17 +190,16 @@ func _draw_details() -> void:
 	if in_bag:
 		comparison = "Ersetzt " + worn.title if worn else SLOTS[_selected.slot] + "  ·  Platz frei"
 	_text(578, 247, comparison, 18, MUTED)
+	var action := "Beim Anlegen" if in_bag else "Beim Ablegen"
 	if not _preview:
-		_text(578, 358, "Im Rucksack fehlt Platz.", 23, GOLD, _serif)
-		_text(578, 398, "Schaffe zusammenhängende freie Felder.", 18, PAPER)
+		if _selected.slot == Loot.WEAPON:
+			_comparison(287, action, _weapon_values(_selected if in_bag else null), Loot.WEAPON)
+		_text(578, 440, "Im Rucksack fehlt Platz.", 23, GOLD, _serif)
+		_text(578, 475, "Schaffe zusammenhängende freie Felder.", 18, PAPER)
 		return
-	_text(578, 306, "Beim Anlegen" if in_bag else "Beim Ablegen", 19, GOLD)
-	_text(774, 306, "Jetzt", 16, MUTED)
-	_text(858, 306, "Dann", 16, MUTED)
-	draw_line(Vector2(578, 320), Vector2(1000, 320), EDGE)
-	_row(359, "Schaden", _pack.damage(), _preview.damage())
-	_row(402, "Max. Leben", _pack.max_hp(), _preview.max_hp())
-	_row(445, "Freie Felder", _pack.free_cells(), _preview.free_cells())
+	var y := _comparison(287, action, _preview, _selected.slot)
+	_row(y, "Max. Leben", _pack.max_hp(), _preview.max_hp())
+	_row(y + 34, "Freie Felder", _pack.free_cells(), _preview.free_cells())
 	if _notice:
 		_text(578, 615, _notice, 17, Color("ffbf76"))
 	elif in_bag:
@@ -209,12 +208,3 @@ func _draw_details() -> void:
 		_text(578, 615, "Vor dem nächsten Kampf füllt sich dein Leben.", 17, MUTED)
 	else:
 		_text(578, 615, "Beim Ablegen wandert der Fund in die Tasche.", 17, MUTED)
-
-
-func _row(y: int, label: String, current: int, after: int) -> void:
-	_text(578, y, label, 19, PAPER)
-	_text(774, y, str(current), 19, MUTED)
-	_text(858, y, str(after), 19, PAPER)
-	var change := after - current
-	if change:
-		_text(944, y, "%+d" % change, 19, MINT if change > 0 else Color("ffae91"))

@@ -10,6 +10,29 @@ dann ein freies Feld als neue linke obere Ecke. Ein erneuter Klick auf den
 Gegenstand hebt die Auswahl auf. Für einen Tausch muss die bisherige
 Ausrüstung ins Raster passen. Die frei werdenden Felder zählen dabei mit.
 
+## Den richtigen Augenblick treffen
+
+Ein Klick auf den Gegner genügt. Der Pilger geht in Reichweite, holt aus
+und schlägt zu, solange du ihn angreifen lässt. Der Schlagabstand umfasst
+Ausholen und Erholung. Ein Bodenklick bricht das Ausholen ab. Wechselst du
+die Waffe dabei, holst du mit der neuen Waffe von vorn aus. Die Erholung nach
+einem Schlag dauert auch nach einem Wechsel bis zum ursprünglichen Ende.
+
+| Waffe ohne Zusatz | Schaden mit Pilger | Reichweite | Ausholen | Schlagabstand |
+| --- | ---: | ---: | ---: | ---: |
+| Grundausstattung | 15 | 1,65 m | 0,22 s | 0,87 s |
+| Grabdolch | 18 | 1,20 m | 0,15 s | 0,55 s |
+| Eisenpike | 21 | 2,85 m | 0,30 s | 0,95 s |
+| Glockenbrecher | 25 | 1,85 m | 0,40 s | 1,05 s |
+
+Im lokalen Spieltest mit Seed 1873 auf dem M2 Pro unter Metal lief der
+Pilger beim Ausholen des ersten Hüters auf 2,25 m Abstand. Ein Klick zum
+Beginn der 1,10 s langen Erholung reichte mit dem Grabdolch für zwei Treffer
+(erster bei 1,12 m), mit der Eisenpike für einen ohne Nachrücken (2,25 m)
+und mit dem Glockenbrecher für einen schweren Schlag (1,82 m). Bei 60
+Physikschritten pro Sekunde waren die Ergebnisse mit und ohne Ton gleich.
+Die [Waffenwerte](../game/loot.gd) gelten auch für frühere Spielstände.
+
 ## Im Dorf handeln
 
 Ein Klick auf **Schmied Raban** oder **Krämerin Enna** öffnet den Handel.

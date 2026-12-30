@@ -56,6 +56,7 @@ func run(check: Callable) -> void:
 func _corner_clicks(tree: SceneTree, check: Callable) -> void:
 	var duel := preload("res://game/duel.tscn").instantiate()
 	duel.store.path = "user://test-corner-%d-%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
+	duel.sound.levels.path = duel.store.path + ".audio"
 	tree.root.add_child(duel)
 	duel.sound.muted = true
 	duel.journey.depart()

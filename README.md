@@ -27,7 +27,9 @@ Schmied Raban und Krämerin Enna.
 4. **Klicke auf den Namen eines Durchgangs.** An der Wegscheide kannst du
    in der Grabkammer eine Rüstung holen oder direkt zum Glockenschacht gehen.
    Vor jedem neuen Kampf füllt sich dein Leben. **M** schaltet den Ton um.
-   Sichtbare Wellen zeigen auch stumm die Richtung der Glocke.
+   Mit **T** regelst du Gesamtlautstärke, Musik und Geräusche getrennt.
+   **Esc** schließt das Tonmenü. Die Einstellungen bleiben beim nächsten Start
+   erhalten. Sichtbare Wellen zeigen auch stumm die Richtung der Glocke.
 5. **Besiege den zweiten Hüter.** Die Treppe am Glockenschacht führt
    in den Salzstollen, von dort geht es weiter zur Glutgießerei. Die
    Wegweiser nennen das Ziel. Die Karte zeigt die aktuelle Ebene und

@@ -4,15 +4,17 @@ signal bell
 
 const Effects = preload("res://audio/effects.gd")
 
-var muted := false:
+const Levels = preload("res://audio/levels.gd")
+const Score = preload("res://audio/score.gd")
+
+var levels := Levels.new()
+var score := Score.new()
+var muted: bool:
+	get: return levels.muted
 	set(value):
-		if muted == value:
-			return
-		muted = value
-		if muted:
-			_silence()
-		elif _active:
-			_players[&"room"].play()
+		levels.muted = value
+		if is_node_ready():
+			apply_levels()
 
 var _players: Dictionary[StringName, AudioStreamPlayer3D] = {}
 var _listener := AudioListener3D.new()
@@ -23,6 +25,7 @@ var _depth := 0
 
 
 func _ready() -> void:
+	add_child(score)
 	_listener.name = "Listener"
 	_listener.rotation.y = PI / 4
 	add_child(_listener)
@@ -36,18 +39,39 @@ func _ready() -> void:
 		_players[cue] = player
 
 
-func enter_room(bell_position: Vector2, depth := 0) -> void:
-	stop()
-	_depth = depth
+func apply_levels() -> void:
+	score.set_gain(0.0 if muted else levels.master * levels.music)
+	if muted:
+		_silence()
+		return
+	if _active and not _players[&"room"].playing:
+		_players[&"room"].play()
+	for player in _players.values():
+		if player.playing:
+			_set_volume(player)
+
+
+func suspend(paused: bool) -> void:
+	set_process(not paused)
+	score.suspend(paused)
+	for player in _players.values():
+		player.stream_paused = paused
+
+
+func enter_room(bell_position: Vector2, place := 0) -> void:
+	_silence()
+	_depth = clampi(place, 0, 2)
+	_players[&"room"].stream = Effects.ambience(place)
 	_source = bell_position
 	_ring_in = 0.7
 	_active = true
 	_listener.make_current()
-	if not muted:
-		_players[&"room"].play()
+	apply_levels()
+	score.enter(place)
 
 
 func stop() -> void:
+	score.stop()
 	_active = false
 	_silence()
 	if _listener.is_current():
@@ -55,6 +79,7 @@ func stop() -> void:
 
 
 func defeat(position: Vector2) -> void:
+	score.stop()
 	_silence()
 	play(&"hit", position)
 	_active = false
@@ -76,6 +101,8 @@ func listen(hero_position: Vector2) -> void:
 func play(cue: StringName, source: Vector2) -> void:
 	if muted or not _active:
 		return
+	if cue == &"warn":
+		score.warn()
 	var player := _players[cue]
 	player.position = Vector3(source.x, 0, source.y)
 	_set_volume(player)
@@ -87,10 +114,11 @@ func _set_volume(player: AudioStreamPlayer3D) -> void:
 	var attenuation := 0.12
 	if player == _players[&"bell"]:
 		attenuation /= 1.0 + _depth * 0.65
-	player.volume_linear = 1.0 / (1.0 + distance * attenuation)
+	player.volume_linear = levels.master * levels.effects / (1.0 + distance * attenuation)
 
 
 func _process(delta: float) -> void:
+	score.advance(delta)
 	if not _active or not _source.is_finite():
 		return
 	_ring_in -= delta

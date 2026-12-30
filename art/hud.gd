@@ -115,7 +115,8 @@ func reset(journey: Journey, game: Encounter, camera: Camera3D) -> void:
 
 
 func set_muted(muted: bool) -> void:
-	_sound.text = "Ton aus   [M]" if muted else "Ton an   [M]"
+	_sound.text = "Stumm   [T]" if muted else "Ton   [T]"
+	_sound.tooltip_text = "Lautstärke einstellen · M schaltet den Ton ein oder aus"
 
 
 func block_controls(blocked: bool) -> void:

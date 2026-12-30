@@ -34,6 +34,8 @@ func _run() -> void:
 		check(checks > before, file + " führte keine Prüfung aus")
 	if checks == 0:
 		check(false, "Keine Tests gefunden")
+	# Die letzten gestoppten MP3-Stimmen gibt der Mixer asynchron frei.
+	await create_timer(0.5).timeout
 	OS.remove_logger(errors)
 	if errors.failed:
 		check(false, "Godot meldet Laufzeit- oder Ladefehler")

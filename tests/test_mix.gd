@@ -4,6 +4,7 @@ const Soundscape = preload("res://audio/soundscape.gd")
 
 
 func run(check: Callable) -> void:
+	await _restart(check)
 	var sound := Soundscape.new()
 	var tree: SceneTree = Engine.get_main_loop()
 	tree.root.add_child(sound)
@@ -21,6 +22,13 @@ func run(check: Callable) -> void:
 		songs.append(music.stream)
 		sound.enter_room(Vector2.LEFT, place)
 		check.call(sound.score.current == music, "Innerhalb einer Ebene läuft die Musik weiter")
+	var chamber := sound.score.current
+	sound.enter_room(Vector2.ZERO, 2)
+	sound._process(0.14)
+	var gain := chamber.volume_linear
+	sound.enter_room(Vector2.ZERO, 3)
+	check.call(sound.score.current == chamber and is_equal_approx(chamber.volume_linear, gain),
+		"Sofortige Rückkehr setzt die erste Musik ohne Pegelsprung fort")
 	sound.suspend(true)
 	check.call(sound.score.current.stream_paused and not sound.is_processing(), "Musik pausiert im Inventar")
 	sound.suspend(false)
@@ -52,3 +60,23 @@ func run(check: Callable) -> void:
 	sound.stop()
 	sound.queue_free()
 	await tree.process_frame
+
+
+func _restart(check: Callable) -> void:
+	var tree: SceneTree = Engine.get_main_loop()
+	var scene := preload("res://game/duel.tscn").instantiate()
+	var path := "user://test-mix-%d-%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
+	scene.store.path = path + ".journey"
+	scene.sound.levels.path = path
+	tree.root.add_child(scene)
+	scene._begin()
+	scene._open_mixer()
+	scene.mixer.get_node("music").value = 0.19
+	scene.mixer.toggle_mute()
+	var saved = scene.sound.Levels.new(path)
+	scene.queue_free()
+	await tree.process_frame
+	check.call(saved.load_settings() and saved.muted and is_equal_approx(saved.music, 0.19),
+		"Beenden mit offenem Menü sichert die letzte Einstellung")
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(path)

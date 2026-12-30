@@ -17,6 +17,7 @@ func run(check: Callable) -> void:
 	_boundary(check)
 	_exchange(check)
 	_forms(check)
+	_pivot(check)
 	await _scene(check)
 
 
@@ -253,6 +254,27 @@ func _grip(figure: Figure, id: String, check: Callable) -> void:
 				var grip := weapon * (Vector3.FORWARD * j * figure._stance.forward_grip)
 				held = held and hand.distance_to(grip) < 0.001
 	check.call(held and clear, "Fester Griff und freie Kapuze beim Folgeschlag mit " + id)
+
+
+func _pivot(check: Callable) -> void:
+	var tree: SceneTree = Engine.get_main_loop()
+	var figure := Figure.new(false)
+	tree.root.add_child(figure)
+	for id in ["", "bronze", "greatsword"]:
+		figure.equip(id, "")
+		figure.follow_up = true
+		figure.pose(0.0, false, 1.0, -1.0, false)
+		var pivot := figure._feet[0].global_position
+		var drift := 0.0
+		var lift := 0.0
+		for i in 61:
+			figure.pose(DT, false, -1.0, i / 60.0, false)
+			drift = maxf(drift, pivot.distance_to(figure._feet[0].global_position))
+			lift = maxf(lift, figure._feet[1].global_position.y - pivot.y)
+		var title: String = Loot.NAMES[id] if id else "Startklinge"
+		check.call(drift < 0.001 and lift > 0.1,
+			"Klingenwirbel mit %s hält den Standfuß am Boden (%.3f m Versatz)" % [title, drift])
+	figure.free()
 
 
 func _scene(check: Callable) -> void:

@@ -10,6 +10,7 @@ func run(check: Callable) -> void:
 	_progress(check)
 	_limits(check)
 	_effects(check)
+	_groups(check)
 	_menu(check)
 
 
@@ -95,6 +96,31 @@ func _effects(check: Callable) -> void:
 		"Urteil kann den erschöpften Gegner besiegen und beendet den Angriff")
 	skills.reset()
 	check.call(not skills.use(game).is_empty() and skills.energy == 100, "Kein Einsatz nach Sieg")
+
+
+func _groups(check: Callable) -> void:
+	for id in ["smash", "throw", "drain", "banish", "judgment"]:
+		var game := Encounter.new()
+		game.hero_pos = Vector2(-4, 2)
+		game.setup(["gnome", "gnome", "gnome"], Vector2.ZERO,
+			[Vector2(-3.5, 2), Vector2(-2.3, 2), Vector2(-4, -4)])
+		game.hero.hp = 5
+		for foe in game.enemies:
+			foe.fighter.hp = 60
+			foe.fighter.begin_attack()
+			if id == "judgment":
+				foe.fighter.interrupt()
+		var skills := Skills.new()
+		skills.gain(500)
+		skills.select(id)
+		var power: int = Skills.ACTIONS[id].power
+		check.call(skills.use(game).is_empty() and game.enemies[0].fighter.hp == 60 - power
+			and game.enemies[1].fighter.hp == 60 - power and game.enemies[2].fighter.hp == 60,
+			"Zwei Treffer, ein entferntes Ziel bleibt verschont · " + id)
+		if id == "smash":
+			check.call(game.enemies[1].pos.x > -2.2, "Druckwelle bewegt die zweite Reihe")
+		if id == "drain":
+			check.call(game.hero.hp == 26, "Heilung ist pro Einsatz begrenzt")
 
 
 func _menu(check: Callable) -> void:

@@ -60,8 +60,8 @@ func _room(run: Descent, waves: Array, check: Callable) -> void:
 func _second_entry(trip: Journey) -> bool:
 	trip.depart()
 	var run := trip.run
-	return Pilgrim.fight(run) and Pilgrim.visit(run, Dungeon.HUB) and Pilgrim.visit(run, Dungeon.EXIT) \
-		and Pilgrim.fight(run) and Pilgrim.visit(run, Descent.DOWN)
+	return (Pilgrim.fight(run) and Pilgrim.visit(run, Dungeon.HUB) and Pilgrim.visit(run, Dungeon.EXIT)
+		and Pilgrim.fight(run) and Pilgrim.visit(run, Descent.DOWN))
 
 
 func _intermission(check: Callable) -> void:

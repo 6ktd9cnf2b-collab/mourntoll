@@ -11,7 +11,7 @@ const Pilgrim = preload("res://tests/pilgrim.gd")
 func run(check: Callable) -> void:
 	var variants := [{}, {}, {}]
 	check.call(Descent.DEPTHS == 3, "Drei Ebenen führen zur Quelle")
-	for value: int in [0, 13, 19, 42, 1873, 1874]:
+	for value: int in [0, 7, 13, 19, 42, 1873, 1874]:
 		var trial := Descent.new(value)
 		var gold := trial.inventory.gold
 		# Beim kurzen Weg bleiben selbst die optionalen Kammern unberührt.
@@ -38,17 +38,8 @@ func _floor(trial: Descent, depth: int, backtrack: bool) -> bool:
 	var up := Descent.HOME if depth == 0 else Descent.UP
 	if not _safe(trial, up) or not Pilgrim.fight(trial) or not Pilgrim.visit(trial, Dungeon.HUB):
 		return false
-	if backtrack:
-		if not Pilgrim.visit(trial, Dungeon.CACHE) or trial.ground().size() != 1:
-			return false
-		var armor: Loot = trial.ground().keys()[0]
-		trial.collect(armor)
-		for tick in 420:
-			trial.advance(Pilgrim.STEP)
-			if trial.game.route.is_empty():
-				break
-		if not trial.inventory.bag.has(armor) or not Pilgrim.visit(trial, Dungeon.HUB):
-			return false
+	if backtrack and not _collect_armor(trial):
+		return false
 	if not Pilgrim.visit(trial, Dungeon.EXIT):
 		return false
 	var down := Descent.DOWN if depth < 2 else Descent.HOME
@@ -57,11 +48,24 @@ func _floor(trial: Descent, depth: int, backtrack: bool) -> bool:
 	return depth == 2 or Pilgrim.visit(trial, Descent.DOWN)
 
 
+func _collect_armor(trial: Descent) -> bool:
+	if not Pilgrim.visit(trial, Dungeon.CACHE) or trial.ground().size() != 1:
+		return false
+	var armor: Loot = trial.ground().keys()[0]
+	trial.collect(armor)
+	for tick in 420:
+		trial.advance(Pilgrim.STEP)
+		if trial.game.route.is_empty():
+			break
+	return (armor.slot == Loot.ARMOR and trial.inventory.bag.has(armor)
+		and trial.ground().is_empty() and Pilgrim.visit(trial, Dungeon.HUB))
+
+
 func _safe(trial: Descent, stairs: int) -> bool:
 	var game := trial.game
 	var spawn := game.hero_pos
 	var paths := trial.connections()
-	if paths.size() != 2 or not Dungeon.HUB in paths or not stairs in paths:
+	if paths.size() != 2 or Dungeon.HUB not in paths or stairs not in paths:
 		return false
 	for destination in paths:
 		if game.room.path(spawn, trial.threshold(destination)).is_empty() or trial.travel(destination):
@@ -70,14 +74,16 @@ func _safe(trial: Descent, stairs: int) -> bool:
 		if enemy.pos.distance_to(spawn) <= Encounter.ALERT_DISTANCE or game.room.path(spawn, enemy.pos).is_empty():
 			return false
 	trial.advance(1.0)
-	return not game.alert and game.hero_pos == spawn and game.hero.hp == Fighter.HERO.max_hp \
-		and game.hero.damage == Fighter.HERO.damage
+	return (not game.alert and game.hero_pos == spawn and game.hero.hp == Fighter.HERO.max_hp
+		and game.hero.damage == Fighter.HERO.damage)
 
 
 func _return_path(trial: Descent) -> bool:
 	var gold := trial.inventory.gold
 	for depth in range(2, -1, -1):
 		if trial.depth != depth or trial.current != Dungeon.EXIT or trial.guarded():
+			return false
+		if not trial.game.room.walkable(trial.game.hero_pos) or trial.game.alert:
 			return false
 		for room in [Dungeon.HUB, Dungeon.CACHE, Dungeon.HUB, Dungeon.ENTRY]:
 			if not Pilgrim.visit(trial, room) or trial.current != room or trial.guarded():

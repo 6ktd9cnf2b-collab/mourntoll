@@ -27,7 +27,8 @@ Aufbruch aus dem Dorf.
 offen, schließt **Esc** zuerst dieses Menü.
 
 1. **Klicke auf ein Skelett**, um dich zu nähern und zuzuschlagen. Am Eingang
-   warten zwölf Skelette. Die Raute markiert dein Ziel, das Ausrufezeichen
+   warten zwölf Skelette. Im Ansturm rücken 24 weitere nach. Die Raute
+   markiert dein Ziel, das Ausrufezeichen
    den Angreifer. **Klicke auf den Boden**, um dem Kreis oder der markierten
    Bahn auszuweichen. Greife danach erneut an. Erscheint **F** über dem
    Pilger, kannst du auch mit **F** oder **Rechtsklick** [parieren und

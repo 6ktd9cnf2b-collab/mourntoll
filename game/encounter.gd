@@ -22,6 +22,8 @@ var _direction := Vector2.ZERO
 var _sequence := 0
 var target_index := 0
 var horde := false
+var reserve := 0
+var _arrival := 0.3
 var warden: Fighter:
 	get:
 		return enemies[target_index].fighter
@@ -46,6 +48,8 @@ func _init(layout := Room.new(), player := Fighter.new(Fighter.HERO)) -> void:
 
 func setup(kinds: Array, spawn: Vector2, formation: Array = []) -> void:
 	horde = not formation.is_empty()
+	reserve = 0
+	_arrival = 0.3
 	assert(kinds.size() == formation.size() if horde else kinds.size() in [1, 2])
 	_next_attacker = 0
 	enemies.clear()
@@ -312,10 +316,15 @@ func _prepare_enemies(delta: float) -> void:
 				can_attack = false
 	if not alert:
 		return
+	if reserve > 0:
+		_reinforce(delta)
 	var first := _next_attacker
 	for offset in enemies.size():
 		var index := (first + offset) % enemies.size()
 		var enemy := enemies[index]
+		if enemy.emergence > 0.0:
+			enemy.emergence = maxf(0.0, enemy.emergence - delta)
+			continue
 		if enemy.fighter.phase == Fighter.Phase.RECOVERY:
 			var step := enemy.recovery_step(hero_pos, delta)
 			if step != enemy.pos and _spaced(enemy, step) and room.can_step(enemy.pos, step):
@@ -334,9 +343,41 @@ func _prepare_enemies(delta: float) -> void:
 				_next_attacker = (index + 1) % enemies.size()
 
 
+func _reinforce(delta: float) -> void:
+	_arrival -= delta
+	while _arrival <= 0.0 and reserve > 0:
+		# Zwei Seitenzüge und offene Gräber im Rücken der ersten Reihe.
+		var side := 1 if reserve % 2 == 0 else -1
+		var from := Vector2(9.5 * side, -5.0 + (reserve % 11))
+		if reserve % 3 == 0:
+			from = Vector2(side * (1.0 + reserve % 7), -8.0)
+		for i in 48:
+			var point := from + Vector2.RIGHT.rotated(i * 2.4) * sqrt(i) * 0.9
+			if point.distance_to(hero_pos) < 3 or not room.walkable(point) or not _spaced(null, point):
+				continue
+			if room.path(point, hero_pos).is_empty():
+				continue
+			var kind := "skeleton_pike" if reserve % 4 == 0 else "skeleton_sword"
+			_add_enemy(kind, point)
+			enemies.back().emergence = 0.32
+			reserve -= 1
+			break
+		_arrival += 0.09
+
+
 func _pursue(enemy: Enemy, delta: float) -> Vector2:
 	var speed: float = Enemy.SPEED[enemy.kind]
-	var point := _follow(enemy.pos, room.path(enemy.pos, hero_pos), speed * delta)
+	# Bei freier Bahn direkt laufen. Eine Ecke bleibt gültig, solange sie
+	# nach einem Ausweichschritt noch erreichbar ist.
+	if room.can_step(enemy.pos, hero_pos):
+		enemy.waypoint = hero_pos
+	elif (not enemy.waypoint.is_finite() or enemy.pos.is_equal_approx(enemy.waypoint)
+			or not room.can_step(enemy.pos, enemy.waypoint)):
+		var path := room.path(enemy.pos, hero_pos)
+		if path.is_empty():
+			return enemy.pos
+		enemy.waypoint = path[0]
+	var point := enemy.pos.move_toward(enemy.waypoint, speed * delta)
 	if not horde or _spaced(enemy, point):
 		return point
 	# Nur schräg nach vorn ausweichen. Reine Seitenschritte führen im

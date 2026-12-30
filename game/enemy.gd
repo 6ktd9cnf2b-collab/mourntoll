@@ -39,6 +39,8 @@ const BLADES := ["skeleton_sword", "gnome"]
 var kind: String
 var fighter: Fighter
 var pos: Vector2
+var emergence := 0.0
+var waypoint := Vector2.INF
 var aim: Vector2
 var center: Vector2
 var end: Vector2

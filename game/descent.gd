@@ -81,6 +81,8 @@ func _enter(index: int, spawn: Vector2, hero: Fighter) -> void:
 		_waves = _roster()
 		var formation := HORDE.keys() if depth == 0 and index == Dungeon.ENTRY else []
 		game.setup(_waves.front(), plan.enemy(index), formation)
+		if game.horde and game.room.hall:
+			game.reserve = 24
 		skills.reset()
 		# Vor jedem neuen Kampf einmal erholen, auch mit frisch angelegter Rüstung.
 		hero.hp = hero.max_hp

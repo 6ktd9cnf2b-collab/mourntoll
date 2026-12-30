@@ -5,6 +5,7 @@ const MODEL = preload("res://art/skeleton.glb")
 var hands: Array[Node3D] = []
 var helmet: MeshInstance3D
 var bones: Dictionary[StringName, MeshInstance3D] = {}
+static var _clusters: Dictionary[StringName, ArrayMesh] = {}
 
 
 func _init(f) -> void:
@@ -61,7 +62,33 @@ static func _attach(joint: Node3D, parent: Node3D) -> void:
 	joint.reparent(parent, false)
 
 
-# Nur die 206 Netze verlassen die Figur. Ausrüstung, Gelenke und Augen bleiben zurück.
+# Nach dem Greifen bleiben alle Teile eines Gelenks relativ zueinander starr.
+# Das gemeinsam genutzte Netz erhält Farben und Materialkoordinaten.
+func compact() -> void:
+	var groups := {}
+	for bone in bones.values():
+		var joint: Node3D = bone.get_parent()
+		if not groups.has(joint):
+			groups[joint] = []
+		groups[joint].append(bone)
+	bones.clear()
+	for joint: Node3D in groups:
+		if not _clusters.has(joint.name):
+			var surface := SurfaceTool.new()
+			surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+			for bone: MeshInstance3D in groups[joint]:
+				surface.append_from(bone.mesh, 0, bone.transform)
+			_clusters[joint.name] = surface.commit()
+		var part: MeshInstance3D = groups[joint].pop_back()
+		part.mesh = _clusters[joint.name]
+		part.transform = Transform3D.IDENTITY
+		part.name = joint.name
+		bones[joint.name] = part
+		for bone: MeshInstance3D in groups[joint]:
+			bone.free()
+
+
+# Ausrüstung, Gelenke und Augen bleiben zurück.
 func detach(parent: Node3D) -> void:
 	for part in bones.values():
 		part.reparent(parent, true)

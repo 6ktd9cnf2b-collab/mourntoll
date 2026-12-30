@@ -55,7 +55,7 @@ func run(check: Callable) -> void:
 		for i in duel._figures.size():
 			var figure = duel._figures[i]
 			var enemy := camera.unproject_position(figure.position + Vector3.UP)
-			check.call(figure.visible and figure.anatomy and figure.anatomy.bones.size() == 206
+			check.call(figure.visible and figure.anatomy and figure.anatomy.bones.size() == 15
 				and tree.root.get_visible_rect().has_point(enemy) and duel._enemy_at(enemy) == i,
 				"Skelett %d steht einzeln anklickbar im Bild bei %s" % [i, resolution])
 		_click(tree.root, camera.unproject_position(Vector3(-3.4, 0, -3.4)))
@@ -111,8 +111,8 @@ func run(check: Callable) -> void:
 		duel.journey.skills.reset()
 		duel._cast()
 		duel._physics_process(Pilgrim.STEP)
-	check.call(duel._remains.size() == 12 and not duel.descent.guarded(),
-		"Zwölf Skelette zerfallen einzeln, die Tür öffnet sich")
+	check.call(duel._remains.size() == duel.game.enemies.size() and not duel.descent.guarded(),
+		"Alle anwesenden Skelette zerfallen einzeln, die Tür öffnet sich")
 	for item in [Loot.make("maul"), Loot.make("buckler")]:
 		duel.journey.inventory.pickup(item)
 		duel.panel.open(duel.journey.inventory, item, duel.game.hero)

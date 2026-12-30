@@ -300,8 +300,19 @@ func _spawn() -> void:
 	_figures.clear()
 	_falls.clear()
 	_warning = null
-	for foe in game.enemies:
+	_add_figures()
+	if warden.visible and not warden.position.is_equal_approx(hero.position):
+		hero.look_at(warden.position)
+	elif not hero.position.is_zero_approx():
+		hero.look_at(Vector3.ZERO)
+
+
+func _add_figures() -> void:
+	while _figures.size() < game.enemies.size():
+		var foe := game.enemies[_figures.size()]
 		var figure := Figure.new(true, foe.kind)
+		if game.horde and figure.anatomy:
+			figure.anatomy.compact()
 		figure.name = "Warden" if _figures.is_empty() else "Companion"
 		_figures.append(figure)
 		_falls.append(0.0)
@@ -310,10 +321,6 @@ func _spawn() -> void:
 		figure.visible = foe.fighter.hp > 0
 		if figure.visible and not figure.position.is_equal_approx(hero.position):
 			figure.look_at(hero.position)
-	if warden.visible and not warden.position.is_equal_approx(hero.position):
-		hero.look_at(warden.position)
-	elif not hero.position.is_zero_approx():
-		hero.look_at(Vector3.ZERO)
 
 
 func _end_run() -> void:
@@ -568,6 +575,7 @@ func _physics_process(delta: float) -> void:
 		_town_step(delta)
 	else:
 		descent.advance(delta)
+		_add_figures()
 	if before != game:
 		return
 	sound.listen(game.hero_pos)
@@ -608,6 +616,8 @@ func _update_view(delta: float) -> void:
 					_figures[i].hide()
 			if _figures[i].visible:
 				_pose(_figures[i], foe.fighter, foe.pos, foe.aim, delta)
+				if foe.emergence > 0:
+					_figures[i].position.y -= 1.8 * smoothstep(0.0, 0.32, foe.emergence)
 		for pieces in _remains:
 			pieces.advance(delta)
 	if descent and not descent.guarded():

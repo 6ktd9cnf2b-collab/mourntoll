@@ -270,12 +270,12 @@ func reveal(points: Array[Vector3], camera_direction: Vector3, actors := 0) -> v
 	if actors:
 		_lantern.position = points[0] + LIGHT_OFFSET
 	var feet := PackedVector2Array()
-	# Pilger und bis zu zwölf Wachen, ohne Beute oder Zielmarken.
+	# Nur die ersten Kontakte schattieren. Die Sichtprüfung nutzt alle Figuren.
 	feet.resize(13)
-	for i in actors:
+	for i in mini(actors, feet.size()):
 		feet[i] = Vector2(points[i].x, points[i].z)
 	_masonry.set_shader_parameter("feet", feet)
-	_masonry.set_shader_parameter("actor_count", actors)
+	_masonry.set_shader_parameter("actor_count", mini(actors, feet.size()))
 	# Die Sockel bleiben sichtbar. Ein Aufbau weicht nur dann, wenn er eine
 	# Figur oder deren Laufziel aus der Kameraperspektive verdeckt.
 	for i in _obstacles.size():

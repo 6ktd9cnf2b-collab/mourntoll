@@ -16,7 +16,7 @@ func run(check: Callable) -> void:
 	var run := trip.run
 	check.call(not run.travel(Dungeon.HUB), "Die Horde bewacht den Weg zur Wegscheide")
 	check.call(Pilgrim.fight(run), "Die Horde lässt sich mit der Startwaffe besiegen")
-	check.call(run.ground().size() == 1, "Genau ein Fund nach zwölf besiegten Skeletten")
+	check.call(run.ground().size() == 1, "Genau ein Fund nach dem Sieg über die Horde")
 	var blade: Loot = run.ground().keys()[0]
 	var base := run.game.hero.damage
 	run.collect(blade)

@@ -49,7 +49,10 @@ Bodenkontakt an der Geometrie beider Füße.
 
 ## Zerfall beim letzten Treffer
 
-Die [Animation](../art/collapse.gd) übernimmt alle 206 Knochen und die
+Für die Horde fasst die [Aufhängung](../art/anatomy.gd) nach dem Greifen
+die 206 Knochen zu 15 gemeinsam genutzten Gelenknetzen zusammen.
+Die Gliedmaßen fallen dann als Gruppen. Bei einzelnen Wachen und Paaren
+übernimmt die [Animation](../art/collapse.gd) alle 206 Knochen und die
 Waffe in der letzten Kampfpose. Auch der Helm und ein sichtbarer Pfeil
 fallen einzeln. Die Augen erlöschen und der Langbogen entspannt sich.
 Am Eingang der Vorkrypta mischt ein eigener Zufallsgenerator die drei

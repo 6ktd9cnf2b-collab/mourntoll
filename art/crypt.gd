@@ -20,6 +20,7 @@ var _fires: Array[OmniLight3D] = []
 var _loot: Node3D
 var _banner: Color
 var _stair_center := Vector2.INF
+var _treads: Array[AABB] = []
 var _time := 0.0
 
 
@@ -29,6 +30,7 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool) -> void:
 	_fires.clear()
 	_bounds.clear()
 	_obstacles.clear()
+	_treads.clear()
 	_time = 0.0
 	_rng.seed = room_seed
 	_stair_center = stairs
@@ -76,6 +78,18 @@ func floor_height(point: Vector2) -> float:
 		return 0.0
 	var index := floori(STEPS * 0.5 - offset.y / STEP.z)
 	return STEP.y * clampi(1 + index, 1, STEPS)
+
+
+func pick_floor(ground: Vector2, direction: Vector3) -> Vector2:
+	# Vom Schnitt mit y = 0 aus den Blickstrahl bis zur jeweiligen Oberseite
+	# zurückverfolgen. Die höchste getroffene Fläche liegt der Kamera am nächsten.
+	var slope := Vector2(direction.x, direction.z) / direction.y
+	for i in range(_treads.size() - 1, -1, -1):
+		var height := _treads[i].end.y
+		var point := ground + slope * height
+		if _treads[i].has_point(Vector3(point.x, height, point.y)):
+			return point
+	return ground
 
 
 func reveal(points: Array[Vector3], camera_direction: Vector3) -> void:
@@ -179,15 +193,20 @@ func _portal(origin: Vector3, angle: float, tall: bool) -> void:
 	_box(origin + frame * Vector3(0, 0.004, 0.02), Vector3(1.95, 0.012, 0.1), BRASS, angle)
 
 
+func _tread(center: Vector3, size: Vector3, color: Color) -> void:
+	_treads.append(AABB(center - size * 0.5, size))
+	_box(center, size, color)
+
+
 func _stairs(point: Vector2, is_exit: bool) -> void:
 	var origin := Vector3(point.x, 0, point.y)
 	var border := Color("efbd61") if is_exit else TRIM
 	for i in STEPS:
 		var height := STEP.y * (i + 1)
 		var tread := origin + Vector3(0, height, STEP.z * ((STEPS - 1) * 0.5 - i))
-		_box(tread - Vector3.UP * height * 0.5, Vector3(STEP.x, height, STEP.z - 0.008),
+		_tread(tread - Vector3.UP * height * 0.5, Vector3(STEP.x, height, STEP.z - 0.008),
 			TRIM.lightened(i * 0.06) if is_exit else SLATE.darkened(i * 0.06))
-		_box(tread + Vector3.BACK * 0.125, Vector3(STEP.x, 0.008, 0.035), border)
+		_tread(tread + Vector3.BACK * 0.125, Vector3(STEP.x, 0.008, 0.035), border)
 		for side: int in [-1, 1]:
 			var edge := tread + Vector3(side * 0.95, 0, 0)
 			_box(edge - Vector3.UP * 0.09, Vector3(0.19, 0.46, STEP.z), IRON)

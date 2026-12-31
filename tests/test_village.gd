@@ -76,6 +76,18 @@ func _idle(tree: SceneTree, check: Callable) -> void:
 	await tree.process_frame
 	await tree.process_frame
 	check.call(marked > initial and draws.size() > marked, "Ein Fehlklick erscheint und verschwindet auch im Stand")
+	# Die Projektion am Steg kann der letzten Spielerbewegung um ein Bild folgen.
+	scene.game.hero_pos = Village.Paths.EAST * 11.6 + Village.Paths.FRONT
+	scene._update_view(0.0)
+	await tree.process_frame
+	await tree.process_frame
+	var label: Rect2 = hud._targets[Village.SEXTON]
+	scene.camera.position += Vector3(0.25, 0, -0.25)
+	hud.refresh_view()
+	await tree.process_frame
+	await tree.process_frame
+	check.call(label != hud._targets[Village.SEXTON],
+		"Am Steg folgt der Wegweiser auch im Stand der letzten Kamerabewegung")
 	scene.sound.stop()
 	scene.free()
 

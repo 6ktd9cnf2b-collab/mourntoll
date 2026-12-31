@@ -10,6 +10,7 @@ const Inventory = preload("res://game/inventory.gd")
 const Loot = preload("res://game/loot.gd")
 const FloorState = preload("res://game/floor_state.gd")
 const Skills = preload("res://game/skills.gd")
+const Squad = preload("res://game/squad.gd")
 const Expedition = preload("res://game/expedition.gd")
 const Magic = preload("res://game/magic.gd")
 const Spells = preload("res://game/spells.gd")
@@ -198,8 +199,9 @@ func _roster() -> Array:
 		return [first_guard, ["mage"], ["troll"]]
 	if current == Dungeon.ENTRY:
 		return [["stalker"], ["hound"], ["mage"], ["vampire"]]
-	return [[SKELETONS[(first + 1) % SKELETONS.size()], "gnome"],
-		[SKELETONS[(first + 2) % SKELETONS.size()], "vampire"]]
+	var leader: String = SKELETONS[(first + 2) % SKELETONS.size()]
+	var second: Array = Squad.roster(floors[0].plan.seed_value, leader) if plan.version >= 7 else [leader, "vampire"]
+	return [[SKELETONS[(first + 1) % SKELETONS.size()], "gnome"], second]
 
 
 func _drop_book() -> void:

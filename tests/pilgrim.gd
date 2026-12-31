@@ -7,13 +7,20 @@ const STEP := 1.0 / 60
 
 
 # Nur die zwei normalen Mausklick-Aktionen einsetzen. Keine Fähigkeiten oder Ausrüstung nötig.
-static func fight(run: Descent) -> bool:
+static func fight(run: Descent, rear_first := false) -> bool:
 	var game := run.game
 	for tick in 60 * 120:
 		run.advance(STEP)
 		if not run.guarded() or run.finished():
 			return not run.guarded() and game.hero.hp > 0
 		if game.warden.hp == 0:
+			continue
+		if game.squad:
+			var choice: Variant = group_action(run, rear_first)
+			if choice is Vector2:
+				run.move_to(choice)
+			elif choice is int:
+				run.attack(choice)
 			continue
 		var danger: Enemy
 		for foe in game.enemies:
@@ -33,6 +40,35 @@ static func fight(run: Descent) -> bool:
 					index = i
 			run.attack(index)
 	return false
+
+
+static func group_action(run: Descent, rear_first: bool) -> Variant:
+	var game := run.game
+	var danger: Array[Enemy] = []
+	var target := -1
+	for i in game.enemies.size():
+		var foe := game.enemies[i]
+		if foe.fighter.hp > 0 and (target < 0 or rear_first):
+			target = i
+		if foe.fighter.phase == Fighter.Phase.WINDUP:
+			danger.append(foe)
+	if target < 0 or (not game.attacking and not game.route.is_empty()):
+		return null
+	if danger.is_empty():
+		return target if not game.attacking or game.target_index != target else null
+	for foe in danger:
+		if foe.fighter.progress() <= 0.3 or not foe.contains(game.hero_pos):
+			continue
+		# Aus beiden Bahnen heraus und möglichst nahe ans nächste Ziel.
+		var axis := game.hero_pos.direction_to(game.enemies[target].pos)
+		if axis == Vector2.ZERO:
+			axis = Vector2.RIGHT
+		for i in 16:
+			var angle := ceili(i * 0.5) * TAU / 16 * (1 if i % 2 else -1)
+			var point := game.hero_pos + axis.rotated(angle) * 1.8
+			if game.room.can_step(game.hero_pos, point) and not danger.any(func(e): return e.contains(point)):
+				return point
+	return null
 
 
 static func _evade(run: Descent, danger: Enemy) -> void:

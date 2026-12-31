@@ -1069,6 +1069,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func _enemy_at(cursor: Vector2) -> int:
 	if in_village() or not descent.guarded():
 		return -1
+	if game.squad:
+		var handle: int = $HUD.distant_enemy_at(cursor)
+		if handle >= 0:
+			return handle
 	var best := INF
 	var index := -1
 	for i in game.enemies.size():
@@ -1355,11 +1359,15 @@ func _update_marks() -> void:
 		if trap.cross:
 			crossing.update_area(trap.across_start, trap.radius, 0, true, trap.across_end, trap.progress, 0)
 	var active: Enemy
+	var partner: Enemy
 	volley.hide()
 	if descent and not descent.finished():
 		for foe in game.enemies:
 			if foe.fighter.phase == Fighter.Phase.WINDUP and not foe.volley:
-				active = foe
+				if game.squad and active:
+					partner = foe
+				else:
+					active = foe
 			if foe.aftershock > 0.0:
 				var progress := maxf(0.0, 1.0 - foe.aftershock / Enemy.AFTERSHOCK_DELAY)
 				var center := foe.shock_center
@@ -1372,7 +1380,13 @@ func _update_marks() -> void:
 			$Crypt.ring()
 			sound.strike(active.pos)
 	_warning = active
-	threat.visible = active != null and not active.line
+	if partner:
+		volley.show()
+		_squad_warning(volley, partner)
+	threat.visible = active != null and (not active.line or game.squad != null)
+	if threat.visible and game.squad:
+		_squad_warning(threat, active)
+		return
 	if threat.visible:
 		var floor_y := maxf(_world(active.center).y, hero.position.y)
 		if active.kind == "moth":
@@ -1381,3 +1395,8 @@ func _update_marks() -> void:
 				active.fighter.progress(), floor_y, active.pos)
 		threat.update_area(active.center, active.radius, active.inner, false, active.center,
 			active.fighter.progress(), floor_y, active.pos)
+
+
+func _squad_warning(area: WarningArea, foe: Enemy) -> void:
+	area.update_area(foe.center, foe.radius, foe.inner, foe.line, foe.end,
+		foe.fighter.progress(), 0.0, foe.pos)

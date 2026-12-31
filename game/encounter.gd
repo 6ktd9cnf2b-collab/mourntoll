@@ -5,6 +5,7 @@ const Enemy = preload("res://game/enemy.gd")
 const Fighter = preload("res://game/fighter.gd")
 const Loot = preload("res://game/loot.gd")
 const Room = preload("res://game/room.gd")
+const Squad = preload("res://game/squad.gd")
 const Wrath = preload("res://game/wrath.gd")
 const HERO_SPEED := 5.2
 const COUNTER_SPEED := HERO_SPEED * 1.65
@@ -29,6 +30,7 @@ var _sequence := 0
 var target_index := 0
 var horde := false
 var sentries := false
+var squad: Squad
 var reserve := 0
 var _arrival := 0.3
 var warden: Fighter:
@@ -59,7 +61,8 @@ func setup(kinds: Array, spawn: Vector2, formation: Array = [], posted := false)
 	horde = not formation.is_empty() and not sentries
 	reserve = 0
 	_arrival = 0.3
-	assert(kinds.size() == formation.size() if horde or sentries else kinds.size() in [1, 2])
+	var coordinated := not horde and not sentries and Squad.matches(kinds)
+	assert(kinds.size() == formation.size() if horde or sentries else kinds.size() in [1, 2] or coordinated)
 	_next_attacker = 0
 	enemies.clear()
 	wrath = Wrath.new()
@@ -83,6 +86,7 @@ func setup(kinds: Array, spawn: Vector2, formation: Array = [], posted := false)
 			enemies[i].fighter.damaged.connect(_wake.bind(i), CONNECT_ONE_SHOT)
 	if duet:
 		enemies[1].receive_chant(enemies[0], room)
+	squad = Squad.new(enemies[1].pos) if coordinated else null
 
 
 func chant_target() -> Enemy:
@@ -121,7 +125,7 @@ func _spawn_position(spawn: Vector2) -> Vector2:
 			var point := spawn + side.rotated(i * TAU / 12) * (ring * SPAWN_SPACING)
 			if hero_pos.distance_to(point) <= ALERT_DISTANCE or not room.walkable(point):
 				continue
-			if not enemies.is_empty() and enemies[0].pos.distance_to(point) < 2:
+			if enemies.any(func(foe: Enemy): return foe.pos.distance_to(point) < 2):
 				continue
 			if not room.path(hero_pos, point).is_empty():
 				return point
@@ -416,8 +420,8 @@ func _prepare_enemies(delta: float) -> void:
 			alert = true
 		if enemy.fighter.phase == Fighter.Phase.WINDUP or enemy.aftershock > 0.0:
 			can_attack = false
-		# Zwischen zwei Angriffen der Horde bleibt Zeit für einen Konter.
-		if horde and enemy.fighter.phase == Fighter.Phase.RECOVERY:
+		# Zwischen zwei Angriffen bleibt in der Horde und am Tor Zeit für einen Konter.
+		if (horde or squad) and enemy.fighter.phase == Fighter.Phase.RECOVERY:
 			if enemy.fighter.progress() * enemy.fighter.recovery < COUNTER_TIME:
 				can_attack = false
 	if not alert:
@@ -458,10 +462,12 @@ func _prepare_enemies(delta: float) -> void:
 			enemy.begin_attack(hero_pos, goal, room)
 			if horde and enemy.kind in Enemy.BOWS:
 				_volley(enemy)
+			elif squad:
+				squad.support(enemy, enemies, hero_pos, room)
 			can_attack = false
 			# Die Erholung der Knochenwache endet knapp vor dem Nachschlag.
 			# Danach darf der Gnom zuerst angreifen, wenn er nah genug ist.
-			if horde or not enemy.resonance.is_empty():
+			if horde or squad or not enemy.resonance.is_empty():
 				_next_attacker = (index + 1) % enemies.size()
 		elif horde and enemy.kind not in Enemy.BOWS:
 			_circle(enemy, index, delta)
@@ -575,6 +581,10 @@ func _follow_echo(enemy: Enemy, delta: float) -> void:
 func _pursue(enemy: Enemy, delta: float) -> Vector2:
 	var speed: float = Enemy.SPEED[enemy.kind]
 	var goal := enemy.echo if enemy.echo.is_finite() else hero_pos
+	if squad and not enemy.echo.is_finite():
+		goal = squad.goal(enemy, enemies, hero_pos, room)
+		if enemy.pos.is_equal_approx(goal):
+			return enemy.pos
 	# Bei freier Bahn direkt laufen. Eine Ecke bleibt gültig, solange sie
 	# nach einem Ausweichschritt noch erreichbar ist.
 	if room.can_step(enemy.pos, goal):
@@ -591,7 +601,7 @@ func _pursue(enemy: Enemy, delta: float) -> Vector2:
 			return enemy.pos
 		enemy.waypoint = path[0]
 	var point := enemy.pos.move_toward(enemy.waypoint, speed * delta)
-	if not horde or _spaced(enemy, point):
+	if (not horde and not squad) or _spaced(enemy, point):
 		return point
 	# Nur schräg nach vorn ausweichen. Reine Seitenschritte führen im
 	# Gedränge zu einem ständigen Richtungswechsel auf der Stelle.

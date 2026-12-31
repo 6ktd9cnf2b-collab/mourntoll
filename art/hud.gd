@@ -868,6 +868,10 @@ func _combat_tip(right: Vector2) -> void:
 	if _game.warden.hp == 0:
 		_text(right, "Verstärkung naht", 19, GOLD)
 		return
+	if _game.squad and _game.enemies.filter(func(e): return e.fighter.phase == Fighter.Phase.WINDUP).size() > 1:
+		_text(right, "Spieß und Pfeil", 18, GOLD)
+		_text(right + Vector2(0, 26), "Weiche beiden Bahnen aus.", 18, PAPER)
+		return
 	for foe in _game.enemies:
 		if foe.aftershock > 0.0 and foe.fighter.phase != Fighter.Phase.WINDUP:
 			var time := ("%.1f" % (ceilf(foe.aftershock * 10) / 10)).replace(".", ",")
@@ -1063,8 +1067,54 @@ func _horde() -> void:
 	_text(center + Vector2(82, 33), _score(target.fighter), 16, PAPER)
 
 
+func _squad() -> void:
+	# Behalte auch bei einem Ausfall die Nummern und Klickziele der übrigen Wachen.
+	var count := _game.enemies.size()
+	var marks: Array[Vector2] = [_screen(_game.hero_pos, PARRY_HEIGHT)]
+	for i in count:
+		var foe := _game.enemies[i]
+		if foe.fighter.hp == 0:
+			continue
+		var selected := i == _game.target_index
+		var center := Vector2(size.x * 0.5 + (i - (count - 1) * 0.5) * 184, 100 if save_failed else 60)
+		var panel := Rect2(center - Vector2(89, 38), Vector2(178, 76))
+		_enemy_bars.append(panel)
+		_distant_enemies[i] = panel
+		draw_rect(panel, INK)
+		draw_rect(panel, GOLD if selected else PAPER, false, 3 if selected else 1)
+		if selected:
+			_diamond(center + Vector2.DOWN * 39, 8, GOLD)
+		_text(center + Vector2.UP * 12, "%d · %s" % [i + 1, Enemy.NAMES[foe.kind]], 17, PAPER)
+		_health(center, 138, 7, foe.fighter, BLOOD)
+		var state := _score(foe.fighter)
+		if foe.fighter.phase == Fighter.Phase.WINDUP:
+			state = "!   Holt aus   !"
+		_text(center + Vector2.DOWN * 28, state, 16, PAPER)
+		var body := _screen(foe.pos, 1.0)
+		var mark := _screen(foe.pos, _bar_height(foe.kind) * 0.84)
+		while marks.any(func(p): return mark.distance_to(p) < 40):
+			mark.y -= 40
+		if _offscreen(body) or mark.y < panel.end.y + 25:
+			_arrow(Rect2(center + Vector2(-85, 7), Vector2(170, 28)), body, GOLD)
+			continue
+		marks.append(mark)
+		_alerts.append(Rect2(mark - Vector2(20, 20), Vector2(40, 40)))
+		if i in _run.magic.frost.targets:
+			_frost_mark(mark + Vector2.LEFT * 32)
+		if selected:
+			_diamond(mark, 21, GOLD)
+			_diamond(mark, 18, INK)
+		else:
+			draw_circle(mark, 13, INK)
+			draw_circle(mark, 13, PAPER, false, 1, true)
+		_text(mark + Vector2.DOWN * 6, str(i + 1), 17, PAPER)
+
+
 func _enemy() -> void:
 	if _game.warden.hp == 0:
+		return
+	if _game.squad:
+		_squad()
 		return
 	if _game.horde:
 		_horde()

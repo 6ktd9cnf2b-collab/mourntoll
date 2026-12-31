@@ -50,6 +50,29 @@ func _roles(check: Callable) -> void:
 	for tick in 40:
 		game.advance(STEP)
 	check.call(guard.pos.distance_to(start) > 1, "Die letzte Wache lässt sich aus dem Zugang locken")
+	game.setup(["skeleton_sword", "lancer", "archer"], Vector2(6, 0))
+	game.hero_pos = Vector2(1, 3)
+	var bow := game.enemies[2]
+	bow.pos = Vector2(5, 3)
+	check.call(not game.room.clear(bow.pos, game.hero_pos), "Die Säule versperrt die direkte Schussbahn")
+	game.advance(STEP)
+	check.call(not is_equal_approx(bow.pos.y, 3.0) and bow.fighter.phase == Fighter.Phase.IDLE,
+		"Der Ascheschütze weicht seitlich aus, statt in die Deckung zu schießen")
+	for tick in 180:
+		game.advance(STEP)
+		if bow.fighter.phase == Fighter.Phase.WINDUP:
+			break
+	check.call(bow.threatens(game.hero_pos, game.room), "Der Pfeil folgt erst aus der freien Bahn")
+	# Die Gruppe findet keinen Treffer durch die Trennwand der Vorkrypta.
+	game = Encounter.new(Room.new())
+	game.setup(["skeleton_sword", "lancer", "archer"], Vector2(6, 0))
+	game.hero_pos = Vector2(4.5, -2)
+	for i in [1, 2]:
+		var foe := game.enemies[i]
+		foe.pos = Vector2(2, -2)
+		foe.begin_attack(game.hero_pos, game.hero_pos, game.room)
+		foe.advance_attack(foe.fighter.windup, game.hero, game.hero_pos, game.room)
+	check.call(game.hero.hp == game.hero.max_hp, "Die Wand schützt auch gegen Spieß und Pfeil zusammen")
 
 
 func _duel(kind: String) -> Encounter:

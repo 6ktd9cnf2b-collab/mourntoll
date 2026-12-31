@@ -579,16 +579,23 @@ func _gate_squads(check: Callable) -> void:
 			separated = separated and not game.room.path(game.hero_pos, foe.pos).is_empty()
 			for j in i:
 				separated = separated and foe.pos.distance_to(game.enemies[j].pos) >= 2.0
+		if game.enemies.size() == 3:
+			_crossfire_escape(run, check)
 	check.call(groups.size() == 3 and groups.has(["hound"]) and groups.has(["lancer"])
 		and groups.has(["lancer", "archer"]), "Am Tor wechseln zwei Paare und ein Trio")
 	check.call(replay and separated, "128 Seeds mit getrennten Startpunkten und stabiler Wache und Beute")
-	for value in [13, 1873, 2828]:
+	for value in [13, 1873, 29]:
+		for rear_first in [false, true]:
+			var attempt := _gate(value, false).run
+			check.call(Pilgrim.fight(attempt, rear_first), "Beide Zielreihenfolgen sind spielbar · %d" % value)
 		var trip := _gate(value, false)
 		var run := trip.run
 		run.skills.xp = Skills.MAX_XP - 1
 		run.inventory.gold = Inventory.MAX_GOLD - 2
 		var safe := Checkpoint.encode(trip)
 		var award := _roll(run)
+		if value == 29:
+			check.call(award.is_empty(), "Auch das Trio kann ohne Bodenfund enden")
 		var victories := []
 		run.victory.connect(func(gold, xp, _detail): victories.append([gold, xp]))
 		for wave in run._waves:
@@ -609,6 +616,29 @@ func _gate_squads(check: Callable) -> void:
 		var restart := Checkpoint.decode(safe)
 		check.call(restart.run._waves == run._roster() and restart.run._wave == 0
 			and restart.run.guarded(), "Neustart beginnt mit der ersten Gruppe und demselben Aufgebot")
+
+
+func _crossfire_escape(run: Descent, check: Callable) -> void:
+	var game := run.game
+	game.hero_pos = Vector2.ZERO
+	game.enemies[0].pos = Vector2(-1, -6)
+	var spear := game.enemies[1]
+	spear.pos = Vector2(0, -2.35)
+	var bow := game.enemies[2]
+	bow.pos = Vector2(1.7, -3.2)
+	var hp := game.hero.hp
+	# Erst nach 0,35 s reagieren. Zu Fuß reicht ein einzelner Klick.
+	for tick in 21:
+		run.advance(Pilgrim.STEP)
+	var escape := Vector2.LEFT * 1.8
+	check.call(spear.threatens(game.hero_pos, game.room) and not bow.contains(game.hero_pos)
+		and bow.fighter.phase == Fighter.Phase.WINDUP and not spear.contains(escape)
+		and not bow.contains(escape) and run.move_to(escape),
+		"Der zweite Angriff sperrt eine Flanke, ein gemeinsamer Ausweg bleibt frei")
+	for tick in 41:
+		run.advance(Pilgrim.STEP)
+	check.call(game.hero_pos.is_equal_approx(escape) and game.hero.hp == hp,
+		"Die Eisenwacht entkommt beiden Angriffen zu Fuß")
 
 
 func _escape(check: Callable) -> void:

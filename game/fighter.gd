@@ -28,6 +28,8 @@ var weapon_affix := ""
 var circle := false
 var follow_up := false
 var counter := false
+var sequence := 0
+var weapon: Loot
 var interrupted := false
 var protection: Callable
 var _next_follow_up := false
@@ -77,6 +79,7 @@ func cancel_attack() -> void:
 
 
 func reset_chain() -> void:
+	sequence = 0
 	cancel_attack()
 	follow_up = false
 	_next_follow_up = false
@@ -110,7 +113,13 @@ func advance(delta: float, target: Fighter, distance: float, clear: bool) -> voi
 	advance_attack(delta, target, clear and in_reach(distance))
 
 
-func advance_attack(delta: float, target: Fighter, hits: bool) -> float:
+func strike_power(finisher: bool) -> int:
+	if counter:
+		return ceili(damage * COUNTER_FACTOR)
+	return damage * 2 if finisher else damage
+
+
+func advance_attack(delta: float, target: Fighter, hits: bool, finisher := false) -> float:
 	if phase == Phase.IDLE:
 		return delta
 	_elapsed += delta
@@ -120,7 +129,19 @@ func advance_attack(delta: float, target: Fighter, hits: bool) -> float:
 		phase = Phase.RECOVERY
 		_next_follow_up = not follow_up
 		if hits:
-			target.take_damage(ceili(damage * COUNTER_FACTOR) if counter else damage)
+			var power := strike_power(finisher)
+			if finisher and technique == Loot.Move.LUNGE:
+				# Erst die Summe runden. Kein Restschaden springt zum nächsten Ziel.
+				if target.is_protected():
+					power = ceili(power * 0.5)
+				for count in range(6, 0, -1):
+					if target.hp == 0:
+						break
+					var part := ceili(float(power) / count)
+					target.take_damage(part, false)
+					power -= part
+			else:
+				target.take_damage(power)
 	if phase == Phase.RECOVERY and _finished(_rest):
 		phase = Phase.IDLE
 		counter = false

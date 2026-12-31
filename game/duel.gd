@@ -1368,6 +1368,9 @@ func _physics_process(delta: float) -> void:
 	if descent and not game.hits.is_empty():
 		var cue: StringName = journey.inventory.strike().get("impact", &"blade")
 		var source := hero.position
+		if game.combo == 4 and game.weapon_hit >= 0:
+			bursts.finish_strike(source, _figures[game.weapon_hit].position,
+				game.hero.technique, game.strike_radius(), game.hero.circle)
 		for i in game.hits:
 			_hit(i, cue, i == game.hits[0])
 			if hero.trail.element == "storm":

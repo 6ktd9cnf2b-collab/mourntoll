@@ -376,7 +376,8 @@ func trace(delta: float, actor: Fighter, reflection: bool) -> void:
 		_trail_bright = bright
 		trail.material_override.albedo_color = Color.WHITE if bright else Color(0.6, 0.6, 0.6, 0.62)
 	var preparing := actor.phase == Fighter.Phase.WINDUP
-	var spin := combo == 3 or (combo == 0 and follow_up and _stance and _stance.technique == Stance.Move.SPIN)
+	var spin := combo == 3 or (combo in [0, 4] and follow_up and _stance
+		and _stance.technique == Stance.Move.SPIN and (combo != 4 or weapon_id != "greatsword"))
 	var swinging := preparing and actor.progress() > (0.35 if kind == "hero" else 0.62)
 	var through := actor.phase == Fighter.Phase.RECOVERY and actor.progress() < (0.8 if spin else 0.23)
 	if not _interrupted and guard < 0.5 and (swinging or through):

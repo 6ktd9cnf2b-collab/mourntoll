@@ -106,7 +106,9 @@ func move(f, delta: float, walking: bool, distance: float, lift: float, fatigue:
 		match f.combo:
 			2: motion = Stance.Move.SWEEP
 			3: motion = Stance.Move.SPIN
-			4: motion = Stance.Move.LEAP
+			4:
+				if f.weapon_id == "greatsword":
+					motion = Stance.Move.LEAP
 		match motion:
 			Stance.Move.SPIN:
 				spin = TAU * smoothstep(0.0, 0.86, recovery)

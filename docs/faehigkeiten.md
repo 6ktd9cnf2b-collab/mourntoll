@@ -191,8 +191,11 @@ eine schmale Reihe. Der Dolch trifft mit schnellen Einzelstichen.
 Zurückgelenkte Pfeile treffen nur den Schützen. Deckung schützt bei jedem Hieb.
 
 Halte beim Angriff die linke Maustaste für eine Viererfolge aus Hieb,
-Rückhand, Drehung und Sprung. Die letzten beiden Schläge treffen ringsum,
-der Dolch bleibt beim Einzelstich. Bewege die Maus, um nach einem Sieg
+Rückhand, Drehung und Waffenabschluss. Jeder erfolgreiche Schlag zählt
+einmal, auch wenn er mehrere Gegner trifft. Ein Fehlschlag zählt nicht.
+Nach drei Treffern verursacht der nächste Hieb doppelten Waffenschaden.
+Konter und Fähigkeiten zählen separat. Beim Loslassen und beim Wechsel
+der Waffe beginnt die nächste Folge von vorn. Bewege die Maus, um nach einem Sieg
 die Richtung vorzugeben. Loslassen beendet den automatischen Zielwechsel.
 Ein Bodenklick bricht den Angriff ab.
 

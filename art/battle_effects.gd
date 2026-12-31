@@ -11,6 +11,7 @@ const LIMIT := 64
 const Magic = preload("res://game/magic.gd")
 const SpellEffects = preload("res://art/spell_effects.gd")
 const Room = preload("res://game/room.gd")
+const Move = preload("res://game/loot.gd").Move
 const Sigils = preload("res://art/sigils.gd")
 const Bell = preload("res://art/bell.gd")
 const Ashlar = preload("res://art/ashlar.gd")
@@ -206,7 +207,46 @@ func spike(part: StringName, base: Vector3, tip: Vector3, side: Vector3, tint: C
 	stamp(part, base, Basis(edge, tip - base, depth), tint, dark)
 
 
+func finish_strike(at: Vector3, target: Vector3, move: Move, reach: float, heavy: bool) -> void:
+	var axis := (target - at).slide(Vector3.UP).normalized()
+	var event := add("finisher", at, axis * reach, 0.32)
+	event.move = move
+	event.target = target
+	event.heavy = heavy
+
+
+func _finish_trail(event: Dictionary, t: float) -> void:
+	var pos: Vector3 = event.origin + Vector3.UP * 0.15
+	var ray: Vector3 = event.dir
+	var axis := ray.normalized()
+	var tint := Color(OCHRE, 0.88 * (1.0 - t))
+	match event.move:
+		Move.SPIN:
+			if event.heavy:
+				ring(pos, ray.length() * sqrt(t), 0.085, tint)
+			else:
+				ring(pos + Vector3.UP * 0.7, ray.length(), 0.055, tint, axis.rotated(Vector3.UP, t * TAU), TAU * (1.0 - t))
+		Move.LEAP:
+			for i in 12:
+				stroke(pos, pos + ray.rotated(Vector3.UP, i * PI / 6) * sqrt(t), 0.035, tint)
+		Move.SWEEP:
+			for h in [0.45, 0.66]:
+				ring(pos + Vector3.UP * h, ray.length(), 0.045, tint, axis, PI * 1.5)
+		Move.THRUST:
+			stroke(pos + Vector3.UP, pos + Vector3.UP + ray, 0.08 * (1.0 - t), tint)
+		Move.LUNGE:
+			for i in 6:
+				var age := (t - i * 0.12) / 0.4
+				if age < 0.0 or age > 1.0:
+					continue
+				var tip: Vector3 = event.target + Vector3.UP * (0.68 + i * 0.11)
+				stroke(tip - axis * (0.85 - age * 0.6), tip, 0.03, Color(Color.WHITE, 1.0 - age))
+
+
 func _draw_event(event: Dictionary, t: float) -> void:
+	if event.kind == "finisher":
+		_finish_trail(event, t)
+		return
 	if event.has("points"):
 		Sigils.draw(self, event, t)
 		return

@@ -37,7 +37,6 @@ var steering := false
 var _hold_time := 0.0
 const HOLD_DELAY := 0.18
 var _direction := Vector2.ZERO
-var _sequence := 0
 var target_index := 0
 var horde := false
 var sentries := false
@@ -286,7 +285,7 @@ func release() -> void:
 	steering = false
 	_hold_time = 0.0
 	holding = false
-	_sequence = 0
+	hero.sequence = 0
 
 
 func _continue_chain() -> void:
@@ -478,15 +477,16 @@ func _advance_strike(delta: float) -> void:
 	var before := target.hp
 	var ward := chant_target()
 	var reflected := reflecting()
-	var power := ceili(hero.damage * Fighter.COUNTER_FACTOR) if hero.counter else hero.damage
-	hero.advance_attack(delta, target, _can_hit())
+	var finisher := combo == 4 and not hero.counter
+	var power := hero.strike_power(finisher)
+	hero.advance_attack(delta, target, _can_hit(), finisher)
 	if target.hp == before:
 		return
 	hits.append(primary)
 	if not reflected:
 		weapon_hit = primary
 	if holding and combo > 0:
-		_sequence = combo % 4
+		hero.sequence = combo % 4
 	if reflected or hero.technique == Loot.Move.LUNGE:
 		return
 	var axis := hero_pos.direction_to(enemies[primary].pos)
@@ -497,11 +497,23 @@ func _advance_strike(delta: float) -> void:
 		if _swept(axis, foe.pos - hero_pos) and room.clear(hero_pos, foe.pos):
 			hits.append(i)
 			foe.fighter.take_damage(power, foe == ward)
+	if finisher:
+		if hero.technique == Loot.Move.SWEEP:
+			hurl(true)
+		elif hero.technique == Loot.Move.LEAP:
+			for i in hits:
+				enemies[i].stagger_for(STAGGER)
+
+
+func strike_radius() -> float:
+	return hero.reach + (0.75 if combo == 4 and hero.circle else 0.0)
 
 
 func _swept(axis: Vector2, offset: Vector2) -> bool:
-	if not hero.in_reach(offset.length()):
+	if offset.length() > strike_radius() and not hero.in_reach(offset.length()):
 		return false
+	if combo == 4 and hero.technique == Loot.Move.THRUST:
+		return axis.dot(offset) > 0 and absf(axis.cross(offset)) <= Room.RADIUS
 	if combo >= 3 or hero.circle or hero.technique == Loot.Move.LEAP:
 		return true
 	if axis.dot(offset) < 0:
@@ -549,7 +561,7 @@ func _approach_target(step: float) -> void:
 	if not _can_hit():
 		_follow(room.path(hero_pos, warden_pos), step)
 	elif hero.begin_attack():
-		combo = _sequence + 1 if holding and not hero.counter else 0
+		combo = hero.sequence + 1 if holding and not hero.counter else 0
 		if combo > 0:
 			hero.follow_up = combo % 2 == 0
 
@@ -776,14 +788,14 @@ func _pursue(enemy: Enemy, delta: float) -> Vector2:
 
 # Die Trefferliste wächst erst nach dem direkten Schaden. So kann auch der
 # letzte Hieb ein Skelett schleudern, ohne die zweite Reihe direkt zu treffen.
-func hurl() -> void:
+func hurl(axes := false) -> void:
 	var moved := {}
 	var ordinary: Array[int] = []
 	for index in hits.duplicate():
 		var foe := enemies[index]
 		if not foe.movable():
 			continue
-		if foe.kind.begins_with("skeleton_"):
+		if axes or foe.kind.begins_with("skeleton_"):
 			_launch(index, hero_pos.direction_to(foe.pos), THROW_DISTANCE, 2, moved)
 		else:
 			ordinary.append(index)

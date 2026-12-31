@@ -7,6 +7,7 @@ const Loot = preload("res://game/loot.gd")
 
 func run(check: Callable) -> void:
 	_finishers(check)
+	_dagger(check)
 	_steering(check)
 	_chain(check)
 	_rhythm(check)
@@ -186,7 +187,7 @@ func _finishers(check: Callable) -> void:
 		game.hits.clear()
 		game._approach_target(0.0)
 		game._advance_strike(game.hero.windup)
-		check.call(game.combo == 4 and hp - game.warden.hp == 34 and game._sequence == 0,
+		check.call(game.combo == 4 and hp - game.warden.hp == 34 and game.hero.sequence == 0,
 			"Doppelter Schaden genau einmal auch bei ungeradem Grundwert " + id)
 		match game.hero.technique:
 			Loot.Move.SPIN:
@@ -201,3 +202,29 @@ func _finishers(check: Callable) -> void:
 				check.call(game.enemies[1].stagger > 0, "Hammer betäubt die hintere Wache " + id)
 			Loot.Move.SWEEP:
 				check.call(game.enemies[1].pos.x < -5.0, "Axt schleudert leichte Wachen " + id)
+
+
+func _dagger(check: Callable) -> void:
+	var game := Encounter.new()
+	game.hero_pos = Vector2(-4, 2)
+	game.setup(["gnome", "gnome"], Vector2.ZERO, [Vector2(-3, 2), Vector2(-4, 3)])
+	game.hero.set_attack(17, Loot.STRIKES.dirk)
+	var signals := []
+	game.warden.damaged.connect(func(): signals.append(true))
+	game.warden.hp = 7
+	game.attack()
+	game.hold(Vector2.RIGHT)
+	game.hero.sequence = 3
+	game.advance(0.15)
+	check.call(game.wrath.charge == 1 and game.warden.hp == 12 and signals.size() == 2,
+		"Nach zwei tödlichen Teiltreffern verfällt der Rest der Dolchfolge")
+	game.hero.sequence = 3
+	game.hero.set_attack(20, Loot.STRIKES.bronze)
+	check.call(game.hero.sequence == 0, "Ein Waffenwechsel verwirft den Abschluss")
+	var fx := preload("res://art/battle_effects.gd").new()
+	for move in Loot.Move.values():
+		fx.finish_strike(Vector3.ZERO, Vector3.RIGHT, move, 1.5, false)
+		fx.advance(0.1)
+		check.call(fx.mesh.get_surface_count() == 1, "Schlagspur für Technik %s" % move)
+		fx.advance(0.3)
+	fx.free()

@@ -231,6 +231,20 @@ Godot 4.8 lief unter Metal mit 60 Physikschritten pro Sekunde, stumm bei
 Heimkehr, Abbruch, Doppelklick, gespeicherten Griff und Waffenwechsel.
 Bei 1.280 × 800 Pixeln gelang die Rücksetzung mit **Tab** und **Eingabe**.
 
+## Der vierte Treffer
+
+| Waffe | Abschluss der gehaltenen Schlagfolge |
+| --- | --- |
+| Startklinge und Bronzeklinge | Der Wirbel trifft alle Gegner in Reichweite. |
+| Zweihänder | Die Druckwelle reicht 0,75 m über die Klinge hinaus. |
+| Handbeil, Doppelaxt und Spalter | Der Hieb schleudert leichte Gegner wie beim [Knochenkegeln](faehigkeiten.md#knochenkegeln) fort. |
+| Schlägel, Glockenbrecher und Streitkolben | Der Einschlag betäubt leichte Gegner für 0,4 s. |
+| Grabdolch und Stollenecho | Sechs Stiche teilen sich den doppelten Schaden am selben Ziel. |
+| Eisenpike, Gruftgabel und Hellebarde | Der Stoß trifft eine schmale Reihe nach vorn. |
+
+Deckung schützt. Fällt das Ziel des Dolchs früh, verfallen die übrigen Stiche.
+Der erste Hieb der nächsten Folge hat wieder den normalen Schaden.
+
 ## Katalog und Würfe
 
 Der [Katalog](../game/loot.gd) umfasst zwölf Waffen, zwölf Rüstungsteile,

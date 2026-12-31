@@ -102,8 +102,10 @@ Kampf hält die Auswahl die Zeit an. **K** oder **Esc** schließt das Menü.
 
 Eisenchor und Entzug treffen alle Gegner in Reichweite mit freier Sicht,
 auch wenn du gerade einen weiter entfernten Gegner anvisierst.
-Für Bannschlag und Urteil muss das ausgewählte Ziel in der passenden
-Angriffsphase sein. Jeder Einsatz kostet einmal Kraft, unabhängig von
+Bannschlag unterbricht alle sichtbaren Gegner, die innerhalb von 3,2 m
+ausholen. Du kannst dein bisheriges Ziel weiter angreifen. Für ein normales
+Urteil muss dein Ziel gerade erschöpft sein.
+Jeder Einsatz kostet einmal Kraft, unabhängig von
 der Zahl der Treffer. Hindernisse schützen auch die hinteren Reihen.
 
 Vor jedem Kampf hast du 100 Kraft. Pro Sekunde kommen bis zu 8 Kraft
@@ -135,9 +137,11 @@ Spezialisierung im Dorf wieder abwählen. Die Plätze bleiben dabei belegt.
   Hält dich ein Hindernis auf oder stirbt das Ziel, zählt ein anderer
   Gegner in deiner Nähe allein nicht für den Folgeangriff.
 - **Nachsetzen ab Stufe 6.** Warte mit dem Bannschlag für 30 Kraft auf das
-  Ausholen. Bleib beim unterbrochenen Hauptziel mit dem Kreuz und gehe bis
-  auf 2,4 m heran. Während es sich erholt, hast du höchstens 1,2 Sekunden
-  für **Urteil**. Der Schlag kostet 65 Kraft.
+  Ausholen. Bannschlag markiert dein Ziel, wenn er es unterbricht, sonst
+  den nächsten unterbrochenen Gegner. Gehe bis auf 2,4 m an das Kreuz heran.
+  Während sich der Gegner erholt, hast du höchstens 1,2 Sekunden für
+  **Urteil**. Der Schlag folgt der Markierung ohne zusätzlichen Klick
+  und kostet 65 Kraft.
 
 Beide Folgen überspringen die Wartezeit einmal. Danach gelten wieder volle
 drei Sekunden. Die verbleibende Zeit am Ziel und der Hinweis **Jetzt!** an

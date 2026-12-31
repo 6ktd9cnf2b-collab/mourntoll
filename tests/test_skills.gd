@@ -410,3 +410,13 @@ func _auto_banish(check: Callable) -> void:
 	check.call(skills.use(game, true).is_empty() and game.target_index == 0
 		and game.enemies[2].fighter.hp == 20 and game.enemies[1].fighter.hp == 66
 		and game.enemies[3].fighter.hp == 80, "Urteil braucht keinen Zielwechsel")
+	skills.reset()
+	game.enemies[3].fighter.cancel_attack()
+	game.enemies[0].fighter.begin_attack()
+	check.call(skills.readiness(game) == Skills.State.RANGE, "Nur die ferne Wache holt aus")
+	game.enemies[0].pos = Vector2(2.7, -4.5)
+	game.enemies[0].fighter.hp = 5
+	game.enemies[2].fighter.advance_attack(4.0, game.hero, false)
+	game.enemies[2].fighter.begin_attack()
+	check.call(skills.use(game).is_empty() and not skills.marked and skills.energy == 90,
+		"Tödlicher Bannschlag überträgt die Markierung nicht auf den zweiten Angreifer")

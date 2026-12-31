@@ -1039,6 +1039,11 @@ func _cast(second := false) -> void:
 	if id.is_empty():
 		$HUD.notice("Ab Stufe 2 erhältst du eine zweite Fähigkeit auf W.")
 		return
+	if id == "judgment" and journey.skills.specialization == "counter" and journey.skills.mark_time() > 0.0:
+		for foe in game.enemies:
+			if foe.fighter == journey.skills.marked:
+				aim = foe.pos
+				break
 	var failure := descent.cast(second)
 	if not failure.is_empty():
 		$HUD.notice(failure)

@@ -230,11 +230,17 @@ func advance(delta: float) -> void:
 
 func _radial_targets(game: Encounter, hits: Array[int], id: String) -> State:
 	var reach: float = ACTIONS[id].reach
-	var state := State.RANGE
+	var state := State.WINDUP if id == "banish" else State.RANGE
 	for i in game.enemies.size():
 		var foe := game.enemies[i]
 		if foe.fighter.hp == 0:
 			continue
+		if id == "banish" and foe.fighter.phase != Fighter.Phase.WINDUP:
+			continue
+		if id == "judgment" and foe.fighter.phase != Fighter.Phase.RECOVERY:
+			continue
+		if state == State.WINDUP:
+			state = State.RANGE
 		match _in_range(game, foe.pos, reach):
 			State.READY: hits.append(i)
 			State.COVER: state = State.COVER
@@ -246,8 +252,6 @@ func _radial_targets(game: Encounter, hits: Array[int], id: String) -> State:
 func _follow_up(game: Encounter, id: String) -> State:
 	if mark_time() <= 0.0 or id != SPECIALIZATIONS[specialization].next:
 		return State.COOLDOWN
-	if id == "judgment":
-		return State.READY if game.warden == marked else State.COOLDOWN
 	for foe in game.enemies:
 		if foe.fighter == marked:
 			return _in_range(game, foe.pos, ACTIONS[id].reach)
@@ -274,14 +278,14 @@ func readiness(game: Encounter, second := false) -> State:
 	var action: Dictionary = ACTIONS[id]
 	if energy < action.cost:
 		return State.ENERGY
-	if id in ["bastion", "drain"]:
+	if id in ["bastion", "drain", "banish"]:
 		return _radial_targets(game, [], id)
+	if id == "judgment" and cooldown > 0:
+		return State.READY  # _follow_up hat die markierte Wache bereits geprüft.
 	if action.reach > 0:
 		var reachable := _in_range(game, game.warden_pos, action.reach)
 		if reachable != State.READY:
 			return reachable
-	if id == "banish" and game.warden.phase != Fighter.Phase.WINDUP:
-		return State.WINDUP
 	if id == "judgment" and game.warden.phase != Fighter.Phase.RECOVERY:
 		return State.RECOVERY
 	if id == "mend" and game.hero.hp == game.hero.max_hp:
@@ -304,8 +308,18 @@ func use(game: Encounter, second := false) -> String:
 	var action: Dictionary = ACTIONS[id]
 	energy -= action.cost
 	cooldown = WAIT
-	var target := game.warden
+	var primary := game.target_index
 	_apply(game, id, action.power)
+	if id == "banish" and primary not in game.hits:
+		# Die Trefferliste ist in Gegnerreihenfolge und enthält auch Gefallene.
+		# Stirbt das bevorzugte Ziel, verfällt die Gelegenheit zum Nachsetzen.
+		var nearest := INF
+		for i in game.hits:
+			var distance := game.hero_pos.distance_squared_to(game.enemies[i].pos)
+			if distance < nearest:
+				nearest = distance
+				primary = i
+	var target := game.enemies[primary].fighter
 	clear_mark()
 	if specialization and id == SPECIALIZATIONS[specialization].first and target.hp > 0:
 		marked = target
@@ -325,7 +339,7 @@ func _apply(game: Encounter, id: String, power: int) -> void:
 		game.hero.hp = mini(game.hero.max_hp, game.hero.hp + power)
 		return
 	game.alert_group()
-	if id in ["bastion", "drain"]:
+	if id in ["bastion", "drain", "banish", "judgment"]:
 		_radial_targets(game, game.hits, id)
 	else:
 		_directed_targets(game, id)
@@ -374,16 +388,14 @@ func _directed_targets(game: Encounter, id: String) -> void:
 		var foe := game.enemies[i]
 		if i == game.target_index or foe.fighter.hp == 0:
 			continue
-		if _covers(foe.fighter, axis, foe.pos - game.hero_pos, id) and game.room.clear(game.hero_pos, foe.pos):
+		if _covers(axis, foe.pos - game.hero_pos, id) and game.room.clear(game.hero_pos, foe.pos):
 			game.hits.append(i)
 
 
-func _covers(foe: Fighter, axis: Vector2, offset: Vector2, id: String) -> bool:
+func _covers(axis: Vector2, offset: Vector2, id: String) -> bool:
 	if offset.length() > ACTIONS[id].reach:
 		return false
 	match id:
-		"banish": return foe.phase == Fighter.Phase.WINDUP
-		"judgment": return foe.phase == Fighter.Phase.RECOVERY
 		"throw": return axis.dot(offset) > 0 and absf(axis.cross(offset)) <= 0.55
 		"briar": return axis.dot(offset.normalized()) >= cos(PI / 6)
 		"smash": return axis.dot(offset.normalized()) >= 0.5

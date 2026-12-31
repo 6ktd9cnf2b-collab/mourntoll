@@ -222,11 +222,16 @@ func _chant_scene(check: Callable) -> void:
 		check.call(scene.threat.visible and scene.threat._material.get_shader_parameter("inner_radius") == 1.75
 			and hud._chant_thread().size() > 2 and hud._enemy_score(gnome).contains("Geschützt"),
 			"Stumm bleiben Ringkontur, Faden und das geschützte Ziel erkennbar")
-		game.warden.interrupt()
+		var cantor := game.warden
+		run.skills.gain(100)
+		game.attack(1)
+		scene._cast(true)
+		check.call(game.warden == gnome.fighter and cantor.interrupted and run.skills.energy == 70,
+			"Bei gewähltem Gnom unterbricht W den Kantor und erhält die Zielraute")
 		scene._physics_process(0.1)
 		check.call(not scene.threat.visible and hud._chant_thread().is_empty()
 			and not hud._enemy_score(gnome).contains("Geschützt"), "Unterbrechung beendet Ring und Faden")
-		game.warden.advance_attack(game.warden.recovery, game.hero, false)
+		cantor.advance_attack(cantor.recovery, game.hero, false)
 		check.call(not hud._chant_thread().is_empty(), "Nach der Erholung ist der Faden zurück")
 		gnome.fighter.take_damage(99)
 		check.call(hud._chant_thread().is_empty(), "Kein verwaister Faden nach dem Tod des Gnoms")

@@ -1355,7 +1355,7 @@ func _update_view(delta: float) -> void:
 			$Crypt.light_attacker(_world(_warning.pos), _warning.fighter.progress())
 		else:
 			$Crypt.light_attacker(Vector3.INF)
-	$HUD.queue_redraw()
+	$HUD.refresh_view()
 	var mouse := get_viewport().get_mouse_position()
 	if _aiming:
 		_preview_wall(mouse)

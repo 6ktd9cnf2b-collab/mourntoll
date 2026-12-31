@@ -69,7 +69,11 @@ var _pause: Button
 var _quick: Array[QuickSlot] = []
 var _spells: Array[SpellSlot] = []
 var _journey: Journey
-var save_failed := false
+var save_failed := false:
+	set(value):
+		if save_failed != value:
+			save_failed = value
+			queue_redraw()
 var _run: Descent
 var _targets := {}
 var _labels: Array[Callable] = []
@@ -86,6 +90,8 @@ var _rang := 0
 var _shade := GradientTexture2D.new()
 var _miss := Vector2.ZERO
 var _until := 0
+var _village_position := Vector2.INF
+var _cursor := Vector2.INF
 
 
 func _ready() -> void:
@@ -253,10 +259,12 @@ func notice(message: String, duration := 2600) -> void:
 	_message = message
 	_message_width = ThemeDB.fallback_font.get_string_size(message, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 	_notice_until = Time.get_ticks_msec() + duration
+	queue_redraw()
 
 
 func ring() -> void:
 	_rang = Time.get_ticks_msec()
+	queue_redraw()
 
 
 func over_hud(cursor: Vector2) -> bool:
@@ -341,11 +349,18 @@ func _screen(point: Vector2, height := 0.0) -> Vector2:
 func reject(point: Vector2) -> void:
 	_miss = point
 	_until = Time.get_ticks_msec() + 400
+	queue_redraw()
+
+
+func refresh_view() -> void:
+	if _run or _village_position != _game.hero_pos or _cursor != get_local_mouse_position():
+		queue_redraw()
 
 
 func _draw() -> void:
 	if not _journey:
 		return
+	var now := Time.get_ticks_msec()
 	draw_texture_rect(_shade, Rect2(Vector2.ZERO, size), false)
 	for slot in _spells:
 		if slot.id == "anchor":
@@ -378,7 +393,6 @@ func _draw() -> void:
 	for label in _labels:
 		label.call()
 	_labels.clear()
-	var now := Time.get_ticks_msec()
 	if save_failed:
 		var x := size.x - 178 if _run and _run.current == Dungeon.CHAMBER and _run.completed else size.x * 0.5
 		_text(Vector2(x, 40), "Nicht gespeichert", 19, Color("ffac8c"))
@@ -392,9 +406,16 @@ func _draw() -> void:
 		_text(center, _message, 18, PAPER)
 	if now - _changed < 230:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.05, 0.65 * (1.0 - (now - _changed) / 230.0)))
-	if Time.get_ticks_msec() < _until:
+	if now < _until:
 		for d in [Vector2(9, 9), Vector2(-9, 9)]:
 			draw_line(_miss - d, _miss + d, PAPER, 3, true)
+	if not _run:
+		# Erst das Bild nach der letzten Animation behalten, damit weder
+		# ein Fehlklick noch die letzte Glockenwelle stehen bleibt.
+		var changing := (not _game.route.is_empty() or now < _until or now < _notice_until
+			or now - _changed < 230 or (_rang > 0 and now - _rang < 1800))
+		_village_position = Vector2.INF if changing else _game.hero_pos
+		_cursor = get_local_mouse_position()
 
 
 func _invalid_wall() -> void:

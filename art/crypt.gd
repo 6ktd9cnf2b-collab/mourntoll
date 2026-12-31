@@ -35,6 +35,7 @@ const LIGHT_OFFSET := Vector3(-1.32, 3.2, 0.58)
 const ATTACK_OFFSET := Vector3(2.15, 2.64, -0.78)
 const FADE_OUT := 0.12
 const FADE_IN := 0.22
+const SECTION_SIZE := 4.0
 
 # Die Shader selbst halten, solange die Räume für die Reise bereitstehen.
 var _shaders: Dictionary[Shader, RID] = {}
@@ -159,7 +160,7 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 	Relics.arrange(self, room, depth, room_seed)
 	_foundations(room)
 	_wall_lights(room)
-	_batch()
+	_static_batches()
 	_obstacle_models(room)
 	if _hall:
 		Gallery.build(self, _hall, is_exit)
@@ -934,6 +935,27 @@ func _stone(center: Vector3, size: Vector3, color: Color, basis: Basis) -> void:
 			color = Color("916650")
 	_boxes.append(Transform3D(basis * Basis.from_scale(size), center))
 	_colors.append(color.srgb_to_linear())
+
+
+# Der Mobile-Renderer wählt Lichter pro MultiMesh. Lokale Gruppen ersparen
+# jedem Bodenstein die Lichtquellen am anderen Ende der Halle.
+func _static_batches() -> void:
+	var sections: Dictionary[Vector2i, Array] = {}
+	for i in _boxes.size():
+		var p := _boxes[i].origin
+		var key := Vector2i(floori(p.x / SECTION_SIZE), floori(p.z / SECTION_SIZE))
+		if not sections.has(key):
+			sections[key] = []
+		sections[key].append(i)
+	var placements := _boxes
+	var colors := _colors
+	_boxes = []
+	_colors = []
+	for section in sections.values():
+		for i: int in section:
+			_boxes.append(placements[i])
+			_colors.append(colors[i])
+		_batch()
 
 
 # Ein gemeinsamer Zeichenaufruf pro unabhängig ausblendbarer Baugruppe.

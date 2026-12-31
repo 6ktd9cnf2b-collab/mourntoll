@@ -194,9 +194,7 @@ func _smelter(length: int) -> void:
 		_block(Vector3(x, 0.34, -0.37), Vector3(0.988, 0.25, 0.79), STEEL)
 		_block(Vector3(x, 3.23, -0.43), Vector3(1, 0.18, 0.57), STEEL)
 		# Die Verbindungsleitung läuft über der Feueröffnung und unter der Haube.
-		var joint := Vector3(i, 2.84, -0.155)
-		_rod(joint, joint + Vector3.RIGHT, 0.133, STEEL)
-		_rod(joint + Vector3.RIGHT * 0.01, joint + Vector3.RIGHT * 0.12, 0.19, IRON)
+		_room._model(_room.Foundry.CASTING, "Conduit", _wall * Vector3(x, 2.84, -0.155), _wall.basis)
 	var bays := floori(length / 2.0)
 	var pattern := _rng.randi_range(0, 1)
 	for i in bays:
@@ -221,21 +219,5 @@ func _in_belfry(point: Vector3, margin: float) -> bool:
 
 func _pipe(x: float) -> void:
 	var high := _rng.randf_range(3.41, 4.33)
-	var finish := Vector3(x - 0.66, high, -0.04)
-	var elbow := Vector3(x + 0.33, high, -0.04)
-	var start := Vector3(x + 0.74, 0.39, -0.14)
-	var bend := Vector3(x + 0.74, high - 0.41, -0.04)
-	_rod(start, bend, 0.18, STEEL)
-	for t: float in [0.09, 0.6, 0.95]:
-		var flange := start.lerp(bend, t)
-		_rod(flange, flange + Vector3.UP * 0.08, 0.235, BRASS)
-	var previous := bend
-	for i in range(1, 7):
-		var angle := i * PI / 12
-		var point := elbow + Vector3(cos(angle), sin(angle) - 1, 0) * 0.41
-		var step := previous.direction_to(point) * 0.035
-		_rod(previous - step, point + step, 0.184, STEEL)
-		previous = point
-	_rod(elbow, finish, 0.18, STEEL)
-	_rod(finish, finish + Vector3.RIGHT * 0.09, 0.225, BRASS)
-	_rod(finish, Vector3(finish.x, 3.08, finish.z), 0.19, STEEL)
+	var frame := _wall.basis * Basis.from_scale(Vector3(1, high / 3.83, 1))
+	_room._model(_room.Foundry.CASTING, "Pipe", _wall * Vector3(x, 0, 0), frame)

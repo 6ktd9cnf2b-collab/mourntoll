@@ -28,8 +28,12 @@ func run(check: Callable) -> void:
 			for child in wall.get_children():
 				if child is MultiMeshInstance3D and child.multimesh.mesh is CylinderMesh:
 					profiles += child.multimesh.instance_count
-			check.call((profiles > 0 or depth == 0) and profiles == front._profiles.transforms.size(),
-				"Seile und Ofenrohre nutzen gebündelte Rundprofile")
+			check.call((profiles > 0) == (depth == 1) and profiles == front._profiles.transforms.size(),
+				"Die Seile im Stollen nutzen gebündelte Rundprofile")
+			if depth == 2:
+				var duct := Crypt.Models.mesh(Crypt.Foundry.CASTING, "Conduit")
+				check.call(wall._models[duct].transforms.size() == length,
+					"An jedem Wandsegment der Gießerei liegt ein Rohr mit Flansch")
 			wall.free()
 	_deposits(check)
 

@@ -5,7 +5,7 @@ const Channel = preload("res://game/channel.gd")
 const Foundry = preload("res://art/foundry.gd")
 
 var surface := ShaderMaterial.new()
-var arm: MultiMeshInstance3D
+var arm: MeshInstance3D
 
 
 func _init(f) -> void:
@@ -19,26 +19,14 @@ func _init(f) -> void:
 	surface.set_shader_parameter("grain", Ashlar.grain())
 	plate.material = surface
 	# Rost und Kupferfassung bleiben unter der Bodenmarkierung.
-	for edge: float in [area.position.x, area.end.x]:
-		f._box(Vector3(edge, 0.0, position.z), Vector3(0.13, 0.018, area.size.y), Foundry.BRONZE)
-		for i in 11:
-			var z := lerpf(area.position.y, area.end.y, i / 10.0)
-			f._box(Vector3(edge, 0.01, z), Vector3(0.09, 0.01, 0.09), Foundry.WORN, PI / 4)
-	for i in 40:
-		var z := lerpf(area.position.y, area.end.y, (i + 0.5) / 40.0)
-		f._box(Vector3(position.x, 0.0, z), Vector3(area.size.x - 0.1, 0.014, 0.14), Foundry.CAST_IRON)
-	var base := Vector3(Channel.LEVER.x, 0.0, Channel.LEVER.y)
-	f._box(base + Vector3.UP * 0.07, Vector3(0.76, 0.14, 0.72), Foundry.CAST_IRON)
-	for side: int in [-1, 1]:
-		f._box(base + Vector3(0.22 * side, 0.22, 0), Vector3(0.1, 0.3, 0.44), Foundry.BRONZE)
-	f._box(base + Vector3.UP * 0.32, Vector3(0.62, 0.16, 0.16), Foundry.WORN)
-	f._batch()
-	f._box(Vector3.UP * 0.41, Vector3(0.11, 0.86, 0.11), Foundry.BRONZE)
-	f._box(Vector3.UP * 0.82, Vector3(0.68, 0.16, 0.16), Foundry.WHITE_HEAT)
-	for side: int in [-1, 1]:
-		f._box(Vector3(side * 0.34, 0.82, 0), Vector3(0.08, 0.21, 0.21), Foundry.WORN)
-	arm = f._batch()
-	arm.position = base + Vector3.UP * 0.32
+	var base := Vector3(Channel.LEVER.x, 0, Channel.LEVER.y)
+	var scale := Basis.from_scale(Vector3(area.size.x / 2.5, 1, area.size.y / 10.0))
+	f._model(Foundry.CASTING, "Grate", Vector3(position.x, 0, position.z), scale)
+	f._model(Foundry.CASTING, "Bearing", base)
+	f._mount(f, f._masonry)
+	arm = f.Models.place(f, Foundry.CASTING, "Lever", base + Vector3.UP * 0.32,
+		Basis.IDENTITY, f._masonry)
+	arm.set_instance_shader_parameter("carved", true)
 
 
 func sync(channel: Channel) -> void:

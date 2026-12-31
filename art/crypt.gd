@@ -530,13 +530,9 @@ func _mine_track(room: Room) -> void:
 
 
 func _grate(center: Vector3) -> void:
-	# Vernietete Randplatten mit schmalen Lüftungsschlitzen.
-	for side: int in [-1, 1]:
-		for end: int in [-1, 1]:
-			_box(center + Vector3(side * 0.89, 0, end * 0.39), Vector3(0.075, 0.013, 0.075), COPPER, PI / 4)
+	_model(Foundry.CASTING, "FloorPlate", center)
 	if _rng.randf() < 0.28:
-		for i in range(-3, 4):
-			_box(center + Vector3.RIGHT * i * 0.16, Vector3(0.09, 0.004, 0.54), Color("101321"))
+		_model(Foundry.CASTING, "Vents", center)
 
 
 func _inlay(origin: Vector2) -> void:
@@ -569,13 +565,9 @@ func _salt_veins(room: Room) -> void:
 
 func _furnace(origin: Vector3, frame: Basis) -> void:
 	var stack := _rng.randf_range(3.6, 4.55)
-	_stone(origin + frame * Vector3(0, stack * 0.5, -0.32), Vector3(1.06, stack, 0.48), SLATE, frame)
-	for y: float in [stack - 0.16, 2.75, 0.42]:
-		_stone(origin + frame * Vector3(0, y, -0.24), Vector3(1.28, 0.16, 0.59), COPPER, frame)
-	_stone(origin + frame * Vector3(0, 1.42, -0.17), Vector3(1.72, 2.04, 0.45), TRIM, frame)
-	for side: int in [-1, 1]:
-		var flank := origin + frame * Vector3(0.57 * side, 2.47, -0.17)
-		_stone(flank, Vector3(0.62, 0.56, 0.45), TRIM, frame * Basis(Vector3.BACK, -side * 0.82))
+	_model(Foundry.CASTING, "Stack", origin + Vector3.UP * 2.67,
+		frame * Basis.from_scale(Vector3(1, stack - 2.67, 1)))
+	_model(Foundry.CASTING, "Furnace", origin, frame)
 	var mouth := origin + frame * Vector3(0, 1.17, 0.07)
 	_stone(mouth, Vector3(1.45, 1.38, 0.09), IRON, frame)
 	_stone(mouth + frame.z * 0.05, Vector3(1.25, 1.16, 0.04), EMBER, frame)
@@ -599,19 +591,11 @@ func _casting_mould(origin: Vector3, frame: Basis) -> void:
 	var top := origin + frame * Vector3(0, 3.17, -0.04)
 	for i in links:
 		var link := top - Vector3.UP * i * 0.18
-		if i % 2:
-			_stone(link, Vector3(0.06, 0.26, 0.17), SLATE, frame)
-		else:
-			_stone(link, Vector3(0.18, 0.25, 0.06), TRIM, frame)
-			_stone(link + frame.z * 0.035, Vector3(0.08, 0.15, 0.02), IRON, frame)
-	var mould := top - Vector3.UP * (links * 0.18 + 0.5)
-	_stone(mould, Vector3(1.13, 1.24, 0.32), COPPER, frame)
-	# Der Abdruck der Glocke weitet sich zum Schlagring hin.
-	for i in 4:
-		var inset := mould + frame * Vector3(0, 0.31 - i * 0.21, 0.16)
-		_stone(inset, Vector3(0.36 + i * i * 0.062, 0.22, 0.03), IRON, frame)
-	for side: int in [-1, 1]:
-		_stone(mould + Vector3.UP * side * 0.56, Vector3(1.28, 0.12, 0.39), SLATE, frame)
+		_model(Foundry.CASTING, "Link", link, frame * Basis(Vector3.UP, i * PI / 2))
+	# Dieselbe zweiteilige Glockenform hängt am Brunnen. In der Wandnische bleibt
+	# die vordere Kante durch die verkürzte Tiefe hinter dem begehbaren Bereich.
+	var mould := top - Vector3.UP * (links * 0.18)
+	_model(Foundry.WELLS, "Mould", mould, frame * Basis.from_scale(Vector3(1, 1.1, 0.68)))
 
 
 func _casting_channels() -> void:
@@ -624,11 +608,11 @@ func _casting_channels() -> void:
 		_box(center + Vector3.UP * 0.004, Vector3(0.41, 0.005, length), EMBER)
 		for i in bars:
 			var p := center + Vector3(0, 0.01, ((i + 0.5) / bars - 0.5) * length)
-			_box(p, Vector3(0.64, 0.009, 0.153 if i % 8 else 0.2), IRON)
-			if i % 8 == 0:
-				for edge: int in [-1, 1]:
-					_box(p + Vector3(0.31 * edge, 0.006, 0), Vector3(0.1, 0.009, 0.15), COPPER)
+			_model(Foundry.CASTING, "Clamp" if i % 8 == 0 else "Bar", p)
 	var grates := _batch()
+	_mount(grates, _masonry)
+	for part in grates.get_children():
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	grates.name = "CastingChannels"
 	grates.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -802,21 +786,12 @@ func _salt_stack(base: Vector3) -> void:
 
 
 func _crucible(base: Vector3) -> void:
-	# Durchbrochene Ofenwand und umlaufende eiserne Spannbänder.
+	_model(Foundry.CASTING, "Crucible", base)
 	_box(base + Vector3.UP * 1.38, Vector3(0.73, 2.0, 0.73), EMBER, PI / 4)
+	_box(base + Vector3.UP * 2.74, Vector3(0.67, 0.12, 0.67), EMBER, PI / 4)
 	for i in 8:
 		var frame := Basis(Vector3.UP, i * PI / 4)
-		var rim := base + frame.z * 0.57
-		_stone(rim + Vector3.UP * 1.44, Vector3(0.36, 2.2, 0.17), SLATE, frame)
-		_stone(rim + Vector3.UP * 1.66 + frame.z * 0.09, Vector3(0.09, 0.73, 0.02), EMBER, frame)
-		for y: float in [0.51, 1.09, 2.22, 2.51]:
-			_stone(rim + Vector3.UP * y, Vector3(0.56, 0.12, 0.25), COPPER, frame)
-			_stone(rim + Vector3.UP * y + frame.z * 0.14, Vector3.ONE * 0.075, TRIM, frame)
-		var crown := rim + Vector3.UP * (2.76 if i % 2 else 2.92)
-		_stone(crown, Vector3(0.45, 0.76, 0.17), IRON, frame * Basis(Vector3.RIGHT, -0.22))
-	_box(base + Vector3.UP * 2.74, Vector3(0.67, 0.12, 0.67), EMBER, PI / 4)
-	for i in range(-1, 2):
-		_box(base + Vector3(i * 0.22, 2.85, 0), Vector3(0.075, 0.11, 1.01), IRON)
+		_stone(base + frame * Vector3(0, 1.66, 0.66), Vector3(0.09, 0.73, 0.02), EMBER, frame)
 
 
 func _partition(rect: Rect2) -> void:

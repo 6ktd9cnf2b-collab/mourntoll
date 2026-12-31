@@ -6,6 +6,7 @@ const Descent = preload("res://game/descent.gd")
 
 
 func run(check: Callable) -> void:
+	_casting(check)
 	_mining(check)
 	_burial(check)
 	_wells(check)
@@ -204,3 +205,41 @@ func _mining(check: Callable) -> void:
 		check.call(crypt.wheels.size() == 4, "Vier Räder unter der Lore")
 	check.call(Models.mesh(source, "Rail").get_aabb().end.y < 0.02, "Gleise liegen unter den Warnzeichen")
 	crypt.free()
+
+
+func _casting(check: Callable) -> void:
+	var source := _library("casting", ["Furnace", "Stack", "Link", "Pipe", "Crucible", "Frame",
+		"Ladle", "Pour", "MouldHalf", "Order", "Grate", "Bearing", "Lever", "FloorPlate",
+		"Vents", "Bar", "Clamp", "Conduit"], check)
+	if not source:
+		return
+	var crypt := Crypt.new()
+	var sluice := preload("res://art/sluice.gd").new(crypt)
+	var channel := preload("res://game/channel.gd").new()
+	var mask: PlaneMesh = sluice.mesh
+	var center := Vector2(sluice.position.x, sluice.position.z)
+	check.call(Rect2(center - mask.size * 0.5, mask.size) == channel.AREA and
+		Models.mesh(source, "Grate").get_aabb().end.y < sluice.position.y,
+		"Die Markierung deckt die ganze Gefahrenzone über dem Rost ab")
+	channel.ready = true
+	sluice.sync(channel)
+	var waiting := sluice.arm.rotation.x
+	channel.pull()
+	sluice.sync(channel)
+	check.call(sluice.arm.rotation.x != waiting and
+		sluice.arm.position == Vector3(channel.LEVER.x, 0.32, channel.LEVER.y) and
+		sluice.surface.get_shader_parameter("charge") == 0.0, "Der Hebel dreht am Lager, die Vorwarnung beginnt")
+	channel.remaining = 0
+	channel.heat = 1
+	sluice.sync(channel)
+	check.call(sluice.surface.get_shader_parameter("heat") == 1.0, "Glut nach dem Guss")
+	channel.quench()
+	sluice.sync(channel)
+	check.call(sluice.surface.get_shader_parameter("heat") == 0.0 and
+		not sluice.surface.get_shader_parameter("ready"), "Die verbrauchte Rinne kühlt aus")
+	sluice.free()
+	crypt.free()
+	var mold := preload("res://art/casting_mold.gd").new(Vector2(5, 2))
+	check.call(mold.get_node("Order").mesh == Models.mesh(source, "Order") and
+		mold.position == Vector3(5, 0, 2), "Die Auftragsform steht am Abholpunkt")
+	mold.free()

@@ -138,6 +138,7 @@ func _ready() -> void:
 	sound.bell.connect($HUD.ring)
 	panel.dropped.connect(func(item: Loot): descent.drop(item))
 	get_viewport().size_changed.connect(_resize)
+	add_child(preload("res://art/pause_background.gd").new(camera, pause_menu, mixer, [village, $Crypt]))
 	menu.new_game.connect(_new_game)
 	menu.resume_game.connect(_continue)
 	menu.enter_grove.connect(_enter_grove)

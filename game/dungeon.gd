@@ -5,14 +5,16 @@ const Hall = preload("res://game/hall.gd")
 const Expedition = preload("res://game/expedition.gd")
 const Mill = preload("res://game/mill.gd")
 const TombStory = preload("res://game/tomb_story.gd")
-const VERSION := 8
+const Passages = preload("res://game/passages.gd")
+const VERSION := 9
 const EXPEDITION_VERSION := 3
 const MAX_SEED := 999999999
 const ATTEMPTS := 16
 const START := Vector2(-3.7, 2.4)
 const CACHE_LOOT := Vector2(-1, 1)
+const SECRET_LOOT := Vector2(-0.7, 0)
 const DIRECTIONS := [Vector2i.RIGHT, Vector2i.UP, Vector2i.LEFT, Vector2i.DOWN]
-enum { ENTRY, HUB, EXIT, CACHE, CHAMBER }
+enum { ENTRY, HUB, EXIT, CACHE, CHAMBER, ARCH, SECRET, GALLERY, BEND, ROOM_COUNT }
 const SIZES := [Vector2(32, 28), Vector2(28, 24), Vector2(36, 28), Vector2(24, 20), Vector2(36, 32)]
 
 var seed_value: int
@@ -20,6 +22,7 @@ var version: int
 var expedition: String
 var mill: Mill
 var story: TombStory
+var passages: Passages
 var _depth: int
 var cells: Array[Vector2i]
 var variants: Array[int]
@@ -64,11 +67,53 @@ func _init(value: int, depth := 0, generator := VERSION, region := "") -> void:
 		cells = [Vector2i.ZERO, forward, forward + last, forward + side]
 		var first := rng.randi_range(0, 2)
 		variants = [0, first + 1, (first + 1) % 3 + 1, (first + 2) % 3 + 1]
+		_connect_paths()
 		return
 	fallback = true
 	push_warning("Kein gültiger Raumplan für Seed %d. Nutze Ersatzplan." % value)
 	cells = [Vector2i.ZERO, forward, forward * 2, forward + Vector2i(-forward.y, forward.x)]
 	variants = [0, 1, 2, 3]
+	_connect_paths()
+
+
+func _connect_paths(attempts := ATTEMPTS) -> void:
+	if version >= 9 and _depth > 0 and expedition.is_empty():
+		passages = Passages.new(cells, seed_value, attempts)
+		cells[CACHE] = passages.cells[CACHE]
+		fallback = fallback or passages.fallback
+
+
+func open_seam() -> void:
+	if passages and not passages.revealed:
+		passages.revealed = true
+		_rooms.erase(CACHE)
+		_rooms.erase(SECRET)
+
+
+func cell(index: int) -> Vector2i:
+	return passages.cells[index] if passages else cells[index]
+
+
+func neighbors(index: int) -> Array[int]:
+	if passages:
+		return passages.neighbors(index)
+	var result: Array[int] = []
+	for i in cells.size():
+		if (cells[i] - cells[index]).length_squared() == 1:
+			result.append(i)
+	return result
+
+
+func chart(visited: Array[int]) -> Array[Vector2i]:
+	# Ein offener Abzweig verrät nur sein nächstes Ziel, nie dessen weitere Türen.
+	var edges: Array[Vector2i] = []
+	for index in visited:
+		if index == CHAMBER:
+			continue
+		for other in neighbors(index):
+			if other not in visited or index < other:
+				edges.append(Vector2i(index, other))
+	return edges
 
 
 static func parse_seed(text: String) -> int:
@@ -84,10 +129,8 @@ func doors(index: int) -> Array[Vector2i]:
 	if index == CHAMBER:
 		return [Vector2i.DOWN]
 	var result: Array[Vector2i] = []
-	for cell in cells:
-		var step := cell - cells[index]
-		if step.length_squared() == 1:
-			result.append(step)
+	for other in neighbors(index):
+		result.append(cell(other) - cell(index))
 	return result
 
 
@@ -104,7 +147,11 @@ func room(index: int) -> Room:
 			CACHE: _rooms[index] = mill.bridge(doors(index))
 		return _rooms[index]
 	var chamber := index == CHAMBER
-	var layout := 1 if chamber else variants[index]
+	var layout := 1
+	if index < CHAMBER:
+		layout = variants[index]
+	elif index > CHAMBER and index != SECRET:
+		layout = 1 + (seed_value + index) % 3
 	# Generator 1 verwendete auf allen Ebenen die Grundrisse der Vorkrypta.
 	var depth := 0 if version == 1 or chamber else _depth
 	var hall: Hall
@@ -115,7 +162,9 @@ func room(index: int) -> Room:
 	elif version >= 3:
 		# Keine weiteren Zufallswürfe für die Raumfolge oder Beute verbrauchen.
 		var offset := (seed_value + index) % 3 - 1 if version >= 4 and not chamber else 0
-		var size: Vector2 = Vector2(40, 32) if index == HUB and version < 5 else SIZES[index]
+		var size: Vector2 = SIZES[CACHE if index > CHAMBER else index]
+		if index == HUB and version < 5:
+			size = Vector2(40, 32)
 		hall = Hall.new(size, stairs(index), layout, chamber, offset)
 		if index == CACHE and story:
 			hall.fittings = story.blocks()

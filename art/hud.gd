@@ -26,7 +26,8 @@ const Descent = preload("res://game/descent.gd")
 const Dungeon = preload("res://game/dungeon.gd")
 const Story = preload("res://game/tomb_story.gd")
 const Loot = preload("res://game/loot.gd")
-const NAMES := ["Eingang", "Wegscheide", "Glockenschacht", "Grabkammer", "Glockenkammer"]
+const NAMES := ["Eingang", "Wegscheide", "Glockenschacht", "Grabkammer", "Glockenkammer",
+	"Bogenhalle", "Lichtkammer", "Galerie", "Kehre"]
 const Expedition = preload("res://game/expedition.gd")
 const REGIONS := {Expedition.FEN: "Erlenbruch", Expedition.FROST: "Frostchor",
 	Expedition.GROVE: "Nachtwald", Dungeon.Mill.ID: "Schöpfwerk"}
@@ -308,6 +309,8 @@ func target_at(cursor: Vector2) -> Variant:
 	if closest:
 		return closest
 	if not _run.guarded():
+		if _run.has_seam and cursor.distance_to(_screen(_run.threshold(Descent.SEAM))) <= 44:
+			return Descent.SEAM
 		for index in _run.connections():
 			if cursor.distance_to(_screen(_run.threshold(index))) < 64:
 				return index
@@ -506,6 +509,42 @@ func _map() -> void:
 		return
 	var center := Vector2(size.x - 134, 56)
 	var plan := _run.plan
+	if plan.version >= 9:
+		_chart(center + Vector2.UP * 4)
+	else:
+		_fixed_map(center)
+	_text(center + Vector2(0, 62), _destination(_run.current), 17, GOLD)
+	_text(center + Vector2(0, 84), "Seed %d  ·  v%d" % [_journey.seed_value, plan.version], 15, PAPER)
+	if _run.warded:
+		_text(center + Vector2(0, 108), "✧  Schreinschutz", 16, MINT)
+	elif plan.mill and plan.mill.bank:
+		var bank := "West" if plan.mill.bank == Dungeon.Mill.WEST else "Ost"
+		_text(center + Vector2(0, 108), bank + " trocken" + (" · Rad frei" if plan.mill.released else ""), 16, MINT)
+
+
+func _chart(center: Vector2) -> void:
+	var plan := _run.plan
+	var edges := plan.chart(_run.visited)
+	var points: Dictionary[int, Vector2] = {}
+	var area := Rect2()
+	for pair in edges:
+		for index: int in [pair.x, pair.y]:
+			var axis := plan.cell(index) - plan.cell(Dungeon.HUB)
+			var point := Vector2(axis.x - axis.y, axis.x + axis.y)
+			area = area.expand(point)
+			points[index] = point
+	var stride := Vector2(45, 56 / maxf(area.size.y, 2))
+	for index in points:
+		points[index] = center + (points[index] - area.get_center()) * stride
+	for pair in edges:
+		var open := not _run.guarded() and _run.current in [pair.x, pair.y]
+		_map_link(points[pair.x], points[pair.y], open)
+	for index in points:
+		_map_room(index, points[index], true, area.size.y >= 4)
+
+
+func _fixed_map(center: Vector2) -> void:
+	var plan := _run.plan
 	var points := PackedVector2Array()
 	var guarded := _run.guarded()
 	# Zuerst die Wege zeichnen, damit sie unter den Rauten enden.
@@ -523,26 +562,31 @@ func _map() -> void:
 			var open := plan.mill.released if Dungeon.CACHE in [i, j] else (i == Dungeon.ENTRY or plan.mill.bank != "")
 			_map_link(points[i], points[j], open and not guarded)
 	for index in points.size():
-		var point := points[index]
-		var visited := index in _run.visited
-		var fill := GOLD if visited else Dialog.MUTED
-		if index == _run.current:
-			fill = MINT
-			draw_circle(point, 18, Dialog.BASE, true, -1, true)
-			draw_arc(point, 15, 0, TAU, 36, PAPER, 2.5, true)
-		_diamond(point, 14, Dialog.BASE)
-		_diamond(point, 11, fill)
-		if not visited:
-			_diamond(point, 8, Dialog.BASE)
-		if index == Dungeon.EXIT:
-			draw_circle(point, 3.5, Dialog.BASE if visited else PAPER, true, -1, true)
-	_text(center + Vector2(0, 62), _destination(_run.current), 17, GOLD)
-	_text(center + Vector2(0, 84), "Seed %d  ·  v%d" % [_journey.seed_value, plan.version], 15, PAPER)
-	if _run.warded:
-		_text(center + Vector2(0, 108), "✧  Schreinschutz", 16, MINT)
-	elif plan.mill and plan.mill.bank:
-		var bank := "West" if plan.mill.bank == Dungeon.Mill.WEST else "Ost"
-		_text(center + Vector2(0, 108), bank + " trocken" + (" · Rad frei" if plan.mill.released else ""), 16, MINT)
+		_map_room(index, points[index], false)
+
+
+func _map_room(index: int, point: Vector2, charted: bool, compact := false) -> void:
+	var visited := index in _run.visited
+	var fill := GOLD if visited else Dialog.MUTED
+	var radius := 12.0 if compact else 14.0
+	if index == _run.current:
+		fill = MINT
+		draw_circle(point, radius + 3, Dialog.BASE, true, -1, true)
+		draw_arc(point, radius + 1, 0, TAU, 36, PAPER, 2.5, true)
+	_diamond(point, radius, Dialog.BASE)
+	_diamond(point, radius - 3, fill)
+	if not visited:
+		_diamond(point, radius - 6, Dialog.BASE)
+	if charted and visited and index in [Dungeon.ENTRY, Dungeon.EXIT]:
+		var sign_step := -1 if index == Dungeon.ENTRY else 1
+		var steps := PackedVector2Array()
+		for i in range(-1, 2):
+			var start := point + Vector2(i * 3, i * 3 * sign_step)
+			steps.append(start - Vector2(1.5, 0))
+			steps.append(start + Vector2(1.5, 0))
+		draw_polyline(steps, Dialog.BASE, 2.0, true)
+	elif index == Dungeon.EXIT:
+		draw_circle(point, 3.5, Dialog.BASE if visited else PAPER, true, -1, true)
 
 
 func _map_link(from: Vector2, to: Vector2, accessible: bool) -> void:
@@ -609,6 +653,8 @@ func _landmarks() -> void:
 				caption += "  [E]"
 			_label(controls[i], controls[i], caption, PAPER)
 	if not _run.guarded():
+		if _run.has_seam:
+			_label(Descent.SEAM, _run.threshold(Descent.SEAM), "Lichtspalt untersuchen", GOLD)
 		if forward == Descent.MILL_DEVICE:
 			var action := "Wehr stellen  [E]" if _run.current == Dungeon.HUB else "Radsperre lösen  [E]"
 			_label(forward, _run.threshold(forward), action, GOLD)
@@ -616,6 +662,8 @@ func _landmarks() -> void:
 			var text := _destination(index)
 			if index == Dungeon.CACHE and index not in _run.visited and not _run.plan.mill:
 				text += "  ·  Rüstung" if _run.plan.expedition.is_empty() else "  ·  Schutz"
+			if _run.plan.passages and index == Dungeon.EXIT and index not in _run.visited:
+				text += "  ·  Wachen"
 			_label(index, _run.threshold(index), text, GOLD if index == forward else PAPER)
 
 

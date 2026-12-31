@@ -9,9 +9,9 @@ const Journey = preload("res://game/journey.gd")
 const Loot = preload("res://game/loot.gd")
 const Skills = preload("res://game/skills.gd")
 const Spells = preload("res://game/spells.gd")
-const VERSION := 17
+const VERSION := 18
 const MAX_GROUND := 64
-const ROOMS := ["entry", "junction", "shaft", "tomb", "chamber"]
+const ROOMS := ["entry", "junction", "shaft", "tomb", "chamber", "arch", "secret", "gallery", "bend"]
 
 
 static func encode(trip: Journey) -> Dictionary:
@@ -43,6 +43,8 @@ static func encode(trip: Journey) -> Dictionary:
 			"guarded": run.guarded(), "hp": run.game.hero.hp, "floors": floors,
 		}
 		var story := run.floors[0].plan.story
+		if run.arrived_from != Descent.NONE:
+			result.level.via = ROOMS[run.arrived_from]
 		if story:
 			result.level.tomb = {"id": story.id, "progress": story.progress, "solved": story.solved()}
 		if trip.visiting:
@@ -251,6 +253,8 @@ static func _restore_tomb(floor: FloorState, level: Dictionary, version: int) ->
 static func _restore_level(trip: Journey, level: Variant, version: int, grips: bool) -> bool:
 	if not level is Dictionary or not _int_in(level.get("generator"), 1, Dungeon.VERSION):
 		return false
+	if version < 18 and level.generator >= 9:
+		return false
 	if not level.get("room") is String or not level.get("guarded") is bool:
 		return false
 	if not _int_in(level.get("hp"), 1, trip.inventory.max_hp()):
@@ -314,6 +318,8 @@ static func _restore_level(trip: Journey, level: Variant, version: int, grips: b
 		return false
 	if level.guarded and (not run.plan.guarded(index) or (index == Dungeon.ENTRY and run.visited.size() != 1)):
 		return false
+	if level.guarded and run.plan.passages and run.visited.back() != index:
+		return false
 	# Die Kammer lässt sich erst nach dem Sieg verlassen. Auf späteren
 	# Abstiegen bleibt der Auftrag auch vor dem ersten Besuch erfüllt.
 	if Dungeon.CHAMBER in run.floors[-1].visited:
@@ -323,7 +329,14 @@ static func _restore_level(trip: Journey, level: Variant, version: int, grips: b
 			return false
 	if level.guarded and run.room_items(index).keys().any(func(item): return item.slot == Loot.BOOK):
 		return false
-	run.restore(index, run.visited, level.guarded, int(level.hp))
+	var previous := Descent.NONE
+	if level.has("via"):
+		if not run.plan.passages or not level.via is String or index in [Dungeon.ENTRY, Dungeon.CHAMBER]:
+			return false
+		previous = ROOMS.find(level.via)
+		if previous not in run.visited or previous not in run.plan.neighbors(index):
+			return false
+	run.restore(index, run.visited, level.guarded, int(level.hp), previous)
 	if level.has("portal"):
 		var point: Variant = level.portal
 		if version < 10 or not point is Dictionary or not _number(point.get("x")) or not _number(point.get("y")):
@@ -381,6 +394,13 @@ static func _restore_floor(state: FloorState, data: Variant, has_chamber: bool, 
 		return false
 	if Dungeon.CHAMBER in state.visited and (not has_chamber or Dungeon.EXIT not in state.visited):
 		return false
+	if state.plan.passages:
+		if not state.plan.passages.valid_visits(state.visited):
+			return false
+		if Dungeon.SECRET in state.visited:
+			state.plan.open_seam()
+	elif state.visited.any(func(index): return index > Dungeon.CHAMBER):
+		return false
 	for items in state.items:
 		items.clear()
 	for row in data.ground:
@@ -389,7 +409,7 @@ static func _restore_floor(state: FloorState, data: Variant, has_chamber: bool, 
 			return false
 		var point := Vector2(row.x, row.y)
 		var room_index := ROOMS.find(row.place)
-		if room_index not in state.visited and (state.plan.mill or room_index == Dungeon.CHAMBER or item.grip != "base"):
+		if room_index not in state.visited and (state.plan.mill or room_index >= Dungeon.CHAMBER or item.grip != "base"):
 			return false
 		if not point.is_finite() or not state.plan.room(room_index).walkable(point):
 			return false

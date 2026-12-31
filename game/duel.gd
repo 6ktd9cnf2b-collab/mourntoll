@@ -11,6 +11,7 @@ const Magic = preload("res://game/magic.gd")
 const SaveStore = preload("res://game/save_store.gd")
 const Fighter = preload("res://game/fighter.gd")
 const WarningArea = preload("res://art/warning.gd")
+const Waymarks = preload("res://art/waymarks.gd")
 const Enemy = preload("res://game/enemy.gd")
 const Figure = preload("res://art/figure.gd")
 const Collapse = preload("res://art/collapse.gd")
@@ -428,6 +429,8 @@ func _enter_room() -> void:
 		trace.build(plan.story, descent.threshold(Dungeon.CACHE) if index == Dungeon.HUB else Vector2.INF)
 		$Crypt.add_child(trace)
 		props.clear_loot(trace.markers)
+	if plan.passages:
+		_waymarks()
 	threat.fit_floor(game.room, halo.mesh, goal.mesh)
 	volley.fit_floor(game.room, halo.mesh, goal.mesh)
 	if plan.expedition in Dungeon.Expedition.IDS:
@@ -456,6 +459,21 @@ func _enter_room() -> void:
 	sound.listen(game.hero_pos)
 	_resize()
 	_update_view(0.0)
+
+
+func _waymarks() -> void:
+	var marks := Waymarks.new()
+	if descent.current in [Dungeon.HUB, Dungeon.ARCH] and Dungeon.EXIT not in descent.visited:
+		marks.tracks(descent.threshold(Dungeon.EXIT), game.room)
+	elif descent.has_seam:
+		marks.fissure(descent.threshold(Descent.SEAM))
+	elif descent.current == Dungeon.SECRET:
+		marks.shrine(Dungeon.SECRET_LOOT)
+	else:
+		marks.free()
+		return
+	$Crypt.add_child(marks)
+	props.clear_loot(marks.markers)
 
 
 func _clear_remains() -> void:

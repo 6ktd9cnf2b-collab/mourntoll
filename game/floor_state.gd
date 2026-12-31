@@ -13,7 +13,7 @@ func _init(seed_value: int, depth: int, generator := Dungeon.VERSION, region := 
 	_depth = depth
 	# Die erste Karte und ihre Würfe bleiben auch für Spielstände vor Version 3 gleich.
 	plan = Dungeon.new((seed_value + 104729 * depth) % (Dungeon.MAX_SEED + 1), depth, generator, region)
-	for i in Dungeon.CHAMBER + 1:
+	for i in Dungeon.ROOM_COUNT:
 		items.append({})
 	if region.is_empty():
 		var armor := reward(Dungeon.CACHE)

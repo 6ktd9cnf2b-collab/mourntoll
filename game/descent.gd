@@ -15,12 +15,13 @@ const Expedition = preload("res://game/expedition.gd")
 const Magic = preload("res://game/magic.gd")
 const Spells = preload("res://game/spells.gd")
 const DEPTHS := 3
-const HOME := Dungeon.CHAMBER + 1
+const HOME := Dungeon.ROOM_COUNT
 const UP := HOME + 1
 const DOWN := UP + 1
 const LEVER := DOWN + 1
 const MILL_DEVICE := LEVER + 1
-const TOMB_CONTROL := MILL_DEVICE + 1
+const SEAM := MILL_DEVICE + 1
+const TOMB_CONTROL := SEAM + 1
 const NONE := -1
 const DROP_SPACING := 1.125
 const ROOM_GOLD := 8
@@ -72,6 +73,9 @@ var inventory: Inventory
 var skills: Skills
 var magic: Magic
 var current := Dungeon.ENTRY
+var arrived_from := NONE
+var has_seam: bool:
+	get: return current == Dungeon.CACHE and plan.passages != null and not plan.passages.revealed
 var returned := false
 var completed := false
 var guardian_bonus := 0
@@ -91,10 +95,11 @@ func _init(value: int, carried := Inventory.new(), learned := Skills.new(),
 	_enter(Dungeon.ENTRY, Dungeon.START, Fighter.new(Fighter.HERO))
 
 
-func _enter(index: int, spawn: Vector2, hero: Fighter) -> void:
+func _enter(index: int, spawn: Vector2, hero: Fighter, previous := NONE) -> void:
 	if magic:
 		magic.end_wave()
 	current = index
+	arrived_from = previous if plan.passages and current != Dungeon.ENTRY else NONE
 	hazard = null
 	game = Encounter.new(plan.room(index), hero)
 	channel = null
@@ -110,6 +115,8 @@ func _enter(index: int, spawn: Vector2, hero: Fighter) -> void:
 	_waves = []
 	apply_gear()
 	var cleared := index in visited or (index == Dungeon.CHAMBER and completed)
+	if index == Dungeon.SECRET and not cleared:
+		ground()[Loot.make("nectar")] = Dungeon.SECRET_LOOT
 	guardian_bonus = 0
 	if not cleared and plan.guarded(index):
 		if index == Dungeon.EXIT and plan.expedition in Expedition.IDS:
@@ -214,17 +221,27 @@ func fighting() -> bool:
 	return guarded() and (game.alert or game.attacking or _wave > 0 or _delay > 0.0)
 
 
-func restore(index: int, known: Array[int], guarded_room: bool, hp: int) -> void:
+func restore(index: int, known: Array[int], guarded_room: bool, hp: int, previous := NONE) -> void:
 	floors[depth].visited = known.duplicate()
 	if guarded_room:
 		visited.erase(index)
 	var spawn := Dungeon.START
+	if index == Dungeon.SECRET or Dungeon.SECRET in known:
+		plan.open_seam()
 	if index not in [Dungeon.ENTRY, Dungeon.CHAMBER]:
-		var previous := Dungeon.ENTRY if index == Dungeon.HUB else Dungeon.HUB
-		if plan.mill and index == Dungeon.CACHE:
-			previous = Dungeon.EXIT
-		spawn = plan.room(index).arrival(plan.cells[previous] - plan.cells[index])
-	_enter(index, spawn, Fighter.new(Fighter.HERO))
+		if previous == NONE:
+			previous = Dungeon.ENTRY if index == Dungeon.HUB else Dungeon.HUB
+			if plan.passages:
+				var links := plan.neighbors(index)
+				previous = links[0]
+				for other in links:
+					if other in known:
+						previous = other
+						break
+			if plan.mill and index == Dungeon.CACHE:
+				previous = Dungeon.EXIT
+		spawn = plan.room(index).arrival(plan.cell(previous) - plan.cell(index))
+	_enter(index, spawn, Fighter.new(Fighter.HERO), previous)
 	game.hero.hp = hp
 
 
@@ -249,6 +266,8 @@ func apply_gear() -> void:
 
 
 func forward() -> int:
+	if plan.passages and current not in [Dungeon.ENTRY, Dungeon.EXIT, Dungeon.CHAMBER]:
+		return plan.passages.forward(current)
 	if plan.mill:
 		match current:
 			Dungeon.ENTRY: return HOME if plan.mill.released else Dungeon.HUB
@@ -272,8 +291,7 @@ func connections() -> Array[int]:
 	if current == Dungeon.CHAMBER:
 		return [Dungeon.EXIT, HOME]
 	var neighbors: Array[int] = []
-	for direction in game.room.doors:
-		var next := plan.cells.find(plan.cells[current] + direction)
+	for next in plan.neighbors(current):
 		if plan.mill:
 			if next == Dungeon.CACHE and not plan.mill.released:
 				continue
@@ -288,13 +306,15 @@ func connections() -> Array[int]:
 
 
 func threshold(index: int) -> Vector2:
+	if index == SEAM:
+		return game.room.arrival(plan.cell(Dungeon.SECRET) - plan.cell(Dungeon.CACHE))
 	if index == MILL_DEVICE:
 		return Dungeon.Mill.WEIR if current == Dungeon.HUB else Dungeon.Mill.WHEEL
 	if current == Dungeon.CHAMBER and index == Dungeon.EXIT:
 		return game.room.door_point(Vector2i.DOWN)
 	if index in [HOME, UP, DOWN, Dungeon.CHAMBER]:
 		return plan.stairs(current)
-	return game.room.door_point(plan.cells[index] - plan.cells[current])
+	return game.room.door_point(plan.cell(index) - plan.cell(current))
 
 
 func move_to(goal: Vector2) -> bool:
@@ -327,7 +347,9 @@ func parry() -> void:
 
 
 func travel(index: int) -> bool:
-	if guarded() or index not in connections() or not move_to(threshold(index)):
+	if guarded() or (index not in connections() and not (index == SEAM and has_seam)):
+		return false
+	if not move_to(threshold(index)):
 		return false
 	_destination = index
 	return true
@@ -408,6 +430,8 @@ func _drop_point(origin: Vector2) -> Vector2:
 
 func _has_space(point: Vector2, occupied: Array) -> bool:
 	if channel and channel.reserved(point):
+		return false
+	if has_seam and threshold(SEAM).distance_to(point) < 1:
 		return false
 	if current == Dungeon.CACHE and plan.story and plan.story.reserved(point):
 		return false
@@ -604,10 +628,13 @@ func _arrive() -> void:
 	elif _destination != NONE:
 		var index := _destination
 		_destination = NONE
+		if index == SEAM:
+			plan.open_seam()
+			index = Dungeon.SECRET
 		if index == Dungeon.CHAMBER:
 			_enter(index, Dungeon.START, game.hero)
 		elif current == Dungeon.CHAMBER:
 			_enter(index, plan.stairs(index), game.hero)
 		else:
-			var direction := plan.cells[current] - plan.cells[index]
-			_enter(index, plan.room(index).arrival(direction), game.hero)
+			var direction := plan.cell(current) - plan.cell(index)
+			_enter(index, plan.room(index).arrival(direction), game.hero, current)

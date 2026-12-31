@@ -82,6 +82,47 @@ func _routes(check: Callable) -> void:
 		var invalid := data.duplicate(true)
 		invalid.level.floors[0].visited.append(place)
 		check.call(not Checkpoint.decode(invalid), "Keine fremde Wegvariante in der Vorkrypta · " + place)
+	for depth in [1, 2]:
+		trip = Journey.new(13)
+		trip.depart()
+		for i in depth:
+			trip.run.floors[i].visited.assign([Dungeon.ENTRY, Dungeon.HUB, Dungeon.EXIT])
+		trip.run.depth = depth
+		trip.run.restore(Dungeon.CACHE, [Dungeon.ENTRY, Dungeon.HUB], false, 100)
+		var run := trip.run
+		var before := Checkpoint.encode(trip)
+		check.call(run.has_seam and not run.travel(Dungeon.SECRET) and run.travel(run.SEAM)
+			and run.move_to(run.game.hero_pos) and run.has_seam, "Ein abgebrochener Klick öffnet keine Kammer")
+		for fault in ["version", "via", "secret", "ground"]:
+			var broken := before.duplicate(true)
+			var floor_data: Dictionary = broken.level.floors[depth]
+			match fault:
+				"version": broken.version = 17
+				"via": broken.level.via = "entry"
+				"secret": floor_data.visited = ["entry", "junction", "secret", "tomb"]
+				"ground": floor_data.ground[0].place = "secret"
+			check.call(not Checkpoint.decode(broken), "Fremde Raumdaten abweisen · " + fault)
+		check.call(Pilgrim.visit(run, run.SEAM) and run.current == Dungeon.SECRET and run.ground().size() == 1,
+			"Der Lichtspalt öffnet die Kammer mit genau einem Fund")
+		var opened := Checkpoint.encode(trip)
+		trip = Checkpoint.decode(JSON.parse_string(JSON.stringify(opened)))
+		run = trip.run
+		check.call(run.ground().size() == 1 and run.plan.passages.revealed and Checkpoint.encode(trip) == opened,
+			"Die offene Kammer und der Fund bleiben nach dem Laden erhalten")
+		run.collect(run.ground().keys()[0])
+		_wait(trip)
+		trip = Checkpoint.decode(Checkpoint.encode(trip))
+		run = trip.run
+		check.call(Pilgrim.visit(run, Dungeon.CACHE) and not run.has_seam and Pilgrim.visit(run, Dungeon.SECRET)
+			and run.ground().is_empty() and Pilgrim.visit(run, Dungeon.CACHE), "Kein zweiter Fund nach der Rückkehr")
+		for step in 4:
+			if run.current == Dungeon.EXIT:
+				break
+			check.call(Pilgrim.visit(run, run.forward()), "Die Glocke führt vom Umweg zum Tor")
+		var gate := Checkpoint.encode(trip)
+		var loaded := Checkpoint.decode(gate)
+		check.call(gate.level.via == "arch" and loaded.run.guarded() and loaded.run.game.hero_pos == run.game.hero_pos
+			and loaded.run._waves == run._waves, "Nach dem Neustart kommt die Wache weiterhin von der Seite")
 
 
 func _lesson(id: String, region: String, check: Callable) -> void:

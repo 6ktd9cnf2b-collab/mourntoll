@@ -38,14 +38,67 @@ func run(check: Callable) -> void:
 func _branches(check: Callable) -> void:
 	for depth in [1, 2]:
 		var valid := true
+		var networks := {}
 		for value in 128:
 			var plan := FloorState.new(value, depth).plan
 			var replay := FloorState.new(value, depth).plan
 			var old := FloorState.new(value, depth, 1).plan
 			valid = valid and plan.doors(Dungeon.EXIT).size() == 2 and plan.doors(Dungeon.CACHE).size() >= 2
-			valid = valid and replay.doors(Dungeon.EXIT) == plan.doors(Dungeon.EXIT)
+			valid = valid and replay.passages.cells == plan.passages.cells and replay.passages.links == plan.passages.links
 			valid = valid and old.doors(Dungeon.EXIT).size() == 1 and old.doors(Dungeon.CACHE).size() == 1
+			valid = valid and old.passages == null and plan.neighbors(Dungeon.HUB) == [Dungeon.ENTRY, Dungeon.EXIT, Dungeon.CACHE]
+			var links := plan.passages.links
+			var degree := 0
+			for index in links:
+				degree += links[index].size()
+			# Zahl der Räume und Kanten bleibt beim Drehen und Spiegeln invariant.
+			networks[Vector2i(links.size(), degree)] = true
+			check.call(_crossings(plan), "Alle Übergänge begehbar und sicher · %d · Tiefe %d" % [value, depth])
 		check.call(valid, "128 wiederholbare Pläne mit zweitem Weg und unverändertem Altplan · Ebene %d" % (depth + 1))
+		check.call(networks.size() >= 3, "Drei verschiedene Wegenetze auch ohne Rotation und Spiegelung")
+		var backup := Dungeon.new(13, depth)
+		backup._connect_paths(0)
+		check.call(backup.fallback and backup.passages.fallback and _crossings(backup),
+			"Der Ersatzplan des Wegenetzes funktioniert auch ohne einzigen erfolgreichen Versuch")
+
+
+func _crossings(plan: Dungeon) -> bool:
+	var hidden := Dungeon.SECRET not in plan.neighbors(Dungeon.CACHE)
+	var sealed := plan.room(Dungeon.CACHE)
+	var approach := sealed.arrival(plan.cell(Dungeon.SECRET) - plan.cell(Dungeon.CACHE))
+	if not hidden or sealed.path(Dungeon.CACHE_LOOT, approach).is_empty():
+		return false
+	plan.open_seam()
+	var seen: Array[int] = [Dungeon.ENTRY]
+	var occupied := {}
+	var cursor := 0
+	while cursor < seen.size():
+		var index := seen[cursor]
+		cursor += 1
+		if occupied.has(plan.cell(index)):
+			return false
+		occupied[plan.cell(index)] = true
+		var room := plan.room(index)
+		for next in plan.neighbors(index):
+			var step := plan.cell(next) - plan.cell(index)
+			if step not in room.doors or -step not in plan.room(next).doors:
+				return false
+			if next not in seen:
+				seen.append(next)
+			var start := room.arrival(step)
+			for door in room.doors:
+				if room.path(start, room.door_point(door)).is_empty():
+					return false
+			if index == Dungeon.CACHE and room.path(start, Dungeon.CACHE_LOOT).is_empty():
+				return false
+			if index == Dungeon.SECRET and room.path(start, Dungeon.SECRET_LOOT).is_empty():
+				return false
+			if index == Dungeon.EXIT:
+				if room.path(start, plan.stairs(index)).is_empty() or room.path(start, plan.enemy(index)).is_empty():
+					return false
+				if start.distance_to(plan.enemy(index)) <= Encounter.ALERT_DISTANCE:
+					return false
+	return seen.size() == plan.passages.cells.size() and Dungeon.SECRET in seen and Dungeon.ARCH in seen
 
 
 func _tombs(check: Callable) -> void:
@@ -101,9 +154,9 @@ func _cover(check: Callable) -> void:
 			rows[entry.hall.piers] = true
 			wells[entry.hall.wells] = true
 			islands[entry.pillars] = true
-			check.call(plan.cells == old.cells and plan.variants == old.variants
+			check.call(plan.cells.slice(0, 3) == old.cells.slice(0, 3) and plan.variants == old.variants
 				and old.room(Dungeon.ENTRY).hall.wells[0].get_center().is_equal_approx(Vector2(-7.9, -0.75)),
-				"Raumfolge und alter Brunnen bleiben für Seed %d erhalten" % value)
+				"Hauptweg und alter Brunnen bleiben für Seed %d erhalten" % value)
 			for index in plan.cells.size():
 				check.call(plan.room(index).obstacles() == replay.room(index).obstacles(),
 					"Deckung für Seed %d in Raum %d ist reproduzierbar" % [value, index])

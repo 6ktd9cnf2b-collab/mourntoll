@@ -11,6 +11,7 @@ class Probe extends "res://art/hud.gd":
 	var lines: Dictionary[String, Rect2] = {}
 	var diamonds: Dictionary[Vector2, Color] = {}
 	var links: Dictionary[Vector2, bool] = {}
+	var edges: Array[Vector4] = []
 
 	func _diamond(p: Vector2, radius: float, color: Color) -> void:
 		if p.x > size.x - 267 and p.y < 103:
@@ -18,6 +19,7 @@ class Probe extends "res://art/hud.gd":
 		super._diamond(p, radius, color)
 
 	func _map_link(from: Vector2, to: Vector2, accessible: bool) -> void:
+		edges.append(Vector4(from.x, from.y, to.x, to.y))
 		links[to] = accessible
 		super._map_link(from, to, accessible)
 
@@ -43,6 +45,7 @@ func run(check: Callable) -> void:
 	var hud := Probe.new()
 	viewport.add_child(hud)
 	await _map_readability(hud, viewport, camera, check)
+	await _route_map(hud, viewport, camera, check)
 	await _mill_map(hud, camera, check)
 	await _volley(hud, camera, check)
 	var trip := Journey.new(42)
@@ -127,6 +130,39 @@ func _map_readability(hud: Probe, viewport: SubViewport, camera: Camera3D, check
 				and seed_line.end.x < extent.x and hud.diamonds.keys().all(func(p: Vector2):
 					return p.y - 18 > 0 and p.y + 18 < name.position.y),
 				"Rauten, Ortsname und Seed bleiben getrennt über den Wegweisern bei %s" % extent)
+
+
+func _route_map(hud: Probe, viewport: SubViewport, camera: Camera3D, check: Callable) -> void:
+	var trip := Journey.new(13)
+	trip.depart()
+	var run := trip.run
+	run.depth = 2
+	var visited: Array[int] = [Dungeon.ENTRY, Dungeon.HUB, Dungeon.CACHE]
+	for room in [Dungeon.CACHE, Dungeon.SECRET, Dungeon.CACHE, Dungeon.GALLERY, Dungeon.BEND, Dungeon.ARCH]:
+		run.restore(room, visited, false, 100)
+		visited = run.visited
+		hud.reset(trip, run.game, camera)
+		hud.edges.clear()
+		hud.diamonds.clear()
+		hud.lines.clear()
+		hud.queue_redraw()
+		await viewport.get_tree().process_frame
+		await viewport.get_tree().process_frame
+		var hidden := Dungeon.SECRET not in visited
+		var points := hud.diamonds.keys()
+		var separate := true
+		for i in points.size():
+			for j in i:
+				separate = separate and points[i].distance_to(points[j]) >= 28
+		check.call(separate and hud.edges.size() == run.plan.chart(visited).size()
+			and points.size() == (6 if hidden else (7 if Dungeon.GALLERY not in visited else 8)),
+			"Die Karte zeigt nur bekannte Räume und Abzweige ohne Überlappungen")
+		if room == Dungeon.CACHE:
+			check.call(hud._targets.has(run.SEAM) == hidden and hud._targets.has(Dungeon.SECRET) != hidden,
+				"Erst beim Entdecken wird der Lichtspalt zum Durchgang")
+		if room == Dungeon.ARCH:
+			check.call(hud.edges.size() == 9 and hud.lines.has("Glockentor  ·  Wachen"),
+				"Die Schleife schließt sich am bewachten Tor")
 
 
 func _mill_map(hud: Probe, camera: Camera3D, check: Callable) -> void:

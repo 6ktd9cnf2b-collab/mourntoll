@@ -41,16 +41,24 @@ func run(check: Callable) -> void:
 
 func _detour(check: Callable) -> void:
 	for depth in [1, 2]:
-		var trial := Descent.new(13)
-		trial.depth = depth
-		trial.restore(Dungeon.CACHE, [Dungeon.ENTRY, Dungeon.HUB], false, 100)
-		var turns := 0
-		while trial.current != Dungeon.EXIT and turns < 5 and trial.forward() != Dungeon.HUB:
-			if not Pilgrim.visit(trial, trial.forward()):
-				break
-			turns += 1
-		check.call(turns >= 2 and trial.current == Dungeon.EXIT and trial.guarded() and not trial.game.alert,
-			"Vom Rüstungsfund erreicht man das bewachte Tor ohne Umkehr · Ebene %d" % (depth + 1))
+		for value in [12, 13, 14]:
+			var trial := Descent.new(value)
+			trial.depth = depth
+			trial.restore(Dungeon.CACHE, [Dungeon.ENTRY, Dungeon.HUB], false, 100)
+			var turns := 0
+			while trial.current != Dungeon.EXIT and turns < 5 and trial.forward() != Dungeon.HUB:
+				if not Pilgrim.visit(trial, trial.forward()):
+					break
+				turns += 1
+			var onward := Descent.DOWN if depth == 1 else Dungeon.CHAMBER
+			check.call(turns >= 2 and trial.current == Dungeon.EXIT and trial.arrived_from == Dungeon.ARCH
+				and _safe(trial, onward), "Der Umweg erreicht das bewachte Tor von der Seite · %d" % value)
+			check.call(Pilgrim.fight(trial), "Die Wache ist auch vom zweiten Eingang aus besiegbar")
+			var prize := trial.inventory.gold
+			var dropped := trial.ground().keys()
+			check.call(Pilgrim.visit(trial, Dungeon.HUB) and Pilgrim.visit(trial, Dungeon.EXIT)
+				and not trial.guarded() and trial.inventory.gold == prize and trial.ground().keys() == dropped,
+				"Beide Wege teilen sich dieselbe Wache und dieselbe Beute")
 
 
 func _floor(trial: Descent, depth: int, backtrack: bool) -> bool:
@@ -86,7 +94,8 @@ func _safe(trial: Descent, stairs: int) -> bool:
 	var game := trial.game
 	var spawn := game.hero_pos
 	var paths := trial.connections()
-	if paths.size() != 2 or Dungeon.HUB not in paths or stairs not in paths:
+	var side := trial.plan.passages != null and trial.current == Dungeon.EXIT
+	if (Dungeon.ARCH in paths) != side or paths.size() != 2 + int(side) or Dungeon.HUB not in paths or stairs not in paths:
 		return false
 	for destination in paths:
 		if game.room.path(spawn, trial.threshold(destination)).is_empty() or trial.travel(destination):

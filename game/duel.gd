@@ -1078,7 +1078,13 @@ func _hit(index: int, cue: StringName = &"hit", audible := true) -> void:
 	var figure := _figures[index]
 	if audible and forceful:
 		_impact(figure.position)
-	var killed := game.enemies[index].fighter.hp == 0
+	var foe := game.enemies[index]
+	if foe.launched_from.is_finite():
+		figure.interrupt()
+		var landing := _world(foe.pos)
+		bursts.add("dust", landing, Vector3.ZERO, 0.42)
+		bursts.add("arc", _world(foe.launched_from), landing - _world(foe.launched_from), 0.18)
+	var killed := foe.fighter.hp == 0
 	bursts.impact(figure.kind, figure.position, figure._impulse.normalized(), killed)
 	if killed and figure.kind == "gnome":
 		figure._weapon.hide()
@@ -1427,7 +1433,11 @@ func _update_view(delta: float) -> void:
 					_figures[i].hide()
 			if _figures[i].visible:
 				_pose(_figures[i], foe.fighter, foe.pos, foe.aim, delta, foe.circling)
-				if foe.emergence > 0:
+				if foe.stagger > 0.0 and foe.launched_from.is_finite():
+					var progress := minf(1.0, (1.0 - foe.stagger / Encounter.STAGGER) * 2.0)
+					_figures[i].position = _world(foe.launched_from).lerp(_world(foe.pos), progress)
+					_figures[i].position.y += 0.38 * sin(progress * PI)
+				elif foe.emergence > 0:
 					_figures[i].position.y -= _buried(foe)
 				elif foe.leap > 0:
 					var height := 1.25 if foe.kind == "vampire" else 0.72

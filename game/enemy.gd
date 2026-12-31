@@ -52,6 +52,8 @@ var kind: String
 var fighter: Fighter
 var cantor: Enemy
 var pos: Vector2
+var stagger := 0.0
+var launched_from := Vector2.INF
 var waiting := false
 var from_corner := false
 var emergence := 0.0
@@ -145,8 +147,21 @@ func can_follow_echo(distance: float) -> bool:
 		and fighter.hp > 0 and fighter.phase == Fighter.Phase.IDLE and distance > fighter.reach)
 
 
+func movable() -> bool:
+	return kind not in ["troll", "boss", "stag", "owl", "moth", "warden"]
+
+
+func stagger_for(duration: float) -> void:
+	if not movable():
+		return
+	fighter.interrupt()
+	stagger = maxf(stagger, duration)
+	leap = 0.0
+	waypoint = Vector2.INF
+
+
 func begin_attack(target: Vector2, goal: Vector2, room: Room) -> void:
-	if aftershock > 0.0 or not fighter.begin_attack():
+	if stagger > 0.0 or aftershock > 0.0 or not fighter.begin_attack():
 		return
 	# Die Warnung bleibt bis zum Treffer fest in der Welt.
 	parry_attempted = false

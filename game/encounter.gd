@@ -15,6 +15,10 @@ const SPAWN_SPACING := 2.4
 const HORDE_SPACING := 1.1
 const CIRCLE_SPEED := 1.15
 const COUNTER_TIME := 0.65
+const THROW_DISTANCE := 2.5
+const COLLISION_DAMAGE := 8
+const WALL_DAMAGE := 12
+const STAGGER := 0.4
 const DETOURS := [PI / 6, -PI / 6, PI / 3, -PI / 3]
 
 signal container_hit(point: Vector2)
@@ -580,6 +584,11 @@ func _prepare_enemies(delta: float) -> void:
 		var enemy := enemies[index]
 		if enemy.waiting:
 			continue
+		if enemy.stagger > 0.0:
+			enemy.stagger = move_toward(enemy.stagger, 0.0, delta)
+			if enemy.stagger == 0.0:
+				enemy.launched_from = Vector2.INF
+			continue
 		enemy.circling = false
 		enemy.leap = maxf(0.0, enemy.leap - delta)
 		if enemy.emergence > 0.0:
@@ -633,7 +642,7 @@ func _circle(enemy: Enemy, index: int, delta: float) -> void:
 
 func _volley(lead: Enemy) -> void:
 	for other in enemies:
-		if other == lead or other.kind != lead.kind or other.fighter.hp == 0 or other.emergence > 0:
+		if other == lead or other.kind != lead.kind or other.fighter.hp == 0 or other.emergence > 0 or other.stagger > 0.0:
 			continue
 		if other.fighter.phase != Fighter.Phase.IDLE or other.pos.distance_to(hero_pos) > other.fighter.reach:
 			continue
@@ -763,6 +772,53 @@ func _pursue(enemy: Enemy, delta: float) -> Vector2:
 	if step.dot(goal - enemy.pos) < 0:
 		enemy.waypoint = Vector2.INF
 	return enemy.pos
+
+
+# Die Trefferliste wächst erst nach dem direkten Schaden. So kann auch der
+# letzte Hieb ein Skelett schleudern, ohne die zweite Reihe direkt zu treffen.
+func hurl() -> void:
+	var moved := {}
+	var ordinary: Array[int] = []
+	for index in hits.duplicate():
+		var foe := enemies[index]
+		if not foe.movable():
+			continue
+		if foe.kind.begins_with("skeleton_"):
+			_launch(index, hero_pos.direction_to(foe.pos), THROW_DISTANCE, 2, moved)
+		else:
+			ordinary.append(index)
+	push_wave(ordinary.filter(func(i): return not moved.has(i)))
+
+
+func _launch(index: int, axis: Vector2, distance: float, remaining: int, moved: Dictionary) -> void:
+	if moved.has(index) or axis.is_zero_approx():
+		return
+	moved[index] = true
+	var foe := enemies[index]
+	foe.launched_from = foe.pos
+	foe.stagger_for(STAGGER)
+	if not hits.has(index):
+		hits.append(index)
+	# Feste räumliche Schritte halten die Flugbahn unabhängig vom Bildtakt.
+	var steps := ceili(distance / 0.05)
+	for step in steps:
+		var next := foe.pos + axis * (distance / steps)
+		if not room.can_step(foe.pos, next):
+			if room.hall:
+				for gap in room.hall.gaps:
+					if gap.grow(Room.RADIUS + 0.001).has_point(next):
+						return
+			foe.fighter.take_damage(WALL_DAMAGE)
+			return
+		for i in enemies.size():
+			var other := enemies[i]
+			if i == index or other.fighter.hp == 0 or next.distance_to(other.pos) >= Room.RADIUS * 2:
+				continue
+			if remaining > 0 and not moved.has(i) and other.movable() and room.clear(foe.pos, other.pos):
+				other.fighter.take_damage(COLLISION_DAMAGE)
+				_launch(i, axis, distance * 0.65, remaining - 1, moved)
+			return
+		foe.pos = next
 
 
 func push_wave(indices: Array[int], center := Vector2.INF, distance := 0.9) -> void:

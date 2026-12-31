@@ -374,3 +374,13 @@ func _bowling(check: Callable) -> void:
 	check.call(game.enemies[1].pos == Vector2(-1.5, 2) and game.enemies[1].fighter.hp == 12
 		and game.enemies[1].fighter.phase == Fighter.Phase.WINDUP
 		and game.enemies[2].fighter.hp == 12, "Ein Troll hält die Kette auf")
+	var hall := Encounter.Room.Hall.new(Vector2(16, 14), Vector2.INF, 0, false, 0, "fen")
+	hall.gaps = [Rect2(-2, 1, 1, 2)]
+	hall.piers.clear()
+	game = Encounter.new(Encounter.Room.new(0, [], 0, hall))
+	game.setup(["skeleton_pike"], Vector2.ZERO)
+	game.hero_pos = Vector2(-4, 2)
+	game.warden_pos = Vector2(-3, 2)
+	Skills.new().use(game)
+	check.call(game.warden.hp == 72 - 28 and game.room.walkable(game.warden_pos),
+		"Vor der Kluft endet der Flug ohne Wandschaden")

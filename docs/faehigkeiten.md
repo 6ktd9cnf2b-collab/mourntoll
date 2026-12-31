@@ -107,6 +107,15 @@ Fähigkeit wechselst. Steht eine Wand im Weg, ist der Gegner zu weit
 entfernt oder stimmt der Zeitpunkt nicht, behältst du deine Kraft und
 kannst es sofort erneut versuchen. Der normale Angriff bleibt verfügbar.
 
+## Knochenkegeln
+
+Richte den Wuchtstoß längs einer Reihe aus. Selbst ein tödlich getroffenes
+Skelett fliegt bis zu 2,5 m weit. Es reißt bis zu zwei weitere leichte
+Gegner mit. Jeder von ihnen verliert 8 Leben, taumelt für 0,4 s und bricht
+seinen Angriff ab. Trifft eine geschleuderte Wache auf eine Wand oder
+Säule, verliert sie weitere 12 Leben. An einer Kluft endet der Stoß ohne
+Aufprallschaden. Trolle, Hüter und der Erzgießer halten die Kette auf.
+
 ## Spezialisierungen
 
 Öffne nach der regulären Heimkehr **K → Spezialisierung**. Die Wahl ist

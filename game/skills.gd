@@ -332,8 +332,6 @@ func _apply(game: Encounter, id: String, power: int) -> void:
 		if id == "throw" and extra:
 			_ricochet(game, extra)
 	var ward := game.chant_target()
-	if id == "smash":
-		game.push_wave(game.hits)
 	var stolen := 0
 	var bonus := 0
 	for i in game.hits:
@@ -344,6 +342,8 @@ func _apply(game: Encounter, id: String, power: int) -> void:
 		if enhanced:
 			bonus = DRAIN_BONUS
 		stolen += foe.fighter.take_damage(power + (bonus if enhanced else 0), foe == ward)
+	if id == "smash":
+		game.hurl()
 	if id == "bastion":
 		game.hero.hp = mini(game.hero.max_hp, game.hero.hp + ACTIONS.bastion.heal)
 	elif id == "drain":

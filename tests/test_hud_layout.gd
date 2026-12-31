@@ -9,6 +9,16 @@ const Duel = preload("res://game/duel.gd")
 
 class Probe extends "res://art/hud.gd":
 	var lines: Dictionary[String, Rect2] = {}
+	var diamonds: Dictionary[Vector2, Color] = {}
+	var links: Dictionary[Vector2, bool] = {}
+
+	func _diamond(p: Vector2, radius: float, color: Color) -> void:
+		if p.x > size.x - 267 and p.y < 103:
+			diamonds[p] = color
+		super._diamond(p, radius, color)
+
+	func _map_link(_from: Vector2, to: Vector2, accessible: bool) -> void:
+		links[to] = accessible
 
 	func _text(center: Vector2, content: String, height: int, color: Color,
 			font: Font = ThemeDB.fallback_font) -> void:
@@ -31,6 +41,7 @@ func run(check: Callable) -> void:
 	camera.look_at(Vector3.UP * 0.5)
 	var hud := Probe.new()
 	viewport.add_child(hud)
+	await _map_readability(hud, viewport, camera, check)
 	await _volley(hud, camera, check)
 	var trip := Journey.new(42)
 	trip.depart()
@@ -70,6 +81,41 @@ func run(check: Callable) -> void:
 	check.call(hud.get_node("Restart").has_focus() and (not pause or not pause.visible),
 		"Bei Niederlage weicht Pause dem Neustart")
 	viewport.free()
+
+
+func _map_readability(hud: Probe, viewport: SubViewport, camera: Camera3D, check: Callable) -> void:
+	var trip := Journey.new(Dungeon.MAX_SEED)
+	trip.depart()
+	for extent in [Vector2i(1280, 1280), Vector2i(1728, 800), Vector2i(1280, 800)]:
+		viewport.size = extent
+		hud.size = extent
+		camera.size = Duel.HALL_VIEW.y
+		for current in [Dungeon.ENTRY, Dungeon.HUB, Dungeon.CACHE, Dungeon.EXIT]:
+			var visited: Array[int] = [Dungeon.ENTRY]
+			if current != Dungeon.ENTRY:
+				visited.append(Dungeon.HUB)
+			if current == Dungeon.EXIT:
+				visited.append(Dungeon.CACHE)
+			trip.run.restore(current, visited, current == Dungeon.ENTRY, 100)
+			hud.reset(trip, trip.run.game, camera)
+			hud.diamonds.clear()
+			hud.links.clear()
+			hud.lines.clear()
+			hud.queue_redraw()
+			await viewport.get_tree().process_frame
+			await viewport.get_tree().process_frame
+			var filled := hud.diamonds.values().filter(func(c: Color): return c.get_luminance() > 0.5)
+			check.call(hud.diamonds.size() == 4 and filled.size() == trip.run.visited.size(),
+				"Besuchte Räume bleiben ohne Farbe gefüllt, Raum %d bei %s" % [current, extent])
+			var open := 0 if trip.run.guarded() else (3 if current == Dungeon.HUB else 1)
+			check.call(hud.links.size() == 3 and hud.links.values().count(true) == open,
+				"Nur jetzt begehbare Verbindungen sind durchgezogen, Raum %d bei %s" % [current, extent])
+			var name := hud.lines[hud._destination(current)]
+			var seed_line := hud.lines["Seed %d  ·  v%d" % [trip.seed_value, trip.run.plan.version]]
+			check.call(name.end.y <= seed_line.position.y and seed_line.end.y <= 146
+				and seed_line.end.x < extent.x and hud.diamonds.keys().all(func(p: Vector2):
+					return p.y - 17 > 0 and p.y + 17 < name.position.y),
+				"Rauten, Ortsname und Seed bleiben getrennt über den Wegweisern bei %s" % extent)
 
 
 func _volley(hud: Probe, camera: Camera3D, check: Callable) -> void:

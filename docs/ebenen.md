@@ -120,7 +120,9 @@ damit die Ziele am Spielfeldrand lesbar bleiben.
 Seed ab. Ebene 1 nutzt den ursprünglichen Wert. Pro weiterer Ebene kommen
 104729 hinzu, nach 999999999 geht es bei 0 weiter. Generator 2 variiert
 zusätzlich die Deckung je Ebene. Generator 3 erweitert die Räume zu
-[Hallen mit Seitenschiffen und Brunnen](raumteile.md). Die Reihenfolge
+[Hallen mit Seitenschiffen und Brunnen](raumteile.md). Ab Generator 4
+bestimmen Ebenen-Seed und Raum auch die Lage der Säulenreihen und Brunnen
+sowie den Versatz der seitlichen Felsen und Öfen. Die Reihenfolge
 der Türen und die Würfe für Beute bleiben für denselben Seed erhalten.
 Begonnene Abstiege behalten ihren Grundriss. Der [Spielstand](spielstand.md) enthält
 pro Ebene die bereits besuchten Räume und die noch liegenden Gegenstände.

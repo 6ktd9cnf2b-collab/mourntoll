@@ -11,6 +11,7 @@ const PIER_SIZE := Vector2(1.48, 1.48)
 const WELL_SIZE := Vector2(2.9, 2.9)
 
 var bounds: Rect2
+var offset: int
 var expedition := ""
 var gaps: Array[Rect2] = []
 var piers: Array[Rect2] = []
@@ -21,8 +22,9 @@ var treads: Array[AABB] = []
 
 
 func _init(size: Vector2, landing: Vector2, variant: int, chamber: bool,
-		region := "", mirror := false) -> void:
+		shift := 0, region := "", mirror := false) -> void:
 	bounds = Rect2(-size * 0.5, size)
+	offset = shift
 	if landing.is_finite():
 		_stairs(landing)
 	if not region.is_empty():
@@ -35,13 +37,14 @@ func _init(size: Vector2, landing: Vector2, variant: int, chamber: bool,
 		belfry = Rect2(-9.85, 0.75, 2.4, 4.5)
 		_well(Vector2(7.6, -3.2))
 	elif variant == 0:
-		_well(Vector2(-7.9, -0.75))
+		_well(Vector2(-7.9 - absi(offset) * 1.5, -0.75 + offset * 0.65))
 	elif not landing.is_finite() and size.x > 30:
 		var side := 1 if variant == 2 else -1
-		_well(Vector2(9.0 * side, 3.8))
-		_well(Vector2(-9.0 * side, -3.8))
+		var point := Vector2(9.0 * side, 3.8 + offset * 1.1)
+		_well(point)
+		_well(-point)
 	else:
-		_well(Vector2(-7.9 if variant == 2 else 7.9, 3.7))
+		_well(Vector2((7.9 + offset * 0.8) * (-1 if variant == 2 else 1), 3.7))
 	_colonnade(size * 0.5, variant)
 
 
@@ -61,8 +64,8 @@ func _well(point: Vector2) -> void:
 func _colonnade(half: Vector2, variant: int) -> void:
 	# Zwei Säulenreihen und ein breiter Querweg. Das Tor und seine Treppe
 	# ersetzen die jeweils überlappenden Joche.
-	var outer := half.x - 3.5
-	var back := half.y - 3.5
+	var outer := half.x - 3.5 + offset * 1.2
+	var back := half.y - 3.5 - offset * 0.9
 	for side: int in [-1, 1]:
 		for end: int in [-1, 1]:
 			_pier(Vector2(outer * side, back * end))

@@ -151,7 +151,7 @@ static func _restore_level(trip: Journey, level: Variant, version: int) -> bool:
 	var depth := 0
 	var count := Descent.DEPTHS
 	if level.has("expedition"):
-		if version < 6 or level.generator != Dungeon.VERSION or not level.expedition is String:
+		if version < 6 or level.generator != Dungeon.EXPEDITION_VERSION or not level.expedition is String:
 			return false
 		if level.expedition not in Dungeon.Expedition.IDS:
 			return false

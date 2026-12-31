@@ -3,7 +3,8 @@ extends RefCounted
 const Room = preload("res://game/room.gd")
 const Hall = preload("res://game/hall.gd")
 const Expedition = preload("res://game/expedition.gd")
-const VERSION := 3
+const VERSION := 4
+const EXPEDITION_VERSION := 3
 const MAX_SEED := 999999999
 const ATTEMPTS := 16
 const START := Vector2(-3.7, 2.4)
@@ -25,7 +26,7 @@ var _rooms: Dictionary[int, Room] = {}
 func _init(value: int, depth := 0, generator := VERSION, region := "") -> void:
 	expedition = region
 	seed_value = value
-	version = generator
+	version = generator if region.is_empty() else EXPEDITION_VERSION
 	_depth = depth
 	var rng := RandomNumberGenerator.new()
 	rng.seed = value
@@ -90,9 +91,11 @@ func room(index: int) -> Room:
 	if not expedition.is_empty():
 		var mirror := index in [HUB, CACHE] and seed_value % 2 == 1
 		hall = Hall.new(Expedition.SIZES[expedition][index], stairs(index), layout, false,
-			expedition, mirror)
+			0, expedition, mirror)
 	elif version >= 3:
-		hall = Hall.new(SIZES[index], stairs(index), layout, chamber)
+		# Keine weiteren Zufallswürfe für die Raumfolge oder Beute verbrauchen.
+		var offset := (seed_value + index) % 3 - 1 if version >= 4 and not chamber else 0
+		hall = Hall.new(SIZES[index], stairs(index), layout, chamber, offset)
 	_rooms[index] = Room.new(layout, doors(index), depth, hall)
 	return _rooms[index]
 

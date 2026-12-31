@@ -101,8 +101,9 @@ Mit **v1** behalten auch der Salzstollen und die Glutgießerei die bisherigen
 Säulen und Trennwände. **v2** verwendet versetzte Felsinseln im Salzstollen
 und einen freien Mittelgang zwischen den Öfen der Glutgießerei. In beiden
 Fällen bleiben die 16 × 14 Meter großen Räume und alle Bodenfunde bis zur
-Rückkehr ins Dorf erhalten. Beim nächsten Aufbruch gilt **v3** mit den
-[großen Hallen](raumteile.md). Der nächste Speichervorgang verwendet Format 6.
+Rückkehr ins Dorf erhalten. **v3** behält die festen Säulenreihen und Brunnen
+der [großen Hallen](raumteile.md). Neue Abstiege ins Gewölbe verwenden **v4**
+mit wechselnder Deckung. Die Nebenpfade bleiben bei **v3**.
 
 Spielstände der Versionen 1 und 2 setzen den bisherigen Abstieg auf Ebene
 eins fort. Besuchte Räume und Funde bleiben erhalten. Die beiden tieferen

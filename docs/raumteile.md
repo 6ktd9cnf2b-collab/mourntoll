@@ -68,7 +68,9 @@ Der Schacht versperrt den Weg und schützt vor Angriffen.
 | Glutgießerei | [Kipptiegel](../art/foundry.gd) mit Handrad und fließender Schmelze, Ofenrohre und Feuer hinter Rosten | Genietete Randplatten, Ölflecken und Gussrinnen unter begehbaren Rosten |
 
 Die Einlagen liegen flach unter den Lauf- und Angriffsmarkierungen.
-Vier Grundrisse je Ebene bestimmen die Laufwege. Begonnene Abstiege
+Vier Grundrisse je Ebene bestimmen die Laufwege. Ab Generator 4 gibt es
+pro Grundriss drei Anordnungen der Deckung. In der Glockenkammer bleiben
+alle Standorte gleich. Begonnene Abstiege
 behalten die [Geometrie ihrer Generatorversion](spielstand.md).
 Am letzten Ausgang hängt
 über der Treppe eine [Glocke](../art/bell.gd) am Joch. In der Glockenkammer
@@ -233,7 +235,7 @@ umfasst 128 Seeds auf drei Ebenen und den Ersatzplan für Seed 2828.
 Der [Szenentest](../tests/test_scene.gd) klickt bei drei Fenstergrößen
 alle sieben Stufen an. Der [Speichertest](../tests/test_save.gd) prüft
 auch einen Fund zwölf Meter östlich der Raummitte. Dieser Ort gehört
-nur mit Generator 3 zur begehbaren Fläche.
+ab Generator 3 zur begehbaren Fläche.
 
 Beim lokalen Lauf mit Godot 4.8 bestanden alle 3.666 Prüfungen aus
 `tests/run.gd`. Eine prozentuale Codeabdeckung erfasst der Testläufer

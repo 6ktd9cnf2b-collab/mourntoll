@@ -68,6 +68,12 @@ func _crypt(depth: int) -> void:
 				walls.assign(WALLS)
 			for center: Vector2 in PILLAR_CENTERS[variant]:
 				pillars.append(Rect2(center - PILLAR.size * 0.5, PILLAR.size))
+	if hall and depth > 0 and hall.offset != 0:
+		# Nur die seitlichen Inseln versetzen. Die Mitte und der Rüstungsfund bleiben frei.
+		for i in pillars.size():
+			var x := pillars[i].get_center().x
+			if absf(x) > 2.0:
+				pillars[i].position.y += signf(x) * hall.offset * 1.25
 
 
 func _build_graph() -> void:

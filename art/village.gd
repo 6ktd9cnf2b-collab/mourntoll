@@ -19,7 +19,7 @@ const WOOD := Color("a66b42")
 const SHADE := Color("2c2530")
 const IRON := Color("404455")
 const STONE := Color("766f72")
-const PLASTER := Color("b89572")
+const SQUARE = preload("res://art/square.glb")
 const BRONZE := Color("d38c48")
 const FIRE := Color("ff9e47")
 const LIGHT := Color("ffd889")
@@ -133,6 +133,7 @@ func _flutter(delta: float) -> void:
 
 
 func _square() -> void:
+	var pavement := Architecture.Parts.new()
 	_box(Vector3(0, -0.77, 0), Vector3(30, 0.6, 30), SHADE)
 	for z in range(-12, 12):
 		for x in range(-12, 12):
@@ -153,19 +154,21 @@ func _square() -> void:
 					var width := seam if k == 0 else 1.0 - seam
 					var offset := width * 0.5 if k == 0 else 1.0 - width * 0.5
 					var pos := Vector3(x + offset, -0.055, z + 0.25 + 0.5 * j)
-					_box(pos, Vector3(width - 0.018, 0.1, 0.48), color * _rng.randf_range(0.73, 1.05))
+					var shape := Basis.from_scale(Vector3(width - 0.014, 0.1, 0.49))
+					var tint := color * _rng.randf_range(0.73, 1.05)
+					pavement.add(Transform3D(shape, pos), tint.linear_to_srgb())
+	pavement.build(self, Models.mesh(SQUARE, "Cobble"), Models.Sculpture.raiment())
 	_inlay()
 
 
 func _inlay() -> void:
+	var band := Architecture.Parts.new()
 	for i in 48:
-		var angle := TAU * i / 48
-		var direction := Vector3(sin(angle), 0, cos(angle))
+		var turn := Basis(Vector3.UP, TAU * i / 48)
 		var tone := _rng.randf_range(0.82, 1.14)
-		_box(direction * 2.19, Vector3(0.265, 0.01, 0.39), IRON * tone, Basis(Vector3.UP, angle))
-		if i % 3 == 0:
-			_box(direction * 2.19 + Vector3.UP * 0.007, Vector3(0.11, 0.01, 0.11),
-				BRONZE, Basis(Vector3.UP, angle + PI / 4))
+		band.add(Transform3D(turn, turn.z * 2.19), Color(tone, tone, tone))
+	band.build(self, Models.mesh(SQUARE, "Inlay"), Models.Sculpture.raiment())
+	Models.place(self, SQUARE, "Diamonds", Vector3.ZERO)
 	# Der Bronzestaub verdichtet sich zum aufgebrochenen Brunnenrand hin.
 	_place(Vector2.ZERO, PI / 4)
 	for i in 76:
@@ -215,16 +218,11 @@ func _verge() -> void:
 	_barrel(Vector3(0.31, 0, -0.1))
 	_barrel(Vector3(-0.1, 0, 0.61))
 	_place(Vector2(4.2, 4.2), PI / 4)
-	for i in range(-4, 5):
-		var point := Vector3(i * 1.35, 0, 0)
-		_box(point + Vector3.UP * 0.36, Vector3(0.24, 1.1, 0.24), OAK)
-		_box(point + Vector3.UP * 0.85, Vector3(0.28, 0.1, 0.28), IRON)
-		if i < 4:
-			for y in [0.24, 0.63]:
-				_box(point + Vector3(0.675, y, 0), Vector3(1.35, 0.14, 0.14), WOOD)
-		if abs(i) == 2:
-			_lantern(point + Vector3.UP * 1.18)
-			_light(point + Vector3.UP * 1.55, FIRE, 2.7, 4.5)
+	Models.place(self, SQUARE, "Fence", _frame.origin, _frame.basis)
+	for side: int in [-1, 1]:
+		var point := Vector3(side * 2.7, 0, 0)
+		_lantern(point + Vector3.UP * 1.18)
+		_light(point + Vector3.UP * 1.55, FIRE, 2.7, 4.5)
 
 
 func _pine(point: Vector3, height: float) -> void:
@@ -238,34 +236,10 @@ func _pine(point: Vector3, height: float) -> void:
 
 func _house(front: Vector2, angle: float, roof: Color) -> void:
 	_place(front, angle)
-	_box(Vector3(0, 1.24, -1.85), Vector3(5.25, 2.6, 3.7), PLASTER)
-	_box(Vector3(0, 0.21, -1.85), Vector3(5.35, 0.55, 3.82), STONE)
-	for x in [-2.57, -1.0, 1.0, 2.57]:
-		_box(Vector3(x, 1.2, 0), Vector3(0.18, 2.4, 0.21), OAK)
-	for y in [0.5, 2.05, 2.52]:
-		_box(Vector3(0, y, 0), Vector3(4.5 if y > 2.5 else 5.38, 0.17, 0.24), OAK)
-	for side in [-1, 1]:
-		for i in 8:
-			var offset := (i + 0.5) * 0.35
-			var panel := Vector3(side * offset, 3.98 - 0.58 * offset, -1.85)
-			_box(panel, Vector3(0.43, 0.15, 4.45), roof.lightened((i % 3) * 0.027),
-				Basis(Vector3.BACK, -side * PI / 6))
-			if i < 7:
-				var height := panel.y - 2.59
-				_box(Vector3(panel.x, 2.5 + height * 0.5, -0.1), Vector3(0.35, height, 0.2), WOOD)
-		_beam(Vector3(0, 3.98, 0.36), Vector3(2.86 * side, 2.3, 0.36), 0.2, OAK)
-		_beam(Vector3(0, 2.49, 0.09), Vector3(1.35 * side, 3.13, 0.09), 0.12, OAK)
-		var window := Vector3(1.76 * side, 1.36, 0.07)
-		_box(window, Vector3(1.06, 1.22, 0.12), SHADE)
-		_leaded_panes(window, Color("ffce70"))
-		_box(window - Vector3.UP * 0.63, Vector3(1.24, 0.14, 0.4), WOOD)
-	_box(Vector3(0, 0.99, 0.09), Vector3(1.34, 2.0, 0.18), SHADE)
-	for i in 5:
-		_box(Vector3((i - 2) * 0.231, 0.95, 0.19), Vector3(0.224, 1.82, 0.06), OAK)
-	for y in [0.36, 1.64]:
-		_box(Vector3(0, y, 0.24), Vector3(1.3, 0.1, 0.07), IRON)
-	_box(Vector3(0.42, 0.93, 0.32), Vector3.ONE * 0.12, BRONZE)
-	_box(Vector3(0, 3.12, 0.13), Vector3(0.18, 1.18, 0.17), OAK)
+	var tiles := Models.Sculpture.raiment()
+	tiles.set_shader_parameter("livery", roof)
+	Models.place(self, SQUARE, "Cottage", _frame.origin, _frame.basis, tiles)
+	Models.place(self, SQUARE, "CottageGlass", _frame.origin, _frame.basis, _luminous())
 
 
 func _forge() -> void:
@@ -292,20 +266,7 @@ func _forge() -> void:
 
 
 func _market() -> void:
-	for i in 9:
-		var color := Color("327c73") if i % 2 == 0 else Color("f5d490")
-		var x := (i - 4) * 0.51
-		_box(Vector3(x, 2.36, 0.8), Vector3(0.51, 0.08, 1.8), color, Basis(Vector3.RIGHT, 0.27))
-		_box(Vector3(x, 2.0, 1.65), Vector3(0.5, 0.25, 0.07), color)
-	for side: int in [-1, 1]:
-		_box(Vector3(2.12 * side, 1.05, 1.57), Vector3(0.1, 2.1, 0.1), OAK)
-		_box(Vector3(1.37 * side, 0.41, 1.2), Vector3(1.36, 0.85, 0.88), WOOD)
-		for i in 3:
-			var point := Vector3(side * (0.9 + i * 0.46), 0.82, 1.24)
-			var tint: Color = [Color("638977"), Color("a34c5a"), Color("cb963e")][i]
-			_post(point, 0.16, 0.21, 0.22, tint)
-			_post(point + Vector3.UP * 0.22, 0.21, 0.08, 0.12, tint)
-			_post(point + Vector3.UP * 0.34, 0.08, 0.09, 0.1, BRONZE)
+	Models.place(self, SQUARE, "Market", _frame.origin, _frame.basis)
 	_lantern(Vector3(-1.7, 1.63, 1.77))
 	_light(Vector3(-0.62, 1.92, 2.12), FIRE, 4.4, 4.5)
 
@@ -324,35 +285,8 @@ func _lantern(point: Vector3) -> void:
 
 func _well() -> void:
 	_place(landmark(STAIRS), PI / 4)
-	for i in range(2, 15):
-		var angle := TAU * i / 16
-		var axis := Vector3(sin(angle), 0, cos(angle))
-		var rotation := Basis(Vector3.UP, angle)
-		var broken := i == 2 or i == 14
-		for row in (1 if broken else 3):
-			var stone := axis * 1.18 + Vector3.UP * (0.12 + 0.25 * row)
-			_box(stone, Vector3(0.47, 0.244, 0.42), STONE, rotation)
-		if not broken:
-			_box(axis * 1.18 + Vector3.UP * 0.84, Vector3(0.48, 0.16, 0.53), PLASTER, rotation)
-	for i in 7:
-		var depth := Vector3(0, -0.058 - i * 0.045, 1.31 - i * 0.23)
-		_box(depth, Vector3(1.28, 0.12, 0.22), STONE.darkened(i * 0.12))
-		_box(depth + Vector3(0, 0.066, 0.08), Vector3(1.25, 0.015, 0.035),
-			BRONZE.darkened(i * 0.09), Basis.IDENTITY, true)
-	for side: int in [-1, 1]:
-		var foot := Vector3(side * 1.15, 0.88, 0)
-		_box(foot + Vector3.UP * 0.85, Vector3(0.22, 1.7, 0.22), OAK)
-		for y in [0.15, 1.45]:
-			_box(foot + Vector3.UP * y, Vector3(0.255, 0.13, 0.255), BRONZE)
-		_beam(foot + Vector3.UP * 1.0, Vector3(0.55 * side, 2.47, 0), 0.13, WOOD)
-		for i in 4:
-			var rubble := Vector3(side * (0.85 + _rng.randf() * 0.55), 0.1, 0.95 + i * 0.19)
-			_box(rubble, Vector3(0.35, 0.23, 0.22), STONE, Basis(Vector3.UP, i + 0.4))
-	_box(Vector3(0, 2.53, 0), Vector3(2.94, 0.24, 0.29), WOOD)
-	_box(Vector3(0, 2.54, 0), Vector3(0.51, 0.32, 0.34), BRONZE)
-	_box(Vector3(0, 2.54, 0.19), Vector3(0.21, 0.21, 0.06), IRON, Basis(Vector3.BACK, PI / 4))
-	_beam(Vector3(0.8, 2.52, 0), Vector3(0.8, 1.74, 0), 0.045, WOOD)
-	_post(Vector3(0.8, 1.42, 0), 0.15, 0.21, 0.34, WOOD)
+	Models.place(self, SQUARE, "BrokenWell", _frame.origin, _frame.basis)
+	Models.place(self, SQUARE, "Treads", _frame.origin, _frame.basis, _luminous())
 	_light(Vector3(0, 1.08, 0.55), Color("57f1dc"), 2.7, 3.6)
 	_bronze_dust()
 	_plaque()
@@ -363,21 +297,13 @@ func _plaque() -> void:
 	_memorial.transform = _frame
 	_memorial.hide()
 	add_child(_memorial)
-	var plate := MeshInstance3D.new()
-	var board := BoxMesh.new()
-	board.size = Vector3(2.07, 0.62, 0.09)
-	var bronze := StandardMaterial3D.new()
-	bronze.albedo_color = Color("613819")
-	board.material = bronze
-	plate.mesh = board
-	plate.position = Vector3(0, 1.65, 0.31)
-	_memorial.add_child(plate)
+	var plate := Models.place(_memorial, SQUARE, "Plaque", Vector3(0, 1.65, 0.31))
 	var names := Label3D.new()
 	names.text = "MARA  ·  VEIT\nILSE  ·  JON"
 	names.font_size = 34
 	names.pixel_size = 0.008
 	names.modulate = Color("ffe6a5")
-	names.position = plate.position + Vector3.BACK * 0.055
+	names.position = plate.position + Vector3.BACK * 0.071
 	_memorial.add_child(names)
 
 

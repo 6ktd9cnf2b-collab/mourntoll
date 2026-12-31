@@ -19,6 +19,7 @@ func run(check: Callable) -> void:
 	var village := Village.new()
 	var tree: SceneTree = Engine.get_main_loop()
 	tree.root.add_child(village)
+	_square(village, check)
 	var lights := village.find_children("*", "Light3D", true, false)
 	check.call(not lights.is_empty(), "Das Dorf hat eigene Lichtquellen")
 	var dust := village.get_node_or_null("BronzeDust") as MultiMeshInstance3D
@@ -57,6 +58,26 @@ func run(check: Callable) -> void:
 	village.free()
 	await _idle(tree, check)
 	await _trace(tree, check)
+
+
+func _square(village: Node3D, check: Callable) -> void:
+	var house := village.get_node_or_null("Cottage") as MeshInstance3D
+	var market := village.get_node_or_null("Market") as MeshInstance3D
+	var well := village.get_node_or_null("BrokenWell") as MeshInstance3D
+	check.call(house and market and well, "Dorfplatz mit Fachwerkhaus, Markt und Brunnen")
+	if not (house and market and well):
+		return
+	var houses := village.get_children().filter(func(n): return n is MeshInstance3D and n.mesh == house.mesh)
+	check.call(houses.size() == 4 and houses.any(func(n): return n.transform == market.transform),
+		"Vier Fassaden teilen ein Netz, Ennas Stand sitzt vor ihrem Haus")
+	var stairs := Village.landmark(Village.STAIRS)
+	var plate := village.get_node_or_null("Memorial/Plaque") as MeshInstance3D
+	check.call(plate and well.position.is_equal_approx(Vector3(stairs.x, 0, stairs.y))
+		and well.get_aabb().position.y < -0.37 and well.transform == plate.get_parent().transform,
+		"Treppe führt unter das Pflaster, Namenstafel und Brunnen stehen am Einstieg")
+	var label := village.get_node("Memorial").find_children("*", "Label3D", false, false)
+	check.call(plate and label.size() == 1 and label[0].position.z > plate.position.z + plate.get_aabb().end.z,
+		"Die Namen stehen vor der Tafel und bleiben lesbar")
 
 
 func _light_groups(check: Callable) -> void:

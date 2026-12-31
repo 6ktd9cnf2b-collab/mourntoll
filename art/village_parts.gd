@@ -1,5 +1,6 @@
 extends Node3D
 
+const Models = preload("res://art/models.gd")
 const Ashlar = preload("res://art/ashlar.gd")
 
 const Architecture = preload("res://art/architecture.gd")
@@ -19,12 +20,17 @@ func _place(point: Vector2, angle := 0.0) -> void:
 	_frame = Transform3D(Basis(Vector3.UP, angle), Vector3(point.x, 0, point.y))
 
 
-func _finish(gain := 2.4) -> void:
-	var masonry := Ashlar.material(preload("res://art/village.gdshader"))
+static func _luminous(gain := 1.29) -> StandardMaterial3D:
 	var light := StandardMaterial3D.new()
 	light.vertex_color_use_as_albedo = true
 	light.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	light.albedo_color = Color(gain, gain, gain)
+	return light
+
+
+func _finish(gain := 2.4) -> void:
+	var masonry := Ashlar.material(preload("res://art/village.gdshader"))
+	var light := _luminous(gain)
 	for glowing in _posts:
 		var surface := _posts[glowing]
 		var part := MeshInstance3D.new()

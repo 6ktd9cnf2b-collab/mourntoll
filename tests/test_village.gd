@@ -77,7 +77,7 @@ func _idle(tree: SceneTree, check: Callable) -> void:
 	await tree.process_frame
 	check.call(marked > initial and draws.size() > marked, "Ein Fehlklick erscheint und verschwindet auch im Stand")
 	# Die Projektion am Steg kann der letzten Spielerbewegung um ein Bild folgen.
-	scene.game.hero_pos = Village.Paths.EAST * 11.6 + Village.Paths.FRONT
+	scene.game.hero_pos = Village.Paths.EAST * 15.0 + Village.Paths.FRONT
 	scene._update_view(0.0)
 	await tree.process_frame
 	await tree.process_frame

@@ -91,6 +91,7 @@ var _shade := GradientTexture2D.new()
 var _miss := Vector2.ZERO
 var _until := 0
 var _village_position := Vector2.INF
+var _stairs_on_screen := Vector2.INF
 var _cursor := Vector2.INF
 
 
@@ -353,7 +354,9 @@ func reject(point: Vector2) -> void:
 
 
 func refresh_view() -> void:
-	if _run or _village_position != _game.hero_pos or _cursor != get_local_mouse_position():
+	# Die interpolierte Kamera kann am Steg einen Schritt nachlaufen.
+	if (_run or _village_position != _game.hero_pos or _cursor != get_local_mouse_position()
+			or _stairs_on_screen != _screen(Village.STAIRS)):
 		queue_redraw()
 
 
@@ -415,6 +418,7 @@ func _draw() -> void:
 		var changing := (not _game.route.is_empty() or now < _until or now < _notice_until
 			or now - _changed < 230 or (_rang > 0 and now - _rang < 1800))
 		_village_position = Vector2.INF if changing else _game.hero_pos
+		_stairs_on_screen = _screen(Village.STAIRS)
 		_cursor = get_local_mouse_position()
 
 

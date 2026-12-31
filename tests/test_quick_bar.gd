@@ -214,6 +214,8 @@ func _dialogs(scene: Node, heal: Button, check: Callable) -> void:
 	check.call(scene.menu._story_box().end.y < top and heal.disabled,
 		"Odos Gespräch lässt die gesperrte Leiste frei")
 	scene.menu.close()
+	var gear: Button = heal.get_parent().get_node("Quick2")
+	var spell: Button = heal.get_parent().get_node("Spell_fireball")
 	for window in [scene.callings, scene.panel, scene.skills]:
 		match window:
 			scene.callings: scene._toggle_callings()
@@ -221,7 +223,11 @@ func _dialogs(scene: Node, heal: Button, check: Callable) -> void:
 			scene.skills: scene._toggle_skills()
 		check.call(window._origin().y + window.FRAME.y < top and heal.is_visible_in_tree()
 			and heal.disabled, "Freie Sicht auf die Leiste unter " + str(window.get_script().resource_path))
+		check.call((gear.modulate == Color.WHITE) == (window == scene.panel)
+			and gear.modulate == spell.modulate, "Nur beim Belegen im Inventar bleibt die Leiste hell")
 		window.close()
+		check.call(gear.modulate == Color.WHITE and spell.modulate == Color.WHITE,
+			"Nach dem Schließen ist die Leiste wieder hell")
 	scene.get_window().size = window_size
 	await scene.get_tree().process_frame
 

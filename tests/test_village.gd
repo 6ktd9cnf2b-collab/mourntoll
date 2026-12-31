@@ -43,7 +43,41 @@ func run(check: Callable) -> void:
 	check.call(not village.get_node("Mill/Handbasin").visible and not village.get_node("Churchyard/Rubbing").visible,
 		"Eine neue Reise blendet die beiden Andenken aus")
 	village.free()
+	await _idle(tree, check)
 	await _trace(tree, check)
+
+
+func _idle(tree: SceneTree, check: Callable) -> void:
+	var scene: Duel = preload("res://game/duel.tscn").instantiate()
+	scene.store.path = "user://test-idle-%d.json" % OS.get_process_id()
+	scene.sound.levels.path = scene.store.path + ".audio"
+	tree.root.add_child(scene)
+	scene.set_physics_process(false)
+	scene._begin()
+	var hud := scene.get_node("HUD")
+	hud._changed = Time.get_ticks_msec() - 1000
+	var draws := []
+	hud.draw.connect(func(): draws.append(true))
+	await tree.process_frame
+	await tree.process_frame
+	var initial := draws.size()
+	scene._physics_process(1.0 / 60)
+	await tree.process_frame
+	await tree.process_frame
+	check.call(initial > 0 and draws.size() == initial and hud._targets.has(Village.STAIRS),
+		"Ruhende Dorfansicht behält ihre Klickziele ohne erneuten HUD-Aufbau")
+	hud.reject(Vector2.ONE)
+	scene._physics_process(1.0 / 60)
+	await tree.process_frame
+	await tree.process_frame
+	var marked := draws.size()
+	hud._until = 0
+	scene._physics_process(1.0 / 60)
+	await tree.process_frame
+	await tree.process_frame
+	check.call(marked > initial and draws.size() > marked, "Ein Fehlklick erscheint und verschwindet auch im Stand")
+	scene.sound.stop()
+	scene.free()
 
 
 func _trace(tree: SceneTree, check: Callable) -> void:

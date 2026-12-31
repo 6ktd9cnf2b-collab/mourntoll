@@ -28,6 +28,7 @@ class Probe extends "res://art/crypt.gd":
 
 func run(check: Callable) -> void:
 	var crypt := Probe.new()
+	_static_sections(crypt, check)
 	var directions: Array[Vector2i] = [Vector2i.UP, Vector2i.LEFT, Vector2i.DOWN, Vector2i.RIGHT]
 	var ray := -Duel.VAULT_OFFSET.normalized()
 	var ground := Vector2.ZERO
@@ -70,6 +71,18 @@ func run(check: Callable) -> void:
 	_chamber(crypt, check)
 	crypt.free()
 	await _lighting(check)
+
+
+func _static_sections(crypt: Probe, check: Callable) -> void:
+	for x in [-12, -11, 10, 11]:
+		crypt._box(Vector3(x, 0, 0), Vector3.ONE, Color.WHITE)
+	var expected := crypt._boxes.duplicate()
+	crypt._static_batches()
+	var actual: Array[Transform3D] = []
+	for group in crypt.stones:
+		actual.append_array(crypt.stones[group])
+	check.call(crypt.stones.size() == 2 and actual == expected and crypt._boxes.is_empty()
+		and crypt._colors.is_empty(), "Getrennte Lichtbereiche behalten jeden Stein genau einmal")
 
 
 func _lighting(check: Callable) -> void:

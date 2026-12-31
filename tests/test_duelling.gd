@@ -14,6 +14,7 @@ func run(check: Callable) -> void:
 	_flank(check)
 	_blocked_corner(check)
 	_timing(check)
+	_windows(check)
 	_counters(check)
 	_steps(check)
 	_boundary(check)
@@ -88,11 +89,11 @@ func _blocked_corner(check: Callable) -> void:
 func _timing(check: Callable) -> void:
 	var game := _duel("skeleton_sword")
 	check.call(not game.parry(), "Kein Vormerken vor der Warnung")
-	game.advance(game.warden.windup - 0.33)
+	game.advance(game.warden.windup - 0.51)
 	check.call(not game.parry(), "Zu frühe Parade")
 	game.advance(0.2)
 	check.call(not game.parry(), "Nur ein Versuch pro Warnung")
-	game.advance(0.13)
+	game.advance(0.31)
 	check.call(game.hero.hp == 70 and not game.parry(), "Zu früh schützt nicht, nach dem Treffer ist es zu spät")
 	game.advance(game.warden.recovery)
 	game.advance(game.warden.windup - 0.32)
@@ -114,6 +115,27 @@ func _timing(check: Callable) -> void:
 	game.advance(0.9)
 	game.hero_pos = Vector2(4.5, -2)
 	check.call(not game.parry(), "Kein Konter hinter einer Wand")
+
+
+func _windows(check: Callable) -> void:
+	for hz: int in [30, 60, 120]:
+		for remaining: float in [0.5001, 0.50, 0.4999, 0.33, 0.1201, 0.12, 0.1199]:
+			for kind in ["skeleton_pike", "archer"]:
+				var game := _duel(kind)
+				var step := 1.0 / hz
+				var wait := game.warden.windup - remaining
+				while wait > step:
+					game.advance(step)
+					wait -= step
+				game.advance(wait)
+				var label := "%s, %.4f s bei %d Hz" % [kind, remaining, hz]
+				check.call(game.parry() == (remaining <= 0.5) and not game.parry()
+					and not game.hero.counter, "Ein Versuch vor Kontakt · " + label)
+				for tick in hz:
+					game.advance(step)
+				var damage := 0 if remaining > 0.5 else (30 if remaining <= 0.12 else 23)
+				check.call(game.warden.hp == game.warden.max_hp - damage,
+					"Konterschaden beim ersten Treffer · " + label)
 
 
 func _counters(check: Callable) -> void:

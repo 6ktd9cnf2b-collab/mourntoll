@@ -174,6 +174,9 @@ func _crossfire(check: Callable) -> void:
 			event.pressed = true
 			scene._unhandled_input(event)
 			check.call(game.target_index == i, "Jede Wache lässt sich am Balken auswählen")
+		scene._physics_process(game.enemies[1].fighter.windup - 0.21)
+		check.call(game.parry_target() == 1 and game.parry() and game.target_index == 1,
+			"F und Eingabe wählen dieselbe bedrohliche Bahn der Salve")
 		game.enemies[1].fighter.interrupt()
 		scene._update_view(0.0)
 		check.call(scene.threat.visible and not scene.volley.visible, "Die verbleibende Warnung bleibt lesbar")

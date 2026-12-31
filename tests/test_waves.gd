@@ -715,6 +715,15 @@ func _escape(check: Callable) -> void:
 
 
 func _gate_timing(check: Callable) -> void:
+	for rest in [0.4, 0.1]:
+		var gate := _gate(1872, true).run
+		gate.game.hero_pos = Vector2.UP
+		gate.game.warden_pos = Vector2.ZERO
+		gate.advance(gate.game.warden.windup - rest)
+		check.call(gate.game.parry(), "Beide Paraden am Tor sind möglich")
+		gate.advance(rest)
+		check.call(gate.game.hero.counter and gate.game.enemies[0].aftershock == 0.0,
+			"Auch die perfekte Parade verhindert den Nachschlag")
 	for value in [1872, 1873]:
 		var run := _gate(value, true).run
 		var game := run.game

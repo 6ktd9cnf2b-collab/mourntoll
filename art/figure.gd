@@ -574,6 +574,9 @@ func _armed_pose(stride: float, windup: float, recovery: float) -> void:
 	var hand := Vector3(0.443, 0.267, -0.345 - 0.2 * stride)
 	if _stance.two_handed:
 		hand = local * (Vector3.FORWARD * _stance.forward_grip)
+	elif carrying and armor_id not in Armor.SHIELDS:
+		# Ohne Schild pendelt die freie Hand am Gürtel vorbei.
+		hand = Vector3(0.365, -0.14 + 0.075 * stride * stride, -0.12 - 0.24 * stride)
 	else:
 		# Erst deckt die freie Hand das Gesicht, dann gibt sie den Hieb frei.
 		var guard := smoothstep(0.0, 0.39, windup) * (1.0 - smoothstep(0.39, 0.78, windup))
@@ -601,6 +604,8 @@ func _grasp(two_handed: bool) -> void:
 				z = _weapon.basis.y
 			z = z.normalized()
 			wrist = Basis(x, z.cross(x), z)
+		else:
+			wrist *= Basis(Vector3.BACK, -1.25)
 		_fists[i].transform = Transform3D(wrist, forearm * Vector3.FORWARD)
 
 

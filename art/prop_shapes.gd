@@ -2,6 +2,7 @@ extends RefCounted
 
 const Architecture = preload("res://art/architecture.gd")
 const Models = preload("res://art/models.gd")
+const BARRELS = preload("res://art/barrels.glb")
 const CRATES = preload("res://art/crates.glb")
 const KINDS := ["barrel", "crate", "grave", "bones"]
 const OAK := Color("ac7343")
@@ -12,6 +13,8 @@ var parts := Architecture.Parts.new()
 
 
 static func create(parent: Node3D, kind: String, variant: int, ashlar: Mesh, masonry: Material) -> Node3D:
+	if kind == "barrel":
+		return _model(parent, BARRELS, "Barrel%d" % variant)
 	if kind == "crate":
 		return _model(parent, CRATES, "Crate%d" % variant)
 	var group := new(kind).parts.build(parent, ashlar, masonry)
@@ -28,7 +31,6 @@ static func _model(parent: Node3D, library: PackedScene, id: String) -> MeshInst
 
 func _init(kind: String) -> void:
 	match kind:
-		"barrel": _barrel()
 		"grave": _grave()
 		"bones": _bones()
 		"ice": _ice()
@@ -37,17 +39,6 @@ func _init(kind: String) -> void:
 
 func _piece(at: Vector3, size: Vector3, color: Color, turn := Basis.IDENTITY) -> void:
 	parts.add(Transform3D(turn * Basis.from_scale(size), at), color)
-
-
-func _barrel() -> void:
-	for i in 10:
-		var frame := Basis(Vector3.UP, i * TAU / 10)
-		var wood := OAK.darkened(0.08 * (i % 3))
-		_piece(frame.z * 0.279 + Vector3.UP * 0.4, Vector3(0.18, 0.8, 0.055), wood, frame)
-		for height: float in [0.15, 0.66]:
-			_piece(frame.z * 0.313 + Vector3.UP * height, Vector3(0.207, 0.076, 0.024), IRON, frame)
-	for i in range(-2, 3):
-		_piece(Vector3(i * 0.108, 0.76, 0), Vector3(0.104, 0.041, 0.53 - i * i * 0.049), OAK)
 
 
 func _grave() -> void:

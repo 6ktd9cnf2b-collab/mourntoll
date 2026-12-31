@@ -311,10 +311,9 @@ func _market() -> void:
 
 
 func _barrel(point: Vector3) -> void:
-	_post(point, 0.33, 0.4, 0.42, OAK, 10)
-	_post(point + Vector3.UP * 0.42, 0.4, 0.33, 0.42, OAK, 10)
-	for y in [0.12, 0.66]:
-		_post(point + Vector3.UP * y, 0.375, 0.375, 0.07, IRON, 10)
+	var models = preload("res://art/models.gd")
+	var form := "Barrel2" if point.x < -1 else ("Barrel0" if point.z > 0 else "Barrel1")
+	models.place(self, preload("res://art/barrels.glb"), form, _frame * point, _frame.basis)
 
 
 func _lantern(point: Vector3) -> void:

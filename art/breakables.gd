@@ -99,7 +99,7 @@ func build(crypt: Crypt, effects: Effects, room: Room, seed_value: int, entry: V
 		if wild:
 			kind = _remnant(room.hall.expedition, intact.size())
 		# Keine zusätzliche Ziehung aus dem Generator für Standorte und Drehungen.
-		var variant := hash([seed_value, point]) % 4 if kind == "crate" else 0
+		var variant := hash([seed_value, point]) % 4 if kind in ["crate", "barrel"] else 0
 		var group := Shapes.create(self, kind, variant, Crypt._ashlar, crypt._masonry)
 		group.set_meta("variant", variant)
 		group.set_meta("kind", kind)

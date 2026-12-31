@@ -17,6 +17,7 @@ func run(check: Callable) -> void:
 		_check_room(scene, props, check)
 		_other_rooms(scene, props, check)
 		_variants(scene, props, "crate", check)
+		_variants(scene, props, "barrel", check)
 	scene.sound.stop()
 	scene.queue_free()
 	await tree.process_frame
@@ -48,10 +49,10 @@ func _check_room(scene, props, check: Callable) -> void:
 	scene.pause_menu.close()
 	props.advance(1.5)
 	check.call(props.flying.is_empty() and not scene.bursts.marks.is_empty(), "Ruhende Trümmer und Spuren")
-	var debris: MultiMesh = props.get_child(0).multimesh
-	var settled := debris.get_instance_transform(0)
+	var debris = props.get_child(0).get_child(0)
+	var settled: Transform3D = debris.transform
 	props.advance(0.5)
-	check.call(settled.origin.y < 0.1 and settled == debris.get_instance_transform(0),
+	check.call(settled.origin.y < 0.1 and settled == debris.transform,
 		"Die erste Daube liegt flach und ruht am Boden")
 	var block: Rect2 = room.pillars.front()
 	props.strike(block.get_center(), 2.5)

@@ -143,13 +143,9 @@ static func _pit(f, site: Transform3D, winch: bool, rng: RandomNumberGenerator) 
 
 
 static func _cask(f, site: Transform3D) -> void:
-	_ring(f, site, 0, 0.265, 0.105, 0.125, OAK)
-	_ring(f, site, 0.265, 0.525, 0.125, 0.105, OAK)
-	for h: float in [0.028, 0.235, 0.461]:
-		var radius := 0.137 if h == 0.235 else 0.12
-		_ring(f, site, h, h + 0.042, radius, radius, IRON)
-	for i in range(-2, 3):
-		_part(f, site, Vector3(0.042 * i, 0.511, 0), Vector3(0.041, 0.018, 0.21 - 0.023 * i * i), OAK)
+	var models = preload("res://art/models.gd")
+	models.place(f, preload("res://art/barrels.glb"), "Barrel0", site.origin,
+		site.basis * Basis.from_scale(Vector3(0.52, 0.86, 0.52)))
 
 
 static func _smithy(f, site: Transform3D, anvil: bool, rng: RandomNumberGenerator) -> void:

@@ -57,15 +57,22 @@ func _lever_scene(check: Callable) -> void:
 	await tree.process_frame
 	await tree.process_frame
 	var hud := scene.get_node("HUD")
-	var channel = run.get("channel")
+	var channel := run.channel
 	check.call(channel != null and hud._targets.has(channel), "Stumm ist der Zughebel beschriftet und anklickbar")
 	if channel and hud._targets.has(channel):
+		var key := InputEventKey.new()
+		key.keycode = KEY_E
+		key.pressed = true
+		scene._unhandled_input(key)
+		check.call(not run.game.route.is_empty() and run.game.route[-1] == channel.LEVER,
+			"Auch die Taste E führt zum Hebel")
+		run.move_to(run.game.hero_pos)
 		var event := InputEventMouseButton.new()
 		event.button_index = MOUSE_BUTTON_LEFT
 		event.pressed = true
 		event.position = hud._targets[channel].get_center()
 		scene._unhandled_input(event)
-		check.call(not run.game.route.is_empty() and not channel.warning, "Der Klick wirkt erst in Reichweite")
+		check.call(not run.game.route.is_empty() and run.game.route[-1] == channel.LEVER and not channel.warning, "Der Klick wirkt erst in Reichweite")
 		for tick in 90:
 			scene._physics_process(1.0 / 60)
 			if channel.warning:

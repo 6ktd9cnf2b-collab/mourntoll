@@ -31,6 +31,24 @@ volles Leben und volle Kraft für die nächste. Eine Waffe am Eingang und
 eine Rüstung in der freiwilligen Grabkammer sind garantiert. Besiegte
 Wachen und aufgehobene Funde bleiben bei der Rückkehr verschwunden.
 
+## Die Gussrinne
+
+Am Eingang der Glutgießerei liegt ein breiter Rost zwischen den Öfen.
+Wenn nach dem Magier der Vampir erscheint, richtet sich der Zughebel auf.
+Klicke auf den Hebel oder seine Beschriftung. Du kannst auch **E** drücken.
+Deine Figur läuft zum Hebel und zieht ihn aus höchstens 1,1 m Entfernung.
+Ein neuer Laufbefehl auf dem Weg dorthin bricht den Versuch ab.
+
+Pfeile und Schraffur kündigen den Guss mindestens 1,65 Sekunden lang an.
+Locke deine Verfolger auf den Rost und geh rechtzeitig zur Seite. Die
+Schmelze kostet dich **9 Leben** und jeden Gegner im Streifen **19 Leben**.
+Nur der Augenblick des Gusses zählt. Achte auch auf den Blutkreis des
+Vampirs. Du kannst den Kampf ohne die Rinne gewinnen.
+
+Der Hebel lässt sich pro Versuch einmal ziehen. Nach einer Niederlage
+beginnt **R** den Raumkampf von vorn. Nach einem Sieg bleibt die Rinne
+kalt, auch wenn du durch das Tor ins Dorf gehst oder die Reise lädst.
+
 ## Die Glockenkammer
 
 Das Glockentor führt zum verschütteten Stollen. Der Erzgießer, einst der
@@ -145,3 +163,28 @@ gewählt. Die Kämpfe liefen mit dem Testpilger. Nach dem Rückweg lagen
 102 Münzen und 500 EP im gespeicherten Dorfstand. Die [Tests der
 Spielstände](../tests/test_save.gd) prüfen zusätzlich ältere Formate,
 Abbrüche und erneutes Betreten der Ebenen.
+
+### Prüfung der Gussrinne
+
+In Godot 4.8 prüft der [Hallentest](../tests/test_halls.gd) die Wege
+für die Reiseseeds 0 bis 127 und 999793370. Der letzte führt in der
+Gießerei zum Ersatzplan 2828. Auch unter den früheren Generatoren bleibt
+der Hebel auf die großen Eingangshallen der Gießerei ab Version 3 begrenzt.
+Der [Wellentest](../tests/test_waves.gd) prüft Frist und Ränder,
+Mehrfachziele, lange Zeitschritte, Niederlage bei gleichzeitigem Tod,
+Neustart und Torbesuch. Im [Szenentest](../tests/test_warning.gd) laufen
+Hebel, Pause und Vampirwarnung zusammen.
+
+Bei der ersten Sichtprobe verdeckte die Beschriftung des Frostbuchs das
+Ausrufezeichen des Vampirs. Nach der Korrektur blieben beide Warnungen
+sichtbar. Im stummen Metal-Fenster auf dem M2 Pro liefen bei 1280 × 800
+und 960 × 540 je zwei Versuche mit Seed 1873. Simulierte Klicks führten
+die Eisenwacht mit Grundausrüstung erst zum Hebel, dann zur Rostmitte.
+
+| Beim Guss | Leben der Eisenwacht | Leben des Vampirs |
+| --- | --- | --- |
+| In der Mitte stehen bleiben | 130 → 121 | 75 → 56 |
+| Nach etwa 1,1 Sekunden zu Fuß zur Seite gehen | 130 → 130 | 75 → 56 |
+
+In allen vier Durchgängen gewann die Eisenwacht den anschließenden Kampf
+mit den Angriffen und Ausweichbewegungen des [Testpilgers](../tests/pilgrim.gd).

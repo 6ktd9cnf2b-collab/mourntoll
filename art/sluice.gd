@@ -1,5 +1,6 @@
 extends MeshInstance3D
 
+const Ashlar = preload("res://art/ashlar.gd")
 const Channel = preload("res://game/channel.gd")
 const Foundry = preload("res://art/foundry.gd")
 
@@ -15,6 +16,7 @@ func _init(f) -> void:
 	position = Vector3(area.get_center().x, 0.016, area.get_center().y)
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	surface.shader = preload("res://art/sluice.gdshader")
+	surface.set_shader_parameter("grain", Ashlar.grain())
 	plate.material = surface
 	# Rost und Kupferfassung bleiben unter der Bodenmarkierung.
 	for edge: float in [area.position.x, area.end.x]:
@@ -42,5 +44,6 @@ func _init(f) -> void:
 func sync(channel: Channel) -> void:
 	arm.rotation.x = -0.5 if channel.ready else 1.17
 	surface.set_shader_parameter("ready", channel.ready)
-	surface.set_shader_parameter("charge", 1.0 - channel.remaining / Channel.Hazard.WARNING if channel.warning else -1.0)
+	var progress := 1.0 - channel.remaining / Channel.Hazard.WARNING if channel.warning else -1.0
+	surface.set_shader_parameter("charge", progress)
 	surface.set_shader_parameter("heat", channel.heat)

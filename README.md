@@ -167,9 +167,13 @@ Ist bereits ein Menü offen, schließt **Esc** zuerst dieses Menü.
    In großen Hallen beim Grubengnom und beim Vampir rücken jeweils
    30 Begleiter nach. Achte bei Pfeilsalven auf beide Schützen.
    Die Wegweiser nennen das Ziel. Die Karte zeigt die aktuelle Ebene und den Raum.
-   In der Glutgießerei entziehen dir Vampire Leben. Am Glockentor kämpfen
-   zwei Paare nacheinander. Die [Übersicht der Wachen](docs/gegner.md)
-   zeigt dir, wie du ihren Angriffen ausweichst.
+   In der Glutgießerei entziehen dir Vampire Leben. Beim Ansturm am
+   Eingang kannst du die [Gussrinne](docs/ebenen.md#die-gussrinne)
+   einmal mit dem Zughebel oder **E** auslösen. Locke die Verfolger auf
+   den Rost und geh seitlich aus dem schraffierten Streifen.
+   Am Glockentor kämpfen zwei Paare nacheinander. Die
+   [Übersicht der Wachen](docs/gegner.md) zeigt dir, wie du ihren
+   Angriffen ausweichst.
 6. **Betritt die Glockenkammer.** Wenn die Glocke ausschlägt, verlasse
    den Kreis oder weiche der geraden Schlagbahn seitlich aus. Klicke in
    der Erholung wieder auf den Erzgießer. Nach dem Sieg erhältst du

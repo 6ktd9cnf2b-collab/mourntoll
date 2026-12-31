@@ -309,7 +309,7 @@ func _pour(check: Callable) -> void:
 	var run := trip.run
 	run.depth = 2
 	run.restore(Dungeon.ENTRY, [], true, 130)
-	var channel = run.get("channel")
+	var channel := run.channel
 	check.call(channel != null, "Die Rinne ist schon vor dem Vampir sichtbar")
 	if not channel:
 		return
@@ -367,7 +367,7 @@ func _attempts(check: Callable) -> void:
 	var run := trip.run
 	check.call(Pilgrim.fight(run) and Pilgrim.visit(run, Dungeon.HUB) and Pilgrim.visit(run, Dungeon.EXIT)
 		and Pilgrim.fight(run) and Pilgrim.visit(run, Descent.DOWN), "Abstieg in die Glutgießerei")
-	if not run.get("channel"):
+	if not run.channel:
 		return
 	var safe := Checkpoint.encode(trip)
 	_vampire(trip)

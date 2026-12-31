@@ -229,6 +229,13 @@ func _scroll(scene: Node, button: MouseButton) -> void:
 
 
 func _foundry_paths(check: Callable) -> void:
+	for version in range(1, Dungeon.VERSION + 1):
+		var trip := Descent.new(42, Descent.Inventory.new(), Descent.Skills.new(), version)
+		trip.depth = 2
+		trip.restore(Dungeon.ENTRY, [], true, 100)
+		check.call((trip.channel != null) == (version >= 3), "Rinne nur in der großen Halle ab Generator 3")
+		trip.restore(Dungeon.EXIT, [], true, 100)
+		check.call(trip.channel == null and not trip.pull_lever(), "Keine Rinne am Glockentor")
 	var seeds := range(128)
 	seeds.append(999793370)
 	for value in seeds:
@@ -236,7 +243,7 @@ func _foundry_paths(check: Callable) -> void:
 		run.depth = 2
 		run.restore(Dungeon.ENTRY, [], true, 100)
 		var room := run.game.room
-		var channel = run.get("channel")
+		var channel := run.channel
 		check.call(channel != null, "Die große Glutgießerei hat eine Gussrinne")
 		if not channel:
 			return

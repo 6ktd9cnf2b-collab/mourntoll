@@ -110,9 +110,9 @@ func advance(delta: float, target: Fighter, distance: float, clear: bool) -> voi
 	advance_attack(delta, target, clear and in_reach(distance))
 
 
-func advance_attack(delta: float, target: Fighter, hits: bool) -> void:
+func advance_attack(delta: float, target: Fighter, hits: bool) -> float:
 	if phase == Phase.IDLE:
-		return
+		return delta
 	_elapsed += delta
 	if phase == Phase.WINDUP and _finished(windup):
 		# Bei großen Zeitschritten zählt die Restzeit bereits zur Erholung.
@@ -125,6 +125,9 @@ func advance_attack(delta: float, target: Fighter, hits: bool) -> void:
 		phase = Phase.IDLE
 		counter = false
 		interrupted = false
+		# Bei einer Schlagfolge gehört der Rest des Takts zum nächsten Hieb.
+		return maxf(0.0, _elapsed - _rest)
+	return 0.0
 
 
 func _finished(duration: float) -> bool:

@@ -7,6 +7,7 @@ const Loot = preload("res://game/loot.gd")
 
 func run(check: Callable) -> void:
 	_chain(check)
+	_rhythm(check)
 	_steel(check)
 	_around_wall(check)
 	for id in ["bronze", "greatsword", "hatchet", "maul", "dirk", "pike"]:
@@ -37,6 +38,29 @@ func run(check: Callable) -> void:
 	blocked.hero.begin_attack()
 	blocked._advance_strike(1.0)
 	check.call(blocked.warden.hp > 0, "Der Rundumschlag endet an der Wand")
+
+
+func _rhythm(check: Callable) -> void:
+	for hz: int in [30, 60, 120]:
+		var game := Encounter.new()
+		game.warden_pos = game.hero_pos + Vector2.UP
+		game.warden.hp = 1000
+		game.warden.damage = 0
+		game.attack()
+		game.hold(Vector2.UP)
+		var uninterrupted := true
+		var accurate := true
+		var count := 0
+		for i in 5 * hz:
+			game.advance(1.0 / hz)
+			uninterrupted = uninterrupted and game.hero.phase != Encounter.Fighter.Phase.IDLE
+			if not game.hits.is_empty():
+				var expected := game.hero.windup + count * (game.hero.windup + game.hero.recovery)
+				var elapsed := float(i + 1) / hz
+				accurate = accurate and elapsed >= expected - 0.00001 and elapsed < expected + 1.0 / hz
+				count += 1
+		check.call(uninterrupted and accurate and count == 6,
+			"Die Schlagfolge bleibt ohne Leerbild und Taktverlust bei %d Hz" % hz)
 
 
 func _around_wall(check: Callable) -> void:

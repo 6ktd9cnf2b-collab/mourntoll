@@ -386,6 +386,11 @@ func _can_hit() -> bool:
 
 
 func _advance_strike(delta: float) -> void:
+	if hero.phase == Fighter.Phase.RECOVERY:
+		delta = hero.advance_attack(delta, warden, false)
+		if hero.phase != Fighter.Phase.IDLE or not attacking or guarding or not _can_hit():
+			return
+		_approach_target(0.0)
 	if hero.counter and hero.phase == Fighter.Phase.WINDUP and not reflecting():
 		var point := _counter_step(delta)
 		if not point.is_equal_approx(hero_pos) and _can_counter_step(point):

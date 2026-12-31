@@ -2,6 +2,7 @@ extends RefCounted
 
 const Weapon = preload("res://art/weapon.gd")
 const Loot = preload("res://game/loot.gd")
+const Stance = preload("res://art/stance.gd")
 
 const ARM_LENGTH := 0.4
 const MAX_REACH := ARM_LENGTH * 2.0 - 0.024
@@ -158,14 +159,15 @@ func _hold(x: float, y: float, z: float, pitch: float, yaw: float, roll := 0.0) 
 
 
 # Die Schultern beginnen mit der Drehung, während die Waffe noch ausholt.
-func torso(windup: float, recovery: float) -> Vector3:
+func torso(windup: float, recovery: float, next: Stance = null, lead := 0.0) -> Vector3:
 	if windup >= 1.0:
 		return _drive
+	var prepared := next._coil * lead if lead > 0.0 else Vector3.ZERO
 	if recovery >= 0:
 		var unload := smoothstep(_brake * 0.55, 0.91, recovery)
 		var dip := sin(PI * minf(recovery / (_brake * 1.4), 1.0))
-		return _drive * (1.0 - unload + dip * 0.21)
-	var coil := _coil * smoothstep(0.0, _release, windup)
+		return _drive * (1.0 - unload + dip * 0.21) + prepared * unload
+	var coil := prepared.lerp(_coil, smoothstep(0.0, _release, windup))
 	return coil.lerp(_drive, smoothstep(_release - 0.065, 0.972, windup))
 
 
@@ -176,10 +178,13 @@ func carry(stride: float) -> Transform3D:
 	return _hold(-0.45, 0.06, -0.09 + 0.12 * stride, -0.96 + 0.06 * stride, 0.51)
 
 
-func grip(stride: float, windup: float, recovery: float, fall: float) -> Transform3D:
+func grip(stride: float, windup: float, recovery: float, fall: float,
+		next: Stance = null, lead := 0.0) -> Transform3D:
 	var rest := _ready
 	rest.origin.z += stride * _turn
 	rest.basis = Basis(Vector3.RIGHT, -stride * _turn) * rest.basis
+	if lead > 0.0:
+		rest = rest.interpolate_with(next._raised, lead)
 	var frame := rest
 	if windup >= 1.0 or recovery == 0.0:
 		frame = _contact

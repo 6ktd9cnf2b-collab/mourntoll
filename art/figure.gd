@@ -67,6 +67,7 @@ var _feet: Array[Node3D] = []
 var _hood: MeshInstance3D
 var follow_up := false
 var combo := 0
+var chaining := false
 var bright := true
 var rare_weapon := false
 var death_mode := -1
@@ -75,9 +76,13 @@ var sprint := 0.0
 var deflection := 0.0
 var shuffle := Vector2.ZERO
 var trail: WeaponTrail
+var _first: Stance
 var _second: Stance
 var _stance: Stance:
-	get: return _second if follow_up and _second else _stance
+	get: return _second if follow_up and _second else _first
+	set(value): _first = value
+var _next_stance: Stance
+var _lead := 0.0
 var _peaceful := false
 var _forearms: Array[Node3D] = []
 var weapon_id := ""
@@ -270,6 +275,7 @@ func equip(weapon: String, armor: String, grip := "base") -> void:
 		weapon_id = weapon
 		weapon_grip = grip
 		follow_up = false
+		_lead = 0.0
 		guard = 0.0
 		if trail:
 			trail.reset()
@@ -349,6 +355,9 @@ func reset(peaceful := false) -> void:
 	_peaceful = peaceful
 	death_mode = -1
 	follow_up = false
+	combo = 0
+	chaining = false
+	_lead = 0.0
 	guard = 0.0
 	sprint = 0.0
 	deflection = 0.0
@@ -382,6 +391,19 @@ func trace(delta: float, actor: Fighter, reflection: bool) -> void:
 	if not _interrupted and guard < 0.5 and (swinging or through):
 		trail.sample(_weapon, kind == "hero", actor.counter)
 	trail.advance(delta, actor.progress() if reflection and preparing else -1.0)
+
+
+func _prepare_next(delta: float, windup: float, recovery: float, dead: bool) -> void:
+	# Die späte Erholung legt den Ausgangspunkt des folgenden Hiebs fest.
+	# Beim Ausholen bleibt er stehen, bis der Griff die Schulter erreicht.
+	if dead or _peaceful or windup >= 0.55:
+		_lead = 0.0
+	elif windup < 0.0:
+		var target := 0.0
+		if chaining and recovery > 0.35:
+			_next_stance = _first if follow_up else _second
+			target = smoothstep(0.35, 1.37, recovery)
+		_lead = move_toward(_lead, target, delta * 4.5)
 
 
 func pose(delta: float, walking: bool, windup: float, recovery: float, dead: bool,
@@ -448,9 +470,11 @@ func pose(delta: float, walking: bool, windup: float, recovery: float, dead: boo
 	if anatomy:
 		turn = Bestiary.SkeletonArms.turn(self, lift, fatigue)
 	elif _stance:
+		if kind == "hero":
+			_prepare_next(delta, windup, recovery, dead)
 		if _stance.two_handed:
 			run.y = 0.11 * stride
-		turn = _stance.torso(windup, recovery) * (1.0 - _relax)
+		turn = _stance.torso(windup, recovery, _next_stance, _lead) * (1.0 - _relax)
 		turn = turn.lerp(Vector3(-0.15, 0.26, 0.12), guard)
 	turn += Vector3(0.18, 0.25, -0.13) * deflection
 	_chest.rotation = (run + turn + _flinch()) * (1.0 - _fall)
@@ -502,7 +526,8 @@ func _enemy_pose(stride: float, lift: float, fatigue: float) -> void:
 
 
 func _armed_pose(stride: float, windup: float, recovery: float) -> void:
-	var grip := _stance.carry(stride) if _peaceful else _stance.grip(stride, windup, recovery, _fall)
+	var grip := _stance.carry(stride) if _peaceful else _stance.grip(
+		stride, windup, recovery, _fall, _next_stance, _lead)
 	if _relax > 0.0:
 		grip = grip.interpolate_with(_stance.grip(stride, -1.0, -1.0, 0.0), _relax)
 	if guard > 0.0:

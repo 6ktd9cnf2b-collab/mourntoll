@@ -1395,6 +1395,8 @@ func _pose(figure: Figure, actor: Fighter, point: Vector2, rival: Vector2, delta
 		and (circling or actor.phase == Fighter.Phase.RECOVERY)
 	var travel := direction
 	if figure == hero:
+		hero.chaining = game.attacking and not defending and actor.in_reach(point.distance_to(rival)) \
+			and game.room.clear(point, rival)
 		hero.sprint = game.dash.drive if actor.hp > 0 else 0.0
 		if hero.sprint > 0.0 and distance > 0.001 and sound.levels.bright:
 			var wake := bursts.add("dash", previous, figure.position - previous, 0.17)
@@ -1423,7 +1425,15 @@ func _pose(figure: Figure, actor: Fighter, point: Vector2, rival: Vector2, delta
 	elif repositioning and figure.kind != "stag":
 		direction = hero.position - figure.position
 		direction.y = 0.0
-	if game.horde and figure != hero and actor.phase == Fighter.Phase.IDLE:
+	if figure == hero and game.attacking and not defending and delta > 0.0:
+		# Selbst die halbe Drehung zum nächsten Gegner endet vor dem
+		# schnellsten Dolchkontakt. Bei einem Konter folgt der Blick dem Ziel.
+		if hero.chaining and actor.phase == Fighter.Phase.RECOVERY:
+			direction = Vector3(rival.x - point.x, 0, rival.y - point.y)
+		if not direction.is_zero_approx():
+			var heading := atan2(-direction.x, -direction.z)
+			figure.rotation.y = rotate_toward(figure.rotation.y, heading, delta * 24.0)
+	elif game.horde and figure != hero and actor.phase == Fighter.Phase.IDLE:
 		if direction.is_zero_approx():
 			direction = hero.position - figure.position
 		if not Vector2(direction.x, direction.z).is_zero_approx():

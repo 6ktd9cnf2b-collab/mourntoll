@@ -17,6 +17,7 @@ func run(check: Callable) -> void:
 		hero.reset()
 		hero.equip(id, "tower")
 		_strike(hero, id, check)
+		_chain(hero, id, check)
 	for id: String in Loot.ONE_HANDED:
 		for handle in ["long", "short"]:
 			hero.reset()
@@ -129,6 +130,47 @@ func _short_grip(hero: Figure, id: String, distance: float, check: Callable) -> 
 			check.call(absf(point.x) < 0.15 and absf(point.z + distance) < 0.14,
 				"Verkürzter Stoß mit " + label)
 	check.call(held, "Beide Hände entlang des Schafts bei " + label)
+
+
+func _chain(hero: Figure, id: String, check: Callable) -> void:
+	hero.reset()
+	hero.pose(0.0, false, -1.0, -1.0, false)
+	var ready := _head(hero)
+	var stats: Dictionary = Loot.STRIKES[id] if id else Fighter.HERO
+	var prepared := INF
+	var jump := 0.0
+	var near := INF
+	var reach: float = stats.reach - Weapon.grip_distance(id)
+	hero.chaining = true
+	for step in [1, 2, 3, 4, 1]:
+		hero.follow_up = step % 2 == 0
+		hero.combo = step
+		var before := _head(hero)
+		var impact := ceili(stats.windup / DT - 0.00001)
+		for i in ceili((stats.windup + stats.recovery) / DT - 0.00001):
+			var t := i * DT
+			hero.pose(DT, false, t / stats.windup if i < impact else -1.0,
+				(t - stats.windup) / stats.recovery if i >= impact else -1.0, false)
+			if i == 0:
+				jump = maxf(jump, before.distance_to(_head(hero)))
+			var grip := hero._weapon.transform
+			var face := hero._wardrobe.neck.transform * (Vector3.UP * 0.15)
+			var along := Geometry3D.get_closest_point_to_segment(face,
+				grip.origin, grip * (Vector3.FORWARD * reach))
+			near = minf(near, face.distance_to(along))
+		prepared = minf(prepared, ready.distance_to(_head(hero)))
+	var label: String = Loot.NAMES[id] if id else "Startklinge"
+	check.call(prepared > 0.12 and jump < 0.13,
+		"%s führt direkt zum nächsten Hieb (Vorlage %.3f m, Übergang %.3f m)" % [label, prepared, jump])
+	check.call(near > 0.17, "%s hält die Kapuze auch in der Schlagfolge frei (%.3f m)" % [label, near])
+	hero.chaining = false
+	hero.combo = 0
+	var before := _head(hero)
+	hero.pose(DT, false, -1.0, -1.0, false)
+	check.call(before.distance_to(_head(hero)) < 0.22, label + " löst die Folge ohne Sprung")
+	for i in 12:
+		hero.pose(DT, false, -1.0, -1.0, false)
+	check.call(_head(hero).distance_to(ready) < 0.001, label + " kehrt nach dem Abbruch in die Deckung zurück")
 
 
 func _cancel(hero: Figure, check: Callable) -> void:

@@ -94,6 +94,12 @@ der Pilger die Spitze gleich wieder zurück. Steht der Gegner schon nahe,
 greift er an Pike, Gruftgabel und Hellebarde weiter vorn am Schaft.
 Reichweite, Schaden und Erholungszeit bleiben gleich.
 
+Bleibt dein Ziel in Reichweite, gehen Griff und Schultern schon beim
+Ausschwingen in die Vorbereitung für den nächsten Hieb über. Halte die
+linke Maustaste gedrückt, um nach einem tödlichen Treffer gleich zum
+nächsten Gegner weiterzudrehen. Die Zeigerrichtung beeinflusst die
+Zielwahl. Ein Klick auf freien Boden bricht die Schlagfolge ab.
+
 Bronzeklinge und Äxte ziehen Flammen und Funken hinter sich her.
 Grabdolch und Stangenwaffen hinterlassen Frostsplitter. Bei Zweihänder
 und Schlagwaffen springen Blitze zwischen den getroffenen Gegnern über.

@@ -55,4 +55,42 @@ func run(check: Callable) -> void:
 		for actor: Node3D in [scene.hero, scene.camera, scene.warden]:
 			check.call(actor.get_global_transform_interpolated().origin.distance_to(actor.global_position) < 0.001,
 				"Kein Bildsprung vom alten Standort bei der Ankunft in " + region)
+	_change_target(scene, check)
 	scene.free()
+
+
+func _change_target(scene: Duel, check: Callable) -> void:
+	scene.set_physics_process(false)
+	scene.sound.muted = true
+	var game := scene.game
+	game.hero_pos = Vector2(-4, 2)
+	game.setup(["skeleton_sword", "skeleton_sword"], Vector2.ZERO,
+		[game.hero_pos + Vector2.RIGHT, game.hero_pos + Vector2.LEFT])
+	game.warden.hp = 1
+	game.enemies[1].fighter.damage = 0
+	var hero := scene.hero
+	hero.position = scene._world(game.hero_pos)
+	scene._spawn()
+	scene._update_view(0.0)
+	var ready := hero._chest.transform * hero._weapon.transform
+	game.attack()
+	game.hold(Vector2.RIGHT)
+	var turn := 0.0
+	var connected := false
+	var second := game.enemies[1]
+	var hp := second.fighter.hp
+	for tick in 90:
+		var before := hero.basis.z
+		var previous := hero._chest.transform * hero._weapon.transform
+		var first := game.combo == 1
+		scene._physics_process(1.0 / 60.0)
+		turn = maxf(turn, before.angle_to(hero.basis.z))
+		if first and game.combo == 2:
+			var grip := hero._chest.transform * hero._weapon.transform
+			connected = grip.origin.distance_to(ready.origin) > 0.12 and grip.origin.distance_to(previous.origin) < 0.1
+		if second.fighter.hp < hp:
+			break
+	var aim := game.hero_pos.direction_to(second.pos)
+	check.call(connected, "Nach dem ersten Treffer führt der Griff direkt zur Rückhand am nächsten Ziel")
+	check.call(second.fighter.hp < hp and turn < 0.5 and -hero.basis.z.dot(Vector3(aim.x, 0, aim.y)) > 0.99,
+		"Beim Zielwechsel dreht der Pilger stetig und trifft die Wache hinter sich")

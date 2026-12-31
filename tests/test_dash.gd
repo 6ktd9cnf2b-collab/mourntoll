@@ -1,0 +1,149 @@
+extends RefCounted
+
+const Encounter = preload("res://game/encounter.gd")
+const Journey = preload("res://game/journey.gd")
+const STEP := 1.0 / 60.0
+
+
+func run(check: Callable) -> void:
+	var probe := Encounter.new()
+	check.call(probe.has_method("dodge"), "Zum Zeiger spurten")
+	if not probe.has_method("dodge"):
+		return
+	for id in ["pilgrim", "sentinel", "ranger"]:
+		_distance(id, check)
+	_collision(check)
+	_cancel(check)
+	_danger(check)
+	await _controls(check)
+
+
+func _distance(id: String, check: Callable) -> void:
+	var trip := Journey.new(1873)
+	trip.choose_calling(id)
+	trip.explore("fen")
+	var game: Variant = Encounter.new()
+	trip.inventory.apply_to(game.hero)
+	var start := Vector2(-4, 3)
+	game.hero_pos = start
+	var goal := start + Vector2.RIGHT * 10
+	var reach: float = {"pilgrim": 3.0, "sentinel": 2.7, "ranger": 3.6}[id]
+	game.attack()
+	game.hold(Vector2.UP)
+	check.call(game.dodge(goal) and not game.attacking and not game.holding, "Angriff lösen " + id)
+	check.call(game.hero_pos == start, "Keine Teleportation " + id)
+	game.advance(STEP * 6)
+	var middle: Vector2 = game.hero_pos
+	check.call(middle.x > start.x and middle.x < start.x + reach and game.dash.drive > 0.8,
+		"Spurt im Gange " + id)
+	check.call(not game.dodge(start), "Keine Umkehr per zweitem Spurt")
+	for i in 12:
+		game.advance(STEP)
+	check.call(game.hero_pos.is_equal_approx(start + Vector2.RIGHT * reach)
+		and is_zero_approx(game.dash.drive), "Klassenreichweite und Landung " + id)
+	check.call(not game.dodge(start), "Erholzeit nach dem Landen " + id)
+	for i in 103:
+		game.advance(STEP)
+	check.call(game.dodge(start), "Nach zwei Sekunden erneut bereit " + id)
+
+
+func _collision(check: Callable) -> void:
+	var game: Variant = Encounter.new()
+	game.hero_pos = Vector2(-3, -1)
+	check.call(game.dodge(Vector2(2, -1)), "Bis zum Hindernis spurten")
+	game.advance(0.27)
+	check.call(game.hero_pos.x < -2.13 and game.hero_pos.x > -2.16 and game.room.walkable(game.hero_pos),
+		"Vor dem Pfeiler mit Körperabstand stehen")
+	game = Encounter.new()
+	game.hero_pos = Vector2(-3, 2)
+	game.warden_pos = Vector2(-1, 2)
+	game.dodge(Vector2.RIGHT * 4 + Vector2.DOWN * 2)
+	game.advance(0.26)
+	check.call(game.hero_pos.x < -1.7 and game.hero_pos.x > -1.85,
+		"Durch lebende Gegner führt kein Spurt")
+	game = Encounter.new()
+	game.hero_pos = Vector2(-4, 2)
+	game.dodge(Vector2(2, 2))
+	game.advance(0.08)
+	game.warden_pos = game.hero_pos + Vector2.RIGHT
+	game.advance(0.18)
+	check.call(game.hero_pos.distance_to(game.warden_pos) >= 0.75, "Ein eintretender Gegner stoppt den Spurt")
+	game = Encounter.new()
+	var near: Vector2 = game.hero_pos + Vector2.LEFT * 0.87
+	check.call(not game.dodge(Vector2.INF) and not game.dodge(game.hero_pos)
+		and game.dodge(near), "Ungültige Ziele kosten keine Abklingzeit")
+	game.advance(0.26)
+	check.call(game.hero_pos.is_equal_approx(near), "Kurzes Ziel nicht überschießen")
+
+
+func _cancel(check: Callable) -> void:
+	var game: Variant = Encounter.new()
+	game.move_to(Vector2(-5, 2))
+	game.dodge(Vector2(-1, 2.4))
+	check.call(game.route.is_empty(), "Spurt verwirft den Laufweg")
+	game.advance(STEP)
+	var at: Vector2 = game.hero_pos
+	game.move_to(at + Vector2.DOWN)
+	game.advance(STEP)
+	check.call(game.hero_pos.y > at.y and is_equal_approx(game.hero_pos.x, at.x)
+		and game.dash.drive == 0.0, "Klick unterbricht, ohne die Wartezeit zu löschen")
+	check.call(not game.dodge(Vector2(-1, 2.4)), "Abbruch lädt den Spurt nicht auf")
+	game.setup(["hound"], Vector2(4, -4))
+	check.call(game.dash.cooldown == 0.0, "Nächste Welle mit frischem Spurt")
+	game.dodge(Vector2(-1, 2.4))
+	game.attack()
+	check.call(game.attacking and not game.dash.active(), "Direkter Wechsel zum Gegenangriff")
+
+
+func _danger(check: Callable) -> void:
+	var game: Variant = Encounter.new()
+	game.hero_pos = Vector2(-3, 2)
+	game.warden_pos = Vector2(-2, 2)
+	var foe: Encounter.Enemy = game.enemies[0]
+	foe.begin_attack(game.hero_pos, game.hero_pos, game.room)
+	foe.advance_attack(foe.fighter.windup - STEP * 0.5, game.hero, game.hero_pos, game.room)
+	game.dodge(Vector2(-6, 2))
+	game.advance(STEP)
+	check.call(game.hero.hp < game.hero.max_hp, "Zu spätes Ausweichen schützt nicht vor Schaden")
+	game.hero.take_damage(500)
+	check.call(not game.dodge(Vector2(-6, 2)), "Kein Spurt nach einer Niederlage")
+
+
+func _controls(check: Callable) -> void:
+	var tree: SceneTree = Engine.get_main_loop()
+	var scene: Variant = preload("res://game/duel.tscn").instantiate()
+	scene.store.path = "user://test-dash-%d.json" % Time.get_ticks_usec()
+	scene.sound.levels.path = scene.store.path + ".audio"
+	tree.root.add_child(scene)
+	scene.set_physics_process(false)
+	scene._begin()
+	var key := InputEventKey.new()
+	key.pressed = true
+	key.keycode = KEY_SPACE
+	tree.root.push_input(key)
+	check.call(not scene.game.dash.active(), "Im Dorf bleibt die Leertaste frei")
+	scene.journey.explore("fen")
+	scene._start()
+	await tree.process_frame
+	var start: Vector2 = scene.game.hero_pos
+	var aim := Vector2(0, -3)
+	var move := InputEventMouseMotion.new()
+	move.position = tree.root.get_final_transform() * scene.camera.unproject_position(scene._world(start + aim))
+	tree.root.push_input(move)
+	tree.root.push_input(key)
+	check.call(scene.game.dash.active(), "Leertaste startet im Gewölbe den Spurt")
+	scene._physics_process(STEP * 6)
+	var at: Vector2 = scene.game.hero_pos
+	var remaining: float = scene.game.dash.cooldown
+	check.call(at.distance_to(start) > 0.1 and start.direction_to(at).dot(aim.normalized()) > 0.99
+		and scene.hero.sprint > 0.8, "Spurtrichtung und Körperneigung folgen dem Mausziel")
+	scene._open_pause()
+	scene._physics_process(3.0)
+	check.call(scene.game.hero_pos == at and scene.game.dash.cooldown == remaining,
+		"Pause friert den Spurt und die Abklingzeit ein")
+	scene.pause_menu.close()
+	scene._restart()
+	check.call(not scene.game.dash.active() and scene.game.dash.cooldown == 0.0
+		and scene.hero.sprint == 0.0, "Wiederholung ohne alten Schwung")
+	scene.free()
+	await tree.process_frame

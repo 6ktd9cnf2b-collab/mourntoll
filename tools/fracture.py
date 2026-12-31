@@ -33,15 +33,24 @@ def fracture(name, pieces, force=1.0):
         end.z = obj.dimensions[axis] / 2 + 0.006
         landing = rng.randint(11, 15)
         spin = Vector((sin(angle), cos(angle), 0))
+        rolls = name == "Ossuary" and i == len(pieces) - 1
         obj.rotation_mode = "QUATERNION"
         for frame in range(19):
             t = min(frame / landing, 1)
             bounce = min(1, max(0, (frame - landing) / 3))
             pos = center.lerp(end, t * 0.94 + bounce * 0.06)
             pos.z += force * (arc_height(i) * t * (1 - t) + 0.32 * bounce * (1 - bounce))
+            if rolls:
+                # Der Schädel rollt nach dem Aufprall noch ein Stück in Flugrichtung.
+                roll = max(0, (frame - landing) / (18 - landing))
+                pos += Vector((cos(angle), sin(angle), 0)) * (0.25 * roll)
+                turn_back = Quaternion(spin, -1.32 * roll)
+                pos.z = max(pos.z, -min(((turn_back @ rest) @ v.co).z for v in obj.data.vertices))
             obj.location = pos
             turn = Quaternion(spin, tau * t)
             obj.rotation_quaternion = turn @ Quaternion().slerp(rest, t)
+            if rolls:
+                obj.rotation_quaternion = turn_back @ obj.rotation_quaternion
             obj.keyframe_insert("location", frame=frame)
             obj.keyframe_insert("rotation_quaternion", frame=frame)
     whole.build(name)

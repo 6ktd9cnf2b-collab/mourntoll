@@ -18,6 +18,8 @@ func run(check: Callable) -> void:
 		_other_rooms(scene, props, check)
 		_variants(scene, props, "crate", check)
 		_variants(scene, props, "barrel", check)
+		_variants(scene, props, "grave", check, 1)
+		_variants(scene, props, "bones", check, 1)
 	scene.sound.stop()
 	scene.queue_free()
 	await tree.process_frame
@@ -101,7 +103,7 @@ func _other_rooms(scene, props, check: Callable) -> void:
 			scene._clear_remains()
 
 
-func _variants(scene, props, kind: String, check: Callable) -> void:
+func _variants(scene, props, kind: String, check: Callable, count := 4) -> void:
 	var seen := {}
 	var crypt = scene.get_node("Crypt")
 	var plan = preload("res://game/dungeon.gd").new(42, 0)
@@ -118,7 +120,7 @@ func _variants(scene, props, kind: String, check: Callable) -> void:
 				if prop.get_meta("kind") != kind:
 					continue
 				var form: int = prop.get_meta("variant", -1)
-				if form < 0:
+				if form < 0 or not prop is MeshInstance3D:
 					check.call(false, "Fehlende Bauform für " + kind)
 					return
 				seen[form] = prop.mesh
@@ -136,11 +138,13 @@ func _variants(scene, props, kind: String, check: Callable) -> void:
 				props.advance(1.0)
 				check.call(props.flying.is_empty(), "Flug endet")
 				for part in prop.get_children():
-					var bounds: AABB = part.transform * part.get_aabb()
+					var lowest := INF
+					for v: Vector3 in part.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+						lowest = minf(lowest, (part.transform * v).y)
 					var pos: Vector3 = prop.transform * part.position
 					var ground: float = crypt.floor_height(Vector2(pos.x, pos.z))
-					check.call(absf(bounds.position.y - ground) < 0.02,
+					check.call(absf(lowest - ground) < 0.02,
 						"Bruchstück ruht am Boden")
-	check.call(seen.size() == 4 and seen.values().all(func(m): return seen.values().count(m) == 1),
-		"Vier verschiedene Modelle für " + kind)
+	check.call(seen.size() == count and seen.values().all(func(m): return seen.values().count(m) == 1),
+		"%d verschiedene Modelle für %s" % [count, kind])
 	props.reset()

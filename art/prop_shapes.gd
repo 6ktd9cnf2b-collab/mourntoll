@@ -2,17 +2,17 @@ extends RefCounted
 
 const Architecture = preload("res://art/architecture.gd")
 const Models = preload("res://art/models.gd")
+const TOMB = preload("res://art/ossuary.glb")
 const BARRELS = preload("res://art/barrels.glb")
 const CRATES = preload("res://art/crates.glb")
 const KINDS := ["barrel", "crate", "grave", "bones"]
 const OAK := Color("ac7343")
-const IRON := Color("504949")
-const STONE := Color("a19687")
-const BONE := Color("d9c39d")
 var parts := Architecture.Parts.new()
 
 
 static func create(parent: Node3D, kind: String, variant: int, ashlar: Mesh, masonry: Material) -> Node3D:
+	if kind in ["grave", "bones"]:
+		return _model(parent, TOMB, "Headstone" if kind == "grave" else "Ossuary")
 	if kind == "barrel":
 		return _model(parent, BARRELS, "Barrel%d" % variant)
 	if kind == "crate":
@@ -31,37 +31,12 @@ static func _model(parent: Node3D, library: PackedScene, id: String) -> MeshInst
 
 func _init(kind: String) -> void:
 	match kind:
-		"grave": _grave()
-		"bones": _bones()
 		"ice": _ice()
 		"stump": _stump()
 
 
 func _piece(at: Vector3, size: Vector3, color: Color, turn := Basis.IDENTITY) -> void:
 	parts.add(Transform3D(turn * Basis.from_scale(size), at), color)
-
-
-func _grave() -> void:
-	_piece(Vector3.UP * 0.085, Vector3(0.8, 0.17, 0.38), STONE.darkened(0.26))
-	for i in 3:
-		_piece(Vector3.UP * (0.28 + i * 0.218), Vector3(0.58, 0.218, 0.19), STONE)
-	_piece(Vector3.UP * 0.86, Vector3(0.64, 0.09, 0.24), STONE.darkened(0.15))
-	_piece(Vector3.UP * 0.945, Vector3(0.44, 0.096, 0.205), STONE)
-	_piece(Vector3(0, 0.56, 0.102), Vector3(0.067, 0.42, 0.03), IRON)
-	_piece(Vector3(0, 0.64, 0.103), Vector3(0.29, 0.066, 0.03), IRON)
-
-
-func _bones() -> void:
-	for i in 7:
-		var frame := Basis(Vector3.UP, 2.4 * i)
-		var at := frame.z * (0.24 - i * 0.035) + Vector3.UP * (0.05 + 0.028 * i)
-		_piece(at, Vector3(0.57, 0.055, 0.055), BONE, frame)
-		for side: int in [-1, 1]:
-			_piece(at + frame.x * side * 0.27, Vector3(0.09, 0.095, 0.11), BONE, frame)
-	_piece(Vector3(0, 0.37, 0), Vector3(0.26, 0.23, 0.29), BONE)
-	_piece(Vector3(0, 0.27, 0.11), Vector3(0.17, 0.081, 0.098), BONE)
-	for side: int in [-1, 1]:
-		_piece(Vector3(0.063 * side, 0.36, 0.148), Vector3(0.071, 0.073, 0.023), IRON)
 
 
 func _ice() -> void:

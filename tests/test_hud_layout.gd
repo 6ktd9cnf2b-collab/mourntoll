@@ -91,6 +91,7 @@ func run(check: Callable) -> void:
 	await _pair(hud, trip.run.game, viewport, camera, check)
 	await _distant_pair(hud, trip.run.game, viewport, camera, check)
 	await _player_space(hud, trip.run.game, viewport, camera, check)
+	await _ambush(hud, trip.run.game, viewport, camera, check)
 	await _reward(hud, viewport, camera, check)
 	await _near_door(hud, viewport, camera, check)
 	await _mold(hud, viewport, camera, check)
@@ -323,6 +324,29 @@ func _player_space(hud: Probe, game: Duel.Encounter, viewport: SubViewport, came
 				var bars := hud._enemy_bars
 				check.call(bars.size() == count and not bars.any(func(bar: Rect2): return bar.intersects(keep)),
 					"Kopf und Parade bleiben frei bei %d Balken, %s und Sichtweite %s" % [count, extent, view])
+
+
+func _ambush(hud: Probe, game: Duel.Encounter, viewport: SubViewport, camera: Camera3D,
+		check: Callable) -> void:
+	game.setup(["cantor", "gnome"], Vector2(6, 5))
+	game.ambush(["gnome", "skeleton_pike"], game.hero_pos, false)
+	for extent in [Vector2(1280, 800), Vector2(1728, 800), Vector2(1280, 1280)]:
+		viewport.size = Vector2i(extent)
+		hud.size = extent
+		camera.size = Duel.HALL_VIEW.y
+		for offset: Vector2 in [Vector2.ZERO, Vector2(-14, -14), Vector2(14, -14)]:
+			for i in game.enemies.size():
+				game.enemies[i].pos = offset + Vector2.RIGHT.rotated(i * PI / 2) * 1.5
+			hud.queue_redraw()
+			await viewport.get_tree().process_frame
+			await viewport.get_tree().process_frame
+			var bars := hud._enemy_bars
+			var separate := bars.size() == 4
+			for i in bars.size():
+				separate = separate and Rect2(Vector2.ZERO, extent).encloses(bars[i])
+				for j in i:
+					separate = separate and not bars[i].intersects(bars[j])
+			check.call(separate, "Hinterhalt und Kantor behalten lesbare Balken bei %s und %s" % [extent, offset])
 
 
 func _reward(hud: Probe, viewport: SubViewport, camera: Camera3D, check: Callable) -> void:

@@ -50,6 +50,7 @@ const INK := Color("080b12e8")
 const BLOOD := Color("c23e34")
 const MINT := Dialog.MINT
 const PARRY_HEIGHT := 2.22
+const ENEMY_BAR := Rect2(-110, -63, 220, 91)
 
 var _game: Encounter
 var _camera: Camera3D
@@ -1261,6 +1262,33 @@ func _bar_right(y: float) -> float:
 	return size.x - (330 if y < top else 114)
 
 
+# Die Wachen behalten ihre Anzeigen und Klickziele. Für jeden weiteren
+# Gegner erst seitlich ausweichen, bei vollen Reihen nach oben oder unten.
+func _ambush_bar(p: Vector2) -> Vector2:
+	var head := _screen(_game.hero_pos, PARRY_HEIGHT)
+	var keep := Rect2(head - Vector2(24, 18), Vector2(48, 50))
+	for row: int in [0, -1, 1, -2, 2, -3, 3]:
+		var y := p.y + row * (ENEMY_BAR.size.y + 5)
+		if y < (116 if save_failed else 76) or y > _playfield_bottom() - 28:
+			continue
+		var left := _bar_left(y)
+		var right := _bar_right(y)
+		var best := Vector2.INF
+		var candidates := PackedFloat32Array([clampf(p.x, left, right)])
+		for bar in _enemy_bars:
+			candidates.append(bar.position.x - ENEMY_BAR.end.x - 6)
+			candidates.append(bar.end.x - ENEMY_BAR.position.x + 6)
+		for x in candidates:
+			if x < left or x > right or absf(x - p.x) >= absf(best.x - p.x):
+				continue
+			var rect := Rect2(Vector2(x, y) + ENEMY_BAR.position, ENEMY_BAR.size)
+			if not keep.intersects(rect) and not _enemy_bars.any(rect.intersects):
+				best = Vector2(x, y)
+		if best.is_finite():
+			return best
+	return p
+
+
 func _frost_mark(at: Vector2) -> void:
 	# Zwei versetzte Hälften unterscheiden die Marke auch ohne Farbe vom Ziel.
 	for side: int in [-1, 1]:
@@ -1403,8 +1431,8 @@ func _enemy() -> void:
 		var enemy := foe.fighter
 		if enemy.hp == 0 or (_game.squad and not foe.from_corner):
 			continue
-		var p := points[i]
-		_enemy_bars.append(Rect2(p - Vector2(110, 63), Vector2(220, 91)))
+		var p := _ambush_bar(points[i]) if foe.from_corner else points[i]
+		_enemy_bars.append(Rect2(p + ENEMY_BAR.position, ENEMY_BAR.size))
 		var body := _screen(foe.pos, _bar_height(foe.kind) * 0.4)
 		if _offscreen(body):
 			var handle := Rect2(p - Vector2(110, 48), Vector2(220, 60))

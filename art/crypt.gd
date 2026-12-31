@@ -32,6 +32,8 @@ const EXIT_YOKE := Vector3(0, 2.67, Room.BOUNDS.position.y + 0.32)
 const RING_TIME := 2.4
 const LIGHT_OFFSET := Vector3(-1.32, 3.2, 0.58)
 
+# Die Shader selbst halten, solange die Räume für die Reise bereitstehen.
+var _shaders: Dictionary[Shader, RID] = {}
 var _depth := 0
 var _area := Room.BOUNDS
 var _hall: Hall
@@ -64,6 +66,18 @@ func _init() -> void:
 		_ashlar = Ashlar.build()
 	_flame.shader = FLAME
 	_flame.set_shader_parameter("grain", Ashlar.grain())
+
+
+func _ready() -> void:
+	# Erst das Titelbild zeigen. Danach kann Metal die übrigen Shader
+	# schon vorbereiten, während der Spieler noch im Dorf ist.
+	var tree := get_tree()
+	await tree.process_frame
+	await tree.process_frame
+	for file in ResourceLoader.list_directory("res://art"):
+		if file.ends_with(".gdshader"):
+			var shader: Shader = load("res://art/" + file)
+			_shaders[shader] = shader.get_rid()
 
 
 func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 0, chamber := false) -> void:

@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Crypt = preload("res://art/crypt.gd")
 const Room = preload("res://game/room.gd")
 const Duel = preload("res://game/duel.gd")
 const Village = preload("res://art/village.gd")
@@ -17,15 +18,14 @@ func _first_view(scene: Duel, check: Callable) -> void:
 	await tree.process_frame
 	await tree.process_frame
 	await tree.process_frame
-	var crypt := scene.get_node("Crypt")
-	var ready: Variant = crypt.get("_shaders")
-	check.call(ready is Dictionary and not ready.is_empty(), "Raumshader bereits im Titelbild vorbereiten")
-	if ready is Dictionary:
-		for file in DirAccess.get_files_at("res://art"):
-			if file.ends_with(".gdshader"):
-				var shader: Shader = load("res://art/" + file)
-				check.call(ready.has(shader) and ready[shader].is_valid() and ready[shader] == shader.get_rid(),
-					"Vor dem Aufbruch beim Renderer angemeldet " + file)
+	var crypt: Crypt = scene.get_node("Crypt")
+	var shaders := crypt._shaders
+	check.call(not shaders.is_empty(), "Raumshader bereits im Titelbild vorbereiten")
+	for file in DirAccess.get_files_at("res://art"):
+		if file.ends_with(".gdshader"):
+			var shader: Shader = load("res://art/" + file)
+			check.call(shaders.has(shader) and shaders[shader].is_valid() and shaders[shader] == shader.get_rid(),
+				"Vor dem Aufbruch beim Renderer angemeldet " + file)
 	check.call(scene.menu.visible and not crypt.visible and not scene.descent,
 		"Vorbereitung öffnet keine Räume und startet keine Reise")
 

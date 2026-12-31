@@ -51,6 +51,20 @@ einer Obergrenze von 120 Bildern pro Sekunde dauerte der Weg jeweils
 rund sieben Sekunden. Vor der Änderung war die Position der Figur in
 422 von 844 Bildern identisch zum vorigen Bild, danach in einem von 844.
 
+## Erster Besuch eines Gebiets
+
+Kurz nach dem ersten Titelbild meldet das Spiel die Shader für die
+Räume beim Renderer an. So kann er sie schon vor der ersten Überfahrt
+vorbereiten. Der [Landschaftstest](../tests/test_landscapes.gd) prüft
+die Registrierung im Startmenü vor der Wahl von **Neues Spiel**.
+
+Für den Vergleich unter Metal die macOS-App in einem frischen Testprofil
+starten und nacheinander Erlenbruch, Frostchor und Nachtwald besuchen.
+Den längsten Bildabstand beim ersten Betreten getrennt vom laufenden
+Kampf messen. Beim zweiten Besuch profitiert auch der frühere Stand
+von den bereits vorbereiteten Shadern. Wie lange der erste Start dauert,
+hängt unter anderem vom Grafikcache ab.
+
 ## Geprüfte Hürden
 
 | Beobachtung und Ursache | Änderung und Nachprüfung |

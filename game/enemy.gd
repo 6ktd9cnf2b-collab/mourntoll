@@ -40,7 +40,8 @@ const AFTERSHOCK_DELAY := 0.85
 const AFTERSHOCK_DAMAGE := 9
 const CHANT_REACH := 6.0
 const DRAIN := 10
-const PARRY_WINDOW := 0.32
+const PARRY_WINDOW := 0.50
+const PERFECT_WINDOW := 0.12
 const BOWS := ["archer", "skeleton_axe"]
 const SPEARS := ["lancer", "skeleton_pike"]
 const BLADES := ["skeleton_sword", "gnome"]
@@ -209,9 +210,9 @@ func parryable() -> bool:
 	return kind in BLADES or kind in SPEARS or kind in BOWS
 
 
-func parry_open() -> bool:
+func parry_open(window := PARRY_WINDOW) -> bool:
 	var remaining := (1.0 - fighter.progress()) * fighter.windup
-	return remaining <= PARRY_WINDOW or is_equal_approx(remaining, PARRY_WINDOW)
+	return remaining <= window or is_equal_approx(remaining, window)
 
 
 func advance_attack(delta: float, hero: Fighter, point: Vector2, room: Room, guarded := false) -> bool:

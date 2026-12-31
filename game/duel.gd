@@ -1347,6 +1347,8 @@ func _physics_process(delta: float) -> void:
 		return
 	sound.listen(game.hero_pos)
 	if defending and game.hero.counter:
+		if game.hero.perfect_counter:
+			$HUD.notice("Perfekt!", 900)
 		sound.play(&"blade", game.hero_pos)
 		hero.trail.clash(hero.position, warden.position)
 	elif not swinging and game.hero.phase == Fighter.Phase.WINDUP:

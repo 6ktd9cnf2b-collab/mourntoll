@@ -59,6 +59,7 @@ var hero_pos := Vector2(-3.7, 2.4)
 var alert := false
 var attacking := false
 var guarding := false
+var _perfect_guard := false
 var counter_stepped := false
 var route := PackedVector2Array()
 var toll: Toll
@@ -403,6 +404,7 @@ func parry() -> bool:
 	attack(index)
 	hero.cancel_attack()
 	guarding = true
+	_perfect_guard = foe.parry_open(Enemy.PERFECT_WINDOW)
 	return true
 
 
@@ -456,7 +458,7 @@ func advance(delta: float) -> void:
 			# Auch wenn der Kontakt zwischen zwei Physiktakten liegt, beginnt
 			# der Konter direkt am Trefferzeitpunkt.
 			var rest := maxf(0.0, delta - remaining)
-			hero.prepare_counter()
+			hero.prepare_counter(_perfect_guard)
 			_approach_target(rest * COUNTER_SPEED)
 			_advance_strike(rest)
 		if defended and enemy.fighter.phase != Fighter.Phase.WINDUP:

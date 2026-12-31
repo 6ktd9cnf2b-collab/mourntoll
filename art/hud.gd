@@ -1209,9 +1209,9 @@ func _combat_tip(right: Vector2) -> void:
 		_text(right + Vector2(0, 26), hint, 18, PAPER)
 		return
 	if _game.hero.counter:
-		_text(right, "Pariert!", 20, MINT)
+		_text(right, "Perfekt!" if _game.hero.perfect_counter else "Pariert!", 20, MINT)
 		var reply: String = "Pfeil zurück" if _game.reflecting() else TECHNIQUES[_game.hero.technique]
-		var factor := ("%.1f" % Fighter.COUNTER_FACTOR).replace(".", ",")
+		var factor := ("%.1f" % _game.hero.counter_factor()).replace(".", ",")
 		_text(right + Vector2(0, 26), reply + "   ·   " + factor + "× Schaden", 17, PAPER)
 		return
 	if _game.sentries and _game.enemies[_game.target_index].waiting:
@@ -1242,11 +1242,15 @@ func _escape_hint(foe: Enemy) -> String:
 func _parry_hint(right: Vector2, foe: Enemy) -> void:
 	var start := right - Vector2(126, 38)
 	var length := 252.0
-	var window := length * Enemy.PARRY_WINDOW / foe.fighter.windup
+	var window := length * minf(1.0, Enemy.PARRY_WINDOW / foe.fighter.windup)
+	var perfect := length * Enemy.PERFECT_WINDOW / foe.fighter.windup
 	var zone := start + Vector2.RIGHT * (length - window)
 	draw_rect(Rect2(start - Vector2(4, 4), Vector2(length + 8, 15)), INK)
 	draw_rect(Rect2(start, Vector2(length, 7)), Color("62554a"))
 	draw_rect(Rect2(zone, Vector2(window, 7)), MINT)
+	var end := start + Vector2.RIGHT * length
+	draw_rect(Rect2(end - Vector2(perfect, 3), Vector2(perfect, 13)), INK)
+	draw_rect(Rect2(end - Vector2(perfect, 3), Vector2(perfect, 13)), GOLD, false, 2.0)
 	draw_line(zone + Vector2.UP * 4, zone + Vector2.DOWN * 11, PAPER, 2)
 	var cursor := start + Vector2(length * foe.fighter.progress(), 3.5)
 	_diamond(cursor, 10, INK)
@@ -1256,6 +1260,8 @@ func _parry_hint(right: Vector2, foe: Enemy) -> void:
 	var mark := _screen(_game.hero_pos, PARRY_HEIGHT)
 	draw_circle(mark, 17, INK)
 	draw_circle(mark, 15, MINT, false, 2.0, true)
+	if foe.parry_open(Enemy.PERFECT_WINDOW):
+		draw_circle(mark, 19, GOLD, false, 2.0, true)
 	_text(mark + Vector2.DOWN * 7, "F", 20, PAPER)
 
 

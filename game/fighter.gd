@@ -8,6 +8,7 @@ enum Phase { IDLE, WINDUP, RECOVERY }
 const Fighter = preload("res://game/fighter.gd")
 const Loot = preload("res://game/loot.gd")
 const COUNTER_FACTOR := 1.5
+const PERFECT_FACTOR := 2.0
 const HERO := {
 	"max_hp": 100, "damage": 15, "reach": 1.65, "windup": 0.22, "recovery": 0.65,
 }
@@ -28,6 +29,7 @@ var weapon_affix := ""
 var circle := false
 var follow_up := false
 var counter := false
+var perfect_counter := false
 var sequence := 0
 var weapon: Loot
 var interrupted := false
@@ -74,6 +76,7 @@ func begin_attack() -> bool:
 
 func cancel_attack() -> void:
 	counter = false
+	perfect_counter = false
 	if phase == Phase.WINDUP:
 		phase = Phase.IDLE
 
@@ -85,10 +88,15 @@ func reset_chain() -> void:
 	_next_follow_up = false
 
 
-func prepare_counter() -> void:
+func prepare_counter(perfect := false) -> void:
 	# Nur eine gelungene Parade darf die eigene Erholung abkürzen.
 	phase = Phase.IDLE
 	counter = true
+	perfect_counter = perfect
+
+
+func counter_factor() -> float:
+	return PERFECT_FACTOR if perfect_counter else COUNTER_FACTOR
 
 
 func interrupt() -> void:
@@ -115,7 +123,7 @@ func advance(delta: float, target: Fighter, distance: float, clear: bool) -> voi
 
 func strike_power(finisher: bool) -> int:
 	if counter:
-		return ceili(damage * COUNTER_FACTOR)
+		return ceili(damage * counter_factor())
 	return damage * 2 if finisher else damage
 
 
@@ -144,7 +152,7 @@ func advance_attack(delta: float, target: Fighter, hits: bool, finisher := false
 				target.take_damage(power)
 	if phase == Phase.RECOVERY and _finished(_rest):
 		phase = Phase.IDLE
-		counter = false
+		cancel_attack()
 		interrupted = false
 		# Bei einer Schlagfolge gehört der Rest des Takts zum nächsten Hieb.
 		return maxf(0.0, _elapsed - _rest)

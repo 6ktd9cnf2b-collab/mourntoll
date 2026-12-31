@@ -179,11 +179,17 @@ Ein Neustart beginnt bei null.
 ## Parade und Konter
 
 Sobald **F** über dem Pilger erscheint, drücke einmal **F** oder die
-**rechte Maustaste**. Dafür hast du die letzten 0,32 Sekunden vor dem
+**rechte Maustaste**. Dafür hast du die letzten 0,50 Sekunden vor dem
 Treffer Zeit. Der Pilger dreht sich zum Angreifer und wehrt den Schlag
 beim Kontakt ab. Er kontert automatisch oder lenkt den Pfeil zum Schützen
 zurück. Beides kostet keine Kraft. Ein Konter verursacht das Anderthalbfache
 des normalen Schadens, aufgerundet auf ganze Punkte.
+
+Der umrahmte Abschnitt am Balkenende und der doppelte Ring um **F**
+zeigen die letzten **0,12 Sekunden** an. Drückst du dann, erscheint beim
+Abwehren **Perfekt!** und der Konter verursacht doppelten Schaden. Mit
+der Startklinge sind das 30 statt 23 Punkte. Es zählt der Zeitpunkt des
+Drückens. Ein unterbrochener Angriff gibt keinen Bonus für den nächsten.
 
 Auch bei einer Pfeilsalve zeigt dir **F**, wann du einen Pfeil abwehren
 kannst. Achte weiterhin auf die zweite Schussbahn.

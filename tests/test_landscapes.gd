@@ -12,6 +12,24 @@ func run(check: Callable) -> void:
 		await _crossing(district, check)
 
 
+func _first_view(scene: Duel, check: Callable) -> void:
+	var tree := scene.get_tree()
+	await tree.process_frame
+	await tree.process_frame
+	await tree.process_frame
+	var crypt := scene.get_node("Crypt")
+	var ready: Variant = crypt.get("_shaders")
+	check.call(ready is Dictionary and not ready.is_empty(), "Raumshader bereits im Titelbild vorbereiten")
+	if ready is Dictionary:
+		for file in DirAccess.get_files_at("res://art"):
+			if file.ends_with(".gdshader"):
+				var shader: Shader = load("res://art/" + file)
+				check.call(ready.has(shader) and ready[shader].is_valid() and ready[shader] == shader.get_rid(),
+					"Vor dem Aufbruch beim Renderer angemeldet " + file)
+	check.call(scene.menu.visible and not crypt.visible and not scene.descent,
+		"Vorbereitung öffnet keine Räume und startet keine Reise")
+
+
 func _crossing(district: Vector2, check: Callable) -> void:
 	var scene: Duel = preload("res://game/duel.tscn").instantiate()
 	var tree: SceneTree = Engine.get_main_loop()
@@ -19,6 +37,8 @@ func _crossing(district: Vector2, check: Callable) -> void:
 	scene.sound.levels.path = scene.store.path + ".audio"
 	tree.root.add_child(scene)
 	scene.set_physics_process(false)
+	if district == Village.MILLER:
+		await _first_view(scene, check)
 	scene._begin()
 	scene.game.hero_pos = district
 	scene._update_view(0.0)

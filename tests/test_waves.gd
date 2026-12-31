@@ -63,11 +63,18 @@ func _formations(check: Callable) -> void:
 		run._wave = run._waves.size() - 1
 		run._setup_wave()
 		run.game.alert = true
-		for i in 200:
+		for i in 180:
+			run.advance(Pilgrim.STEP)
+		check.call(run.game.reserve in range(10, 21), "Nach drei Sekunden wartet noch etwa die halbe Gruppe")
+		for i in 240:
 			run.advance(Pilgrim.STEP)
 		check.call(run.game.enemies.size() == 31 and run.game.reserve == 0
 			and run.game.enemies[0].fighter.max_hp > run.game.enemies[1].fighter.max_hp,
 			"Volle Stärke der Wache und 30 Begleiter auf Ebene %d" % (depth + 1))
+		var kinds := run.game.enemies.slice(1).map(func(foe): return foe.kind)
+		check.call((kinds.count("archer") == 4 and kinds.count("gnome") == 26) if depth == 1
+			else (kinds.count("vampire") == 5 and kinds.count("hound") == 25),
+			"Die Zusammensetzung des Ansturms bleibt erhalten")
 
 
 func _horde(check: Callable) -> void:
@@ -177,6 +184,11 @@ func _room(run: Descent, waves: Array, check: Callable) -> void:
 			if i + 1 < game.enemies.size():
 				check.call(run.guarded() and game.alert and run.inventory.gold == gold,
 					"Teilsieg beendet den Kampf nicht")
+		if wave in [["gnome"], ["vampire"]]:
+			check.call(run.guarded() and run.fighting() and run.inventory.gold == gold
+				and not run.travel(Dungeon.HUB), "Ein früher Sieg über die Wache lässt die Reserve nachrücken")
+			check.call(Pilgrim.fight(run) and game.enemies.size() == 31 and game.reserve == 0,
+				"Auch nach tödlichem Q erscheinen und kämpfen alle 30 Begleiter")
 		if run.guarded():
 			check.call(run.inventory.gold == gold and not run.travel(Dungeon.HUB),
 				"Keine Prämie oder offene Tür zwischen den Wellen")

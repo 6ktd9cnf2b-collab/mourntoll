@@ -364,7 +364,7 @@ func _enter_room() -> void:
 	var threshold := descent.threshold(descent.forward())
 	$Crypt.guide_to(threshold)
 	var source := Vector2.INF if silence else threshold
-	sound.enter_room(source, 3 if chamber and not descent.completed else descent.depth)
+	sound.enter_room(source, 3 if chamber and not descent.completed else descent.depth, plan.expedition)
 	sound.listen(game.hero_pos)
 	_resize()
 	_update_view(0.0)
@@ -395,6 +395,8 @@ func _shatter(figure: Figure) -> void:
 
 func _spawn() -> void:
 	bursts.silence()
+	if descent.hazard:
+		descent.hazard.primed.connect(func(point: Vector2): sound.play(&"trap", point))
 	for figure in _figures:
 		figure.free()
 	_figures.clear()

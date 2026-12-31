@@ -1,5 +1,7 @@
 extends RefCounted
 
+signal primed(point: Vector2)
+
 const Encounter = preload("res://game/encounter.gd")
 const Expedition = preload("res://game/expedition.gd")
 const WARNING := 1.65
@@ -57,6 +59,8 @@ func advance(delta: float, game: Encounter, warded: bool) -> bool:
 			_axis = _axis.orthogonal()
 		warning = true
 		_time = WARNING
+		if not warded:
+			primed.emit(game.hero_pos)
 		return false
 	warning = false
 	_time = RESET

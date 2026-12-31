@@ -6,6 +6,10 @@ const Effects = preload("res://audio/effects.gd")
 
 const Levels = preload("res://audio/levels.gd")
 const Score = preload("res://audio/score.gd")
+const Expedition = preload("res://game/expedition.gd")
+const WILDERNESS := {
+	Expedition.FEN: Effects.MARSH, Expedition.FROST: Effects.ICE, Expedition.GROVE: Effects.FOREST,
+}
 const WEAPON_HITS := [&"blade", &"thrust", &"heavy"]
 
 var levels := Levels.new()
@@ -65,10 +69,10 @@ func suspend(paused: bool) -> void:
 		apply_levels()
 
 
-func enter_room(bell_position: Vector2, place := 0) -> void:
+func enter_room(bell_position: Vector2, place := 0, region := "") -> void:
 	_silence()
 	_depth = clampi(place, 0, 2)
-	_players[&"room"].stream = Effects.ambience(place)
+	_players[&"room"].stream = Effects.ambience(WILDERNESS.get(region, place))
 	_source = bell_position
 	_ring_in = 0.7
 	_active = true

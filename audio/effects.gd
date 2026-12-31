@@ -1,6 +1,9 @@
 extends RefCounted
 
 const RATE := 22050
+const MARSH := 4
+const ICE := 5
+const FOREST := 6
 # Jeweils Länge in Sekunden und maximaler linearer Pegel.
 const PROFILE := {
 	&"room": [5.4, 0.035],
@@ -8,6 +11,7 @@ const PROFILE := {
 	&"step": [0.16, 0.075],
 	&"attack": [0.22, 0.11],
 	&"warn": [0.59, 0.22],
+	&"trap": [0.48, 0.096],
 	&"hit": [0.33, 0.19],
 	&"blade": [0.23, 0.15],
 	&"thrust": [0.17, 0.17],
@@ -31,7 +35,7 @@ static func ambience(place: int) -> AudioStreamWAV:
 	# Die erste Anfrage beim Spielstart bereitet auch die späteren Ortswechsel vor.
 	if _rooms.is_empty():
 		var profile: Array = PROFILE[&"room"]
-		for index in range(-1, 4):
+		for index in range(-1, FOREST + 1):
 			var samples := _environment(index, roundi(profile[0] * RATE))
 			_rooms[index] = _wave(samples, profile[1], true)
 	return _rooms.get(place, _rooms[0])
@@ -68,8 +72,27 @@ static func _environment(place: int, frames: int) -> PackedFloat32Array:
 			3: # Gedämpfter Luftzug in der Glockenkammer.
 				draft = lerpf(draft, rumble, 0.015)
 				samples[i] = draft * (1.0 + 0.45 * sin(1.16 * t)) + rumble * 0.12
+			MARSH:
+				# Wasser unter den Stegen. Die Wellen heben das Schilf an.
+				var swell := 0.65 + 0.16 * sin(3.41 * t) + 0.08 * sin(8.15 * t)
+				samples[i] = (rumble * 0.69 + air * 0.22) * swell
+			ICE:
+				# Wind pfeift an einer Spalte, gefolgt von kurzen Eisrissen.
+				var gust := 0.64 + 0.26 * sin(t * 2.32) + 0.12 * sin(t * 3.49)
+				draft = lerpf(draft, rumble, 0.014)
+				var whistle := sin(2270.0 * t + 95.0 * sin(t * 1.16)) * (0.062 + draft)
+				samples[i] = (rumble * 0.72 + whistle * gust + air * 0.061) * gust
+			FOREST:
+				# Trockene Blätter rascheln in kurzen Böen im Unterholz.
+				var gust := 0.52 + 0.28 * sin(t * 3.49) + 0.18 * sin(t * 5.82)
+				ember = 0.15 * gust if rng.randf() < 0.0016 else ember * 0.995
+				draft = lerpf(draft, air, 0.064)
+				var leaves := (air - draft) * (gust * 0.19 + ember)
+				samples[i] = rumble * 0.62 + leaves + (noise - air) * (0.005 + ember * 0.67)
 	if place == 1:
 		_drops(samples, rng)
+	elif place in [MARSH, ICE]:
+		_cracks_and_bubbles(samples, rng, place == ICE)
 	# Überhang und Anfang mit gleicher Leistung überblenden, ohne Pause am Schleifenrand.
 	for i in overlap:
 		var weight := smoothstep(0.0, overlap, i)
@@ -94,6 +117,23 @@ static func _drops(samples: PackedFloat32Array, rng: RandomNumberGenerator) -> v
 			samples[offset + i] += wave
 			samples[offset + i + first] += wave * 0.32
 			samples[offset + i + second] += wave * 0.15
+
+
+static func _cracks_and_bubbles(samples: PackedFloat32Array, rng: RandomNumberGenerator, ice: bool) -> void:
+	for j in (5 if ice else 37):
+		var length := roundi(RATE * rng.randf_range(0.055, 0.19))
+		var start := rng.randi_range(0, samples.size() - length)
+		var pitch := rng.randf_range(730, 1650) if ice else rng.randf_range(250, 790)
+		var weight := rng.randf_range(0.079, 0.17) if ice else rng.randf_range(0.04, 0.11)
+		var bend := -620.0 if ice else 1790.0
+		for i in length:
+			var t := float(i) / RATE
+			var edge := smoothstep(0.0, 0.002, t) * (1.0 - float(i) / length)
+			var crack := rng.randf_range(-1, 1) * exp(-116.0 * t) if ice else 0.0
+			var ring := sin(TAU * t * (pitch + bend * t)) * exp(-33.0 * t)
+			if ice:
+				ring = 0.36 * (ring + sin(TAU * t * pitch * 1.65) * exp(-68.0 * t))
+			samples[start + i] += weight * edge * (crack + ring)
 
 
 static func _render(cue: StringName, duration: float, gain: float) -> AudioStreamWAV:
@@ -151,6 +191,12 @@ static func _sample(cue: StringName, t: float, noise: float, air: float, rumble:
 			var scrape := sin(phase * 636 + 2 * sin(phase * 5)) + 0.55 * sin(phase * 1103)
 			var grit := air * (1.0 + 0.5 * sin(phase * (24 + 26 * t)))
 			return (scrape * (0.21 + rumble) + grit) * sin(t * PI / PROFILE[cue][0])
+		&"trap":
+			# Vor dem Ausbruch lösen sich zwei kurze Knacklaute aus der Erde.
+			var first := exp(-880 * (t - 0.065) ** 2)
+			var second := exp(-470 * (t - 0.238) ** 2)
+			var rustle := air * (first + second * 0.83)
+			return rustle + 0.41 * sin(phase * (127 + 94 * t)) * (first + second)
 		&"hit":
 			var impact := noise * exp(-63 * t) + sin(phase * (152 - 350 * t)) * exp(-23 * t)
 			return impact + 0.22 * sin(phase * 1067) * exp(-13 * t)

@@ -25,11 +25,19 @@ Beim Ausholen eines Gegners senkt er sie kurzfristig auf 32 Prozent ab.
 ## Geräusche
 
 Die [Klangsynthese](../audio/effects.gd) erzeugt alle Geräusche im Spiel
-aus Schwingungen und gefiltertem Rauschen. Die neun Effekte verwenden
-Seed 1873. Für die fünf Umgebungen kommt der jeweilige Ortsindex von −1 bis
-3 hinzu. Godot hält die Monosignale mit 22.050 Hz und 16 Bit im Speicher.
+aus Schwingungen und gefiltertem Rauschen. Die zehn Effekte verwenden
+Seed 1873. Für die acht Umgebungen kommt der jeweilige Ortsindex von −1 bis
+6 hinzu. Godot hält die Monosignale mit 22.050 Hz und 16 Bit im Speicher.
 Vom knisternden Dorfherd geht es durch die hallende Krypta, vorbei an den
 Tropfen im Stollen und dem Dampf der Gießerei bis zum Luftzug in der Kammer.
+
+Die drei [Nebenpfade](ebenen.md#nebenpfade) haben eigene Geräusche.
+Im Erlenbruch gluckert Wasser unter den Stegen. Im Frostchor knackt
+das Eis im Wind. Im Nachtwald raschelt trockenes Laub in Böen. Die
+Musik der Vorkrypta läuft auch auf diesen Wegen. Vor jeder ungeschützten
+Falle hörst du am Ort der Markierung zwei kurze Knacklaute. Der Schrein
+lässt diese Warnung verstummen. Die sichtbaren Flächen bleiben erhalten,
+weil die Falle noch immer Gegner trifft.
 
 Die [Tonsteuerung](../audio/soundscape.gd) setzt die Glocke an den
 weiterführenden Weg. Beim Vorbeilaufen wandert das Läuten im Stereobild.
@@ -71,4 +79,6 @@ Läutens und die Hörbarkeit der Warnsignale im Vergleich zum stummen Spiel.
 
 Die [Mischpulttests](../tests/test_mix.gd) und die [lokalen Tests](../tests/test_sound.gd)
 prüfen unter anderem Raumwechsel, Stummschaltung, Signalrichtung und Spitzenpegel
-sowie Einsatz und Höhenanteil der Trefferklänge.
+sowie Einsatz und Höhenanteil der Trefferklänge. Der [Umgebungstest](../tests/test_ambience.gd)
+prüft die Lautstärke und die Übergänge der Schleifen. Er prüft auch
+die Fallenwarnung mit und ohne Schutz sowie bei stummem Spiel.

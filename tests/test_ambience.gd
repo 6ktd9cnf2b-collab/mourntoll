@@ -21,6 +21,8 @@ func run(check: Callable) -> void:
 	check.call(Effects.ambience(99) == Effects.ambience(0), "Unbekannte Orte verwenden die Krypta")
 	check.call(brightness[3] < brightness[0] and brightness[2] > brightness[0],
 		"Die Glockenkammer klingt dunkler, die Gießerei heller als die Krypta")
+	check.call(brightness[5] < brightness[4] and brightness[4] < brightness[6],
+		"Der Eiswind klingt dunkler als das Wasser, das Laub am hellsten")
 	await _expeditions(check)
 
 
@@ -46,6 +48,8 @@ func _expeditions(check: Callable) -> void:
 		if not trap:
 			check.call(false, "Getrenntes Signal beim ersten Aufleuchten der Falle")
 			continue
+		check.call(trap.stream.get_length() < trip.run.hazard.WARNING and trap.max_polyphony == 1,
+			"Die Vorwarnung klingt vor dem Ausbruch ab")
 		var game := trip.run.game
 		game.alert = true
 		var hazard := trip.run.hazard

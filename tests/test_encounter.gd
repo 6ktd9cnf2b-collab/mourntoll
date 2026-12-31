@@ -14,6 +14,7 @@ func run(check: Callable) -> void:
 	_test_duel(check)
 	_test_switch(check)
 	_watch(check)
+	_aimed_wall(check)
 	_ranged_hits(check)
 
 
@@ -55,6 +56,33 @@ func _watch(check: Callable) -> void:
 	run.attack(0)
 	run.advance(0.1)
 	check.call(game.attacking and game.hero_pos != after, "Ein Klick auf die verbliebene Wache bewegt die Figur")
+
+
+func _aimed_wall(check: Callable) -> void:
+	var run := _salt()
+	var game := run.game
+	run.skills.learn("wall")
+	game.hero_pos = Vector2(-1.3, 1.31)
+	var empty := game.hero_pos + Vector2.DOWN * 2
+	check.call(run.cast_spell("wall", empty).is_empty() and run.skills.mana == 70,
+		"Die Flammenwand lässt sich vor dem ersten Alarm frei setzen")
+	for step in 241:
+		run.advance(1.0 / 60)
+	check.call(not run.fighting() and game.enemies.all(func(foe): return foe.waiting)
+		and run.magic.active.is_empty(), "Eine leere Wand weckt auch nach vier Sekunden niemanden")
+	var lancer := game.enemies[1]
+	# Die Mitte 1,3 m hinter den Spieß legen, damit der Schütze außerhalb bleibt.
+	check.call(run.cast_spell("wall", lancer.pos + Vector2.UP * 1.3).is_empty() and not game.alert,
+		"Beim Zielen aus der Ferne bleibt es bis zum ersten Treffer ruhig")
+	run.advance(1.0 / 60)
+	check.call(run.fighting() and game.enemies[0].waiting and not lancer.waiting
+		and run.magic.hits == [1], "Nur der getroffene Gratspieß wird durch den Brand alarmiert")
+	run.restore(Dungeon.ENTRY, [], true, 100)
+	run.game.hero_pos = Vector2(-1.3, 1.31)
+	run.cast_spell("wall", run.game.enemies[1].pos)
+	run.advance(1.0 / 60)
+	check.call(run.magic.hits == [0, 1] and run.game.enemies.all(func(foe): return not foe.waiting),
+		"Liegt die Mitte direkt auf dem Gratspieß, brennen beide Posten")
 
 
 func _ranged_hits(check: Callable) -> void:

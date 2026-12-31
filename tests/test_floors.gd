@@ -121,8 +121,12 @@ func _return_path(trial: Descent) -> bool:
 			if room == Dungeon.CACHE and not trial.ground().is_empty():
 				return false
 		var weapons := trial.ground().keys().filter(func(item): return item.slot == Loot.WEAPON)
-		if trial.visited.size() != 4 or weapons.size() != 1 or trial.ground().size() != (2 if depth else 1):
+		var learned: bool = depth > 0 and Descent.BOOKS[depth][Dungeon.ENTRY] in trial.skills.spells
+		var expected := 2 if depth > 0 and not learned else 1
+		if trial.visited.size() != 4 or weapons.size() != 1 or trial.ground().size() != expected:
 			return false
 		if depth > 0 and not Pilgrim.visit(trial, Descent.UP):
 			return false
-	return trial.inventory.gold == gold and trial.inventory.bag.size() == 3
+	var armor := trial.inventory.bag.keys().filter(func(item): return item.slot == Loot.ARMOR)
+	return trial.inventory.gold == gold and armor.size() == 3 and (
+		trial.inventory.bag.size() == armor.size() + trial.inventory.tonics().size())

@@ -41,6 +41,20 @@ Im Dorf wandert er direkt in den Rucksack. Ist dafür kein Platz, bleibt das
 Fass samt Inhalt stehen. Die vier Dorffässer gibt es einmal pro Spielstand.
 In einem neuen Abstieg kannst du wieder Kisten und Fässer finden.
 
+## Beim Laufen sammeln
+
+Im Gewölbe und auf Nebenpfaden nimmst du Heiltränke und unbekannte
+Zauberbücher im Umkreis von **1,2 Metern** mit, auch beim Spurt. Mauern und
+Abgründe verhindern das. In der Pause (**Esc**) schaltest du diese Hilfe
+und das Sammeln von Ausrüstung getrennt um. Die Einstellungen bleiben
+beim Neustart erhalten. Anfangs bleibt Ausrüstung liegen.
+
+Tränke bleiben unbenutzt. Waffen und Rüstungen landen im Rucksack und
+belegen höchstens einen freien Schnellplatz. Ein Klick auf ein Teil öffnet
+beim Aufheben den Vergleich. Was nicht passt, bleibt liegen. Selbst
+abgelegte Teile sammelst du erst nach Verlassen des Bereichs wieder ein.
+Türen, Hebel und Auftragsobjekte bedienst du weiter selbst.
+
 ## Schnellauswahl
 
 Die Felder am unteren Bildschirmrand funktionieren per Klick und über
@@ -74,7 +88,7 @@ und Großansicht teilen sie. Ohne Auswahl siehst du die aktuelle Waffe.
 ## Zauberbücher
 
 Die teuflischen Magier hinterlassen beim Tod ein aufgeschlagenes Buch,
-solange du den jeweiligen Zauber noch nicht beherrschst. Klicke auf
+solange du den jeweiligen Zauber noch nicht beherrschst. Laufe am Buch vorbei oder klicke auf
 **Lesen** oder auf das Buch. Deine Figur läuft dorthin und lernt den Zauber
 sofort, auch bei vollem Rucksack. Ein Schloss auf der Leiste kennzeichnet
 noch fehlende Bücher.

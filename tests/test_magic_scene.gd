@@ -566,7 +566,7 @@ func _walk_over_book(tree: SceneTree, check: Callable) -> void:
 	var path := "user://test-passing-%d.json" % Time.get_ticks_usec()
 	var scene := _launch(tree, path)
 	scene.journey.depart()
-	scene._start()
+	scene._begin()
 	var trip := scene.journey
 	while trip.inventory.free_cells() > 0:
 		trip.inventory.pickup(Duel.Loot.make("tonic"))

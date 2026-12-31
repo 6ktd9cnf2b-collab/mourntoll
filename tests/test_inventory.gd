@@ -242,7 +242,7 @@ func _test_ground_shapes(check: Callable) -> void:
 
 func _passing(check: Callable) -> void:
 	var run := preload("res://game/descent.gd").new(1873)
-	run.set("auto_gear", true)
+	run.auto_gear = true
 	while run.inventory.free_cells() > 1:
 		run.inventory.pickup(Loot.make("tonic"))
 	var big := Loot.make("maul")

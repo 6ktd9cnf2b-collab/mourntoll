@@ -29,6 +29,7 @@ const NONE := -1
 const INSCRIPTION := -2
 const INSCRIPTIONS := ["candle", "ladle", "tongs", "chain"]
 const DROP_SPACING := 1.125
+const PICKUP_RADIUS := 1.2
 const ROOM_GOLD := 8
 const GUARDIAN_BONUS := 4
 const BOOKS := [
@@ -59,6 +60,7 @@ signal weir_requested
 signal mill_changed
 signal recovered
 signal picked_up(item: Loot)
+signal gathered(items: Array[Loot])
 signal learned(id: String)
 signal story_changed
 signal inscription_read(id: String)
@@ -94,6 +96,9 @@ var containers := PackedVector2Array()
 var guardian_bonus := 0
 var _destination := NONE
 var _target: Loot
+var auto_supplies := true
+var auto_gear := false
+var _skipped: Dictionary[Loot, bool] = {}
 var _waves: Array = []
 var _wave := 0
 var _delay := 0.0
@@ -114,6 +119,7 @@ func _enter(index: int, spawn: Vector2, hero: Fighter, previous := NONE) -> void
 	if magic:
 		magic.end_wave()
 	current = index
+	_skipped.clear()
 	arrived_from = previous if plan.passages and current != Dungeon.ENTRY else NONE
 	hazard = null
 	game = Encounter.new(plan.room(index), hero)
@@ -513,6 +519,7 @@ func break_container(slot: int, point: Vector2) -> Dictionary:
 func drop(item: Loot) -> void:
 	# Das Inventar übergibt den bereits entnommenen Gegenstand.
 	_place(item, game.hero_pos)
+	_skipped[item] = true
 
 
 func _place(item: Loot, origin: Vector2) -> void:
@@ -613,8 +620,10 @@ func advance(delta: float) -> void:
 	if finished():
 		magic.end_wave()
 		return
+	var origin := game.hero_pos
 	if _delay > 0.0:
 		game.advance(delta)
+		_gather(origin)
 		magic.advance(delta, game)
 		if game.route.is_empty():
 			_arrive()
@@ -655,7 +664,9 @@ func advance(delta: float) -> void:
 		# Die Szene verarbeitet zuerst noch die Treffer der bisherigen Gruppe.
 		_discover_corner(true)
 		_finish_wave()
+		_gather(origin)
 		return
+	_gather(origin)
 	_discover_corner()
 	if _destination == LEVER and game.hero_pos.distance_to(Channel.LEVER) <= Channel.REACH:
 		_destination = NONE
@@ -779,20 +790,65 @@ func _reward() -> Loot:
 	return floors[depth].reward(current)
 
 
+func _take(item: Loot) -> bool:
+	if not ground().has(item):
+		return false
+	if item.slot == Loot.BOOK:
+		if not skills.learn(item.spell):
+			return false
+	elif not inventory.pickup(item):
+		return false
+	ground().erase(item)
+	_skipped.erase(item)
+	return true
+
+
+func _gather(origin: Vector2) -> void:
+	var end := game.hero_pos
+	if origin.is_equal_approx(end) or ground().is_empty():
+		return
+	# Bei mehreren Wegpunkten darf die Abkürzung nicht durch eine Wand führen.
+	var straight := game.room.clear(origin, end)
+	var found: Array[Loot] = []
+	var full := false
+	for item: Loot in ground().keys():
+		var point: Vector2 = ground()[item]
+		if item in _skipped:
+			if end.distance_to(point) > PICKUP_RADIUS:
+				_skipped.erase(item)
+			continue
+		var gear := item.slot in [Loot.WEAPON, Loot.ARMOR] and auto_gear
+		var supplies := (item.id == "tonic" or item.slot == Loot.BOOK) and auto_supplies
+		if item == _target or not (gear or supplies):
+			continue
+		# Bei einem Spurt kann der ganze Sammelbereich zwischen zwei Takten liegen.
+		var near := Geometry2D.get_closest_point_to_segment(point, origin, end) if straight else end
+		if near.distance_to(point) > PICKUP_RADIUS or not game.room.clear(near, point):
+			continue
+		if _take(item):
+			found.append(item)
+		elif item.slot != Loot.BOOK:
+			_skipped[item] = true
+			full = true
+	if not found.is_empty():
+		ground_changed.emit()
+		gathered.emit(found)
+	if full:
+		bag_full.emit()
+
+
 func _arrive() -> void:
 	if _target != null:
 		var item := _target
 		_target = null
-		if item.slot == Loot.BOOK:
-			if skills.learn(item.spell):
-				ground().erase(item)
-				ground_changed.emit()
-				learned.emit(item.spell)
-		elif inventory.pickup(item):
-			ground().erase(item)
+		if _take(item):
 			ground_changed.emit()
-			picked_up.emit(item)
-		else:
+			if item.slot == Loot.BOOK:
+				learned.emit(item.spell)
+			else:
+				picked_up.emit(item)
+		elif item.slot != Loot.BOOK and ground().has(item):
+			_skipped[item] = true
 			bag_full.emit()
 	elif _destination == INSCRIPTION:
 		_destination = NONE

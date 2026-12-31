@@ -337,7 +337,14 @@ func _resize() -> void:
 	camera.size = maxf(view.y, view.x / viewport.aspect())
 
 
+func _pickup_options() -> void:
+	if descent:
+		descent.auto_supplies = sound.levels.auto_supplies
+		descent.auto_gear = sound.levels.auto_gear
+
+
 func _start() -> void:
+	_pickup_options()
 	village.hide()
 	$Crypt.show()
 	$Crypt.set_process(true)
@@ -356,6 +363,7 @@ func _start() -> void:
 	descent.eruption.connect(_erupt)
 	descent.ground_changed.connect(_refresh_loot)
 	descent.picked_up.connect(_inspect)
+	descent.gathered.connect(_gathered)
 	descent.learned.connect(_learned)
 	descent.story_changed.connect(_story_changed)
 	descent.inscription_read.connect(_read_inscription)
@@ -757,6 +765,24 @@ func _container_reward(reward: Dictionary) -> void:
 	_save()
 
 
+func _gathered(items: Array[Loot]) -> void:
+	if items.size() == 1 and items[0].slot == Loot.BOOK:
+		_learned(items[0].spell)
+		return
+	var labels := PackedStringArray()
+	for item in items:
+		var key := journey.inventory.quick_key(item)
+		if item.slot == Loot.BOOK:
+			key = journey.skills.spell_key(item.spell)
+		elif item.id == "tonic":
+			key = Inventory.TONIC_KEY
+		labels.append(item.title + (" [%d]" % key if key > 0 else ""))
+	sound.play(&"loot", game.hero_pos)
+	$HUD.refresh_quick()
+	$HUD.notice(" · ".join(labels))
+	_save()
+
+
 func _inspect(item: Loot) -> void:
 	sound.play(&"loot", game.hero_pos)
 	$HUD.refresh_quick()
@@ -999,6 +1025,7 @@ func _mix_changed() -> void:
 
 
 func _change_effects() -> void:
+	_pickup_options()
 	bursts.bright = sound.levels.bright
 	_levels_dirty = true
 	_save_levels()

@@ -49,6 +49,8 @@ func _books(trip: Journey, check: Callable) -> void:
 	for depth in 3:
 		for index: int in [Dungeon.ENTRY, Dungeon.EXIT]:
 			var run := trip.run
+			# Hier prüfen wir das gezielte Lesen nach dem Laden.
+			run.auto_supplies = false
 			var books := run.ground().keys().filter(func(item): return item.slot == "book")
 			check.call(books.is_empty(), "Kein Buch vor dem Tod eines Magiers")
 			check.call(Pilgrim.fight(run), "Auch ohne Zauber ist der Raum zu schaffen")

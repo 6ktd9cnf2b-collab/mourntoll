@@ -21,6 +21,11 @@ kommst du mit einem Klick zurück.
 
 ## Inventar und Schnellauswahl
 
+Im Gewölbe und auf Nebenpfaden sammelst du Heiltränke und neue Zauberbücher
+beim Laufen und Spurten ein. Unter **Esc** kannst du das abschalten und die
+Aufnahme von Ausrüstung getrennt aktivieren. Ein Klick auf eine Waffe oder
+Rüstung öffnet nach dem Aufheben weiterhin den Vergleich.
+
 Drücke **I**. Ein Klick zeigt die Werte, ein **Doppelklick** legt eine
 Waffe oder Rüstung an. In der Mitte siehst du die Waffe als vergrößertes
 3D-Modell. Die [Schnellauswahl](docs/beute.md#schnellauswahl) bleibt
@@ -50,7 +55,7 @@ eine schnellere Schlagfolge. Bei Enna kosten Heiltränke 8 Gold und Manatränke
 
 **Heilung** und **Tor ins Dorf** beherrschst du von Beginn an.
 Am ersten Glockenschacht erscheint nach der Skelettwache ein **teuflischer
-Magier**. Weiche seinem Höllenkreis aus und besiege ihn. Klicke auf sein
+Magier**. Weiche seinem Höllenkreis aus und besiege ihn. Laufe über sein
 Buch, um den Feuerball zu lernen. Sein Stammplatz ist **7**. Ist er
 schon belegt, nutzt der Feuerball den ersten freien Platz. Ist die Leiste
 voll, bleibt der Zauber gelernt und du kannst ihn im Dorf belegen. Die weiteren

@@ -105,7 +105,7 @@ func run(check: Callable) -> void:
 		check.call(scene.camera.position != shaken and not scene.bursts.bright, "Effekte reduziert")
 		var saved := preload("res://audio/levels.gd").new(path)
 		check.call(saved.load_settings() and not saved.shake and not saved.bright, "Schalter bleiben erhalten")
-		check.call(saved.get("auto_supplies") == false and saved.get("auto_gear") == true,
+		check.call(not saved.auto_supplies and saved.auto_gear,
 			"Beide Sammeloptionen bleiben nach Neustart erhalten")
 	scene.free()
 	if FileAccess.file_exists(path):

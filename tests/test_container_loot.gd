@@ -143,7 +143,7 @@ func _passing(check: Callable) -> void:
 	run.advance(0.3)
 	check.call(bottle in trip.inventory.bag and other in trip.inventory.bag and blade in run.ground()
 		and run.game.hero_pos.distance_to(at) > 2.8, "Auch mitten im Spurt nur die beiden Tränke einsammeln")
-	run.set("auto_gear", true)
+	run.auto_gear = true
 	var manual := []
 	run.picked_up.connect(func(item): manual.append(item))
 	run.collect(blade)
@@ -163,3 +163,9 @@ func _passing(check: Callable) -> void:
 	run.advance(1.0)
 	check.call(blade in trip.inventory.bag and trip.inventory.quick_key(blade) == 2,
 		"Nach Rückkehr kommt die Waffe auf den freien Platz")
+	run.auto_supplies = false
+	var left := Loot.make("tonic")
+	run.ground()[left] = run.game.hero_pos
+	run.move_to(at + Vector2.RIGHT * 3)
+	run.advance(0.5)
+	check.call(left in run.ground(), "Auch im Laufen bleibt die ausgeschaltete Automatik aus")

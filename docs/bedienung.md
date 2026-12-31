@@ -10,10 +10,33 @@ Doppelstrich zeigt den Tastaturfokus. **Tab** wechselt zwischen Aktionen,
 Im [Dialogtest](../tests/test_dialogs.gd) zeigten sich zunächst zehn
 abweichende Schaltflächenzustände und vier verlorene Tastaturfokusse.
 Mit dem gemeinsamen Rahmen bestanden alle 187 ursprünglichen Prüfungen.
-Auch die sieben Schaltflächen der Aktionsleiste verwenden diese Gestaltung.
+Auch die Aktionen im Spiel verwenden diese Gestaltung.
 Zum Wiederholen den Testlauf aus der [README](../README.md) verwenden.
 Die Ansichten wurden mit Godot 4.8 und Metal bei 1280 × 800 und
 960 × 540 verglichen. Der lokale Testläufer misst keine Zeilenabdeckung.
+
+## Inventar und Schnellauswahl prüfen
+
+Die [Bedienung der fünf Plätze](beute.md#schnellauswahl) lässt sich schon
+im Dorf ausprobieren. Kaufe bei Raban den Grabdolch für 14 Gold. Öffne
+mit **I** das Inventar, wähle den Dolch und drücke **4**. Schließe das
+Inventar. **4** legt den Dolch an, **1** wechselt zur Startklinge zurück.
+Nach dem Laden bleiben 16 Gold und die Zuordnung auf Taste 4 erhalten.
+
+Im ersten gezielten Godot-Lauf vor der Umsetzung schlugen 40 von 530
+Prüfungen fehl. Nach der Umsetzung bestand der vollständige Lauf mit
+`"$GODOT" --headless --path . --script tests/run.gd` alle 6.869 Prüfungen.
+
+| Prüfung | Beobachtung |
+| --- | --- |
+| [Inventar](../tests/test_inventory.gd) | Ein Doppelklick auf ein beliebiges belegtes Feld legt die Ausrüstung einmal an. Ein blockierter Tausch lässt die alte Waffe in der Hand. |
+| [Schnellauswahl](../tests/test_quick_bar.gd) | Maus und Zifferntasten wechseln die Waffe. Tränke heilen im Kampf. Pause und volles Leben verhindern den Verbrauch. Zwei gleiche Dolche behalten beim Laden ihre Zuordnung. |
+| [Anzeige](../tests/test_hud_layout.gd) | Lebens- und Manawerte, Kampfhinweise und Schaltflächen haben auch bei unterschiedlichen Seitenverhältnissen Platz. |
+
+Die Sichtprüfung unter Metal bei 1280 × 800 zeigte zunächst Überlagerungen
+am unteren Rand. Nach der Korrektur blieben die Plätze auch bei Odo und
+in der Klassenwahl frei. Geprüft wurden außerdem die Waffenansicht bei
+960 × 540 und die Kampfanzeige bei 720 × 1080.
 
 ## Die Aktionsleiste im Kampf
 

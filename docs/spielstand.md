@@ -1,20 +1,20 @@
 # Spielstand und Wiederherstellung
 
 Mourntoll führt eine lokale Reise. **Fortsetzen** zeigt Ort, Stufe und
-Münzen. **Neues Spiel** fragt bei vorhandenem Stand nach, bevor die
+Gold. **Neues Spiel** fragt bei vorhandenem Stand nach, bevor die
 neue Reise im Dorf den bisherigen Fortschritt ersetzt.
 
 ## Wo geht es weiter?
 
 | Zeitpunkt | Sicherer Stand |
 | --- | --- |
-| Neues Spiel | Dorfplatz mit Startausrüstung, Wuchtstoß und 30 Münzen |
+| Neues Spiel | Dorfplatz mit Startausrüstung, Wuchtstoß, 30 Gold, zwei Heiltränken und 100 Mana |
 | Im Dorf | Nach Klassenwechsel, Gespräch, Handel und Änderungen im Inventar oder an der Fähigkeit |
 | Raum- oder Ebenenwechsel | Am sicheren Eintrittspunkt des jeweiligen Raums |
 | Während eines laufenden Kampfes | Stand vor dem Kampf, einschließlich der damals vorhandenen Heilmittel |
-| Sieg über die letzte Gruppe im Raum | Geräumter Raum, Erfahrung, Münzen und gegebenenfalls ein Fund am Boden |
-| Sieg in der Glockenkammer | Abgeschlossener Auftrag und einmalige Münzprämie |
-| Nach einem Kampf | Auch Änderungen an Beute, Ausrüstung, Rucksack und Fähigkeitsauswahl |
+| Sieg über die letzte Gruppe im Raum | Geräumter Raum, Erfahrung, Gold und gegebenenfalls ein Fund am Boden |
+| Sieg in der Glockenkammer | Abgeschlossener Auftrag und einmalige Goldprämie |
+| Nach einem Kampf | Auch Änderungen an Beute, Ausrüstung, Rucksack, Schnellauswahl und Fähigkeitsauswahl |
 | Rückkehr | Am Dorfbrunnen mit allem, was du trägst. Der nächste Abstieg hat einen neuen Seed. |
 
 Du kannst das Fenster schließen. Das Spiel schreibt bei den genannten
@@ -58,15 +58,23 @@ passende Spielfassung. **Ohne Speichern spielen** lässt die Dateien unberührt.
 
 ## Datenformat
 
-[Version 8](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
+[Version 9](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
 (`pilgrim`, `sentinel` oder `ranger`). Spielstände bis Version 4 führen
 den Pilger fort. Die Klassenfähigkeit und die maximale Lebenszahl müssen
 zur Klasse passen. `quest` bezeichnet den Auftrag (`find_bell`). `completed` hält den Sieg
 über den Erzgießer fest. `returned` und `spoke` beschreiben Rückkehr und
 Gespräch. `xp` bestimmt die freigeschalteten Fähigkeiten. `active` ist die
-ID der gewählten Fähigkeit. `gold` enthält die Münzen. Jeder Gegenstand
+ID der gewählten Fähigkeit. `gold` enthält den Goldbestand. Jeder Gegenstand
 speichert Vorlage, Zusatz und Bonus sowie
 Ausrüstungsplatz oder Rasterposition. Kampfwerte werden daraus berechnet.
+
+Ab Version 9 enthält `mana` eine ganze Zahl von 0 bis 100. Das optionale
+Feld `quick` am einzelnen Ausrüstungsteil belegt eine der Tasten 2 bis 4.
+Jede Taste darf nur einmal vorkommen. Grundwaffe und Trankzahl ergeben
+sich aus Klasse und Rucksack. Spielstände der Versionen 1 bis 8 erhalten
+volles Mana und die ersten drei Ausrüstungsteile in Speicherreihenfolge
+als Schnellauswahl. Gold und Heilmittel bleiben erhalten. Nur neue Reisen
+erhalten die zwei Starttränke.
 
 Die Liste `freed` hält fest, welche Hüter nach einem Sieg ins Dorf
 zurückgefunden haben. Jeder Pfad darf nur einmal vorkommen. Seit Version 7

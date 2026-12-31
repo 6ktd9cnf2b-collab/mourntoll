@@ -1,7 +1,9 @@
 # Funde und Handel
 
-Ein Klick auf einen Fund öffnet nach der Aufnahme die Vorschau. **Anlegen**
-tauscht den Gegenstand mit der bisherigen Ausrüstung. **Ablegen** bringt ihn
+Ein Klick auf einen Fund öffnet nach der Aufnahme die Vorschau. Ein
+**Doppelklick** auf ein beliebiges Feld der Waffe oder Rüstung im Rucksack
+tauscht sie mit der bisherigen Ausrüstung. Mit **Anlegen** geht das auch
+per Tastatur. **Ablegen** bringt den Gegenstand
 zurück in den Rucksack. Mit **Auf den Boden** lässt du ihn im Gewölbe
 liegen. Mit **I** oder **Esc** schließt du die Vorschau ohne weitere Änderungen.
 
@@ -9,6 +11,31 @@ Der Rucksack hat sechs Spalten und vier Reihen. Klicke einen Gegenstand an,
 dann ein freies Feld als neue linke obere Ecke. Ein erneuter Klick auf den
 Gegenstand hebt die Auswahl auf. Für einen Tausch muss die bisherige
 Ausrüstung ins Raster passen. Die frei werdenden Felder zählen dabei mit.
+
+## Schnellauswahl
+
+Die fünf Felder am unteren Bildschirmrand funktionieren per Klick und über
+die Zifferntasten. Ein Häkchen zeigt, was du gerade trägst.
+
+- **1** wechselt zur Grundwaffe der aktuellen Klasse. Die bisherige Waffe
+  muss in den Rucksack passen.
+- **2**, **3** und **4** legen Waffen oder Rüstung an. Neue Funde und
+  Käufe belegen automatisch den ersten freien Platz. Zum Ändern wählst du
+  im Inventar ein Teil und klickst unten auf den Platz oder drückst die
+  Ziffer. Hat das Teil schon eine Taste, tauschen die beiden Plätze.
+  Verkauf und Abwurf geben den Platz frei.
+- **5** verbraucht bei einer Verwundung einen Heiltrank aus dem Rucksack.
+  Die Zahl am Fläschchen zeigt, wie viele du noch hast. Andere Heilmittel
+  wählst du im Inventar über **Verwenden**.
+
+Im offenen Inventar änderst du mit den Ziffern nur die Belegung. In der
+Pause und in anderen Menüs sind die Plätze gesperrt. Die Belegung folgt
+denselben [Speicherpunkten](spielstand.md) wie die Ausrüstung.
+
+Das Inventar zeigt die Startklinge und alle zwölf Waffen aus dem Katalog
+mit ihren 3D-Modellen. Pro Waffentyp entsteht beim ersten Anzeigen eine
+[Aufnahme](../art/portrait.gd) mit 1.152 Pixeln Höhe. Raster, Waffenplatz
+und Großansicht teilen sie. Ohne Auswahl siehst du die aktuelle Waffe.
 
 ## Am Pilger sichtbar
 
@@ -84,15 +111,16 @@ und deinen neuen Kontostand, bevor du mit der Schaltfläche rechts bestätigst.
 Mit **Esc** kehrst du direkt ins Dorf zurück. Beide Händler kaufen Funde aus
 dem Rucksack an. Angelegte Ausrüstung bleibt geschützt.
 
-Du startest mit 30 Münzen und erhältst pro gewonnenem Raumkampf
-8 Münzen in der Vorkrypta, 12 im Salzstollen und 16 in der Glutgießerei.
-Bei 9.999 Münzen ist der Beutel voll. Der Verkauf bringt den halben Grundpreis
-zuzüglich einer Münze pro Zusatzpunkt. Fehlt Geld oder zusammenhängender
+Du startest mit 30 Gold und erhältst pro gewonnenem Raumkampf
+8 Gold in der Vorkrypta, 12 im Salzstollen und 16 in der Glutgießerei.
+Bei 9.999 Gold ist der Beutel voll. Der Verkauf bringt den halben Grundpreis
+zuzüglich 1 Gold pro Zusatzpunkt. Fehlt Gold oder zusammenhängender
 Platz, findet kein Tausch statt.
 
 Raban verkauft drei Waffen und drei Rüstungsteile für den Einstieg. Stärkere
 Ausrüstung und seltene Varianten gibt es nur in der Tiefe. Enna verkauft
-sechs Heilmittel. Bei einer Verwundung wählst du im Inventar ein Heilmittel
+sechs Heilmittel. Zwei Heiltränke hast du von Anfang an. Jeder weitere
+kostet bei Enna 8 Gold. Bei einer Verwundung wählst du im Inventar ein Heilmittel
 und klickst auf **Verwenden**. Die Vorschau zeigt die tatsächliche Heilung.
 Bei vollem Leben behältst du den Gegenstand.
 

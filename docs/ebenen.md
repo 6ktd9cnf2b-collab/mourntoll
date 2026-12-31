@@ -5,7 +5,7 @@ aus Eingang, Wegscheide, Grabkammer und Ausgang. Der Eingang führt
 nach oben, der Glockenschacht nach
 unten. Hinter dem letzten Tor liegt die Glockenkammer.
 
-| Ebene | In der Umgebung sichtbar | Wachen am Eingang | Wachen am Ausgang | Münzen pro Raumkampf |
+| Ebene | In der Umgebung sichtbar | Wachen am Eingang | Wachen am Ausgang | Gold pro Raumkampf |
 | --- | --- | --- | --- | ---: |
 | 1 · Vorkrypta | Steinplatten und goldene Intarsien | Je zwei Knochenwachen, Speerwachen und Hornschützen | Eine Skelettwache | 8 |
 | 2 · Salzstollen | Felsinseln, Holzstützen und Schienen | Ascheschütze, Gratspieß, Grubengnom | Kantor, dann Steintroll | 12 |
@@ -38,7 +38,7 @@ seitlich auf den Boden. Nach jedem Schlag kannst du zum Gegenangriff
 übergehen. Nach einer Niederlage beginnt **R** vor diesem Kampf.
 
 Die Namenstafel beansprucht keinen Platz im Rucksack. Der erste Sieg
-bringt außerdem 32 Münzen bis zur Obergrenze von 9.999. Vom Glockentor
+bringt außerdem 32 Gold bis zur Obergrenze von 9.999. Vom Glockentor
 aus kannst du wieder in die Kammer gehen. Die Treppe dort führt direkt
 ins Dorf. Am Brunnen stehen nun die Namen. Odo erinnert sich an die vier
 Verschütteten. Die Glocke schweigt auch beim nächsten Abstieg.
@@ -73,18 +73,18 @@ Die [drei Hüter](gegner.md) wechseln jeweils zwischen
 zwei Angriffen. Achte auf die Bewegungen der Hüter und die goldenen
 Warnkreise. Die Angriffe bleiben auch mit einem Segen gefährlich.
 
-**Vier Bonusmünzen ohne Treffer.** Im letzten Raum zeigt die Zeile unter
-dem Münzstand, was du zusätzlich verdienen kannst. Besiege den Hüter,
+**Vier Gold zusätzlich ohne Treffer.** Im letzten Raum zeigt die Zeile unter
+dem Goldbestand, was du zusätzlich verdienen kannst. Besiege den Hüter,
 ohne Schaden durch ihn oder die Falle zu nehmen. Dann bekommst du zwölf
-statt acht Münzen. Der Geldbeutel fasst höchstens 9.999 Münzen. Die
-Anzeige berücksichtigt, wie viele noch hineinpassen. Nach dem ersten
+statt acht Gold. Der Geldbeutel fasst höchstens 9.999 Gold. Die
+Anzeige berücksichtigt, wie viel noch hineinpasst. Nach dem ersten
 Treffer verschwindet das Angebot, auch wenn du dich wieder vollständig
 heilst. Ein neuer Versuch nach einer Niederlage gibt dir eine neue Chance.
 
 Wer den Schrein befreit, findet eine Rüstung und erhält automatisch
 Schutz vor den Fallen dieses Ausflugs. Die Wachen bleiben verwundbar.
 Das Ziel ist auch ohne Schrein erreichbar. Die Treppe am Ende führt
-direkt ins Dorf. Nimm die Beute vorher auf. Klassenwahl, Münzen,
+direkt ins Dorf. Nimm die Beute vorher auf. Klassenwahl, Gold,
 Erfahrung, getragene Ausrüstung und das Ergebnis der Hauptgeschichte
 bleiben bei der Rückkehr erhalten.
 

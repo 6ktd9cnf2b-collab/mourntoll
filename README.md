@@ -19,6 +19,24 @@ Schmied Raban und Krämerin Enna. Die Wegweiser **Mühlensteg** und
 **Totengarten** führen über zwei Brücken zu Jara und Ivo. Über **Dorfplatz**
 kommst du mit einem Klick zurück.
 
+## Inventar und Schnellauswahl
+
+Drücke **I**. Ein Klick zeigt die Werte, ein **Doppelklick** legt eine
+Waffe oder Rüstung an. In der Mitte siehst du die Waffe als vergrößertes
+3D-Modell. Die [Schnellauswahl](docs/beute.md#schnellauswahl) bleibt
+unten im Bild. Klicke im Spiel auf ein Feld oder drücke die passende Taste.
+
+| Taste | Aktion |
+| --- | --- |
+| **1** | Zur Grundwaffe deiner Klasse wechseln |
+| **2–4** | Waffe oder Rüstung anlegen. Zum Belegen im Inventar ein Teil auswählen und die Taste drücken. |
+| **5** | Einen Heiltrank trinken und bis zu 24 Leben zurückgewinnen |
+
+Du startest mit **30 Gold**, **zwei Heiltränken** und **100 Mana**.
+Raban verkauft Ausrüstung, Enna weitere Heiltränke für je 8 Gold.
+Die blaue Manaleiste ist für spätere Magie vorgesehen. Die Fähigkeiten
+auf **Q** verbrauchen weiter Kraft.
+
 ## Die drei Nebenpfade
 
 - **Mühlensteg → Erlenbruch** führt über die Fähre ins Moor. Tritt aus dem
@@ -35,8 +53,8 @@ Die Fähren zu den ersten beiden [Nebenpfaden](docs/ebenen.md#nebenpfade)
 stehen schon zu Beginn bereit.
 Klicke nach dem Gespräch auf **Zurück** und dann auf den Gebietsnamen am
 Boot. Der Schrein auf dem Seitenweg schützt dich bis zur Heimkehr vor
-den Fallen. Besiegst du einen Hüter ohne Treffer, erhältst du vier
-Bonusmünzen. Nach deiner Heimkehr leben die [befreiten Hüter](docs/dorf.md#die-rückkehr-der-hüter)
+den Fallen. Besiegst du einen Hüter ohne Treffer, erhältst du 4 Gold
+zusätzlich. Nach deiner Heimkehr leben die [befreiten Hüter](docs/dorf.md#die-rückkehr-der-hüter)
 an der Mühle, im Totengarten und bei Odo. Der Brunnen bleibt der Einstieg in die
 Hauptgeschichte.
 
@@ -79,7 +97,7 @@ Ist bereits ein Menü offen, schließt **Esc** zuerst dieses Menü.
    An Feuerschalen stiebt Glut auf. Pfeiler splittern und bieten weiter Deckung.
 2. **Klicke auf den Fund** und vergleiche Schaden, Reichweite, Schlagabstand
    und Platz im Rucksack. Der Dolch trifft schnell, die Pike aus der Ferne.
-   Wähle **Anlegen**. Der Pilger trägt die neue Waffe und passt seinen
+   Doppelklicke die Waffe oder wähle **Anlegen**. Der Pilger passt seinen
    Gang und Schwung an. Für Zweihandwaffen hängt er den Schild auf den
    Rücken. **I** öffnet und schließt das Inventar. Solange es offen ist,
    pausiert das Spiel.

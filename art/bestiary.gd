@@ -39,7 +39,7 @@ static func build(f, grouped := false) -> void:
 		f._stance.fit_club()
 		f._weapon = Wardrobe.attach(f._chest, "TrollClub", f._material)
 	else:
-		f._weapon = f._joint(f._chest, Vector3.ZERO, Weapon.build.bind(f, f.weapon_id))
+		f._weapon = Weapon.attach(f, f.weapon_id)
 
 
 static func _creature(f, role: String) -> void:

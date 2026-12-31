@@ -26,6 +26,11 @@ func run(check: Callable) -> void:
 	for id: String in Weapon.POLES:
 		for distance: float in [1.55, 2.15]:
 			_short_grip(hero, id, distance, check)
+	var gnome := Figure.new(true, "gnome")
+	hero.equip("dirk", "")
+	check.call(gnome._weapon.mesh == hero._weapon.mesh and gnome._material != hero._material,
+		"Grubengnom und Pilger teilen den Dolch mit eigenem Trefferlicht")
+	gnome.free()
 	_cancel(hero, check)
 	_recoil(hero, check)
 	hero.free()
@@ -57,6 +62,8 @@ func _trails(check: Callable) -> void:
 func _strike(f: Figure, id: String, check: Callable, handle := "base") -> void:
 	var stats: Dictionary = Fighter.HERO if not id else Loot.strike_for(id, handle)
 	var tip: Vector3 = Vector3.FORWARD * (stats.reach - Weapon.grip_distance(id, handle))
+	check.call(absf(f._weapon.mesh.get_aabb().position.z - tip.z) < 0.008,
+		"Die exportierte Spitze trifft die Reichweite für %s %s" % [id, handle])
 	var jump := 0.0
 	var stretch := 0.0
 	var previous: Array[Vector3] = []

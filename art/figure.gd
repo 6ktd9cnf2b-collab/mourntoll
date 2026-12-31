@@ -284,7 +284,7 @@ func equip(weapon: String, armor: String, grip := "base") -> void:
 			trail.reset()
 		_stance = Stance.new(weapon, false, grip)
 		_second = Stance.new(weapon, true, grip)
-		_weapon = _joint(_chest, Vector3.ZERO, Weapon.build.bind(self, weapon, grip))
+		_weapon = Weapon.attach(self, weapon, grip)
 	if armor != armor_id:
 		if _worn:
 			_worn.free()

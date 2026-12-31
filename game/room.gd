@@ -35,6 +35,7 @@ var pillars: Array[Rect2] = []
 var walls: Array[Rect2] = []
 var doors: Array[Vector2i]
 var _blocks: Array[AABB] = []
+var _walking_blocks: Array[AABB] = []
 var _graph := AStar2D.new()
 
 
@@ -49,7 +50,9 @@ func _init(layout := 0, passages: Array[Vector2i] = [], depth := 0, extension: H
 		bounds = hall.bounds
 	for rect in obstacles():
 		var origin := Vector3(rect.position.x, -1, rect.position.y)
-		_blocks.append(AABB(origin, Vector3(rect.size.x, 2, rect.size.y)))
+		var block := AABB(origin, Vector3(rect.size.x, 2, rect.size.y))
+		_blocks.append(block)
+		_walking_blocks.append(block.grow(RADIUS))
 
 
 func obstacles() -> Array[Rect2]:
@@ -99,15 +102,15 @@ func arrival(direction: Vector2i) -> Vector2:
 
 
 func walkable(point: Vector2) -> bool:
-	return _unblocked(point, point, RADIUS)
+	return can_step(point, point)
 
 
 func clear(from: Vector2, to: Vector2) -> bool:
-	return _unblocked(from, to, 0.0)
+	return _unblocked(from, to, bounds, _blocks)
 
 
 func can_step(from: Vector2, to: Vector2) -> bool:
-	return _unblocked(from, to, RADIUS)
+	return _unblocked(from, to, bounds.grow(-RADIUS), _walking_blocks)
 
 
 func path(from: Vector2, to: Vector2) -> PackedVector2Array:
@@ -130,18 +133,17 @@ func _connect_visible(point: Vector2) -> int:
 	var id := _graph.get_point_count()
 	_graph.add_point(id, point)
 	for other in id:
-		if _unblocked(point, _graph.get_point_position(other), RADIUS):
+		if can_step(point, _graph.get_point_position(other)):
 			_graph.connect_points(id, other)
 	return id
 
 
-func _unblocked(from: Vector2, to: Vector2, margin: float) -> bool:
-	var floor_area := bounds.grow(-margin)
+func _unblocked(from: Vector2, to: Vector2, floor_area: Rect2, blocks: Array[AABB]) -> bool:
 	if not floor_area.has_point(from) or not floor_area.has_point(to):
 		return false
 	var a := Vector3(from.x, 0, from.y)
 	var b := Vector3(to.x, 0, to.y)
-	for block in _blocks:
-		if block.grow(margin).intersects_segment(a, b) != null:
+	for block in blocks:
+		if block.intersects_segment(a, b) != null:
 			return false
 	return true

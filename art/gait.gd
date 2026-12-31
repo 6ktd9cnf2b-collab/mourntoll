@@ -12,6 +12,8 @@ var drive := 0.0
 var _steps := 0.0
 var _stop := 2.0
 var _resume := 1.0
+var _resting := false
+var _wide_stance := false
 var _ankles: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 
 
@@ -19,12 +21,24 @@ func reset() -> void:
 	_steps = 0.0
 	_stop = 2.0
 	_resume = 1.0
+	_resting = false
 	stepped = false
 	drive = 0.0
 
 
 func move(f, delta: float, walking: bool, distance: float, lift: float, fatigue: float,
 		windup: float = -1.0, recovery: float = -1.0) -> float:
+	# Erst nach dem Abbremsen sind die Beine starr. Die schwebenden
+	# Zauberer verschieben ihr Becken nach jedem Aufruf erneut.
+	var resting: bool = (not walking and _stop == 2.0 and f._fall == 0.0
+		and windup < 0.0 and recovery < 0.0 and lift == 0.0 and fatigue == 0.0
+		and f.kind != "mage" and f.kind != "cantor")
+	if resting:
+		var wide: bool = f._stance and f._stance.two_handed
+		if _resting and wide == _wide_stance:
+			return 0.0
+		_wide_stance = wide
+	_resting = resting
 	var previous_steps := _steps
 	var length := _advance(f, delta, walking, distance, lift, fatigue)
 	var weight := smoothstep(0.0, 0.36, _steps) * (1.0 - smoothstep(0.0, 2.0, _stop))

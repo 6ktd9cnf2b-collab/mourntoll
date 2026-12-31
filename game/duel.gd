@@ -1284,8 +1284,10 @@ func _position_camera(cut: bool) -> Vector3:
 	var offset := VAULT_OFFSET if descent else CAMERA_OFFSET
 	if _shock > 0 and sound.levels.shake:
 		focus += Vector3(sin(125 * _shock), cos(86 * _shock), 0) * 0.11 * (_shock / 0.18) ** 2
-	camera.position = focus + offset * (1.0 + _overview)
-	camera.look_at(focus)
+	var eye := focus + offset * (1.0 + _overview)
+	if cut or camera.position != eye:
+		camera.position = eye
+		camera.look_at(focus)
 	if cut:
 		# Bei einem Schnitt müssen Anzeige und Klickziele noch im selben
 		# Bild den neuen Ausschnitt verwenden. Die Kamera puffert sonst
@@ -1369,8 +1371,10 @@ func _update_view(delta: float) -> void:
 func _pose(figure: Figure, actor: Fighter, point: Vector2, rival: Vector2, delta: float,
 		circling := false) -> void:
 	var previous := figure.position
-	figure.position = _world(point)
-	var direction := figure.position - previous
+	var current := _world(point)
+	if previous != current:
+		figure.position = current
+	var direction := current - previous
 	direction.y = 0.0
 	var distance := direction.length()
 	var preparing := actor.phase == Fighter.Phase.WINDUP
@@ -1412,7 +1416,10 @@ func _pose(figure: Figure, actor: Fighter, point: Vector2, rival: Vector2, delta
 			direction = hero.position - figure.position
 		if not Vector2(direction.x, direction.z).is_zero_approx():
 			var heading := atan2(-direction.x, -direction.z)
-			figure.rotation.y = rotate_toward(figure.rotation.y, heading, delta * 9.0)
+			var facing := figure.rotation.y
+			var next := rotate_toward(facing, heading, delta * 9.0)
+			if next != facing:
+				figure.rotation.y = next
 	elif not direction.is_zero_approx():
 		figure.look_at(figure.position + direction)
 	if repositioning:

@@ -375,3 +375,48 @@ der Pause streute die CPU-Last stark. Vorher lagen die Werte bei 22,0
 und 10,5 %, nachher bei 19,7 und 18,2 %. Das ergibt im Mittel eine
 Verschlechterung. Die kurzen Läufe erlauben keine Aussage über längere
 Spielsitzungen, andere Macs oder den Betrieb mit aktiver Audioausgabe.
+
+### Weitere Messung bei 60 FPS
+
+Im Dorf fasst der Renderer statische Bauteile in acht Meter breiten
+Abschnitten zusammen. Die 16 Staubteilchen am Brunnen teilen sich einen
+Zeichenaufruf. Die lokale Auswahl der Laternen kann die Helligkeit am
+Steg verändern. Im Gewölbe werden unveränderte Sichtprüfungen, Lichtwerte
+und Teile der Anzeige vor dem ersten Angriff wiederverwendet.
+
+Bei Esc hält die 3D-Kulisse an. Eine Aufnahme in Fensterauflösung mit
+vierfacher Kantenglättung bleibt hinter dem bedienbaren Menü stehen. Ein
+Größenwechsel erneuert das Bild. Beim Fortsetzen wird der zusätzliche
+Puffer freigegeben. Dorf und Glocke setzen ihre Bewegung fort. Effekte,
+die Godots Shaderzeit verwenden, folgen dann der aktuellen Zeit.
+Titelbild und Inventar behalten ihre laufende 3D-Darstellung.
+
+Die Tabelle vergleicht auf demselben M2 Pro drei Release-Exporte mit dem
+oben beschriebenen Ablauf bei 3456 × 2168 Pixeln und VSync. Jede Zelle
+zeigt die Mittel aus je drei Läufen in der Reihenfolge ursprüngliche
+Referenz `c8099d4` → bisheriger 60-FPS-Stand `f8ecebf` → `2a940e2`.
+Die Bildrate des letzten Stands lag in den 15 Messabschnitten zwischen
+59,9 und 60,0 FPS. „Mittel“ gewichtet alle fünf Szenen gleich.
+„Spiel“ umfasst nur Dorf, Halle und Kampf.
+
+| Szene | CPU des Spiels in % | GPU gesamt in % | GPU-Zeit der Spielansicht in ms/s |
+| --- | ---: | ---: | ---: |
+| Titel | 22,4 → 16,0 → 17,0 | 80,3 → 57,2 → 56,5 | 711 → 518 → 506 |
+| Dorf | 30,3 → 20,6 → 21,8 | 80,9 → 58,0 → 49,5 | 741 → 522 → 442 |
+| Halle | 24,6 → 19,8 → 19,9 | 100,0 → 52,2 → 58,7 | 971 → 478 → 527 |
+| Kampf | 29,1 → 25,9 → 25,4 | 100,0 → 60,9 → 64,9 | 974 → 552 → 589 |
+| Pause | 12,0 → 15,3 → 11,4 | 100,0 → 65,8 → 22,3 | 978 → 583 → 139 |
+| Mittel | 23,7 → 19,5 → 19,1 | 92,2 → 58,8 → 50,4 | 875 → 531 → 441 |
+| Spiel | 28,0 → 22,1 → 22,4 | 93,6 → 57,0 → 57,7 | 896 → 517 → 519 |
+
+Gegenüber der ursprünglichen Referenz sanken im Fünf-Szenen-Mittel
+die CPU-Last um 19,4 %, die GPU-Gesamtlast um 45,3 % und die GPU-Zeit
+der Spielansicht pro Sekunde um 49,6 %. Das Ziel, beide Lastwerte zu
+halbieren, bleibt offen. Die GPU-Gesamtlast schließt andere Programme ein.
+
+Gegenüber dem bisherigen 60-FPS-Stand sanken CPU- und GPU-Last insgesamt
+um 2,1 % und 14,3 %. Der größte Gewinn entfällt auf die Pause. In Dorf,
+Halle und Kampf zusammen lagen die Lastwerte um 1,3 % und 1,2 % höher.
+Die drei Kampfmessungen streuten bei der CPU zwischen 23,9 und 26,2 %
+und bei der GPU zwischen 60,5 und 71,8 %. Aus den kurzen Läufen lässt
+sich keine verlässliche Verbesserung im aktiven Spiel ableiten.

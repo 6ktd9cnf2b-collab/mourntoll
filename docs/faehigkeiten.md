@@ -165,6 +165,20 @@ Abstand. Nach dem Wurf erreichte er in 0,30 Sekunden wieder 1,72 m und
 setzte Entzug ein. Die Warnung des Grubengnoms lief während des Wurfs
 weiter.
 
+## Blutrausch
+
+Besiegst du fünf Gegner mit höchstens drei Sekunden Abstand zwischen
+zwei Siegen, schlägst du **15 % schneller** zu. Ab zehn Siegen sind es
+insgesamt **30 %**. Jeder weitere Sieg erneuert den Balken über dem
+Glockenwappen. Die Serie zählt auch Siege durch Magie, Fallen und den
+Glockenzorn während seines Nachhalls.
+
+Das Tempo gilt ab dem nächsten normalen Hieb für Ausholen und Erholung.
+Mit dem unveränderten Spalter sinkt der Abstand von 0,800 auf 0,696 und
+dann 0,615 Sekunden. Konter, Schaden und Fähigkeiten bleiben gleich.
+Nachrücker gehören zur selben Welle. Am Wellenende, bei Niederlage oder
+nach mehr als drei Sekunden ohne Sieg endet die Serie. Menüs halten sie an.
+
 ## Glockenzorn
 
 Acht Siege mit höchstens drei Sekunden Abstand füllen das Glockenwappen.

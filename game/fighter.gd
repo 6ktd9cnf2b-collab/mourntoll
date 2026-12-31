@@ -36,6 +36,7 @@ var interrupted := false
 var protection: Callable
 var _next_follow_up := false
 var _elapsed := 0.0
+var _swing := 0.0
 var _rest := 0.0
 
 
@@ -63,13 +64,14 @@ func set_attack(power: int, strike: Dictionary) -> void:
 	recovery = strike.recovery
 
 
-func begin_attack() -> bool:
+func begin_attack(tempo := 1.0) -> bool:
 	if hp == 0 or phase != Phase.IDLE:
 		return false
 	follow_up = counter or _next_follow_up
 	phase = Phase.WINDUP
-	# Ein späterer Waffenwechsel darf die laufende Erholung nicht abkürzen.
-	_rest = recovery
+	# Griffe und Tempo gelten ab dem nächsten Hieb, auch wenn die Serie im Schwung endet.
+	_swing = windup / tempo
+	_rest = recovery / tempo
 	_elapsed = 0.0
 	return true
 
@@ -109,7 +111,7 @@ func interrupt() -> void:
 func progress() -> float:
 	if phase == Phase.IDLE:
 		return 0.0
-	return _elapsed / (windup if phase == Phase.WINDUP else _rest)
+	return _elapsed / (_swing if phase == Phase.WINDUP else _rest)
 
 
 func in_reach(distance: float) -> bool:
@@ -131,9 +133,9 @@ func advance_attack(delta: float, target: Fighter, hits: bool, finisher := false
 	if phase == Phase.IDLE:
 		return delta
 	_elapsed += delta
-	if phase == Phase.WINDUP and _finished(windup):
+	if phase == Phase.WINDUP and _finished(_swing):
 		# Bei großen Zeitschritten zählt die Restzeit bereits zur Erholung.
-		_elapsed = maxf(0.0, _elapsed - windup)
+		_elapsed = maxf(0.0, _elapsed - _swing)
 		phase = Phase.RECOVERY
 		_next_follow_up = not follow_up
 		if hits:

@@ -964,6 +964,12 @@ func _player() -> void:
 	Tracery.bell(self, p, 26)
 	var wrath := _game.wrath
 	_wrath.visible = combat and wrath.charge == wrath.REQUIRED
+	if combat and _game.rush_bonus() > 0:
+		var rush := Rect2(_wrath.position - Vector2(0, 38), Vector2(_wrath.size.x, 36))
+		Dialog.inset(self, rush)
+		_text(rush.get_center() + Vector2.DOWN * 4, "»  Blutrausch  +%d %%" % _game.rush_bonus(), 17, PAPER)
+		_meter(rush.get_center() + Vector2.DOWN * 13, 217, 3,
+			maxf(0, _game.rush_remaining) / Encounter.RUSH_TIME, GOLD)
 	if combat and wrath.charge > 0:
 		for i in wrath.REQUIRED:
 			var angle := -PI * 0.5 + TAU * i / wrath.REQUIRED

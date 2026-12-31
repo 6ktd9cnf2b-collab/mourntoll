@@ -56,7 +56,7 @@ func _scene(check: Callable) -> void:
 	scene._open_pause()
 	tree.root.push_input(key)
 	scene._physics_process(4.0)
-	check.call(scene.game.wrath.charge == 8 and scene.game.get("streak") == 8,
+	check.call(scene.game.wrath.charge == 8 and scene.game.streak == 8,
 		"Pause sperrt G und hält den Blutrausch an")
 	scene.pause_menu.close()
 	tree.root.push_input(key)
@@ -64,7 +64,7 @@ func _scene(check: Callable) -> void:
 	check.call(scene.bursts.bell.visible and scene.game.wrath.charge == 0, "G funktioniert auch stumm")
 	scene._restart()
 	check.call(not scene.bursts.bell.visible and scene.game.wrath.charge == 0
-		and scene.game.get("streak") == 0, "Neustart ohne Nachhall oder Blutrausch")
+		and scene.game.streak == 0, "Neustart ohne Nachhall oder Blutrausch")
 	scene.sound.stop()
 	scene.queue_free()
 	await tree.process_frame
@@ -72,9 +72,6 @@ func _scene(check: Callable) -> void:
 
 func _rush(check: Callable) -> void:
 	var game := Descent.new(1873).game
-	if not game.has_method("rush_bonus"):
-		check.call(false, "Blutrausch fehlt")
-		return
 	game._reinforce(3.0)
 	for i in 8:
 		game.warden.take_damage(999)

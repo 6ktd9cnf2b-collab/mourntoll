@@ -16,6 +16,7 @@ const SPAWN_SPACING := 2.4
 const HORDE_SPACING := 1.1
 const CIRCLE_SPEED := 1.15
 const COUNTER_TIME := 0.65
+const RUSH_TIME := 3.0
 const THROW_DISTANCE := 2.5
 const COLLISION_DAMAGE := 8
 const WALL_DAMAGE := 12
@@ -32,6 +33,8 @@ var enemies: Array[Enemy] = []
 var hits: Array[int] = []
 var weapon_hit := -1
 var wrath := Wrath.new()
+var streak := 0
+var rush_remaining := 0.0
 var dash := Dash.new()
 var combo := 0
 var holding := false
@@ -71,6 +74,7 @@ var _next_attacker := 0
 func _init(layout := Room.new(), player := Fighter.new(Fighter.HERO)) -> void:
 	room = layout
 	hero = player
+	hero.died.connect(_clear_rush)
 	_add_enemy("warden", Vector2(1.25, -3.4))
 
 
@@ -85,6 +89,7 @@ func setup(kinds: Array, spawn: Vector2, formation: Array = [], posted := false)
 	_next_attacker = 0
 	enemies.clear()
 	wrath = Wrath.new()
+	_clear_rush()
 	dash = Dash.new()
 	release()
 	combo = 0
@@ -210,8 +215,20 @@ func _spawn_position(spawn: Vector2) -> Vector2:
 	return spawn
 
 
+func rush_bonus() -> int:
+	return 30 if streak >= 10 else (15 if streak >= 5 else 0)
+
+
+func _clear_rush() -> void:
+	streak = 0
+	rush_remaining = 0.0
+
+
 func _enemy_defeated() -> void:
 	wrath.record()
+	if hero.hp > 0:
+		streak += 1
+		rush_remaining = RUSH_TIME
 	if ambushed:
 		ambushed = enemies.any(func(foe: Enemy): return foe.from_corner and foe.fighter.hp > 0)
 	if warden.hp > 0:
@@ -227,6 +244,8 @@ func _enemy_defeated() -> void:
 			nearest = distance
 			target_index = i
 			alert = true
+	if not alert:
+		_clear_rush()
 
 
 func pending_groups() -> bool:
@@ -425,6 +444,11 @@ func advance(delta: float) -> void:
 	if hero.hp == 0:
 		return
 	var ringing := toll and toll.busy()
+	if streak > 0:
+		rush_remaining -= delta
+		# Bei exakt drei Sekunden zählt ein Sieg in diesem Takt noch zur Serie.
+		if rush_remaining < -0.000001:
+			_clear_rush()
 	wrath.advance(delta, enemies)
 	hero_pos = dash.advance(delta, hero_pos, enemies, room)
 	if guarding and warden.phase != Fighter.Phase.WINDUP:
@@ -596,7 +620,7 @@ func _approach_target(step: float) -> void:
 		return
 	if not _can_hit():
 		_follow(room.path(hero_pos, warden_pos), step)
-	elif hero.begin_attack():
+	elif hero.begin_attack(1.0 if hero.counter else 1.0 + rush_bonus() * 0.01):
 		combo = hero.sequence + 1 if holding and not hero.counter else 0
 		if combo > 0:
 			hero.follow_up = combo % 2 == 0

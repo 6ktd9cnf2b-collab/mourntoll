@@ -19,12 +19,37 @@ func run(check: Callable) -> void:
 	_cover(check)
 	_spawn(check)
 	_pair(check)
+	_roles(check)
 	_aftershocks(check)
 	_cancellations(check)
 	_chant(check)
 	_chant_strikes(check)
 	_chant_magic(check)
 	_chant_areas(check)
+
+
+func _roles(check: Callable) -> void:
+	var game := Encounter.new(Room.new(1))
+	game.hero_pos = Vector2.ZERO
+	game.setup(["skeleton_sword", "hound"], Vector2(6, 0))
+	game.warden_pos = Vector2(-4, 0)
+	var hound := game.enemies[1]
+	hound.pos = Vector2(4, 0)
+	for tick in 30:
+		game.advance(STEP)
+	check.call(absf(hound.pos.y) > 0.6 and hound.pos.x < 4, "Der Hetzer sucht seitlich eine freie Flanke")
+	game.setup(["skeleton_sword", "lancer"], Vector2(6, 0))
+	var guard := game.enemies[1]
+	var start := guard.pos
+	game.alert = true
+	for tick in 60:
+		game.advance(STEP)
+	check.call(guard.pos.distance_to(start) < 1.0, "Der Gratspieß hält den Zugang, während die Wache vorgeht")
+	game.warden.take_damage(999)
+	start = guard.pos
+	for tick in 40:
+		game.advance(STEP)
+	check.call(guard.pos.distance_to(start) > 1, "Die letzte Wache lässt sich aus dem Zugang locken")
 
 
 func _duel(kind: String) -> Encounter:

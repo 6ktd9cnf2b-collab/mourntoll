@@ -139,7 +139,7 @@ func _tomb(check: Callable) -> void:
 	var trip := Journey.new(1873)
 	trip.depart()
 	var data := Checkpoint.encode(trip)
-	check.call(data.version == Checkpoint.VERSION and data.level.generator == 6 and data.level.has("tomb")
+	check.call(data.version == Checkpoint.VERSION and data.level.generator == Dungeon.VERSION and data.level.has("tomb")
 		and data.get("keepsakes") == [], "Neue Hauptabstiege speichern Aufgabe und Andenken")
 	if not data.level.has("tomb"):
 		return

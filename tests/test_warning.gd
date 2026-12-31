@@ -38,7 +38,56 @@ func run(check: Callable) -> void:
 	shot.free()
 	await _chant_scene(check)
 	await _gate_scene(check)
+	await _crossfire(check)
 	await _lever_scene(check)
+
+
+func _crossfire(check: Callable) -> void:
+	var tree: SceneTree = Engine.get_main_loop()
+	var scene := preload("res://game/duel.tscn").instantiate()
+	scene.store.path = "user://crossfire-%d.json" % Time.get_ticks_usec()
+	scene.sound.levels.path = scene.store.path + ".audio"
+	tree.root.add_child(scene)
+	scene.set_physics_process(false)
+	scene.sound.muted = true
+	scene.journey.seed_value = 2
+	scene.journey.depart()
+	var run: Descent = scene.descent
+	run.depth = 2
+	run.restore(run.Dungeon.EXIT, [], true, 100)
+	run._wave = 1
+	run._setup_wave()
+	scene._begin()
+	var game := run.game
+	check.call(game.enemies.size() == 3, "Ein Trio erscheint am Glockentor")
+	if game.enemies.size() == 3:
+		game.hero_pos = Vector2.ZERO
+		game.enemies[0].pos = Vector2(-1, -6)
+		game.enemies[1].pos = Vector2(0, -2.35)
+		game.enemies[2].pos = Vector2(1.7, -3.2)
+		scene._physics_process(0.1)
+		check.call(scene.threat.visible and scene.volley.visible
+			and scene.threat._material.get_shader_parameter("half_length") > 0
+			and scene.volley._material.get_shader_parameter("half_length") > 0,
+			"Beide Angriffsbahnen sind ohne Ton am Boden sichtbar")
+		await tree.process_frame
+		await tree.process_frame
+		var hud := scene.get_node("HUD")
+		check.call(hud._enemy_bars.size() == 3, "Drei eigene Zielflächen")
+		for i in [2, 0, 1]:
+			var rect: Rect2 = hud._enemy_bars[i]
+			var event := InputEventMouseButton.new()
+			event.button_index = MOUSE_BUTTON_LEFT
+			event.position = rect.get_center()
+			event.pressed = true
+			scene._unhandled_input(event)
+			check.call(game.target_index == i, "Jede Wache lässt sich am Balken auswählen")
+		game.enemies[1].fighter.interrupt()
+		scene._update_view(0.0)
+		check.call(scene.threat.visible and not scene.volley.visible, "Die verbleibende Warnung bleibt lesbar")
+	scene.sound.stop()
+	scene.queue_free()
+	await tree.process_frame
 
 
 func _chant_scene(check: Callable) -> void:

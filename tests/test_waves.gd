@@ -17,7 +17,7 @@ const WAVES := [
 	{Dungeon.ENTRY: [["archer", "lancer"], ["mage"], ["gnome"]],
 		Dungeon.EXIT: [["cantor", "gnome"], ["mage"], ["troll"]]},
 	{Dungeon.ENTRY: [["stalker"], ["hound"], ["mage"], ["vampire"]],
-		Dungeon.EXIT: [["skeleton_axe", "gnome"], ["skeleton_sword", "vampire"]]},
+		Dungeon.EXIT: [["skeleton_axe", "gnome"], ["skeleton_sword", "lancer", "archer"]]},
 ]
 
 
@@ -26,6 +26,7 @@ func run(check: Callable) -> void:
 	_horde(check)
 	_skeletons(check)
 	_gate_guards(check)
+	_gate_squads(check)
 	_escape(check)
 	_gate_timing(check)
 	for veteran in [false, true]:
@@ -543,7 +544,7 @@ func _gate_guards(check: Callable) -> void:
 		run._wave = 1
 		run._setup_wave()
 		check.call(run.game.enemies.all(func(foe): return foe.resonance.is_empty()),
-			"Das zweite Paar bleibt unverändert · %d" % value)
+			"Die zweite Gruppe erhält keinen Nachschlag · %d" % value)
 	check.call(variants.size() == 6, "Beide Eigenschaften kommen mit allen drei Waffen vor")
 	for generator in range(1, 6):
 		var old := _gate(1873, true, generator)
@@ -554,6 +555,60 @@ func _gate_guards(check: Callable) -> void:
 		run.depth = depth
 		run.restore(Dungeon.EXIT, [], true, 130)
 		check.call(run.game.enemies[0].resonance.is_empty(), "Am Schacht bleibt die Wache unverändert")
+
+
+func _gate_squads(check: Callable) -> void:
+	var groups := {}
+	var separated := true
+	var replay := true
+	for value in 128:
+		var trip := _gate(value, false)
+		var run := trip.run
+		var old := _gate(value, false, 6).run
+		var original := old._waves
+		var roster := run._waves
+		var loaded := Checkpoint.decode(Checkpoint.encode(trip))
+		replay = replay and loaded and loaded.run._waves == roster and _roll(old) == _roll(run)
+		replay = replay and original[0] == roster[0] and original[1] == [roster[1][0], "vampire"]
+		groups[roster[1].slice(1)] = true
+		run._wave = 1
+		run._setup_wave()
+		var game := run.game
+		for i in game.enemies.size():
+			var foe := game.enemies[i]
+			separated = separated and not game.room.path(game.hero_pos, foe.pos).is_empty()
+			for j in i:
+				separated = separated and foe.pos.distance_to(game.enemies[j].pos) >= 2.0
+	check.call(groups.size() == 3 and groups.has(["hound"]) and groups.has(["lancer"])
+		and groups.has(["lancer", "archer"]), "Am Tor wechseln zwei Paare und ein Trio")
+	check.call(replay and separated, "128 Seeds mit getrennten Startpunkten und stabiler Wache und Beute")
+	for value in [13, 1873, 2828]:
+		var trip := _gate(value, false)
+		var run := trip.run
+		run.skills.xp = Skills.MAX_XP - 1
+		run.inventory.gold = Inventory.MAX_GOLD - 2
+		var safe := Checkpoint.encode(trip)
+		var award := _roll(run)
+		var victories := []
+		run.victory.connect(func(gold, xp, _detail): victories.append([gold, xp]))
+		for wave in run._waves:
+			check.call(victories.is_empty() and run.guarded(), "Vor der letzten Gruppe keine Prämie")
+			for i in wave.size():
+				run.game.hero_pos = run.game.warden_pos
+				run.game.warden.hp = 1
+				run.skills.reset()
+				check.call(run.cast().is_empty(), "Gruppenmitglied besiegt")
+			for tick in 68:
+				run.advance(Pilgrim.STEP)
+		var drops := run.ground().keys()
+		check.call(victories == [[2, 1]] and drops.size() == int(not award.is_empty()),
+			"Eine gedeckelte Raumprämie und höchstens ein Fund")
+		check.call(Pilgrim.visit(run, Dungeon.HUB) and Pilgrim.visit(run, Dungeon.EXIT)
+			and not run.guarded() and victories.size() == 1 and run.ground().keys() == drops,
+			"Bei erneutem Besuch bleibt auch ein leerer Wurf leer")
+		var restart := Checkpoint.decode(safe)
+		check.call(restart.run._waves == run._roster() and restart.run._wave == 0
+			and restart.run.guarded(), "Neustart beginnt mit der ersten Gruppe und demselben Aufgebot")
 
 
 func _escape(check: Callable) -> void:

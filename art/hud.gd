@@ -68,6 +68,7 @@ var save_failed := false
 var _run: Descent
 var _targets := {}
 var _enemy_bars: Array[Rect2] = []
+var _alerts: Array[Rect2] = []
 var _distant_enemies: Dictionary[int, Rect2] = {}
 var _notice_until := 0
 var _message := ""
@@ -309,6 +310,7 @@ func _draw() -> void:
 		return
 	_targets.clear()
 	_enemy_bars.clear()
+	_alerts.clear()
 	_distant_enemies.clear()
 	_cast.visible = _run != null and _run.guarded()
 	if not _run:
@@ -604,6 +606,8 @@ func _label_rect(foot: Vector2, width: float) -> Rect2:
 	var x := clampf(foot.x - width * 0.5, 12, size.x - width - 12)
 	var bottom := _playfield_bottom()
 	var top := 146 if _run else 125
+	if _run and _run.channel and x < 300:
+		top = 174
 	if _run and _run.warded and x + width > size.x - 267:
 		top = 184
 	var y := clampf(foot.y - (96 if _run else 165), top, bottom - 38)
@@ -615,6 +619,8 @@ func _label_rect(foot: Vector2, width: float) -> Rect2:
 		if rect.position.y < top or rect.end.y > bottom or rect.intersects(player):
 			continue
 		if _enemy_bars.any(func(r: Rect2): return r.intersects(rect)):
+			continue
+		if _alerts.any(func(r: Rect2): return r.intersects(rect)):
 			continue
 		if not _targets.values().any(func(r: Rect2): return r.grow(3).intersects(rect)):
 			return rect
@@ -905,6 +911,7 @@ func _horde() -> void:
 			_diamond(mark, 4, INK)
 		if warning:
 			var alert := mark + Vector2.UP * (24 if selected else 6)
+			_alerts.append(Rect2(alert - Vector2(15, 15), Vector2(30, 30)))
 			draw_circle(alert, 13, INK)
 			draw_circle(alert, 12, GOLD, false, 1.5, true)
 			_text(alert + Vector2.DOWN * 7, "!", 21, PAPER)

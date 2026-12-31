@@ -22,6 +22,7 @@ const ShopPanel = preload("res://art/shop_panel.gd")
 const SkillsPanel = preload("res://art/skills_panel.gd")
 const Village = preload("res://art/village.gd")
 const Loot = preload("res://game/loot.gd")
+const Sluice = preload("res://art/sluice.gd")
 const Soundscape = preload("res://audio/soundscape.gd")
 const CAMERA_OFFSET := Vector3(12, 14, 12)
 const VAULT_OFFSET := Vector3(12, 9.8, 12)
@@ -66,6 +67,7 @@ var _shock := 0.0
 @onready var camera: Camera3D = $Camera
 @onready var halo := _mark(0.58, Color("82cbdedd"), true)
 @onready var goal := _mark(0.32, Color("ffedac"))
+var sluice: Sluice
 var threat := WarningArea.new()
 var volley := WarningArea.new()
 var eruption := WarningArea.new()
@@ -368,7 +370,12 @@ func _enter_room() -> void:
 	var chamber := index == Dungeon.CHAMBER
 	$Crypt.build(game.room, plan.seed_value + index, plan.stairs(index), index == Dungeon.EXIT,
 		descent.depth, chamber)
-	props.build($Crypt, bursts, game.room, plan.seed_value + index, game.hero_pos, plan.stairs(index))
+	sluice = null
+	if descent.channel:
+		sluice = Sluice.new($Crypt)
+		$Crypt.add_child(sluice)
+	props.build($Crypt, bursts, game.room, plan.seed_value + index, game.hero_pos, plan.stairs(index),
+		descent.channel)
 	threat.fit_floor(game.room, halo.mesh, goal.mesh)
 	volley.fit_floor(game.room, halo.mesh, goal.mesh)
 	if not plan.expedition.is_empty():
@@ -911,6 +918,10 @@ func _floor_point(cursor: Vector2) -> Vector2:
 func _unhandled_input(event: InputEvent) -> void:
 	if _paused() or (descent and descent.finished()):
 		return
+	if event is InputEventKey and event.keycode == KEY_E and event.pressed and not event.echo:
+		if descent and descent.pull_lever():
+			get_viewport().set_input_as_handled()
+		return
 	# Fokussierte Schaltflächen haben Vorrang bei der Leertaste.
 	if event is InputEventKey and event.keycode == KEY_SPACE and event.pressed and not event.echo:
 		if descent and not game.finished():
@@ -951,6 +962,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		_target = goal_point if target is Vector2 else Vector2.INF
 		game.route = Village.path(game.hero_pos, goal_point)
+	elif target is Descent.Channel:
+		descent.pull_lever()
 	elif index >= 0:
 		descent.attack(index)
 		game.hold(game.warden_pos - game.hero_pos)
@@ -1222,6 +1235,8 @@ func _mark(radius: float, color: Color, pilgrim := false) -> MeshInstance3D:
 
 
 func _update_marks() -> void:
+	if descent and descent.channel:
+		sluice.sync(descent.channel)
 	var lift := Vector3.UP * (0.12 if hero.position.y > 0 else 0.02)
 	halo.position = hero.position + lift
 	halo.visible = in_village() or not descent.finished()

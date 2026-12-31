@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Channel = preload("res://game/channel.gd")
 const Descent = preload("res://game/descent.gd")
 const Dungeon = preload("res://game/dungeon.gd")
 const Encounter = preload("res://game/encounter.gd")
@@ -16,6 +17,7 @@ const DEPTHS := 3
 const HOME := Dungeon.CHAMBER + 1
 const UP := HOME + 1
 const DOWN := UP + 1
+const LEVER := DOWN + 1
 const NONE := -1
 const DROP_SPACING := 1.125
 const ROOM_GOLD := 8
@@ -56,6 +58,7 @@ var visited: Array[int]:
 	get: return floors[depth].visited
 var game: Encounter
 var hazard: Hazard
+var channel: Channel
 var warded: bool:
 	get: return not plan.expedition.is_empty() and Dungeon.CACHE in visited and (
 		current != Dungeon.CACHE or not guarded())
@@ -86,6 +89,12 @@ func _enter(index: int, spawn: Vector2, hero: Fighter) -> void:
 	current = index
 	hazard = null
 	game = Encounter.new(plan.room(index), hero)
+	channel = null
+	if depth == 2 and index == Dungeon.ENTRY and game.room.hall:
+		# In allen großen Gießereien bleibt dieser Streifen ohne Öfen,
+		# Brunnen oder Abgründe. Kein Guss auf einem versperrten Grundriss.
+		if not game.room.obstacles().any(func(block): return Channel.AREA.intersects(block)):
+			channel = Channel.new()
 	magic = Magic.new(floors[depth].loot_seed(index))
 	game.hero_pos = spawn
 	_wave = 0
@@ -120,6 +129,8 @@ func _setup_wave(formation: Array = []) -> void:
 		# Der Gratspieß überblickt den Engpass links der festen mittleren Felsinsel.
 		formation = [spawn, Vector2(-1.3, -4.5)]
 	game.setup(_waves[_wave], spawn, formation, sentries)
+	if channel:
+		channel.ready = game.enemies[0].kind == "vampire"
 	if game.enemies[0].kind == "mage":
 		game.warden.died.connect(_drop_book, CONNECT_ONE_SHOT)
 	if not plan.expedition.is_empty():
@@ -286,6 +297,13 @@ func travel(index: int) -> bool:
 	return true
 
 
+func pull_lever() -> bool:
+	if not channel or not channel.ready or not guarded() or not move_to(Channel.LEVER):
+		return false
+	_destination = LEVER
+	return true
+
+
 func collect(item: Loot) -> void:
 	if ground().has(item) and move_to(ground()[item]):
 		_target = item
@@ -326,6 +344,8 @@ func _drop_point(origin: Vector2) -> Vector2:
 
 
 func _has_space(point: Vector2, occupied: Array) -> bool:
+	if channel and channel.reserved(point):
+		return false
 	return game.room.walkable(point) and occupied.all(func(p: Vector2): return p.distance_to(point) >= 1.0)
 
 
@@ -353,6 +373,10 @@ func advance(delta: float) -> void:
 		magic.advance(delta, game)
 	if hazard and hazard.advance(delta, game, warded):
 		eruption.emit(hazard)
+	if channel:
+		channel.advance(delta, game)
+		if game.hero.hp == 0:
+			channel.quench()
 	# Treffer durch Hüter und Falle zählen auch nach einer späteren Heilung.
 	if game.hero.hp < before:
 		guardian_bonus = 0
@@ -360,6 +384,11 @@ func advance(delta: float) -> void:
 		ended.emit()
 	elif fighting and not guarded():
 		_finish_wave()
+	elif _destination == LEVER and game.hero_pos.distance_to(Channel.LEVER) <= Channel.REACH:
+		_destination = NONE
+		game.route.clear()
+		game.alert = true
+		channel.pull()
 	elif game.route.is_empty():
 		_arrive()
 
@@ -390,6 +419,11 @@ func cast() -> String:
 
 func _finish_wave() -> void:
 	hazard = null
+	if channel:
+		channel.quench()
+		if _destination == LEVER:
+			_destination = NONE
+			game.route.clear()
 	if _wave + 1 < _waves.size():
 		_delay = 1.0
 		return

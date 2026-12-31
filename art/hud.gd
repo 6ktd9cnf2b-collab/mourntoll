@@ -260,6 +260,11 @@ func target_at(cursor: Vector2) -> Variant:
 			if cursor.distance_to(nearest) < 52 or cursor.distance_to(_screen(point)) < 36:
 				return point
 		return null
+	if _run.channel and _run.channel.ready:
+		var base := _screen(Descent.Channel.LEVER)
+		var grip := _screen(Descent.Channel.LEVER, 1.1)
+		if cursor.distance_to(Geometry2D.get_closest_point_to_segment(cursor, base, grip)) <= 22:
+			return _run.channel
 	if closest:
 		return closest
 	if not _run.guarded():
@@ -389,6 +394,16 @@ func _title() -> void:
 	_text(p + Vector2(0, 41), caption, 21, PAPER, _serif)
 	_text(p + Vector2(0, 68), "Stufe %d   ·   %d Gold" % [
 		_journey.skills.level(), _journey.inventory.gold], 16, GOLD)
+	if _run and _run.channel and not _run.finished():
+		var channel := _run.channel
+		if channel.ready:
+			_text(p + Vector2(0, 94), "Schmelze · einmal auslösbar", 16, GOLD)
+			_text(p + Vector2(0, 115), "Schaden an dir %d · an Gegnern %d" % [
+				Descent.Hazard.DAMAGE, Descent.Hazard.FOE_DAMAGE], 15, PAPER)
+		elif channel.warning:
+			var time := ("%.1f s" % (ceilf(channel.remaining * 10) / 10)).replace(".", ",")
+			_text(p + Vector2(0, 94), "Schmelze in " + time, 17, GOLD)
+			_text(p + Vector2(0, 115), "Raus aus dem Streifen!", 17, PAPER)
 	if _run and _run.guardian_bonus > 0:
 		var count := _run.guardian_bonus
 		var reward := "+%d Gold" % count
@@ -517,6 +532,8 @@ func _landmarks() -> void:
 		elif item.healing:
 			bonus = "Heilt %d" % item.healing
 		_label(item, _run.ground()[item], item.title + "   " + bonus, MINT)
+	if _run.channel and _run.channel.ready:
+		_label(_run.channel, Descent.Channel.LEVER, "Zughebel  [E]", GOLD)
 	if not _run.guarded():
 		for index in _run.connections():
 			var text := _destination(index)

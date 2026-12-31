@@ -1,5 +1,6 @@
 extends Node3D
 
+const Channel = preload("res://game/channel.gd")
 const Dungeon = preload("res://game/dungeon.gd")
 const Shapes = preload("res://art/prop_shapes.gd")
 const Room = preload("res://game/room.gd")
@@ -64,7 +65,8 @@ func reset() -> void:
 		child.free()
 
 
-func build(crypt: Crypt, effects: Effects, room: Room, seed_value: int, entry: Vector2, stairs: Vector2) -> void:
+func build(crypt: Crypt, effects: Effects, room: Room, seed_value: int, entry: Vector2, stairs: Vector2,
+		channel: Channel = null) -> void:
 	_room = room
 	_crypt = crypt
 	_effects = effects
@@ -81,6 +83,8 @@ func build(crypt: Crypt, effects: Effects, room: Room, seed_value: int, entry: V
 		var angle := i * 2.4 + rng.randf_range(-0.2, 0.2)
 		var point := Vector2.from_angle(angle) * rng.randf_range(2.0, 8.6 if room.hall else 5.7)
 		if not room.walkable(point) or point.distance_to(entry) < 1.35 or point.distance_to(stairs) < 4.1:
+			continue
+		if channel and channel.reserved(point):
 			continue
 		if crypt.floor_height(point) > 0 or intact.keys().any(func(p): return point.distance_to(p) < 1.65):
 			continue

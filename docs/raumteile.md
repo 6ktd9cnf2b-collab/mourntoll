@@ -100,7 +100,7 @@ Am letzten Ausgang hängt
 über der Treppe eine [Glocke](../art/bell.gd) am Joch. In der Glockenkammer
 schwingen Flanke, Schlagring und Krone gemeinsam. Der Klöppel pendelt separat.
 
-Der [Oberflächenshader](../art/masonry.gdshader) nutzt eine einmal pro Prozess
+Der [Oberflächenshader](../art/masonry.gdshaderinc) nutzt eine einmal pro Prozess
 erzeugte Körnung und einen Atlas mit Kalkstein, Salzgestein, Eisen und Eiche.
 Die [Steine](../art/ashlar.gd) haben abgeschrägte Kanten. Relief und
 Rauheit folgen den Poren, Rissen und Ablagerungen des Materials.
@@ -321,3 +321,57 @@ Silhouetten, das Ausblenden der Aufbauten, die Wiederholbarkeit und das
 Angriffslicht. Eine zusätzliche lokale Probe mit den Seeds 0 bis 1023
 bestätigte für alle drei Motive, dass auch die äußersten Teile der
 Brunnen und der niedrigen Stützen innerhalb der Sichtprüfung liegen.
+
+### Lastmessung im nativen Vollbild
+
+Die Ausgabe ist auf 60 Bilder pro Sekunde begrenzt. Die Simulation läuft
+weiter mit 60 Schritten pro Sekunde. Auflösung, vierfache Kantenglättung,
+Modelle, Schatten und Effekte bleiben erhalten. Statische Steine sind in
+Abschnitte von vier mal vier Metern gruppiert. So kann der Renderer entfernte
+Lichter für den jeweiligen Abschnitt ausschließen. Nur ausblendbare Aufbauten
+und Bäume prüfen je Bildpunkt, ob sie den Blick freigeben müssen.
+
+Der [Messlauf für macOS](../tests/measure_macos.py) verwendet Python 3 mit
+der Standardbibliothek. Er kopiert jeden Release-Export in ein eigenes
+temporäres Verzeichnis und lädt dort die [Spielsequenz](../tests/measure.gd)
+mit einem leeren Benutzerprofil und stummer Audioausgabe. Zwei Exporte
+lassen sich vom Projektverzeichnis aus vergleichen.
+
+```sh
+python3 tests/measure_macos.py /Pfad/zur/Referenz/Mourntoll.app
+python3 tests/measure_macos.py /Pfad/zur/Optimierung/Mourntoll.app
+```
+
+Das Fenster während des Laufs sichtbar lassen und keine Eingaben machen.
+Die Sequenz beginnt mit Seed 1873 auf dem Titelbild, öffnet das Dorf,
+betritt die Eingangshalle, greift das erste Ziel an und öffnet die Pause.
+Auf eine Sekunde Vorlauf folgen je Szene vier Sekunden Messzeit.
+`ps` liefert die CPU-Zeit des Spiels über alle Threads. 100 % entsprechen
+einem ausgelasteten Kern. `ioreg` liefert etwa alle 200 ms die Auslastung
+der gesamten GPU einschließlich anderer Anwendungen. Godot meldet zusätzlich
+die GPU-Zeit der Spielansicht pro Bild in Millisekunden. Bei unterschiedlicher
+Bildrate lässt sich dieser Wert allein nicht als Auslastung vergleichen.
+
+Gemessen wurden zwei frisch exportierte Stände mit Godot 4.8 und Metal
+auf einem M2 Pro unter macOS 27.3 bei 3456 × 2168 Pixeln und aktivem VSync
+auf einem 120-Hz-Display. Die Tabelle zeigt die Mittelwerte aus zwei Läufen
+je Stand, beim zweiten Vergleich in umgekehrter Reihenfolge. Links steht
+jeweils `c8099d4`, rechts `dcf3451`. Für die letzte Spalte wird die GPU-Zeit
+pro Bild mit den FPS desselben Messabschnitts multipliziert.
+
+| Szene | FPS | CPU des Spiels in % | GPU gesamt in % | GPU-Zeit der Spielansicht in ms/s |
+| --- | ---: | ---: | ---: | ---: |
+| Titel | 120,0 → 60 | 22,8 → 16,7 | 80,5 → 50,4 | 730 → 437 |
+| Dorf | 120,0 → 60 | 29,1 → 20,1 | 81,2 → 55,7 | 738 → 494 |
+| Halle | 98,9 → 60 | 23,7 → 19,5 | 100,0 → 59,0 | 972 → 534 |
+| Kampf | 86,0 → 60 | 29,5 → 25,7 | 100,0 → 65,5 | 975 → 590 |
+| Pause | 84,7 → 60 | 16,3 → 19,0 | 100,0 → 67,1 | 979 → 606 |
+| Mittel | 101,9 → 60 | 24,2 → 20,2 | 92,3 → 59,5 | 879 → 532 |
+
+Bei gleicher Gewichtung der fünf Szenen sank die CPU-Last um rund 17 %,
+die GPU-Gesamtlast um 36 % und die GPU-Zeit der Spielansicht pro Sekunde
+um 39 %. Die angestrebte Halbierung wurde nicht erreicht. Besonders in
+der Pause streute die CPU-Last stark. Vorher lagen die Werte bei 22,0
+und 10,5 %, nachher bei 19,7 und 18,2 %. Das ergibt im Mittel eine
+Verschlechterung. Die kurzen Läufe erlauben keine Aussage über längere
+Spielsitzungen, andere Macs oder den Betrieb mit aktiver Audioausgabe.

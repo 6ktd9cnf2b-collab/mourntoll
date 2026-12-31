@@ -3,6 +3,7 @@ extends RefCounted
 const Room = preload("res://game/room.gd")
 const Hall = preload("res://game/hall.gd")
 const Expedition = preload("res://game/expedition.gd")
+const Mill = preload("res://game/mill.gd")
 const TombStory = preload("res://game/tomb_story.gd")
 const VERSION := 6
 const EXPEDITION_VERSION := 3
@@ -17,6 +18,7 @@ const SIZES := [Vector2(32, 28), Vector2(28, 24), Vector2(36, 28), Vector2(24, 2
 var seed_value: int
 var version: int
 var expedition: String
+var mill: Mill
 var story: TombStory
 var _depth: int
 var cells: Array[Vector2i]
@@ -30,6 +32,11 @@ func _init(value: int, depth := 0, generator := VERSION, region := "") -> void:
 	seed_value = value
 	version = generator if region.is_empty() else EXPEDITION_VERSION
 	_depth = depth
+	if region == Mill.ID:
+		mill = Mill.new(value)
+		version = Mill.GENERATOR
+		cells = Mill.CELLS.duplicate()
+		return
 	if version >= 6 and depth == 0 and expedition.is_empty():
 		story = TombStory.new(value)
 	var rng := RandomNumberGenerator.new()
@@ -87,6 +94,15 @@ func doors(index: int) -> Array[Vector2i]:
 func room(index: int) -> Room:
 	if _rooms.has(index):
 		return _rooms[index]
+	if mill:
+		match index:
+			ENTRY: _rooms[index] = mill.entrance(doors(index), stairs(index))
+			HUB: _rooms[index] = mill.weir(doors(index))
+			EXIT:
+				_rooms[index] = mill.machine(doors(index))
+				fallback = mill.fallback
+			CACHE: _rooms[index] = mill.bridge(doors(index))
+		return _rooms[index]
 	var chamber := index == CHAMBER
 	var layout := 1 if chamber else variants[index]
 	# Generator 1 verwendete auf allen Ebenen die Grundrisse der Vorkrypta.
@@ -107,11 +123,23 @@ func room(index: int) -> Room:
 	return _rooms[index]
 
 
+func set_bank(side: String) -> bool:
+	if not mill or mill.bank or side not in Mill.BANKS:
+		return false
+	mill.bank = side
+	_rooms.erase(EXIT)
+	return true
+
+
 func guarded(index: int) -> bool:
+	if mill:
+		return index == EXIT
 	return index in [ENTRY, EXIT, CHAMBER] or (index == CACHE and not expedition.is_empty())
 
 
 func enemy(index: int) -> Vector2:
+	if mill:
+		return mill.enemy()
 	if index in [ENTRY, CHAMBER]:
 		return Vector2(1.25, -3.4)
 	if not expedition.is_empty():
@@ -123,6 +151,8 @@ func enemy(index: int) -> Vector2:
 
 
 func stairs(index: int) -> Vector2:
+	if mill and index != ENTRY:
+		return Vector2.INF
 	if version >= 3:
 		match index:
 			ENTRY: return Vector2(-8, 5.5)

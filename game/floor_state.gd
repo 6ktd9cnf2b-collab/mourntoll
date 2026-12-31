@@ -22,6 +22,7 @@ func loot_seed(index: int) -> int:
 	# Feste Teilfolgen pro Raum, unabhängig von der Besuchsreihenfolge.
 	var salt := 0
 	match plan.expedition:
+		Dungeon.Mill.ID: salt = 761
 		Dungeon.Expedition.FEN: salt = 193
 		Dungeon.Expedition.FROST: salt = 383
 		Dungeon.Expedition.GROVE: salt = 587

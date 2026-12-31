@@ -34,7 +34,7 @@ unten im Bild. Klicke im Spiel auf ein Feld oder drücke die passende Taste.
 | **6** | Einen Manatrank trinken und bis zu 45 Mana zurückgewinnen |
 | **7, 8, 9, 0** | Belegten Kampfzauber einsetzen |
 | **Umschalt + Zaubertaste** | Flammenwand zielen, mit Linksklick setzen oder mit **Esc** abbrechen |
-| **E** | In der Grabkammer der Vorkrypta den Keil lösen oder den nächsten Spiegel drehen. In der Glutgießerei beim Vampirangriff den Zughebel ziehen. |
+| **E** | In der Grabkammer den Keil lösen oder den nächsten Spiegel drehen, in der Glutgießerei beim Vampirangriff den Zughebel ziehen, im Schöpfwerk das Wehr stellen oder die Radsperre lösen. |
 | **H** | Heilung wirken |
 | **P** | Tor ins Dorf öffnen oder zum Ausgangspunkt zurückkehren |
 
@@ -120,6 +120,11 @@ den Fallen. Besiegst du einen Hüter ohne Treffer, erhältst du 4 Gold
 zusätzlich. Nach deiner Heimkehr leben die [befreiten Hüter](docs/dorf.md#die-rückkehr-der-hüter)
 an der Mühle, im Totengarten und bei Odo. Der Brunnen bleibt der Einstieg in die
 Hauptgeschichte.
+
+Nach der Heimkehr mit dem Moorhirsch bietet Jara am Mühlensteg zusätzlich
+**[Zum Schöpfwerk](docs/ebenen.md#das-schöpfwerk)** an. Stelle am Wehr
+das West- oder Ostufer trocken und löse nach dem Kampf die Sperre am Rad.
+Der Unterricht bei Jara bleibt freiwillig.
 
 ## In den Hallen
 

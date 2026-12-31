@@ -29,8 +29,9 @@ const Loot = preload("res://game/loot.gd")
 const NAMES := ["Eingang", "Wegscheide", "Glockenschacht", "Grabkammer", "Glockenkammer"]
 const Expedition = preload("res://game/expedition.gd")
 const REGIONS := {Expedition.FEN: "Erlenbruch", Expedition.FROST: "Frostchor",
-	Expedition.GROVE: "Nachtwald"}
+	Expedition.GROVE: "Nachtwald", Dungeon.Mill.ID: "Schöpfwerk"}
 const PATHS := {
+	Dungeon.Mill.ID: ["Einstieg", "Wehr", "Maschinenraum", "Rücksteg"],
 	Expedition.FEN: ["Erlenfurt", "Drei Stege", "Faulgrund", "Dornenschrein"],
 	Expedition.FROST: ["Eisbruch", "Windkluft", "Blauer Dom", "Sternenschrein"],
 	Expedition.GROVE: ["Rotlaub", "Pilzring", "Purpurkrone", "Blütenschrein"],
@@ -498,8 +499,15 @@ func _map() -> void:
 		var axis := plan.cells[index] - plan.cells[Dungeon.HUB]
 		var point := center + Vector2(axis.x - axis.y, axis.x + axis.y) * Vector2(44, 24)
 		points.append(point)
-		if index != Dungeon.HUB:
+		if plan.mill:
+			points[index] += Vector2(0, 24)
+		elif index != Dungeon.HUB:
 			_map_link(center, point, not guarded and _run.current in [Dungeon.HUB, index])
+	if plan.mill:
+		for i in points.size():
+			var j := (i + 1) % points.size()
+			var open := plan.mill.released if Dungeon.CACHE in [i, j] else (i == Dungeon.ENTRY or plan.mill.bank != "")
+			_map_link(points[i], points[j], open and not guarded)
 	for index in points.size():
 		var point := points[index]
 		var visited := index in _run.visited
@@ -518,6 +526,9 @@ func _map() -> void:
 	_text(center + Vector2(0, 84), "Seed %d  ·  v%d" % [_journey.seed_value, plan.version], 15, PAPER)
 	if _run.warded:
 		_text(center + Vector2(0, 108), "✧  Schreinschutz", 16, MINT)
+	elif plan.mill and plan.mill.bank:
+		var bank := "West" if plan.mill.bank == Dungeon.Mill.WEST else "Ost"
+		_text(center + Vector2(0, 108), bank + " trocken" + (" · Rad frei" if plan.mill.released else ""), 16, MINT)
 
 
 func _map_link(from: Vector2, to: Vector2, accessible: bool) -> void:
@@ -573,16 +584,23 @@ func _landmarks() -> void:
 				caption += "  [E]"
 			_label(controls[i], controls[i], caption, PAPER)
 	if not _run.guarded():
+		if forward == Descent.MILL_DEVICE:
+			var action := "Wehr stellen  [E]" if _run.current == Dungeon.HUB else "Radsperre lösen  [E]"
+			_label(forward, _run.threshold(forward), action, GOLD)
 		for index in _run.connections():
 			var text := _destination(index)
-			if index == Dungeon.CACHE and index not in _run.visited:
+			if index == Dungeon.CACHE and index not in _run.visited and not _run.plan.mill:
 				text += "  ·  Rüstung" if _run.plan.expedition.is_empty() else "  ·  Schutz"
 			_label(index, _run.threshold(index), text, GOLD if index == forward else PAPER)
 
 
+func _map_has_note() -> bool:
+	return _run and (_run.warded or (_run.plan.mill and not _run.plan.mill.bank.is_empty()))
+
+
 func _label(key: Variant, point: Vector2, caption: String, color: Color) -> void:
 	var foot := _screen(point)
-	var distant := _offscreen(foot) or (_run and _run.warded and foot.y < 181 and foot.x > size.x - 267)
+	var distant := _offscreen(foot) or (_map_has_note() and foot.y < 181 and foot.x > size.x - 267)
 	var w := ThemeDB.fallback_font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
 	w += 68 if distant else 40
 	var anchor := foot
@@ -655,7 +673,7 @@ func _label_rect(foot: Vector2, width: float) -> Rect2:
 	var top := 146 if _run else 125
 	if _run and _run.channel and x < 300:
 		top = 174
-	if _run and _run.warded and x + width > size.x - 267:
+	if _map_has_note() and x + width > size.x - 267:
 		top = 184
 	var y := clampf(foot.y - (96 if _run else 165), top, bottom - 38)
 	var fallback := Rect2()
@@ -752,6 +770,13 @@ func _player() -> void:
 		var tip := "Die Glocke schweigt." if _run.completed else "Folge dem Läuten."
 		if not _run.ground().is_empty():
 			tip = "Klicke auf den Fund."
+		elif _run.plan.mill:
+			if _run.plan.mill.released:
+				tip = "Zurück ins Dorf." if _run.current == Dungeon.ENTRY else "Über den Steg zum Einstieg."
+			elif _run.current == Dungeon.EXIT:
+				tip = "Löse die Sperre am Rad."
+			else:
+				tip = "Zum Maschinenraum." if _run.plan.mill.bank else "Stell das Wehr."
 		elif not _run.plan.expedition.is_empty():
 			if _run.current == Dungeon.EXIT:
 				tip = "Heimweg zu Odo." if _run.plan.expedition == Expedition.GROVE else "Die Fähre wartet."

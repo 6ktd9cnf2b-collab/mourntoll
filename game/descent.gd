@@ -18,7 +18,8 @@ const HOME := Dungeon.CHAMBER + 1
 const UP := HOME + 1
 const DOWN := UP + 1
 const LEVER := DOWN + 1
-const TOMB_CONTROL := LEVER + 1
+const MILL_DEVICE := LEVER + 1
+const TOMB_CONTROL := MILL_DEVICE + 1
 const NONE := -1
 const DROP_SPACING := 1.125
 const ROOM_GOLD := 8
@@ -45,6 +46,8 @@ signal entered
 signal reinforcements
 signal eruption(hazard: Hazard)
 signal ground_changed
+signal weir_requested
+signal mill_changed
 signal picked_up(item: Loot)
 signal learned(id: String)
 signal story_changed
@@ -62,7 +65,7 @@ var game: Encounter
 var hazard: Hazard
 var channel: Channel
 var warded: bool:
-	get: return not plan.expedition.is_empty() and Dungeon.CACHE in visited and (
+	get: return plan.expedition in Expedition.IDS and Dungeon.CACHE in visited and (
 		current != Dungeon.CACHE or not guarded())
 var inventory: Inventory
 var skills: Skills
@@ -108,7 +111,7 @@ func _enter(index: int, spawn: Vector2, hero: Fighter) -> void:
 	var cleared := index in visited or (index == Dungeon.CHAMBER and completed)
 	guardian_bonus = 0
 	if not cleared and plan.guarded(index):
-		if index == Dungeon.EXIT and not plan.expedition.is_empty():
+		if index == Dungeon.EXIT and plan.expedition in Expedition.IDS:
 			guardian_bonus = clampi(Inventory.MAX_GOLD - inventory.gold - ROOM_GOLD, 0, GUARDIAN_BONUS)
 		_waves = _roster()
 		var horde := depth == 0 and index == Dungeon.ENTRY and plan.expedition.is_empty()
@@ -138,6 +141,8 @@ func _setup_wave(formation: Array = []) -> void:
 		channel.ready = game.enemies[0].kind == "vampire"
 	if game.enemies[0].kind == "mage":
 		game.warden.died.connect(_drop_book, CONNECT_ONE_SHOT)
+	if plan.mill:
+		return
 	if not plan.expedition.is_empty():
 		hazard = Hazard.new(plan.expedition)
 		return
@@ -161,6 +166,8 @@ func _salt_hall() -> bool:
 
 
 func _roster() -> Array:
+	if plan.mill:
+		return [["lancer" if plan.mill.bank == Dungeon.Mill.WEST else "archer"]]
 	if plan.expedition == Expedition.FEN:
 		match current:
 			Dungeon.ENTRY: return [["hound", "gnome"]]
@@ -212,6 +219,8 @@ func restore(index: int, known: Array[int], guarded_room: bool, hp: int) -> void
 	var spawn := Dungeon.START
 	if index not in [Dungeon.ENTRY, Dungeon.CHAMBER]:
 		var previous := Dungeon.ENTRY if index == Dungeon.HUB else Dungeon.HUB
+		if plan.mill and index == Dungeon.CACHE:
+			previous = Dungeon.EXIT
 		spawn = plan.room(index).arrival(plan.cells[previous] - plan.cells[index])
 	_enter(index, spawn, Fighter.new(Fighter.HERO))
 	game.hero.hp = hp
@@ -238,6 +247,12 @@ func apply_gear() -> void:
 
 
 func forward() -> int:
+	if plan.mill:
+		match current:
+			Dungeon.ENTRY: return HOME if plan.mill.released else Dungeon.HUB
+			Dungeon.HUB: return Dungeon.EXIT if plan.mill.bank else MILL_DEVICE
+			Dungeon.EXIT: return Dungeon.CACHE if plan.mill.released else MILL_DEVICE
+			Dungeon.CACHE: return Dungeon.ENTRY
 	match current:
 		Dungeon.HUB:
 			return Dungeon.EXIT
@@ -256,8 +271,14 @@ func connections() -> Array[int]:
 		return [Dungeon.EXIT, HOME]
 	var neighbors: Array[int] = []
 	for direction in game.room.doors:
-		neighbors.append(plan.cells.find(plan.cells[current] + direction))
-	if current == Dungeon.EXIT:
+		var next := plan.cells.find(plan.cells[current] + direction)
+		if plan.mill:
+			if next == Dungeon.CACHE and not plan.mill.released:
+				continue
+			if next == Dungeon.EXIT and not plan.mill.bank:
+				continue
+		neighbors.append(next)
+	if current == Dungeon.EXIT and not plan.mill:
 		neighbors.append(forward())
 	elif current == Dungeon.ENTRY:
 		neighbors.append(UP if depth > 0 else HOME)
@@ -265,6 +286,8 @@ func connections() -> Array[int]:
 
 
 func threshold(index: int) -> Vector2:
+	if index == MILL_DEVICE:
+		return Dungeon.Mill.WEIR if current == Dungeon.HUB else Dungeon.Mill.WHEEL
 	if current == Dungeon.CHAMBER and index == Dungeon.EXIT:
 		return game.room.door_point(Vector2i.DOWN)
 	if index in [HOME, UP, DOWN, Dungeon.CHAMBER]:
@@ -305,6 +328,22 @@ func travel(index: int) -> bool:
 	if guarded() or index not in connections() or not move_to(threshold(index)):
 		return false
 	_destination = index
+	return true
+
+
+func use_mill() -> bool:
+	if not plan.mill or guarded() or forward() != MILL_DEVICE or not move_to(threshold(MILL_DEVICE)):
+		return false
+	_destination = MILL_DEVICE
+	return true
+
+
+func choose_bank(side: String) -> bool:
+	if finished() or current != Dungeon.HUB or not game.hero_pos.is_equal_approx(Dungeon.Mill.WEIR):
+		return false
+	if not plan.set_bank(side):
+		return false
+	mill_changed.emit()
 	return true
 
 
@@ -510,6 +549,8 @@ func _finish_wave() -> void:
 
 
 func _reward() -> Loot:
+	if plan.mill:
+		return null
 	var value := floors[depth].loot_seed(current)
 	match current:
 		Dungeon.ENTRY: return Loot.roll(value, Loot.WEAPON)
@@ -537,6 +578,16 @@ func _arrive() -> void:
 			picked_up.emit(item)
 		else:
 			bag_full.emit()
+	elif _destination == MILL_DEVICE:
+		_destination = NONE
+		if not game.hero_pos.is_equal_approx(threshold(MILL_DEVICE)):
+			return
+		if current == Dungeon.HUB:
+			weir_requested.emit()
+		elif current == Dungeon.EXIT and not plan.mill.released:
+			plan.mill.released = true
+			_place(Loot.roll(floors[depth].loot_seed(current), Loot.WEAPON), Dungeon.Mill.REWARD)
+			mill_changed.emit()
 	elif _destination >= TOMB_CONTROL:
 		var control := plan.story.controls()[_destination - TOMB_CONTROL]
 		_destination = NONE

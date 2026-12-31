@@ -166,6 +166,36 @@ bei Odo, die vier Waldorte, die Richtung der Sporen und die Augenflecken.
 In der Übersicht bei 960 × 540 haben die fernen Pilze nun dunklere Hüte,
 damit die Ziele am Spielfeldrand lesbar bleiben.
 
+## Das Schöpfwerk
+
+Nach der Rückkehr mit dem Moorhirsch öffnet Jara den Zugang unter dem
+Mühlensteg. Sprich sie ohne offenes Tor an und wähle **Zum Schöpfwerk**.
+Du erreichst das Wehr vom trockenen Einstieg aus. Klicke auf **Wehr
+stellen** oder drücke **E**. Das Modell zeigt beide möglichen Wasserstände.
+Der Pfeil markiert den Zugang, die Speichen das Rad. Wellen stehen für
+Wasser, die dunklen Quadrate für Pfeiler. Mit **Esc** kannst du umkehren.
+
+- **West trockenlegen** öffnet einen schmalen Gang. Der Gratspieß kann
+  durch die Lücken stoßen. Sobald er dir folgt, kannst du ihn mit dem
+  [Lockgeläut](gegner.md#lockgeläut) ablenken.
+- **Ost trockenlegen** lässt einen breiten Bogen frei. Nutze die Pfeiler
+  als Deckung vor dem Ascheschützen. Er lässt sich vom Echo nicht täuschen.
+
+Nach dem Bestätigen bleibt das andere Ufer überflutet. Mit dem Mausrad
+kannst du beide Seiten überblicken. Besiege die Wache und klicke auf
+**Radsperre lösen** oder drücke **E**. Das Rad dreht sich und eine Waffe
+liegt auf dem Stein daneben. Der Seed bestimmt sie unabhängig vom Ufer.
+Über den Rücksteg kommst du direkt zum Einstieg und von dort ins Dorf.
+Beim nächsten Besuch kannst du das Wehr neu stellen.
+
+Die Wache bringt die übliche Raumprämie. Im Schöpfwerk gibt es keine
+Hüterprämie, keinen Schrein und keine automatische Falle. Die beiden
+Fähren, der Nachtwald und der Hauptauftrag bleiben unabhängig vom Wehr.
+
+Der [Rundwegtest](../tests/test_expeditions.gd) spielt beide Ufer für die
+Seeds 0 bis 127 je zweimal mit der Grundwaffe. Im zweiten Lauf lädt er
+nach dem Kampf vor dem Radklick und vergleicht den Fund mit dem ersten.
+
 ## Reproduzierbare Wege
 
 [FloorState](../game/floor_state.gd) leitet für jede Ebene einen eigenen

@@ -291,7 +291,7 @@ func _mill() -> void:
 			0.27, 0.21, 0.67 + 0.1 * (i % 2), Color("b09062"))
 	_lamp(Vector3(-18.18, 2.29, -3.83), AMBER)
 	_light(Vector3(-13.21, 2.65, -2.37), Color("ffac60"), 3.6, 5.3)
-	_wheel = _waterwheel()
+	_wheel = waterwheel()
 	_wheel.name = "Waterwheel"
 	_wheel.position = WHEEL
 	add_child(_wheel)
@@ -326,7 +326,7 @@ func _splashes() -> void:
 	add_child(spray)
 
 
-func _waterwheel() -> Node3D:
+static func waterwheel() -> Node3D:
 	var wood := preload("res://art/village_parts.gd").new()
 	for i in 24:
 		var turn := Basis(Vector3.BACK, TAU * i / 24)

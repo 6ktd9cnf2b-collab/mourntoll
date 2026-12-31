@@ -3,6 +3,7 @@ extends "res://art/dialog.gd"
 signal new_game
 signal resume_game
 signal enter_grove
+signal enter_mill
 signal study_requested(id: String)
 
 const Portrait = preload("res://art/portrait.gd")
@@ -15,6 +16,8 @@ var _resume: Button
 var _cancel: Button
 var _grove: Button
 var _study: Button
+var _mill: Button
+var _offer_mill := false
 var _lesson := ""
 var _invited := false
 var _status := ""
@@ -39,6 +42,8 @@ func _ready() -> void:
 	_grove.hide()
 	_study = _action("Study", "", Vector2(322, 54), func(): study_requested.emit(_lesson))
 	_study.hide()
+	_mill = _action("Mill", "Zum Schöpfwerk", Vector2(240, 54), enter_mill.emit)
+	_mill.hide()
 	resized.connect(_layout)
 
 
@@ -73,15 +78,16 @@ func talk(returned: bool, completed := false, invited := false, moth := false) -
 	_speak("Odo  ·  Laternenwart", lines, invited)
 
 
-func visit(mill: bool, completed: bool, freed := false, lesson := "") -> void:
+func visit(mill: bool, completed: bool, freed := false, lesson := "", offer_mill := false) -> void:
 	var role := Portrait.Resident.Role.MILLER if mill else Portrait.Resident.Role.SEXTON
 	_portrait = Portrait.resident(self, role)
 	if freed and mill:
 		_speak("Jara  ·  Müllerin", [
 			"„Der Moorhirsch kam bei Sonnenaufgang. Die Schelle an seinem Hals",
 			"blieb stumm. Jetzt frisst er mir das Korn aus der Hand.“",
-			"Dein Echo lenkt Verfolger ab." if lesson else "Im Erlenbruch kann dich sein Schatten erneut herausfordern."],
-			false, lesson)
+			"Unter dem Steg steht das Schöpfwerk still. Stell dort das Wehr." if offer_mill
+			else "Im Erlenbruch kann dich sein Schatten erneut herausfordern."],
+			false, lesson, offer_mill)
 	elif freed:
 		_speak("Ivo  ·  Totengräber", [
 			"„Der Eisuhu saß die ganze Nacht auf dem kleinsten Grab.",
@@ -102,7 +108,8 @@ func visit(mill: bool, completed: bool, freed := false, lesson := "") -> void:
 			"Drüben im Frostchor schützt dich der Schrein vor den Eisspuren."])
 
 
-func _speak(speaker: String, lines: Array[String], invited := false, lesson := "") -> void:
+func _speak(speaker: String, lines: Array[String], invited := false, lesson := "", offer_mill := false) -> void:
+	_offer_mill = offer_mill
 	_lesson = lesson
 	if lesson:
 		_study.text = "%s lernen · gratis" % Spells.NAMES[lesson]
@@ -142,6 +149,9 @@ func _layout() -> void:
 	_new.visible = not _story
 	_cancel.visible = _story or _confirm
 	_grove.visible = _story and _invited
+	_mill.visible = _story and _offer_mill
+	_cancel.size.x = 322
+	_study.size.x = 322
 	_study.visible = _story and not _lesson.is_empty()
 	_resume.text = "Fortsetzen"
 	_new.text = "Neues Spiel" if not _locked else "Ohne Speichern spielen"
@@ -153,6 +163,12 @@ func _layout() -> void:
 		_cancel.position = Vector2(size.x * 0.5 + 92 - offset, _story_box().end.y - 87)
 		_grove.position = _cancel.position + Vector2(346, 0)
 		_study.position = _grove.position
+		if _mill.visible:
+			_cancel.size.x = 172
+			_study.size.x = 304
+			_cancel.position.x = size.x * 0.5 - (286 if _study.visible else 122)
+			_study.position = _cancel.position + Vector2(190, 0)
+			_mill.position = _study.position + Vector2(322 if _study.visible else 0, 0)
 	elif _confirm:
 		_new.text = "Spielstand ersetzen"
 		_cancel.position = (size * 0.5).round() + Vector2(-334, 47)

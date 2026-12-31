@@ -30,9 +30,10 @@ func _init(size: Vector2, landing: Vector2, variant: int, chamber: bool,
 		_stairs(landing)
 	if not region.is_empty():
 		expedition = region
-		gaps = Expedition.gaps(region, variant, mirror)
-		for point in Expedition.pillars(region, variant, mirror):
-			_pier(point)
+		if region in Expedition.IDS:
+			gaps = Expedition.gaps(region, variant, mirror)
+			for point in Expedition.pillars(region, variant, mirror):
+				_pier(point)
 		return
 	if chamber:
 		belfry = Rect2(-9.85, 0.75, 2.4, 4.5)

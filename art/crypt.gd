@@ -4,6 +4,7 @@ const Room = preload("res://game/room.gd")
 const Hall = preload("res://game/hall.gd")
 const Nightwood = preload("res://art/nightwood.gd")
 const Wilderness = preload("res://art/wilderness.gd")
+const Pumpworks = preload("res://art/pumpworks.gd")
 const Gallery = preload("res://art/gallery.gd")
 const Figure = preload("res://art/figure.gd")
 const Pouch = preload("res://art/pouch.gd")
@@ -132,7 +133,10 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 	if _hall and not _hall.expedition.is_empty():
 		_treads.assign(_hall.treads)
 		_foundations(room)
-		_land = Nightwood.new() if _hall.expedition == Hall.Expedition.GROVE else Wilderness.new()
+		match _hall.expedition:
+			Hall.Expedition.GROVE: _land = Nightwood.new()
+			Pumpworks.Mill.ID: _land = Pumpworks.new()
+			_: _land = Wilderness.new()
 		add_child(_land)
 		_land.build(self, room, room_seed, is_exit)
 		return
@@ -162,6 +166,16 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 		_casting_channels()
 		if not _hall and is_exit and stairs.is_finite() and not chamber:
 			_bell(EXIT_YOKE + Vector3.RIGHT * stairs.x)
+
+
+func sync_mill(mill: Pumpworks.Mill) -> void:
+	if _land is Pumpworks:
+		_land.sync(mill)
+
+
+func turn_wheel(delta: float) -> void:
+	if _land is Pumpworks and _land.wheel:
+		_land.wheel.rotate_z(-0.74 * delta)
 
 
 func _foundations(room: Room) -> void:
@@ -803,9 +817,11 @@ func _partition(rect: Rect2) -> void:
 
 
 func guide_to(target: Vector2) -> void:
-	var shaft := SpotLight3D.new()
-	shaft.name = "Guide"
-	add_child(shaft)
+	var shaft := get_node_or_null("Guide") as SpotLight3D
+	if not shaft:
+		shaft = SpotLight3D.new()
+		shaft.name = "Guide"
+		add_child(shaft)
 	var near := target - (target * 0.7).limit_length(6.0)
 	shaft.position = Vector3(near.x, 5.4, near.y)
 	shaft.look_at_from_position(shaft.position, Vector3(target.x, 0, target.y), Vector3.BACK)

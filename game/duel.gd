@@ -47,6 +47,7 @@ var mixer := AudioPanel.new()
 var _levels_dirty := false
 var panel := InventoryPanel.new()
 var menu := EntryPanel.new()
+var weir := preload("res://art/weir_panel.gd").new()
 var shop := ShopPanel.new()
 var skills := SkillsPanel.new()
 var callings := preload("res://art/calling_panel.gd").new()
@@ -112,6 +113,8 @@ func _ready() -> void:
 		window.visibility_changed.connect(_pause)
 		window.changed.connect(_change)
 	menu.visibility_changed.connect(_pause)
+	$HUD.add_child(weir)
+	weir.visibility_changed.connect(_pause)
 	$HUD.restart.connect(_restart)
 	$HUD.bag_requested.connect(_toggle_bag)
 	$HUD.quick_requested.connect(_quick)
@@ -132,6 +135,7 @@ func _ready() -> void:
 	menu.new_game.connect(_new_game)
 	menu.resume_game.connect(_continue)
 	menu.enter_grove.connect(_enter_grove)
+	menu.enter_mill.connect(_enter_mill)
 	menu.study_requested.connect(_study)
 	_show_village()
 	$HUD.hide()
@@ -243,6 +247,13 @@ func _enter_grove() -> void:
 	_save()
 
 
+func _enter_mill() -> void:
+	if menu.visible and journey.explore(Dungeon.Mill.ID):
+		menu.close()
+		_start()
+		_save()
+
+
 func _town_step(delta: float) -> void:
 	game.advance(delta)
 	if not game.route.is_empty() or not _target.is_finite():
@@ -268,7 +279,8 @@ func _town_step(delta: float) -> void:
 			var mill := destination == Village.MILLER
 			var region := Dungeon.Expedition.FEN if mill else Dungeon.Expedition.FROST
 			var lesson := "lure" if mill else "anchor"
-			menu.visit(mill, journey.completed, region in journey.freed, lesson if journey.can_study(lesson) else "")
+			menu.visit(mill, journey.completed, region in journey.freed,
+				lesson if journey.can_study(lesson) else "", mill and journey.mill_open())
 		Village.RESIDENT:
 			journey.spoke = true
 			menu.talk(journey.returned, journey.completed, journey.grove_open(),
@@ -298,6 +310,8 @@ func _start() -> void:
 		return
 	descent.entered.connect(_enter_room)
 	descent.entered.connect(_save)
+	descent.weir_requested.connect(func(): weir.open(descent))
+	descent.mill_changed.connect(_mill_changed)
 	descent.reinforcements.connect(_spawn)
 	descent.eruption.connect(_erupt)
 	descent.ground_changed.connect(_refresh_loot)
@@ -381,6 +395,19 @@ func _story_changed() -> void:
 	_save()
 
 
+func _mill_changed() -> void:
+	var mill := descent.plan.mill
+	$Crypt.sync_mill(mill)
+	var threshold := descent.threshold(descent.forward())
+	$Crypt.guide_to(threshold)
+	sound.guide_to(Vector2.INF if journey.completed else threshold)
+	if mill.released:
+		$HUD.notice("Das Rad läuft. Der Rücksteg ist frei.")
+	else:
+		$HUD.notice("Das Westufer liegt trocken." if mill.bank == Dungeon.Mill.WEST else "Das Ostufer liegt trocken.")
+	_save()
+
+
 func _enter_room() -> void:
 	_clear_remains()
 	var index := descent.current
@@ -392,8 +419,12 @@ func _enter_room() -> void:
 	if descent.channel:
 		sluice = Sluice.new($Crypt)
 		$Crypt.add_child(sluice)
-	props.build($Crypt, bursts, game.room, plan.seed_value + index, game.hero_pos, plan.stairs(index),
-		descent.channel)
+	if plan.mill:
+		props.reset()
+		$Crypt.sync_mill(plan.mill)
+	else:
+		props.build($Crypt, bursts, game.room, plan.seed_value + index, game.hero_pos, plan.stairs(index),
+			descent.channel)
 	trace = null
 	if plan.story and index in [Dungeon.HUB, Dungeon.CACHE]:
 		trace = TombTrace.new()
@@ -402,7 +433,7 @@ func _enter_room() -> void:
 		props.clear_loot(trace.markers)
 	threat.fit_floor(game.room, halo.mesh, goal.mesh)
 	volley.fit_floor(game.room, halo.mesh, goal.mesh)
-	if not plan.expedition.is_empty():
+	if plan.expedition in Dungeon.Expedition.IDS:
 		eruption.fit_floor(game.room, halo.mesh, goal.mesh)
 		if plan.expedition == Dungeon.Expedition.GROVE:
 			crossing.fit_floor(game.room, halo.mesh, goal.mesh)
@@ -560,7 +591,7 @@ func _dress() -> void:
 
 func _paused() -> bool:
 	return (pause_menu.visible or mixer.visible or menu.visible or shop.visible
-		or skills.visible or panel.visible or callings.visible)
+		or skills.visible or panel.visible or callings.visible or weir.visible)
 
 
 func _pause() -> void:
@@ -901,7 +932,7 @@ func _input(event: InputEvent) -> void:
 		elif not _paused():
 			_open_pause()
 		else:
-			for window in [panel, skills, menu, shop, pause_menu, callings]:
+			for window in [panel, skills, menu, shop, pause_menu, callings, weir]:
 				if window.visible:
 					window.close()
 					break
@@ -971,7 +1002,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if descent.investigate(descent.plan.story.nearest(game.hero_pos)):
 				_cancel_aim()
 				get_viewport().set_input_as_handled()
-		elif descent and descent.pull_lever():
+		elif descent and (descent.use_mill() or descent.pull_lever()):
 			_cancel_aim()
 			get_viewport().set_input_as_handled()
 		return
@@ -1024,9 +1055,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		game.hold(game.warden_pos - game.hero_pos)
 	elif target is Loot:
 		descent.collect(target)
+	elif target is int and target == Descent.MILL_DEVICE:
+		descent.use_mill()
 	elif target is int:
 		if not descent.travel(target):
 			$HUD.notice("Besiege zuerst die Wache.")
+	elif descent.plan.mill and game.room.hall.belfry.has_point(_floor_point(cursor)) and descent.use_mill():
+		return
 	elif not descent.move_to(_floor_point(cursor)):
 		$HUD.reject(cursor)
 
@@ -1070,6 +1105,8 @@ func _physics_process(delta: float) -> void:
 		var wave := game.wrath
 		var elapsed := wave.elapsed
 		descent.advance(delta)
+		if descent and descent.plan.mill and descent.plan.mill.released:
+			$Crypt.turn_wheel(delta)
 		if before == game:
 			props.resonate(wave, elapsed)
 		_add_figures()

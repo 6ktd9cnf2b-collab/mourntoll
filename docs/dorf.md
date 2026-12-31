@@ -43,6 +43,11 @@ mit ihnen, solange kein Tor offen ist. Nach dem Unterricht öffnet sich die
 Zauberleiste. Ist sie voll, kannst du einen Platz neu belegen oder mit
 **Esc** alle vier Plätze behalten. Auch dann bleibt der Zauber gelernt.
 
+Sobald der Moorhirsch zurück ist, kannst du bei Jara auch **Zum Schöpfwerk**
+wählen. Der [Rundweg unter dem Mühlensteg](ebenen.md#das-schöpfwerk)
+steht dir mit und ohne Lockgeläut offen. Während eines Torbesuchs wartet
+Jara mit beiden Angeboten bis zur nächsten regulären Heimkehr.
+
 Sind beide Hüter zurück, leuchtet der Wegweiser **Odo · Nachtwald**
 am Dorfplatz golden. Wähle im Gespräch **Zum Nachtwald**. Mit **Zurück**
 oder **Esc** kannst du wie bisher im Dorf bleiben. Besiegst du den

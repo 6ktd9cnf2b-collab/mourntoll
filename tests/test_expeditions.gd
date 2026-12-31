@@ -8,6 +8,7 @@ const Pilgrim = preload("res://tests/pilgrim.gd")
 
 
 func run(check: Callable) -> void:
+	_mill(check)
 	var trip := Journey.new(42)
 	_checkpoints(trip, check)
 	_homecoming(check)
@@ -22,6 +23,82 @@ func run(check: Callable) -> void:
 		check.call(plans.size() > 2, "Unterschiedliche Wege je Seed in " + region)
 		for role: String in ["pilgrim", "sentinel", "ranger"]:
 			_play(Journey.new(1873), region, role, check)
+
+
+func _mill(check: Callable) -> void:
+	var trip := Journey.new(1873)
+	check.call(not trip.explore("mill"), "Das Schöpfwerk erfordert den Moorhirsch")
+	trip.returned = true
+	trip.freed.append("fen")
+	check.call(trip.explore("mill"), "Jara öffnet den eigenständigen Ausflug ohne Unterricht")
+	if not trip.run:
+		return
+	var run := trip.run
+	check.call(not run.guarded() and run.hazard == null and run.floors.size() == 1
+		and not run.travel(Dungeon.CACHE), "Sicherer Einstieg ohne Abkürzung zum Rad")
+	check.call(Pilgrim.visit(run, Dungeon.HUB) and not run.travel(Dungeon.EXIT)
+		and Pilgrim.visit(run, Dungeon.ENTRY), "Vor dem Stellen des Wehrs ist Umkehren möglich")
+	check.call(Pilgrim.visit(run, Descent.HOME) and trip.return_home().is_empty()
+		and not trip.grove_open() and not trip.completed, "Der Abbruch ändert weder Nachtwald noch Auftrag")
+	for value in 128:
+		var weapon := []
+		for side: String in Dungeon.Mill.BANKS:
+			for repeat in 2:
+				var found := _round_trip(value, side, repeat == 1)
+				if not found or (weapon and found != weapon):
+					check.call(false, "Schöpfwerk %d, %s, Lauf %d gescheitert oder andere Beute" % [value, side, repeat])
+					return
+				weapon = found
+				check.call(true, "Schöpfwerk bis zur Heimkehr, Seed %d" % value)
+
+
+func _round_trip(value: int, side: String, reload: bool) -> Array:
+	var trip := Journey.new(value)
+	trip.returned = true
+	trip.completed = reload
+	trip.freed.append("fen")
+	if not trip.explore("mill") or not Pilgrim.visit(trip.run, Dungeon.HUB):
+		return []
+	var run := trip.run
+	if not _device(run) or not run.choose_bank(side) or run.choose_bank("east") or run.use_mill():
+		return []
+	if not Pilgrim.visit(run, Dungeon.EXIT) or run.use_mill() or run.hazard or run.guardian_bonus:
+		return []
+	var kind := "lancer" if side == Dungeon.Mill.WEST else "archer"
+	if run.game.enemies.size() != 1 or run.game.enemies[0].kind != kind or not Pilgrim.fight(run):
+		return []
+	if reload:
+		trip = Checkpoint.decode(Checkpoint.encode(trip))
+		if not trip:
+			return []
+		run = trip.run
+	if run.ground() or not _device(run) or run.ground().size() != 1 or run.use_mill():
+		return []
+	var item = run.ground().keys()[0]
+	if item.slot != "weapon" or not run.game.room.walkable(run.ground()[item]):
+		return []
+	run.collect(item)
+	for tick in 600:
+		run.advance(Pilgrim.STEP)
+		if run.ground().is_empty():
+			break
+	if item not in trip.inventory.bag or not Pilgrim.visit(run, Dungeon.CACHE) or run.warded:
+		return []
+	if not Pilgrim.visit(run, Dungeon.ENTRY) or not Pilgrim.visit(run, Descent.HOME):
+		return []
+	if trip.return_home() or trip.run or trip.completed != reload or trip.freed != ["fen"] or not trip.mill_open():
+		return []
+	return [item.id, item.affix, item.bonus]
+
+
+func _device(run: Descent) -> bool:
+	if not run.use_mill():
+		return false
+	for tick in 600:
+		run.advance(Pilgrim.STEP)
+		if run.game.route.is_empty():
+			return true
+	return false
 
 
 func _lure_trap(check: Callable) -> void:

@@ -6,11 +6,17 @@ const Duel = preload("res://game/duel.gd")
 const Village = preload("res://art/village.gd")
 const Pilgrim = preload("res://tests/pilgrim.gd")
 const Descent = preload("res://game/descent.gd")
+const Dungeon = Descent.Dungeon
+const Mill = Dungeon.Mill
+const Pumpworks = preload("res://art/pumpworks.gd")
 
 
 func run(check: Callable) -> void:
 	for district in [Village.MILLER, Village.SEXTON]:
 		await _crossing(district, check)
+	for bank: String in Mill.BANKS:
+		_replacement(bank, check)
+		await _pumpworks(bank, check)
 
 
 func _first_view(scene: Duel, check: Callable) -> void:
@@ -135,6 +141,11 @@ func _crossing(district: Vector2, check: Callable) -> void:
 			check.call(scene.menu.visible and story.contains("Moorhirsch" if mill else "Eisuhu"),
 				"Das Viertel erinnert sich an die Rettung")
 			scene.menu.close()
+			if mill:
+				scene._target = Village.FEN
+				scene._town_step(Pilgrim.STEP)
+				check.call(scene.descent and scene.descent.plan.expedition == "fen",
+					"Auch nach der Rettung führt die Fähre in den Erlenbruch")
 			scene.journey = Duel.Journey.new(42)
 			scene._begin()
 			check.call(not visitor.is_visible_in_tree(), "Eine neue Reise beginnt unbeeinflusst")
@@ -169,3 +180,187 @@ func _water(ground: Node3D, room: Room, value: int, mill: bool, check: Callable)
 			outside = true
 	check.call(afloat and inside and outside, "Nur in den Wasserlöchern und vor dem Ufer")
 	check.call(batch.multimesh.mesh.get_surface_count() == 1, "Ein gemeinsames Netz für alle Gruppen")
+
+
+func _replacement(bank: String, check: Callable) -> void:
+	var mill := Mill.new(1873)
+	mill.bank = bank
+	var room := mill.machine([Vector2i.DOWN, Vector2i.LEFT])
+	var gaps := room.hall.gaps.duplicate()
+	# Verstelle das Rad durch einen zusätzlichen Pfeiler. Der Raum speichert
+	# die Hindernisse beim Aufbau, deshalb die gestörte Karte neu aufbauen.
+	room.hall._pier(Mill.WHEEL)
+	var broken := Room.new(room.variant, room.doors, 0, room.hall)
+	check.call(not mill.fallback and not broken.walkable(Mill.WHEEL), "Unpassierbare Radsperre simuliert")
+	var safe := mill._validate(broken)
+	check.call(mill.fallback and mill.bank == bank and safe.hall.gaps == gaps
+		and not safe.path(safe.arrival(Vector2i.DOWN), mill.enemy()).is_empty()
+		and not safe.path(mill.enemy(), Mill.WHEEL).is_empty()
+		and not safe.path(Mill.WHEEL, Mill.REWARD).is_empty()
+		and not safe.path(Mill.REWARD, safe.door_point(Vector2i.LEFT)).is_empty(),
+		"Der Ersatzplan erhält das Ufer und macht den ganzen Weg frei · " + bank)
+
+
+func _jara(scene: Duel) -> void:
+	scene.game.hero_pos = Village.MILLER
+	scene._target = Village.MILLER
+	scene._town_step(Pilgrim.STEP)
+
+
+func _pumpworks(bank: String, check: Callable) -> void:
+	var scene: Duel = preload("res://game/duel.tscn").instantiate()
+	var tree: SceneTree = Engine.get_main_loop()
+	scene.store.path = "user://test-mill-%d.json" % Time.get_ticks_usec()
+	scene.sound.levels.path = scene.store.path + ".audio"
+	tree.root.add_child(scene)
+	scene.set_physics_process(false)
+	scene.sound.muted = true
+	scene.journey.returned = true
+	scene.journey.freed.append("fen")
+	scene._begin()
+	_jara(scene)
+	var menu := scene.menu
+	check.call(menu._mill.visible and menu._study.visible
+		and not menu._study.get_rect().intersects(menu._mill.get_rect()),
+		"Jara bietet Unterricht und Schöpfwerk getrennt an")
+	if bank == Mill.WEST:
+		menu._study.pressed.emit()
+		check.call(scene.skills.book.visible and "lure" in scene.journey.skills.spells
+			and scene.in_village(), "Der Unterricht startet keinen Ausflug")
+		scene.skills.close()
+		scene.skills.close()
+		_jara(scene)
+		check.call(menu._mill.visible and not menu._study.visible, "Das Schöpfwerk bleibt nach dem Unterricht")
+	menu._mill.pressed.emit()
+	if scene.descent:
+		scene._portal()
+		_jara(scene)
+		check.call(not menu._mill.visible and not menu._study.visible, "Kein neuer Ausflug beim Torbesuch")
+		menu.close()
+		scene._portal()
+		await _weir(scene, bank, check)
+	else:
+		check.call(false, "Jara öffnet den Weg zum Schöpfwerk")
+	scene.sound.stop()
+	for suffix in ["", ".bak", ".tmp"]:
+		if FileAccess.file_exists(scene.store.path + suffix):
+			DirAccess.remove_absolute(scene.store.path + suffix)
+	scene.free()
+	await tree.process_frame
+
+
+func _click_device(scene: Duel, check: Callable) -> void:
+	var hud := scene.get_node("HUD")
+	scene._update_view(0.0)
+	await scene.get_tree().process_frame
+	await scene.get_tree().process_frame
+	if not hud._targets.has(Descent.MILL_DEVICE):
+		check.call(false, "Wehr oder Radsperre anklickbar")
+		return
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = hud._targets[Descent.MILL_DEVICE].get_center()
+	scene._unhandled_input(click)
+	for tick in 600:
+		scene._physics_process(Pilgrim.STEP)
+		if scene.game.route.is_empty():
+			break
+
+
+func _weir(scene: Duel, bank: String, check: Callable) -> void:
+	var run := scene.descent
+	var mill := run.plan.mill
+	var hud := scene.get_node("HUD")
+	check.call(hud.place(run) == "Schöpfwerk" and Pilgrim.visit(run, Dungeon.HUB),
+		"Vom trockenen Einstieg zum Wehr")
+	var land: Pumpworks = scene.get_node("Crypt/Pumpworks")
+	var panel := scene.weir
+	await _click_device(scene, check)
+	if not panel.visible:
+		check.call(false, "Der Klick öffnet das Wehrmodell")
+		return
+	check.call(scene._paused() and panel._confirm.disabled and land.lock.visible
+		and not hud._targets.has(Dungeon.EXIT), "Ohne Wahl bleibt der Maschinenraum versperrt")
+	panel._choices[bank].pressed.emit()
+	var key := InputEventKey.new()
+	key.pressed = true
+	key.keycode = KEY_ESCAPE
+	scene._input(key)
+	check.call(not panel.visible and not mill.bank and Dungeon.EXIT not in run.connections(),
+		"Esc verwirft die Vorschau")
+	key.keycode = KEY_E
+	scene._unhandled_input(key)
+	scene._physics_process(Pilgrim.STEP)
+	if not panel.visible:
+		check.call(false, "E öffnet das Wehr nach dem Abbruch erneut")
+		return
+	var model: Room = panel._preview[bank]
+	var guide := scene.get_node("Crypt/Guide")
+	panel._choices[bank].pressed.emit()
+	panel._confirm.pressed.emit()
+	check.call(scene.sound._source == run.threshold(Dungeon.EXIT) and scene.get_node("Crypt/Guide") == guide,
+		"Läuten und Licht weisen weiter zum Maschinenraum")
+	var other := Mill.EAST if bank == Mill.WEST else Mill.WEST
+	check.call(not panel.visible and mill.bank == bank and not land.lock.visible
+		and not land._channels[bank].visible and land._channels[other].visible and not run.use_mill(),
+		"Nur die bestätigte Rinne fällt trocken · " + bank)
+	if not Pilgrim.visit(run, Dungeon.EXIT):
+		check.call(false, "Maschinenraum nach der Wahl erreichbar")
+		return
+	var kind := run.game.enemies[0].kind
+	run.game.hero.take_damage(100)
+	key.keycode = KEY_R
+	scene._input(key)
+	run = scene.descent
+	check.call(run.plan.mill.bank == bank and run.game.enemies[0].kind == kind and run.guarded()
+		and run.game.room.hall.gaps == model.hall.gaps and run.game.room.hall.piers == model.hall.piers,
+		"Modell, Wache und Wasserstand stimmen nach R überein · " + bank)
+	_machine_water(scene, check)
+	land = scene.get_node("Crypt/Pumpworks")
+	var still := land.wheel.transform
+	scene._physics_process(0.1)
+	check.call(land.wheel.is_visible_in_tree() and land.wheel.transform == still and land.lock.visible
+		and not run.use_mill(), "Das Rad steht im Kampf hinter seiner Sperre")
+	if not Pilgrim.fight(run):
+		check.call(false, "Sieg vor dem Rad")
+		return
+	await _click_device(scene, check)
+	scene._physics_process(0.2)
+	var saved := scene.store.read()
+	check.call(not land.lock.visible and land.wheel.transform != still and run.ground().size() == 1
+		and Dungeon.CACHE in run.connections() and saved and saved.run.plan.mill.released
+		and saved.run.ground().size() == 1, "Klick löst die Sperre, dreht das Rad und sichert den Fund")
+	var turning := land.wheel.transform
+	check.call(scene.sound._source == run.threshold(Dungeon.CACHE), "Das Läuten weist zum offenen Steg")
+	scene._open_pause()
+	scene._physics_process(0.2)
+	check.call(land.wheel.transform == turning, "Die Pause hält das Rad an")
+	scene.pause_menu.close()
+
+
+func _machine_water(scene: Duel, check: Callable) -> void:
+	var game := scene.game
+	var water := Vector2(0, 5)
+	var dry := Vector2(0, 7)
+	var surface: MeshInstance3D = scene.get_node("Crypt/Pumpworks/Water")
+	check.call(surface.is_visible_in_tree() and surface.position.y < 0
+		and game.room.path(game.hero_pos, water).is_empty() and not game.room.path(game.hero_pos, dry).is_empty(),
+		"Auf dem Wasser gibt es kein Laufziel")
+	scene.journey.skills.learn("wall")
+	scene._aim_wall()
+	var motion := InputEventMouseMotion.new()
+	motion.position = scene.camera.unproject_position(scene._world(dry))
+	scene._input(motion)
+	check.call(scene._aiming and scene.wall_preview.visible, "Flammenwand am trockenen Ufer möglich")
+	motion.position = scene.camera.unproject_position(scene._world(water))
+	scene._input(motion)
+	var rejected: Vector2 = scene.get_node("HUD").rejected_wall
+	check.call(not scene.wall_preview.visible and rejected.distance_to(water) < 0.05,
+		"Zielvorschau weist das Wasser zurück")
+	scene._cancel_aim()
+	var start := game.hero_pos
+	check.call(scene.descent.dodge(water), "Spurt zur Wasserkante")
+	scene._physics_process(0.3)
+	check.call(game.hero_pos != start and game.room.walkable(game.hero_pos)
+		and game.hero_pos.y >= 6.0 + Room.RADIUS, "Der Spurt endet vor dem Wasser")

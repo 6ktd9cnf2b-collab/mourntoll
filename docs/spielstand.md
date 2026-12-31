@@ -61,7 +61,7 @@ passende Spielfassung. **Ohne Speichern spielen** lässt die Dateien unberührt.
 
 ## Datenformat
 
-[Version 14](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
+[Version 15](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
 (`pilgrim`, `sentinel` oder `ranger`). Spielstände bis Version 4 führen
 den Pilger fort. Die Klassenfähigkeit und die maximale Lebenszahl müssen
 zur Klasse passen. `quest` bezeichnet den Auftrag (`find_bell`). `completed` hält den Sieg
@@ -136,7 +136,7 @@ Die Glockenkammer (`chamber`) lässt sich nur über das Glockentor auf der
 dritten Ebene betreten. Bis zum Sieg muss die Figur nach Betreten der
 Kammer dort bleiben.
 
-Nur auf [Nebenpfaden](ebenen.md#nebenpfade) enthält `level.expedition`
+Auf den [Nebenpfaden](ebenen.md#nebenpfade) enthält `level.expedition`
 ab Version 6 den Wert `fen` oder `frost`. Ab Version 8 ist auch `grove`
 möglich, wenn `freed` bereits `fen` und `frost` enthält. Jeder Nebenpfad
 hat genau eine Ebene mit
@@ -144,6 +144,15 @@ Generator 3 und Tiefe 0. Die Glockenkammer ist ausgeschlossen. Ist der
 Schrein besucht und seine Wache besiegt, gilt der Schutz bis zur Rückkehr.
 Ein geladener Kampf beginnt vor der ersten Fallenwarnung. Version 5
 übernimmt die gespeicherte Klasse im Dorf oder in der Hauptgeschichte.
+
+Für den [Ausflug ins Schöpfwerk](ebenen.md#das-schöpfwerk) gilt ab Version 15
+`level.expedition = "mill"` mit Generator 4 und einer Ebene auf Tiefe 0.
+Der Moorhirsch muss bereits im Dorf sein. `level.mill.bank` bleibt bis zur
+Bestätigung leer und hält danach `west` oder `east` fest. Vor Betreten des
+Maschinenraums muss die Wahl gefallen sein. `level.mill.released` wird erst
+beim Lösen der Radsperre wahr. Der Spielstand enthält dann auch den Fund,
+sofern er noch auf dem Boden liegt. Der Rücksteg setzt das laufende Rad
+voraus. Der Ausflug fügt keinen Eintrag in `freed` hinzu.
 
 Die Karte zeigt beim Seed die Generatorversion des laufenden Abstiegs.
 Mit **v1** behalten auch der Salzstollen und die Glutgießerei die bisherigen

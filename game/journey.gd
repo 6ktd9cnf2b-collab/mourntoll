@@ -72,8 +72,15 @@ func grove_open() -> bool:
 	return Dungeon.Expedition.FEN in freed and Dungeon.Expedition.FROST in freed
 
 
+func mill_open() -> bool:
+	return not run and returned and Dungeon.Expedition.FEN in freed
+
+
 func explore(region: String) -> bool:
-	if run or region not in Dungeon.Expedition.IDS:
+	if region == Dungeon.Mill.ID:
+		if not mill_open():
+			return false
+	elif run or region not in Dungeon.Expedition.IDS:
 		return false
 	if region == Dungeon.Expedition.GROVE and not grove_open():
 		return false
@@ -119,7 +126,7 @@ func return_home() -> String:
 	var rescued := ""
 	# Der letzte Raum ist schon beim Betreten besucht. Erst bei der
 	# Heimkehr steht fest, dass die Wache auch besiegt wurde.
-	if not region.is_empty() and region not in freed and Dungeon.EXIT in run.visited:
+	if region in Dungeon.Expedition.IDS and region not in freed and Dungeon.EXIT in run.visited:
 		freed.append(region)
 		rescued = region
 	completed = run.completed

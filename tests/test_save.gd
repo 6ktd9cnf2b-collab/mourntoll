@@ -5,6 +5,7 @@ const SaveStore = preload("res://game/save_store.gd")
 const Journey = preload("res://game/journey.gd")
 const Loot = preload("res://game/loot.gd")
 const Dungeon = preload("res://game/dungeon.gd")
+const Mill = Dungeon.Mill
 const Pilgrim = preload("res://tests/pilgrim.gd")
 
 
@@ -40,6 +41,9 @@ func run(check: Callable) -> void:
 	_tomb(check)
 	_keepsakes(check)
 	_old_junction(check)
+	_side_paths(check)
+	for bank: String in Mill.BANKS:
+		_mill(bank, check)
 	_bad_levels(check)
 	_finale(check)
 	_journey(trip, check)
@@ -627,3 +631,129 @@ func _grips(check: Callable) -> void:
 		trip.run.advance(1.0 / 60.0)
 	check.call(first.grip == "long" and trip.inventory.shortcuts.get(2) == first
 		and trip.inventory.shortcuts[3].grip == "base", "Abwurf, Laden und Wiederaufnahme behalten den Griff")
+
+
+func _side_paths(check: Callable) -> void:
+	for region: String in Dungeon.Expedition.IDS:
+		var trip := Journey.new(42)
+		trip.returned = true
+		trip.freed.assign(["fen", "frost"])
+		trip.explore(region)
+		var old := Checkpoint.encode(trip)
+		old.version = 12
+		old.level.generator = 3
+		var loaded := Checkpoint.decode(old)
+		check.call(loaded and not loaded.run.plan.mill and Checkpoint.encode(loaded).level == old.level,
+			"Generator 3 behält den alten Ausflug nach " + region)
+		old.level.mill = {"bank": "west", "released": false}
+		check.call(not Checkpoint.decode(old), "Kein Wehr auf alten Nebenpfaden")
+
+
+func _mill(bank: String, check: Callable) -> void:
+	var trip := Journey.new(1873)
+	trip.returned = true
+	trip.completed = bank == Mill.EAST
+	trip.freed.append("fen")
+	if not trip.explore(Mill.ID):
+		check.call(false, "Mit dem Moorhirsch ins Schöpfwerk")
+		return
+	var start := Checkpoint.encode(trip)
+	var restored := Checkpoint.decode(start)
+	check.call(restored and not restored.run.plan.mill.bank and not restored.run.plan.mill.released,
+		"Vor dem Wehr sind beide Rinnen voll und das Rad steht")
+	start.level.mill.bank = bank
+	check.call(not Checkpoint.decode(start), "Keine Uferwahl vor dem Besuch des Wehrs")
+	var run := trip.run
+	run.restore(Dungeon.HUB, [Dungeon.ENTRY], false, 100)
+	run.game.hero_pos = Mill.WEIR
+	check.call(run.choose_bank(bank), "Wahl am Wehr · " + bank)
+	var chosen := Checkpoint.encode(trip)
+	restored = Checkpoint.decode(chosen)
+	check.call(restored and restored.run.plan.mill.bank == bank and not restored.run.use_mill(),
+		"Nach dem Laden lässt sich das Wehr nicht erneut stellen")
+	chosen.level.mill.released = true
+	check.call(not Checkpoint.decode(chosen), "Kein freies Rad vor dem Maschinenraum")
+	if not Pilgrim.visit(run, Dungeon.EXIT) or not trip.portal().is_empty():
+		check.call(false, "Torbesuch vor dem Kampf · " + bank)
+		return
+	var guarded := Checkpoint.encode(trip)
+	_bad_mill(guarded, check)
+	trip = Checkpoint.decode(JSON.parse_string(JSON.stringify(guarded, "", true, true)))
+	var kind := "lancer" if bank == Mill.WEST else "archer"
+	check.call(trip and trip.visiting and not trip.mill_open() and trip.portal().is_empty()
+		and trip.run.plan.mill.bank == bank and trip.run.game.enemies[0].kind == kind
+		and trip.run.game.hero_pos.is_equal_approx(run.game.hero_pos) and trip.run.guarded(),
+		"Torbesuch und Laden erhalten Rückkehrpunkt, Ufer und Wache · " + bank)
+	if not trip or not Pilgrim.fight(trip.run):
+		check.call(false, "Sieg nach der Rückkehr durchs Tor · " + bank)
+		return
+	_wheel(trip, bank, check)
+
+
+func _wheel(trip: Journey, bank: String, check: Callable) -> void:
+	var shore := Vector2(-5.2 if bank == Mill.WEST else 5.2, 0.75)
+	check.call(trip.run.move_to(shore), "Zum trockenen Ufer nach dem Sieg")
+	_wait(trip)
+	check.call(trip.portal().is_empty(), "Das zweite Tor öffnet vor der Radsperre")
+	var saved := Checkpoint.encode(trip)
+	trip = Checkpoint.decode(saved)
+	check.call(trip and trip.visiting and trip.portal().is_empty() and not trip.run.guarded()
+		and trip.run.game.hero_pos.is_equal_approx(shore) and trip.run.ground().is_empty()
+		and trip.run.use_mill(), "Das trockene Ufer bleibt Zielpunkt und die Sperre lässt sich lösen")
+	saved.level.portal.x = -shore.x
+	check.call(not Checkpoint.decode(saved), "Kein Tor am gefluteten Ufer · " + bank)
+	if not trip:
+		return
+	for tick in 600:
+		trip.run.advance(Pilgrim.STEP)
+		if trip.run.plan.mill.released:
+			break
+	var released := Checkpoint.encode(trip)
+	var restored := Checkpoint.decode(released)
+	if not restored or not restored.run.plan.mill.released or restored.run.ground().size() != 1:
+		check.call(false, "Gelöstes Rad und Fund wiederhergestellt · " + bank)
+		return
+	check.call(not restored.run.use_mill() and restored.run.ground().keys()[0].slot == Loot.WEAPON
+		and restored.completed == (bank == Mill.EAST) and restored.freed == ["fen"],
+		"Eine einzige Waffe ohne Änderung an Auftrag oder Hütern")
+	var item: Dictionary = released.level.floors[0].ground[0]
+	item.x = -shore.x
+	item.y = shore.y
+	check.call(not Checkpoint.decode(released), "Kein Fund am gefluteten Ufer")
+	check.call(Pilgrim.visit(restored.run, Dungeon.CACHE), "Der Rücksteg öffnet mit dem Rad")
+	var bridge := Checkpoint.encode(restored)
+	var back := Checkpoint.decode(bridge)
+	check.call(back and back.run.game.room.walkable(back.run.game.hero_pos)
+		and Pilgrim.visit(back.run, Dungeon.ENTRY), "Begehbarer Rücksteg nach dem Laden")
+	bridge.level.mill.released = false
+	check.call(not Checkpoint.decode(bridge), "Kein Rücksteg bei gesperrtem Rad")
+
+
+func _bad_mill(guarded: Dictionary, check: Callable) -> void:
+	var path := "user://mill-%d-%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
+	var store := SaveStore.new(path)
+	check.call(store.write(guarded), "Torbesuch vor dem Rad sichern")
+	var original := FileAccess.get_file_as_string(path)
+	for key in ["old", "generator", "missing", "type", "bank", "empty", "flag", "released",
+			"no_stag", "extra_guardian", "order", "unvisited"]:
+		var broken := guarded.duplicate(true)
+		var level: Dictionary = broken.level
+		match key:
+			"old": broken.version = 14
+			"generator": level.generator = 3
+			"missing": level.erase("mill")
+			"type": level.mill = []
+			"bank": level.mill.bank = "north"
+			"empty": level.mill.bank = ""
+			"flag": level.mill.released = 1
+			"released": level.mill.released = true
+			"no_stag": broken.freed.clear()
+			"extra_guardian": broken.freed.append(Mill.ID)
+			"order": level.floors[0].visited = ["entry", "shaft", "junction"]
+			"unvisited":
+				level.floors[0].ground.append({"place": "tomb", "id": "tonic", "affix": "",
+					"bonus": 0, "x": 0, "y": 2})
+		check.call(not Checkpoint.decode(broken) and not store.write(broken)
+			and FileAccess.get_file_as_string(path) == original,
+			"Unmöglicher Schöpfwerkstand ersetzt keine gültige Datei · " + key)
+	DirAccess.remove_absolute(path)

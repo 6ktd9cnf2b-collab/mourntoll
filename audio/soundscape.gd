@@ -69,12 +69,16 @@ func suspend(paused: bool) -> void:
 		apply_levels()
 
 
+func guide_to(bell_position: Vector2) -> void:
+	_source = bell_position
+	_ring_in = 0.7
+
+
 func enter_room(bell_position: Vector2, place := 0, region := "") -> void:
 	_silence()
 	_depth = clampi(place, 0, 2)
 	_players[&"room"].stream = Effects.ambience(WILDERNESS.get(region, place))
-	_source = bell_position
-	_ring_in = 0.7
+	guide_to(bell_position)
 	_active = true
 	_listener.make_current()
 	apply_levels()

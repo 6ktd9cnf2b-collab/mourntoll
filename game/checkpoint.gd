@@ -9,7 +9,7 @@ const Journey = preload("res://game/journey.gd")
 const Loot = preload("res://game/loot.gd")
 const Skills = preload("res://game/skills.gd")
 const Spells = preload("res://game/spells.gd")
-const VERSION := 14
+const VERSION := 15
 const MAX_GROUND := 64
 const ROOMS := ["entry", "junction", "shaft", "tomb", "chamber"]
 
@@ -49,6 +49,8 @@ static func encode(trip: Journey) -> Dictionary:
 			result.level.portal = {"x": point.x, "y": point.y}
 		if not run.plan.expedition.is_empty():
 			result.level.expedition = run.plan.expedition
+		if run.plan.mill:
+			result.level.mill = {"bank": run.plan.mill.bank, "released": run.plan.mill.released}
 	return result
 
 
@@ -246,10 +248,18 @@ static func _restore_level(trip: Journey, level: Variant, version: int, grips: b
 	var floors := [level]
 	var depth := 0
 	var count := Descent.DEPTHS
+	var mill: bool = level.get("expedition") is String and level.expedition == Dungeon.Mill.ID
+	if mill != level.has("mill"):
+		return false
 	if level.has("expedition"):
-		if version < 6 or level.generator != Dungeon.EXPEDITION_VERSION or not level.expedition is String:
+		if version < 6 or not level.expedition is String:
 			return false
-		if level.expedition not in Dungeon.Expedition.IDS:
+		if mill:
+			if version < 15 or level.generator != Dungeon.Mill.GENERATOR or not level.mill is Dictionary:
+				return false
+			if not level.mill.get("bank") is String or not level.mill.get("released") is bool:
+				return false
+		elif level.generator != Dungeon.EXPEDITION_VERSION or level.expedition not in Dungeon.Expedition.IDS:
 			return false
 		count = 1
 	if version >= 3:
@@ -267,6 +277,10 @@ static func _restore_level(trip: Journey, level: Variant, version: int, grips: b
 	else:
 		trip.depart(int(level.generator))
 	var run := trip.run
+	if mill:
+		if level.mill.bank and not run.plan.set_bank(level.mill.bank):
+			return false
+		run.plan.mill.released = level.mill.released
 	var reachable := true
 	for i in floors.size():
 		var state := run.floors[i]
@@ -283,6 +297,8 @@ static func _restore_level(trip: Journey, level: Variant, version: int, grips: b
 	run.depth = depth
 	var index := ROOMS.find(level.room)
 	if index not in run.visited:
+		return false
+	if mill and not _mill_valid(run, level.guarded):
 		return false
 	if level.guarded and (not run.plan.guarded(index) or (index == Dungeon.ENTRY and run.visited.size() != 1)):
 		return false
@@ -306,6 +322,20 @@ static func _restore_level(trip: Journey, level: Variant, version: int, grips: b
 		run.game.hero_pos = anchor
 		trip.visiting = true
 	return true
+
+
+static func _mill_valid(run: Descent, guarded: bool) -> bool:
+	var order := [Dungeon.ENTRY, Dungeon.HUB, Dungeon.EXIT, Dungeon.CACHE]
+	if run.visited != order.slice(0, run.visited.size()):
+		return false
+	var mill := run.plan.mill
+	if mill.bank and Dungeon.HUB not in run.visited:
+		return false
+	if Dungeon.EXIT in run.visited and not mill.bank:
+		return false
+	if mill.released:
+		return Dungeon.EXIT in run.visited and not guarded
+	return Dungeon.CACHE not in run.visited
 
 
 static func _books_valid(trip: Journey, depth: int, version: int) -> bool:
@@ -347,7 +377,7 @@ static func _restore_floor(state: FloorState, data: Variant, has_chamber: bool, 
 			return false
 		var point := Vector2(row.x, row.y)
 		var room_index := ROOMS.find(row.place)
-		if room_index not in state.visited and (room_index == Dungeon.CHAMBER or item.grip != "base"):
+		if room_index not in state.visited and (state.plan.mill or room_index == Dungeon.CHAMBER or item.grip != "base"):
 			return false
 		if not point.is_finite() or not state.plan.room(room_index).walkable(point):
 			return false

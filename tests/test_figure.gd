@@ -301,7 +301,21 @@ func _sword_hands(check: Callable) -> void:
 			if not hero._stance.two_handed:
 				check.call(clearance > 0.11, label + " hält den Knauf beim Tragen vom Unterarm frei")
 			_guard_grip(hero, rear, label, check)
+		_carry(hero, front, check)
 	hero.free()
+
+
+func _carry(hero: Figure, free_hand: Node3D, check: Callable) -> void:
+	hero.equip("bronze", "", "long")
+	hero.reset(true)
+	var tip := Vector3.BACK * hero._weapon.mesh.get_aabb().position.z
+	var clearance := INF
+	for tick in 240:
+		hero.pose(1.0 / 60.0, tick < 180, -1.0, -1.0, false)
+		var sword := hero._hips.transform * hero._chest.transform * hero._weapon.transform
+		clearance = minf(clearance, (sword * tip).y)
+	check.call(clearance > 0.02, "Auch mit langem Griff bleibt die Spitze über dem Dorfplatz (%.3f m)" % clearance)
+	check.call(free_hand.position.y < 0.0, "Im Dorf ruht die freie Hand unterhalb des Gürtels")
 
 
 func _guard_grip(hero: Figure, rear: Node3D, label: String, check: Callable) -> void:

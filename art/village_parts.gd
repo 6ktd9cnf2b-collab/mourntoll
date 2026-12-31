@@ -3,7 +3,7 @@ extends Node3D
 const Ashlar = preload("res://art/ashlar.gd")
 
 const Architecture = preload("res://art/architecture.gd")
-const SECTION_SIZE := 4.0
+const SECTION_SIZE := 8.0
 const SMALL_GROUP := 128
 
 # Eine Baugruppe arbeitet in ihrem eigenen Koordinatensystem, +Z ist die

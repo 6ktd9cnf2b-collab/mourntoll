@@ -60,6 +60,7 @@ func run(check: Callable) -> void:
 		_layout(hud, extent, message, check)
 	await _pair(hud, trip.run.game, viewport, camera, check)
 	await _distant_pair(hud, trip.run.game, viewport, camera, check)
+	await _player_space(hud, trip.run.game, viewport, camera, check)
 	await _readiness(hud, viewport, camera, check)
 	hud.defeat()
 	check.call(hud.get_node("Restart").has_focus() and (not pause or not pause.visible),
@@ -137,6 +138,31 @@ func _distant_pair(hud: Probe, game: Duel.Encounter, viewport: SubViewport, came
 	await viewport.get_tree().process_frame
 	check.call(hud._distant_enemies.is_empty() and not hud._enemy_bars[0].intersects(hud._enemy_bars[1]),
 		"In der Hallenübersicht verschwinden beide Richtungspfeile und die Balken bleiben getrennt")
+
+
+func _player_space(hud: Probe, game: Duel.Encounter, viewport: SubViewport, camera: Camera3D,
+		check: Callable) -> void:
+	game.room = preload("res://game/room.gd").new()
+	game.hero_pos = Vector2(0, 0.8)
+	for extent in [Vector2(1280, 800), Vector2(1728, 800), Vector2(1280, 1280)]:
+		viewport.size = Vector2i(extent)
+		hud.size = extent
+		for view in [maxf(11.6, 18.56 / extent.aspect()), 36.0]:
+			camera.size = view
+			game.setup(["gnome", "hound"], Vector2(6, 5))
+			game.enemies[0].pos = game.hero_pos + Vector2(0.65, 0.6)
+			game.enemies[1].pos = game.hero_pos + Vector2(0.3, 1.65)
+			for count in [2, 1]:
+				if count == 1:
+					game.enemies[1].fighter.take_damage(500)
+				hud.queue_redraw()
+				await viewport.get_tree().process_frame
+				await viewport.get_tree().process_frame
+				var head := hud._screen(game.hero_pos, 2.22)
+				var keep := Rect2(head - Vector2(24, 18), Vector2(48, 50))
+				var bars := hud._enemy_bars
+				check.call(bars.size() == count and not bars.any(func(bar: Rect2): return bar.intersects(keep)),
+					"Kopf und Parade bleiben frei bei %d Balken, %s und Sichtweite %s" % [count, extent, view])
 
 
 func _readiness(hud: Probe, viewport: SubViewport, camera: Camera3D, check: Callable) -> void:

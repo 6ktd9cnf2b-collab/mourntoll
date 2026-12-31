@@ -638,16 +638,7 @@ func _belfry() -> void:
 	if _hall and _hall.final_arena:
 		var center := _hall.belfry.get_center()
 		yoke = Vector3(center.x + 0.65, YOKE.y, center.y)
-	_box(yoke + Vector3(-1.6, -1.7, 0), Vector3(0.24, 3.8, 4.0), IRON)
-	_box(yoke, Vector3(0.5, 0.23, 4.5), BRASS)
-	_box(yoke + Vector3.UP * 0.16, Vector3(0.64, 0.1, 4.7), IRON)
-	_box(yoke + Vector3.DOWN * 0.16, Vector3(0.22, 0.34, 0.22), COPPER)
-	for side: int in [-1, 1]:
-		var post := yoke + Vector3.BACK * side * 2.0
-		_box(post + Vector3(-0.65, -1.7, 0), Vector3(1.85, 3.6, 0.47), IRON)
-		for i in 5:
-			_box(post + Vector3.DOWN * 0.78 * i, Vector3(0.74, 0.17, 0.57), COPPER)
-		_box(yoke + Vector3.BACK * side * 0.54, Vector3(0.69, 0.48, 0.23), IRON)
+	_model(Bell.BELLS, "BellFrame", yoke)
 	var parent: Node3D = self
 	if _hall:
 		var belfry := _obstacle(_hall.belfry)
@@ -763,9 +754,7 @@ func _stairs(point: Vector2, is_exit: bool) -> void:
 	if is_exit:
 		if _depth == FOUNDRY:
 			var yoke := EXIT_YOKE + Vector3.RIGHT * point.x
-			_box(yoke, Vector3(1.86, 0.16, 0.34), IRON)
-			for side: int in [-1, 1]:
-				_box(yoke + Vector3.RIGHT * side * 0.76, Vector3(0.13, 0.21, 0.39), COPPER)
+			_model(Bell.BELLS, "Yoke", yoke)
 		for side: int in [-1, 1]:
 			var post := origin + Vector3(0.95 * side, 0.4, -0.91)
 			_box(post, Vector3(0.28, 0.8, 0.28), TRIM)

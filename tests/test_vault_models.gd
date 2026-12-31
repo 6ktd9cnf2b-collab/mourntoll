@@ -6,6 +6,7 @@ const Descent = preload("res://game/descent.gd")
 
 
 func run(check: Callable) -> void:
+	_bells(check)
 	_fixtures(check)
 	_gates(check)
 	_halls(check)
@@ -107,3 +108,25 @@ func _fixtures(check: Callable) -> void:
 				and group.multimesh.instance_count == (2 if part == "Brazier" else 12),
 				"Feuerschalen und Kerzen markieren die beiden Treppen und blenden mit dem Tor aus")
 	crypt.free()
+
+
+func _bells(check: Callable) -> void:
+	var source := _library("bells", ["Toll", "SplitToll", "Knocker", "BellFrame", "Yoke"], check)
+	if not source:
+		return
+	var whole := Crypt.Bell.new(Crypt.Ashlar.grain())
+	var broken := Crypt.Bell.new(Crypt.Ashlar.grain(), true)
+	check.call(whole.mesh == Models.mesh(source, "Toll") and broken.mesh == Models.mesh(source, "SplitToll"),
+		"Glockentor und Endarena verwenden getrennte Schalen")
+	check.call(whole.clapper.mesh == broken.clapper.mesh and whole.bronze != broken.bronze,
+		"Gleicher Klöppel, unabhängige Bronze für Glockenzorn und Glockenturm")
+	for bell in [whole, broken]:
+		var data: Array = bell.mesh.surface_get_arrays(0)
+		var strength: PackedVector2Array = data[Mesh.ARRAY_TEX_UV2]
+		var dark := false
+		var bright := false
+		for point in strength:
+			dark = dark or point.x < 0.2
+			bright = bright or point.x > 0.9
+		check.call(dark and bright, "Patina und erhabene Ringe glühen unterschiedlich")
+		bell.free()

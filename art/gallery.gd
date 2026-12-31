@@ -245,6 +245,8 @@ static func _gate(f, hall: Hall, is_exit: bool) -> void:
 			flames.append(f._brazier(post + Vector3(0, 1.56, 0.59), false))
 		else:
 			Relics._candles(f, Transform3D(Basis.IDENTITY, post + Vector3.BACK * 0.58), f._rng, 6)
+	if is_exit and f._depth == 2:
+		f._model(f.Bell.BELLS, "Yoke", spring + Vector3.BACK * 0.4)
 	var gate: MultiMeshInstance3D = f._obstacle(hall.gate)
 	gate.name = "Gate"
 	f._obstacles.append(gate)

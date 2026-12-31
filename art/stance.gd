@@ -256,13 +256,21 @@ func fit(grip: Transform3D, rear: Vector3, front: Vector3) -> Transform3D:
 
 # Beide Arme folgen festen Griffpunkten. Der Ellenbogen liegt auf dem Kreis
 # zwischen Schulter und Hand und beugt sich nach außen und unten.
-static func reach(arm: Node3D, forearm: Node3D, hand: Vector3) -> void:
+static func reach(arm: Node3D, forearm: Node3D, hand: Vector3, pommel := Vector3.ZERO) -> void:
 	var offset := hand - arm.position
 	# Mit dem Arm geführte Beugeebene. Eine feste Raumachse kann bei
 	# Stangenwaffen parallel zum Griff liegen und den Ellbogen umklappen.
-	var swing := Quaternion(Vector3.FORWARD, offset.normalized())
+	var axis := offset.normalized()
+	var swing := Quaternion(Vector3.FORWARD, axis)
 	var bend := swing * Vector3(signf(arm.position.x) * 0.74, -1.0, 0).normalized()
 	var radius := sqrt(maxf(0.0, ARM_LENGTH * ARM_LENGTH - offset.length_squared() * 0.25))
+	if not pommel.is_zero_approx():
+		# Zeigt der Knauf zum Ärmel, den Ellenbogen auf demselben Kreis
+		# nach außen führen. Die Hand und beide Armlängen bleiben fest.
+		var alignment := (bend * radius - offset * 0.5).dot(pommel) / ARM_LENGTH
+		var side := axis.cross(bend).dot(pommel)
+		var swivel := clampf(1.25 * alignment + 0.55 * side, 0.0, PI * 0.5)
+		bend = bend.rotated(axis, swivel)
 	var elbow := arm.position.lerp(hand, 0.5) + bend * radius
 	arm.basis = _segment(elbow - arm.position)
 	forearm.position = elbow

@@ -570,7 +570,7 @@ func _armed_pose(stride: float, windup: float, recovery: float) -> void:
 	var local := _chest.transform.affine_inverse() * grip
 	local = _stance.fit(local, _weapon_arm.position, _off_arm.position)
 	_weapon.transform = local.translated_local(Vector3.BACK * slide)
-	Stance.reach(_weapon_arm, _forearms[0], local.origin)
+	Stance.reach(_weapon_arm, _forearms[0], local.origin, local.basis.z)
 	var hand := Vector3(0.443, 0.267, -0.345 - 0.2 * stride)
 	if _stance.two_handed:
 		hand = local * (Vector3.FORWARD * _stance.forward_grip)

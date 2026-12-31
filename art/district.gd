@@ -5,7 +5,6 @@ const CHAPEL = preload("res://art/chapel.glb")
 const StainedGlass = preload("res://art/stained_glass.gd")
 const Blackthorn = preload("res://art/blackthorn.gd")
 const Resident = preload("res://art/resident.gd")
-const OAK := Color("75452a")
 const WOOD := Color("ab7448")
 const ROOF := Color("3c4554")
 const ROCK := Color("766f72")
@@ -154,20 +153,18 @@ func _shore(side: int) -> void:
 		_post(at, 0.54, _rng.randf_range(0.13, 0.34), _rng.randf_range(0.26, 0.61), ROCK, 6)
 		for j in 4:
 			var leaf := Vector3(_rng.randf_range(-0.2, 0.4), _rng.randf_range(0.47, 0.93), j * 0.087)
-			_beam(at, at + leaf, 0.062, LEAF)
+			_stem(at, at + leaf)
 	for i in 53:
 		var at := Vector3(_rng.randf_range(10.7, 27) * side, -0.35, _rng.randf_range(4.6, 8.6))
 		if absf(at.x - FERRY_X * side) < 2.85 and at.z < 6.62:
 			continue
 		if i % 3 == 0:
-			_post(at, 0.31, 0.25, 0.17, LEAF, 9)
-			_post(at + Vector3.UP * 0.17, 0.05, 0.095, 0.078, Color("db9f91"), 6)
+			var surface := Vector3(at.x, -0.24, at.z)
+			_scatter(FLORA, "Lily", surface, Basis(Vector3.UP, i).scaled(Vector3.ONE * 0.81))
 		else:
 			for j in 4:
 				var tip := at + Vector3(_rng.randf_range(-0.18, 0.18), _rng.randf_range(0.5, 1.18), j * 0.074)
-				_beam(at, tip, 0.035, LEAF)
-				if j == 0:
-					_post(tip, 0.053, 0.035, 0.23, OAK, 6)
+				_stem(at, tip, j == 0)
 
 
 func _boat(side: int) -> void:
@@ -219,8 +216,9 @@ func _quay(side: int) -> void:
 			var at := Vector3(20.86, 0.05, 3.4 - 0.74 * i)
 			for j in 6:
 				var pos := at + Vector3(_rng.randf_range(-0.2, 0.2), _rng.randf_range(0.24, 0.64), 0.07 * j)
-				_beam(at, pos, 0.027, LEAF)
-				_post(pos, 0.081, 0.055, 0.091, Color("c87190") if i % 2 else Color("e3cb99"), 6)
+				_stem(at, pos)
+				var petal := Color("d9819a") if i % 2 else Color("f6dc9a")
+				_scatter(FLORA, "Bloom", pos, Basis(Vector3.UP, j), petal)
 
 
 func _mill() -> void:
@@ -309,13 +307,10 @@ func _border(side: int) -> void:
 			if at.z > -0.6:
 				at.x += 2.4 * side
 		var height := _rng.randf_range(3.1, 6.7)
-		_post(at, 0.28, 0.17, height, OAK)
-		for j in 5:
-			_post(at + Vector3.UP * height * (0.18 + j * 0.13),
-				height * (0.29 - j * 0.04), 0.02, height * 0.4, LEAF.darkened(0.44 - j * 0.09), 8)
+		_scatter(FLORA, "Pine", at, Basis(Vector3.UP, i).scaled(Vector3.ONE * height))
 	for i in 46:
 		var at := Vector3(_rng.randf_range(20.94, 25.8) * side, -0.12, _rng.randf_range(-3.2, 4.03))
 		_box(at, Vector3(0.61, 0.37, 0.61), ROCK, Basis(Vector3.UP, i))
 		for j in 7:
 			var tip := Vector3(_rng.randf_range(-0.17, 0.17), _rng.randf_range(0.25, 0.68), _rng.randf_range(-0.19, 0.19))
-			_beam(at, at + tip, 0.055, LEAF.lightened(0.07 * (j % 4)))
+			_stem(at, at + tip, false, Color.WHITE.darkened(0.08 * (j % 4)))

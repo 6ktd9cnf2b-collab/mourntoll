@@ -8,6 +8,13 @@ func run(check: Callable) -> void:
 	var tree: SceneTree = Engine.get_main_loop()
 	tree.root.add_child(village)
 	_paths(check)
+	var pines := village.get_node_or_null("Pine") as MultiMeshInstance3D
+	for id in ["Mill", "Churchyard"]:
+		var bank := village.get_node_or_null(id + "/Pine") as MultiMeshInstance3D
+		check.call(pines and bank and pines.multimesh.mesh == bank.multimesh.mesh
+			and bank.multimesh.instance_count == 16, "Gleiches Baummodell an beiden Ufern und am Dorfplatz")
+	check.call(village.has_node("Grass") and village.has_node("Churchyard/Bloom")
+		and village.has_node("Mill/Lily"), "Gras, Blüten und Seerosen im Dorf")
 	_waterfront(village, check)
 	var wheel := village.find_child("Waterwheel", true, false) as Node3D
 	var tree_model := village.find_child("Blackthorn", true, false) as MeshInstance3D

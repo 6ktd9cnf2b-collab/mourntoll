@@ -2,22 +2,20 @@ extends RefCounted
 
 const Architecture = preload("res://art/architecture.gd")
 const Room = preload("res://game/room.gd")
-static var _meshes: Dictionary[bool, ArrayMesh] = {}
+static var _ice: ArrayMesh
 
 
 static func scatter(water: MeshInstance3D, room: Room, frost: bool, value: int) -> void:
 	var parts := layout(room, value)
-	if not _meshes.has(frost):
+	if frost and not _ice:
 		var surface := SurfaceTool.new()
 		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-		if frost:
-			_floe(surface)
-		else:
-			_lily(surface)
-		_meshes[frost] = surface.commit()
+		_floe(surface)
+		_ice = surface.commit()
+	var mesh: Mesh = _ice if frost else preload("res://art/models.gd").mesh(preload("res://art/flora.glb"), "Lily")
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://art/waterline.gdshader")
-	var group := parts.build(water, _meshes[frost], material)
+	var group := parts.build(water, mesh, material)
 	group.name = "Floes" if frost else "Lilies"
 	group.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -77,25 +75,3 @@ static func _floe(surface: SurfaceTool) -> void:
 		_triangle(surface, Vector3.UP * 0.125, a, b, Color("50719c"), snow)
 		_triangle(surface, p, a, b, Color("102452"), Color("529abb"))
 		_triangle(surface, b, q, p, Color("529abb"), Color("102452"))
-
-
-static func _lily(surface: SurfaceTool) -> void:
-	# Die Einbuchtung reicht bis zum Blattstiel. Drei versetzte Blätter
-	# und zwei Kränze gefalteter Blütenblätter schwimmen als eine Gruppe.
-	for j in 3:
-		var turn := TAU * j / 3
-		var center := Vector3.RIGHT.rotated(Vector3.UP, turn) * 0.237 + Vector3.UP * (0.023 + j * 0.006)
-		for i in 14:
-			var angle := turn + 0.235 + i * (TAU - 0.47) / 14
-			var a := Vector3.RIGHT.rotated(Vector3.UP, angle) * (0.235 - j * 0.019)
-			var b := a.rotated(Vector3.UP, (TAU - 0.47) / 14)
-			var color := Color("709e56").darkened(0.076 * (i % 3) + 0.078 * j)
-			_triangle(surface, center, center + a, center + b, Color("214843"), color)
-	var base := Vector3.UP * 0.042
-	for i in 14:
-		var ray := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 14)
-		var side := ray.cross(Vector3.UP) * 0.045
-		var fold := base + ray * 0.093 + Vector3.UP * 0.022
-		var tip := base + ray * (0.19 if i % 2 else 0.124) + Vector3.UP * (0.085 if i % 2 else 0.161)
-		_triangle(surface, base, fold + side, fold - side, Color("ffd16e"), Color("e58a8d"))
-		_triangle(surface, tip, fold - side, fold + side, Color("fff3dc"), Color("e58a8d"))

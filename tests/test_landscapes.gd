@@ -180,6 +180,10 @@ func _water(ground: Node3D, room: Room, value: int, mill: bool, check: Callable)
 		"Seerosen und Eisschollen als Instanzen auf dem Wasser")
 	if not batch:
 		return
+	if mill:
+		var lilies := preload("res://art/models.gd").mesh(preload("res://art/flora.glb"), "Lily")
+		check.call(batch.multimesh.mesh == lilies and ground.has_node("Fern") and ground.has_node("Cattail"),
+			"Gemeinsame Blender-Seerosen, Blattwedel und Rohrkolben im Erlenbruch")
 	var afloat := true
 	var inside := false
 	var outside := false

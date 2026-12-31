@@ -14,7 +14,6 @@ const SMITH := Vector2(-4.3, 2.4)
 const MERCHANT := Vector2(2.4, -4.3)
 const RESIDENT := Vector2(4.3, 0.45)
 const STAIRS := Vector2(-1.9, -1.9)
-const OAK := Color("663f33")
 const SHADE := Color("2c2530")
 const IRON := Color("404455")
 const STONE := Color("766f72")
@@ -208,10 +207,12 @@ func _verge() -> void:
 		if ground.distance_to(landmark(RESIDENT)) < 0.86 or ground.dot(Paths.FRONT) < 2.85:
 			continue
 		var scale_factor := _rng.randf_range(0.13, 0.46)
-		_post(p, scale_factor, 0.08, scale_factor, MOSS.lightened(i % 3 * 0.08), 5)
+		var spread := Basis.from_scale(Vector3.ONE * scale_factor)
+		_scatter(FLORA, "Bedding", p, spread, MOSS.lightened(i % 3 * 0.08))
 		for j in 3:
 			var blade := p + Vector3(_rng.randf_range(-0.2, 0.2), 0, _rng.randf_range(-0.2, 0.2))
-			_post(blade, 0.055, 0.005, _rng.randf_range(0.22, 0.57), Color("9b8e4c"), 3)
+			var height := _rng.randf_range(0.22, 0.57)
+			_scatter(FLORA, "Grass", blade, Basis.from_scale(Vector3(1, height, 1)))
 	_place(Vector2(-0.8, 5.6), PI / 4)
 	_barrel(Vector3(-0.55, 0, 0))
 	_barrel(Vector3(0.31, 0, -0.1))
@@ -225,12 +226,8 @@ func _verge() -> void:
 
 
 func _pine(point: Vector3, height: float) -> void:
-	_post(point - Vector3.UP, 0.25, 0.15, height, OAK)
-	for tier in 4:
-		var width := height * (0.26 - tier * 0.039)
-		var green := Color("20433e").lightened(tier * 0.03)
-		var foot := point + Vector3.UP * height * (0.17 + tier * 0.16)
-		_post(foot, width, 0.01, height * 0.42, green, 7)
+	var turn := Basis(Vector3.UP, point.x + point.z)
+	_scatter(FLORA, "Pine", point, turn.scaled(Vector3.ONE * height))
 
 
 func _house(front: Vector2, angle: float, roof: Color) -> void:

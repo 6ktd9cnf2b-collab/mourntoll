@@ -133,10 +133,10 @@ func _reeds(at: Vector3, tall: bool) -> void:
 	for i in 7:
 		var ray := Vector3.RIGHT.rotated(Vector3.UP, 2.4 * i)
 		var tip := at + ray * _rng.randf_range(0.12, 0.36) + Vector3.UP * _rng.randf_range(0.22, 0.53)
-		if tall and i % 3 == 1:
+		var cattail := tall and i % 3 == 1
+		if cattail:
 			tip.y += 0.25
-			_post(tip, 0.044, 0.037, 0.23, Color("ad6633"), 5)
-		_beam(at, tip, 0.032, FERN.lightened(_rng.randf_range(0, 0.28)))
+		_stem(at, tip, cattail, Color.WHITE.darkened(_rng.randf_range(0, 0.28)))
 
 
 func _border(room: Room) -> void:
@@ -263,13 +263,12 @@ func _dress(room: Room) -> void:
 			_post(root, 0.26, 0.16, _rng.randf_range(0.087, 0.23), Color("9ab5c5"), 6)
 		else:
 			for leaf in 6:
-				var radial := Vector3.RIGHT.rotated(Vector3.UP, 2.4 * leaf + pos.x)
-				var tip := root + Vector3.UP * _rng.randf_range(0.19, 0.51)
-				var point := tip + radial * 0.21
-				_beam(root, point, 0.031, FERN)
-				_beam(point, point + radial * 0.095 + Vector3.DOWN * 0.051, 0.049, FERN.lightened(0.12))
+				var turn := Basis(Vector3.UP, 2.4 * leaf + pos.x)
+				var height := _rng.randf_range(0.19, 0.51)
+				var scale := Basis.from_scale(Vector3(0.295, height, 0.295))
+				_scatter(FLORA, "Fern", root, turn * scale)
 			if i % 6 == 1:
-				_post(root + Vector3.UP * 0.32, 0.041, 0.098, 0.108, Color("c67748"), 6)
+				_scatter(FLORA, "Bloom", root + Vector3.UP * 0.32, Basis.IDENTITY, Color("fa9352"))
 	if room.variant == Dungeon.CACHE:
 		_shrine()
 	elif room.variant == Dungeon.EXIT:
@@ -377,8 +376,8 @@ func _cover(crypt, rect: Rect2) -> void:
 		if _frost:
 			_post(at, 0.19, 0.09, _rng.randf_range(0.27, 0.58), Color("8fa6c3"), 5)
 		else:
-			_post(at, 0.043, 0.031, 0.31, Color("dbbd89"), 6)
-			_post(at + Vector3.UP * 0.31, 0.123, 0.038, 0.11, Color("a9682d"), 7, i % 3 == 0)
+			var shape := Basis(Vector3.UP, angle) * Basis.from_scale(Vector3(0.19, 0.39, 0.19))
+			_scatter(preload("res://art/nightwood.glb"), "Cap", at, shape)
 
 
 func _weather(bounds: Rect2) -> void:

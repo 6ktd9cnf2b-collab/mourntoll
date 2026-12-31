@@ -3,16 +3,18 @@ extends Node3D
 const Models = preload("res://art/models.gd")
 const Ashlar = preload("res://art/ashlar.gd")
 
+const FLORA = preload("res://art/flora.glb")
 const Architecture = preload("res://art/architecture.gd")
 const SECTION_SIZE := 8.0
 const SMALL_GROUP := 128
 
 # Eine Baugruppe arbeitet in ihrem eigenen Koordinatensystem, +Z ist die
-# Fassade. Auch tausende Grashalme brauchen nur ein einziges Quadernetz.
+# Fassade. Gleiche Blender-Teile teilen sich einen Zeichenaufruf je Baugruppe.
 static var _cube := BoxMesh.new()
 var _frame := Transform3D.IDENTITY
 var _boxes := Architecture.Parts.new()
 var _bright := Architecture.Parts.new()
+var _scattered: Dictionary[PackedScene, Dictionary] = {}
 var _posts: Dictionary[bool, SurfaceTool] = {}
 
 
@@ -28,7 +30,30 @@ static func _luminous(gain := 1.29) -> StandardMaterial3D:
 	return light
 
 
+func _scatter(kit: PackedScene, key: StringName, at: Vector3, basis := Basis.IDENTITY,
+		tint := Color.WHITE) -> void:
+	if not _scattered.has(kit):
+		_scattered[kit] = {}
+	var group := _scattered[kit]
+	if not group.has(key):
+		group[key] = Architecture.Parts.new()
+	# Parts speichert lineare Farben, der Shader der Modelle erwartet normierte Farbcodes.
+	group[key].add(Transform3D(basis, at), tint.linear_to_srgb())
+
+
+func _stem(at: Vector3, tip: Vector3, tall := false, tint := Color.WHITE) -> void:
+	var turn := Basis(Quaternion(Vector3.UP, at.direction_to(tip)))
+	var size := Basis.from_scale(Vector3(1, at.distance_to(tip), 1))
+	_scatter(FLORA, "Cattail" if tall else "Reed", at, turn * size, tint)
+
+
 func _finish(gain := 2.4) -> void:
+	for kit in _scattered:
+		var finish := Models.Sculpture.raiment()
+		for key in _scattered[kit]:
+			var parts: Architecture.Parts = _scattered[kit][key]
+			parts.build(self, Models.mesh(kit, key), finish).name = key
+	_scattered.clear()
 	var masonry := Ashlar.material(preload("res://art/village.gdshader"))
 	var light := _luminous(gain)
 	for glowing in _posts:

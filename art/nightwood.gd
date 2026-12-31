@@ -26,16 +26,9 @@ func _cap(at: Vector3, height: float) -> void:
 
 func _fronds(at: Vector3, size: float) -> void:
 	for i in 5:
-		var ray := Vector3.RIGHT.rotated(Vector3.UP, 2.4 * i + at.x)
-		var rib := (ray + Vector3.UP * 0.75) * size * _rng.randf_range(0.64, 1.04)
-		var tip := at + rib
-		_beam(at, tip, 0.025, WINE)
-		for j in 3:
-			var leaf := tip - rib * (0.25 * j)
-			var span := ray.cross(Vector3.UP) * size * (0.17 + 0.064 * j)
-			var color := RUST.lerp(COPPER, 0.29 * (2 - j))
-			_beam(leaf - rib * 0.21, leaf + span, 0.047, color)
-			_beam(leaf - rib * 0.21, leaf - span, 0.047, color)
+		var turn := Basis(Vector3.UP, 2.4 * i + at.x)
+		var length := size * _rng.randf_range(0.64, 1.04)
+		_scatter(FLORA, "RedFern", at, turn * Basis.from_scale(Vector3(length, 0.85 * length, size)))
 
 
 func _bank(gap: Rect2) -> void:
@@ -150,5 +143,4 @@ func _dress(room: Room) -> void:
 			_fronds(at, _rng.randf_range(0.22, 0.47))
 		else:
 			var tint := RUST.lerp(WINE, _rng.randf()).darkened(_rng.randf_range(0, 0.38))
-			_box(at, Vector3(0.174, 0.012, 0.083), tint, turn)
-			_box(at + turn.x * 0.087, Vector3(0.091, 0.016, 0.052), tint, turn)
+			_scatter(FLORA, "FallenLeaf", at, turn, tint)

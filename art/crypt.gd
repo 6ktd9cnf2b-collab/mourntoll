@@ -155,7 +155,13 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 			Pumpworks.Mill.ID: _land = Pumpworks.new()
 			_: _land = Wilderness.new()
 		add_child(_land)
-		_land.build(self, room, room_seed, is_exit)
+		_land.build(self, room, room_seed)
+		if _hall.gate.has_area():
+			for step in _hall.treads:
+				Gallery._step(self, step)
+			# Podest und Stufenkanten gehören zum Boden. Erst danach das ausblendbare Tor bauen.
+			_static_batches()
+			Gallery._gate(self, _hall, is_exit)
 		return
 	_floor(room)
 	for direction: Vector2i in [Vector2i.UP, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.DOWN]:

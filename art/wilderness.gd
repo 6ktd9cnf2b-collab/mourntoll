@@ -24,7 +24,7 @@ var _rng := RandomNumberGenerator.new()
 var _half: Vector2
 
 
-func build(crypt, room: Room, value: int, is_exit: bool) -> void:
+func build(crypt, room: Room, value: int) -> void:
 	_rng.seed = value
 	_frost = room.hall.expedition == Dungeon.Expedition.FROST
 	name = "Frost" if _frost else "Fen"
@@ -47,11 +47,6 @@ func build(crypt, room: Room, value: int, is_exit: bool) -> void:
 		_jewels.build(self, Models.mesh(RUINS, "Jewel"), _luminous(2.4))
 		_jewels = Architecture.Parts.new()
 	_finish()
-	if room.hall.gate.has_area():
-		for step in room.hall.treads:
-			Gallery._step(crypt, step)
-		crypt._batch()
-		Gallery._gate(crypt, room.hall, is_exit)
 	var haze := Gallery._sheet(self, "Mist", room.bounds.size * 1.45, FOG)
 	haze.position.y = 0.3
 	_weather(room.bounds)

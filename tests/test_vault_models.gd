@@ -13,6 +13,7 @@ func run(check: Callable) -> void:
 	_bells(check)
 	_fixtures(check)
 	_gates(check)
+	_landings(check)
 	_halls(check)
 
 
@@ -89,6 +90,31 @@ func _gates(check: Callable) -> void:
 			if child is MultiMeshInstance3D:
 				check.call(child.multimesh.visible_instance_count == 0, "Lukenflügel vollständig versenkt")
 		hatch.free()
+
+
+func _landings(check: Callable) -> void:
+	const Dungeon = Descent.Dungeon
+	var crypt := Crypt.new()
+	var tread := Models.mesh(Crypt.GATES, "Tread")
+	for area: String in Dungeon.Expedition.IDS + [Dungeon.Mill.ID]:
+		var plan := Dungeon.new(1873, 0, Dungeon.VERSION, area)
+		for index in [Dungeon.ENTRY, Dungeon.EXIT]:
+			var room := plan.room(index)
+			if not room.hall.gate.has_area():
+				continue
+			crypt.build(room, plan.seed_value + index, plan.stairs(index), index == Dungeon.EXIT)
+			var gate := crypt.get_node("Gate") as MultiMeshInstance3D
+			var center := room.hall.gate.get_center()
+			var behind := Vector3(center.x - 2, 0, center.y - 2)
+			crypt.reveal([behind], Vector3(12, 9.8, 12), 1)
+			var edges := 0
+			for part in crypt.find_children("*", "MultiMeshInstance3D", true, false):
+				if part.multimesh.mesh == tread and part.get_parent() == crypt:
+					edges += part.multimesh.instance_count
+			check.call(not gate.visible and edges > 0 and not gate.get_children().any(func(child):
+				return child is MultiMeshInstance3D and child.multimesh.mesh == tread),
+				"Stufenkanten bleiben beim Ausblenden des Tors sichtbar · %s %d" % [area, index])
+	crypt.free()
 
 
 func _fixtures(check: Callable) -> void:

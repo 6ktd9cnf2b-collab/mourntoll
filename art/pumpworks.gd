@@ -11,7 +11,7 @@ var _channels := {}
 var _gates: Dictionary[String, MeshInstance3D] = {}
 
 
-func build(crypt, room: Room, value: int, is_exit: bool) -> void:
+func build(_crypt, room: Room, value: int) -> void:
 	name = "Pumpworks"
 	_rng.seed = value
 	_tint = Color("7fe5e6")
@@ -38,11 +38,6 @@ func build(crypt, room: Room, value: int, is_exit: bool) -> void:
 		Dungeon.CACHE: _boardwalk(room)
 	lock._finish()
 	_finish()
-	if room.hall.gate.has_area():
-		for step in room.hall.treads:
-			Gallery._step(crypt, step)
-		crypt._batch()
-		Gallery._gate(crypt, room.hall, is_exit)
 
 
 func sync(mill: Mill) -> void:

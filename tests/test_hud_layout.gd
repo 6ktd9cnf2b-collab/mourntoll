@@ -60,6 +60,7 @@ func run(check: Callable) -> void:
 		_layout(hud, extent, message, check)
 	await _pair(hud, trip.run.game, viewport, camera, check)
 	await _distant_pair(hud, trip.run.game, viewport, camera, check)
+	await _readiness(hud, viewport, camera, check)
 	hud.defeat()
 	check.call(hud.get_node("Restart").has_focus() and (not pause or not pause.visible),
 		"Bei Niederlage weicht Pause dem Neustart")
@@ -136,6 +137,53 @@ func _distant_pair(hud: Probe, game: Duel.Encounter, viewport: SubViewport, came
 	await viewport.get_tree().process_frame
 	check.call(hud._distant_enemies.is_empty() and not hud._enemy_bars[0].intersects(hud._enemy_bars[1]),
 		"In der Hallenübersicht verschwinden beide Richtungspfeile und die Balken bleiben getrennt")
+
+
+func _readiness(hud: Probe, viewport: SubViewport, camera: Camera3D, check: Callable) -> void:
+	var trip := Journey.new(42)
+	trip.depart()
+	var game := trip.run.game
+	game.room = preload("res://game/room.gd").new()
+	game.hero_pos = Vector2(0, 1)
+	game.setup(["hound"], Vector2(4, 1))
+	var skill := trip.skills
+	skill.gain(500)
+	hud.reset(trip, game, camera)
+	await _status(hud, viewport, check, "100 Kraft   ·   Näher heran")
+	game.hero_pos = Vector2(2.7, -2)
+	game.warden_pos = Vector2(4.3, -2)
+	await _status(hud, viewport, check, "100 Kraft   ·   Sicht versperrt")
+	game.hero_pos = Vector2(0, 1)
+	game.warden_pos = Vector2(2.2, 1)
+	skill.energy = 34.99
+	await _status(hud, viewport, check, "34 Kraft   ·   1 fehlt")
+	skill.energy = 35
+	await _status(hud, viewport, check, "35 Kraft   ·   Bereit")
+	check.call(game.warden.hp == game.warden.max_hp and skill.energy == 35 and skill.cooldown == 0,
+		"Die Vorschau verändert weder die Figur noch ihr Ziel")
+	skill.cooldown = 0.02
+	await _status(hud, viewport, check, "35 Kraft   ·   Noch 0,1 s")
+	skill.advance(0.02)
+	skill.select("judgment")
+	await _status(hud, viewport, check, "35 Kraft   ·   30 fehlen")
+	skill.reset()
+	await _status(hud, viewport, check, "100 Kraft   ·   Warte auf Erholung")
+	skill.select("banish")
+	await _status(hud, viewport, check, "100 Kraft   ·   Warte auf Ausholen")
+	skill.select("mend")
+	await _status(hud, viewport, check, "100 Kraft   ·   Leben voll")
+	game.hero.take_damage(5)
+	await _status(hud, viewport, check, "100 Kraft   ·   Bereit")
+	check.call(skill.use(game).is_empty() and game.hero.hp == game.hero.max_hp, "Angezeigte Heilung gelingt")
+
+
+func _status(hud: Probe, viewport: SubViewport, check: Callable, caption: String) -> void:
+	hud.lines.clear()
+	hud.queue_redraw()
+	await viewport.get_tree().process_frame
+	await viewport.get_tree().process_frame
+	check.call(hud.lines.has(caption) and hud.lines[caption].end.x < hud.get_node("Cast").position.x,
+		"Passender Hinweis links neben Q für „%s“" % caption)
 
 
 func _keyboard(hud: Probe, pause: Button, root: Viewport, check: Callable) -> void:

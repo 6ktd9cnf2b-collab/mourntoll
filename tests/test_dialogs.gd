@@ -11,7 +11,9 @@ func run(check: Callable) -> void:
 	var reference: Button = scene.pause_menu.get_node("Resume")
 	for button: Button in [scene.menu.get_node("New"), scene.menu.get_node("Back"),
 			scene.panel.get_node("Close"), scene.shop.get_node("Trade"), scene.skills.get_node("Close"),
-			scene.mixer.get_node("Mute"), scene.get_node("HUD/Restart")]:
+			scene.mixer.get_node("Mute"), scene.get_node("HUD/Restart"), scene.get_node("HUD/Bag"),
+			scene.get_node("HUD/Skills"), scene.get_node("HUD/Pause"), scene.get_node("HUD/Sound"),
+			scene.get_node("HUD/Wrath"), scene.get_node("HUD/Calling"), scene.get_node("HUD/Cast")]:
 		_same_style(check, reference, button)
 	scene.menu.show_title("Dorf", "", false)
 	scene.menu.get_node("New").pressed.emit()

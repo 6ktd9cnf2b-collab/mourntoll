@@ -141,7 +141,7 @@ func _setup_wave(formation: Array = []) -> void:
 	if not plan.expedition.is_empty():
 		hazard = Hazard.new(plan.expedition)
 		return
-	if completed and plan.version >= 5 and depth == DEPTHS - 1 and current == Dungeon.EXIT and _wave == 0:
+	if completed and plan.version >= 6 and depth == DEPTHS - 1 and current == Dungeon.EXIT and _wave == 0:
 		# Ein eigener Wurf auf der letzten Ebene lässt Waffenfolge und Beute unverändert.
 		var rng := RandomNumberGenerator.new()
 		rng.seed = plan.seed_value * 37 + 641

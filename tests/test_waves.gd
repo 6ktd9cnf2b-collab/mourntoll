@@ -545,9 +545,10 @@ func _gate_guards(check: Callable) -> void:
 		check.call(run.game.enemies.all(func(foe): return foe.resonance.is_empty()),
 			"Das zweite Paar bleibt unverändert · %d" % value)
 	check.call(variants.size() == 6, "Beide Eigenschaften kommen mit allen drei Waffen vor")
-	for generator in range(1, 5):
+	for generator in range(1, 6):
 		var old := _gate(1873, true, generator)
-		check.call(old.run.game.enemies[0].resonance.is_empty(), "Alte Karten bleiben unverändert")
+		var saved := Checkpoint.decode(Checkpoint.encode(old))
+		check.call(saved and saved.run.game.enemies[0].resonance.is_empty(), "Alte Karten bleiben unverändert")
 	var run := _gate(1873, true).run
 	for depth in 2:
 		run.depth = depth

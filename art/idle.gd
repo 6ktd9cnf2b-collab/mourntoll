@@ -5,12 +5,14 @@ var gaze := Vector3.ZERO
 var hand := Vector3.ZERO
 var _weight := 0.0
 var _offset := 0.0
+var _tempo := 1.0
 
 
 func set_slot(index: int) -> void:
 	# Auch gleichartige Wachen beginnen versetzt. Der Raum bleibt bei
 	# jedem Besuch reproduzierbar, ohne den Zufall der Spielregeln zu nutzen.
 	_offset = index * 2.37
+	_tempo = 1.0 + 0.07 * sin(_offset)
 
 
 func reset() -> void:
@@ -26,14 +28,15 @@ func pose(f, delta: float, windup: float, recovery: float) -> void:
 	var active: bool = f._gait.drive > 0.0 or windup >= 0.0 or recovery >= 0.0 \
 		or f.guard > 0.0 or f._recoil > 0.0 or f._fall > 0.0
 	_weight = maxf(0.0, _weight - delta * 4.0) if active else minf(1.0, _weight + delta)
-	var blend := smoothstep(0.32, 1.0, _weight) * (1.0 - smoothstep(0.0, 0.72, windup))
+	var blend := smoothstep(0.32, 1.0, _weight) * (1.0 - maxf(f.guard, smoothstep(0.0, 0.72, windup)))
+	var base := Vector3(0.024 * sin(f._time * 2.5), 0.0, 0.0)
 	if recovery >= 0.0 or f._fall > 0.0 or blend == 0.0:
-		torso = Vector3.ZERO
+		torso = base
 		gaze = Vector3.ZERO
 		hand = Vector3.ZERO
 		return
 
-	var t: float = f._time + _offset
+	var t: float = f._time * _tempo + _offset
 	var rate := 1.8
 	var depth := 0.038
 	var angle := 0.23
@@ -64,7 +67,7 @@ func pose(f, delta: float, windup: float, recovery: float) -> void:
 	var shift := sin(phase * 0.41)
 	var glance := _look(phase)
 	var follow := _look(phase - 0.36)
-	torso = Vector3(breath - 0.024 * sin(f._time * 2.5), 0.086 * follow, 0.043 * shift) * blend
+	torso = base.lerp(Vector3(breath, 0.086 * follow, 0.043 * shift), blend)
 	gaze = Vector3(-0.062 * absf(glance), angle * glance, -0.02 * shift + 0.058 * glance) * blend
 	hand = Vector3(-0.024 * shift, 0.34 * breath, -0.022 * follow) * blend
 

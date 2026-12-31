@@ -258,6 +258,7 @@ func equip(weapon: String, armor: String, grip := "base") -> void:
 			trail.reset()
 		_stance = Stance.new(weapon, false, grip)
 		_second = Stance.new(weapon, true, grip)
+		_fists[1].mesh = Models.mesh(BODIES, &"LeftGrip" if _stance.two_handed else &"LeftFist")
 		_weapon = Weapon.attach(self, weapon, grip)
 	if armor != armor_id:
 		if _worn:
@@ -483,7 +484,7 @@ func pose(delta: float, walking: bool, windup: float, recovery: float, dead: boo
 		_cloak.rotation.x = lerpf(swing - sprint * 0.42, 0.24, _fall)
 		_cloak.rotation.y = -0.155 * stride + 0.21 * (lift - fatigue) - 0.38 * _bank
 		_cloak.rotation.z = 0.061 * stride + 0.032 * sin(_time * 2.3)
-	var lean := -0.08 - sprint * 0.24 + sin(_time * 2.5) * 0.024
+	var lean := -0.08 - sprint * 0.24
 	lean -= _gait.drive * (0.156 if kind == "hero" else 0.09)
 	# Die Schultern drehen gegen das Becken und gleichen dessen Neigung aus.
 	var run := Vector3(lean, 0.21 * stride, -0.62 * _gait.roll)

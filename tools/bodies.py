@@ -240,7 +240,7 @@ def glove(m, grip, s, depth):
     )
 
 
-def fist(s, title):
+def fist(s, name):
     # X verläuft durch die Griffwicklung, +Z führt zurück zum Handgelenk.
     # Der Raum zwischen Handballen und Fingerspitzen bleibt für den Schaft frei.
     m = Part()
@@ -258,7 +258,7 @@ def fist(s, title):
     m.tube([(-s * 0.04, 0, 0.065), (-s * 0.058, -0.048, 0.04),
             (-s * 0.04, -0.065, -0.016), (-s * 0.005, -0.052, -0.05)],
            [0.028, 0.026, 0.023, 0.018], IRON, "iron")
-    m.build(title + "Fist")
+    m.build(name)
 
 
 def sleeve(s, title):
@@ -291,7 +291,14 @@ def sleeve(s, title):
         )
     m.oval((0, 0, -0.785), (0.052, 0.052, 0.11), DARK, "leather")
     m.build(title + "Gauntlet")
-    fist(s, title)
+    if s < 0:
+        fist(s, "RightFist")
+    else:
+        fist(s, "LeftGrip")
+        # Ohne Schaft liegen die Fingerspitzen an der Innenhand.
+        m = Part()
+        glove(m, (0, 0, 0), s, 0.072)
+        m.build("LeftFist")
 
 
 def arm(name, s, title, plate, trim):

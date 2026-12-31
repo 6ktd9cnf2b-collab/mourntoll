@@ -39,6 +39,9 @@ func _run() -> void:
 	var end := Time.get_ticks_msec() + 550
 	while Time.get_ticks_msec() < end:
 		await get_tree().process_frame
+		# Leere Frames würden bei --fixed-fps das Bildlimit erreichen,
+		# bevor die letzten Stimmen des Audiotreibers freigegeben sind.
+		OS.delay_msec(8)
 	print("RELEASE OK ", args, "  Gold ", gold, "  EP ", xp)
 	get_tree().quit(0)
 

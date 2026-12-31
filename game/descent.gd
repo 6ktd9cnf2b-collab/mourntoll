@@ -353,10 +353,10 @@ func advance(delta: float) -> void:
 		_arrive()
 
 
-func cast_spell(id: String) -> String:
+func cast_spell(id: String, point := Vector2.INF) -> String:
 	if finished():
 		return "Diese Reise ist beendet."
-	return magic.cast(id, game, skills)
+	return magic.cast(id, game, skills, point)
 
 
 func prepare_portal() -> void:

@@ -25,6 +25,7 @@ func run(check: Callable) -> void:
 	_books(trip, check)
 	_healing(check)
 	_fire(check)
+	_wall(check)
 	_victory(check)
 	_frost(check)
 	_portal(check)
@@ -160,6 +161,47 @@ func _fire(check: Callable) -> void:
 	magic.advance(4.0, game)
 	check.call(game.enemies[0].fighter.hp == 123 and game.enemies[1].fighter.hp == 39
 		and magic.active.is_empty(), "Nur wer in der Fläche bleibt, erleidet den vollen Schaden")
+
+
+func _wall(check: Callable) -> void:
+	var magic := Magic.new(51)
+	var game := _pair()
+	var skills := Skills.new()
+	skills.learn("wall")
+	var end := Vector2(6, 1)
+	skills.mana = 29
+	check.call(not magic.cast("wall", game, skills, end).is_empty() and skills.mana == 29,
+		"29 Mana reichen auch mit Bodenziel nicht")
+	skills.mana = 30
+	for point in [end + Vector2(0.01, 0), Vector2(-1, -1), Vector2(1, -3)]:
+		check.call(not magic.cast("wall", game, skills, point).is_empty() and not game.alert
+			and magic.active.is_empty() and skills.mana == 30, "Kein Einsatz außer Reichweite, im oder hinter dem Pfeiler")
+	check.call(magic.cast("wall", game, skills, end).is_empty() and skills.mana == 0 and game.alert,
+		"Ein leerer Zielpunkt in genau 12 m weckt die normale Welle")
+	var wall := magic.active[0]
+	check.call(wall.center == end and wall.axis == Vector2.RIGHT and wall.duration == 4,
+		"Die Wand liegt quer zur Zielrichtung und bleibt vier Sekunden")
+	skills.mana = 30
+	magic.advance(3.99, game)
+	check.call(not magic.cast("wall", game, skills, end).is_empty() and skills.mana == 30
+		and magic.hits.is_empty(), "Kein zweiter Einsatz während des Brands")
+	magic.advance(0.02, game)
+	var center := Vector2(-1, 1)
+	check.call(magic.cast("wall", game, skills, center).is_empty(), "Nach vier Sekunden ist der Platz frei")
+	wall = magic.active[0]
+	check.call(Magic.wall_contains(wall, center + Vector2(1.8, 4), game.room)
+		and not Magic.wall_contains(wall, center + Vector2(1.81, 4), game.room)
+		and not Magic.wall_contains(wall, center + Vector2(1.8, 4.01), game.room),
+		"Brand reicht bis zum äußersten Eckpunkt der 8 × 3,6 m großen Wand")
+	game.enemies[0].pos = Vector2(-1, -3)
+	game.enemies[1].pos = Vector2(-1, 0)
+	magic.advance(0.1, game)
+	check.call(magic.hits.is_empty() and not Magic.wall_contains(wall, game.enemies[0].pos, game.room)
+		and not Magic.wall_contains(wall, game.enemies[1].pos, game.room),
+		"Deckung und unbetretbarer Rand am Pfeiler bleiben aus Brand und Treffer ausgespart")
+	game.enemies[0].pos = Vector2(-1, 5)
+	magic.advance(0.5, game)
+	check.call(magic.hits == [0], "Troll kann in die brennende Fläche laufen")
 
 
 func _victory(check: Callable) -> void:

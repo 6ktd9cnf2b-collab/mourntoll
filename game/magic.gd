@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Encounter = preload("res://game/encounter.gd")
+const Room = preload("res://game/room.gd")
 const Skills = preload("res://game/skills.gd")
 const Spells = preload("res://game/spells.gd")
 
@@ -40,7 +41,7 @@ func _init(value: int) -> void:
 	_rng.seed = value
 
 
-func cast(id: String, game: Encounter, skills: Skills) -> String:
+func unavailable(id: String, game: Encounter, skills: Skills) -> String:
 	if id not in skills.spells or id not in Spells.COST:
 		return "Finde zuerst das Zauberbuch eines teuflischen Magiers."
 	if skills.mana < Spells.COST[id]:
@@ -49,6 +50,38 @@ func cast(id: String, game: Encounter, skills: Skills) -> String:
 		return "Dieser Zauber ist hier nicht verfügbar."
 	if active.any(func(spell): return spell.id == id):
 		return "Dieser Zauber wirkt noch."
+	if id != "heal" and game.finished():
+		return "Kein Gegner in diesem Raum."
+	return ""
+
+
+static func wall_error(game: Encounter, point: Vector2) -> String:
+	if not point.is_finite() or game.hero_pos.distance_to(point) > REACH:
+		return "Außer Reichweite · höchstens %d m" % REACH
+	if not game.room.walkable(point):
+		return "Kein freier Boden"
+	if not game.room.clear(game.hero_pos, point):
+		return "Ziel hinter Deckung"
+	return ""
+
+
+static func direction(origin: Vector2, target: Vector2) -> Vector2:
+	var axis := origin.direction_to(target)
+	return Vector2.RIGHT if axis.is_zero_approx() else axis
+
+
+static func wall_contains(spell: Effect, point: Vector2, room: Room) -> bool:
+	var offset := point - spell.center
+	# Auch die äußersten Flammen liegen nach einer Drehung noch auf der Kante.
+	return (absf(spell.axis.dot(offset)) <= WALL_HALF_DEPTH + 0.00001
+		and absf(spell.axis.cross(offset)) <= WALL_HALF_WIDTH + 0.00001
+		and room.walkable(point) and room.clear(spell.center, point))
+
+
+func cast(id: String, game: Encounter, skills: Skills, point := Vector2.INF) -> String:
+	var failure := unavailable(id, game, skills)
+	if failure:
+		return failure
 	var spell := Effect.new()
 	spell.id = id
 	spell.origin = game.hero_pos
@@ -59,15 +92,16 @@ func cast(id: String, game: Encounter, skills: Skills) -> String:
 		game.hero.hp = mini(game.hero.max_hp, game.hero.hp + Spells.HEAL)
 		spell.duration = 0.8
 	else:
-		if game.finished():
-			return "Kein Gegner in diesem Raum."
 		if id in ["fireball", "wall"]:
-			var target := _target(game)
+			var aimed := id == "wall" and point != Vector2.INF
+			if aimed:
+				failure = wall_error(game, point)
+				if failure:
+					return failure
+			var target := point if aimed else _target(game)
 			if not target.is_finite():
 				return "Kein freies Ziel in %d m Reichweite." % REACH
-			spell.axis = spell.origin.direction_to(target)
-			if spell.axis.is_zero_approx():
-				spell.axis = Vector2.RIGHT
+			spell.axis = direction(spell.origin, target)
 			if id == "fireball":
 				spell.duration = spell.origin.distance_to(target) / BALL_SPEED + 0.32
 			else:
@@ -161,13 +195,11 @@ func _burn(spell: Effect, game: Encounter) -> void:
 		spell.ticks += 1
 		for i in game.enemies.size():
 			var foe := game.enemies[i]
-			var offset := foe.pos - spell.center
-			var inside := offset.length() <= RADIUS
 			if spell.id == "wall":
-				inside = (absf(spell.axis.dot(offset)) <= WALL_HALF_DEPTH
-					and absf(spell.axis.cross(offset)) <= WALL_HALF_WIDTH)
-			if inside and game.room.clear(spell.center, foe.pos):
-				_hit(game, i, 9 if spell.id == "ring" else 12)
+				if wall_contains(spell, foe.pos, game.room):
+					_hit(game, i, 12)
+			elif foe.pos.distance_to(spell.center) <= RADIUS and game.room.clear(spell.center, foe.pos):
+				_hit(game, i, 9)
 
 
 func _freeze(spell: Effect, game: Encounter) -> void:

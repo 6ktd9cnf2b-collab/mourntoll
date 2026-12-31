@@ -59,7 +59,7 @@ func draw(fx, spell: Magic.Effect, room: Room, world: Callable) -> void:
 				for col in 17:
 					var point := spell.center + spell.axis * Magic.WALL_HALF_DEPTH * (row - 2) / 2.0
 					point += spell.axis.orthogonal() * Magic.WALL_HALF_WIDTH * (col - 8) / 8.0
-					if room.clear(spell.center, point):
+					if Magic.wall_contains(spell, point, room):
 						_flame(fx, world.call(point), row * 17 + col, spell.age, fade)
 		"frost":
 			_frost(fx, spell, at, world, fade)

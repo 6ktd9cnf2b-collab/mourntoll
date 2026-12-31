@@ -26,15 +26,8 @@ static func nameplate(id: String) -> String:
 
 static func build(crypt, id: String, point: Vector2) -> void:
 	var pivot := Vector3(point.x, 0.34, point.y)
-	var frame := Basis(Vector3.UP, PI / 4) * Basis(Vector3.RIGHT, -0.75)
-	crypt._box(pivot - Vector3.UP * 0.23, Vector3(0.82, 0.23, 0.65), crypt.IRON, PI / 4)
-	crypt._stone(pivot, Vector3(0.84, 0.85, 0.1), crypt.COPPER, frame)
-	crypt._stone(pivot + frame.z * 0.05, Vector3(0.73, 0.74, 0.05), crypt.IRON, frame)
-	var cuts: Array = CUTS[id]
-	for i in range(1, cuts.size()):
-		var line: Vector2 = cuts[i] - cuts[i - 1]
-		var mid: Vector2 = (cuts[i] + cuts[i - 1]) * 0.5
-		var origin := pivot + frame * Vector3(mid.x * 0.072, -mid.y * 0.072, 0.089)
-		crypt._stone(origin, Vector3(line.length() * 0.072 + 0.04, 0.06, 0.034),
-			Color("ffe2a0"), frame * Basis(Vector3.BACK, -line.angle()))
-	crypt._batch().name = "Inscription"
+	const Models = preload("res://art/models.gd")
+	const KIT = preload("res://art/riddles.glb")
+	var plinth := Models.place(crypt, KIT, "Plinth", pivot - Vector3.UP * 0.23, Basis(Vector3.UP, PI / 4))
+	plinth.name = "Inscription"
+	Models.place(plinth, KIT, id.capitalize(), Vector3.UP * 0.23, Basis(Vector3.RIGHT, -0.75))

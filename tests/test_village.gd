@@ -174,6 +174,10 @@ func _trace(tree: SceneTree, check: Callable) -> void:
 	await tree.process_frame
 	await tree.process_frame
 	check.call(hud._targets.has(Tomb.NEAR) and hud._targets.has(Tomb.FAR), "Beide Spiegel sind direkt auswählbar")
+	for mirror in scene.trace._mirrors:
+		check.call(mirror is MeshInstance3D and mirror.has_node("Silver")
+			and is_equal_approx(mirror.position.y, scene.trace.HEIGHT),
+			"Beide Spiegel drehen ihre Silberscheibe auf Strahlhöhe")
 	for point in [Tomb.NEAR, Tomb.FAR]:
 		var glass: Vector2 = hud._screen(point, scene.trace.HEIGHT)
 		check.call(not hud._targets.values().any(func(rect): return rect.grow(20).has_point(glass))
@@ -218,6 +222,9 @@ func _rill(tree: SceneTree, scene: Duel, check: Callable) -> void:
 		and not scene.trace.pool.visible, "Keil und Griff lassen sich vor der trockenen Rinne wählen")
 	_key(tree.root, KEY_E)
 	_walk(scene)
+	check.call(scene.trace.has_node("Channel") and scene.trace.has_node("Basin")
+		and scene.trace.get_node("Wedge") is MeshInstance3D,
+		"Rinne, offenes Becken und beweglicher Keil sind eigene Modelle")
 	var water := scene.trace.get_node("Rill")
 	var start: float = water.mesh.material.get_shader_parameter("fill")
 	scene._physics_process(0.55)

@@ -6,6 +6,7 @@ const Dungeon = preload("res://game/dungeon.gd")
 const Encounter = preload("res://game/encounter.gd")
 const Journey = preload("res://game/journey.gd")
 const Inventory = preload("res://game/inventory.gd")
+const Spells = preload("res://game/spells.gd")
 const SaveStore = preload("res://game/save_store.gd")
 const Fighter = preload("res://game/fighter.gd")
 const WarningArea = preload("res://art/warning.gd")
@@ -30,7 +31,7 @@ const DEFAULT_SEED := 1873
 var store := SaveStore.new()
 var journey := Journey.new(DEFAULT_SEED)
 var descent: Descent:
-	get: return journey.run
+	get: return journey.active_run
 var game: Encounter:
 	get: return _town if in_village() else descent.game
 var hero := Figure.new(false)
@@ -125,8 +126,10 @@ func _ready() -> void:
 	_resume = store.read()
 	var detail := ""
 	if _resume:
-		var place: String = $HUD.place(_resume.run) if _resume.run else "Dorf"
-		if _resume.completed:
+		var place: String = $HUD.place(_resume.active_run) if _resume.active_run else "Dorf"
+		if _resume.visiting:
+			place = "Dorf · Tor offen"
+		elif _resume.completed:
 			place = "Abschluss · " + place
 		detail = "%s  ·  Stufe %d  ·  %d Gold" % [place, _resume.skills.level(), _resume.inventory.gold]
 	menu.show_title(detail, store.message, store.locked)
@@ -217,6 +220,10 @@ func _show_village() -> void:
 
 
 func _enter_grove() -> void:
+	if journey.visiting:
+		menu.close()
+		$HUD.notice("Kehre zuerst mit [P] durch das Tor zurück.")
+		return
 	if not menu.visible or not journey.explore(Dungeon.Expedition.GROVE):
 		return
 	menu.close()
@@ -230,6 +237,12 @@ func _town_step(delta: float) -> void:
 		return
 	var destination := _target
 	_target = Vector2.INF
+	if journey.visiting and destination in [Village.STAIRS, Village.FEN, Village.FROST]:
+		if destination == Village.STAIRS:
+			_portal()
+		else:
+			$HUD.notice("Kehre zuerst mit [P] durch das Tor zurück.")
+		return
 	match destination:
 		Village.STAIRS:
 			journey.depart()
@@ -267,12 +280,16 @@ func _start() -> void:
 	village.hide()
 	$Crypt.show()
 	$Crypt.set_process(true)
+	if descent.entered.is_connected(_enter_room):
+		_enter_room()
+		return
 	descent.entered.connect(_enter_room)
 	descent.entered.connect(_save)
 	descent.reinforcements.connect(_spawn)
 	descent.eruption.connect(_erupt)
 	descent.ground_changed.connect(_refresh_loot)
 	descent.picked_up.connect(_inspect)
+	descent.learned.connect(_learned)
 	descent.bag_full.connect(func(): $HUD.notice("Tasche voll. Der Fund bleibt liegen."))
 	descent.ended.connect(_end_run)
 	descent.victory.connect(_win)
@@ -322,6 +339,7 @@ func _guardian_impact(foe: Enemy) -> void:
 
 
 func _win(gold: int, xp: int, explanation: String) -> void:
+	$HUD.refresh_quick()
 	var text := "+%d Gold" % gold
 	if descent.current == Dungeon.CHAMBER:
 		text = "Namenstafel geborgen   ·   " + text
@@ -398,10 +416,14 @@ func _shatter(figure: Figure) -> void:
 	figure.hide()
 
 
+func _warn_trap(point: Vector2) -> void:
+	sound.play(&"trap", point)
+
+
 func _spawn() -> void:
 	bursts.silence()
-	if descent.hazard:
-		descent.hazard.primed.connect(func(point: Vector2): sound.play(&"trap", point))
+	if descent.hazard and not descent.hazard.primed.is_connected(_warn_trap):
+		descent.hazard.primed.connect(_warn_trap)
 	for figure in _figures:
 		figure.free()
 	_figures.clear()
@@ -421,7 +443,7 @@ func _buried(foe: Enemy) -> float:
 func _add_figures() -> void:
 	while _figures.size() < game.enemies.size():
 		var foe := game.enemies[_figures.size()]
-		if foe.kind in ["stag", "owl", "moth"]:
+		if foe.kind in ["stag", "owl", "moth"] and not foe.struck.is_connected(_guardian_impact):
 			foe.struck.connect(_guardian_impact)
 		var figure := Figure.new(true, foe.kind, game.horde)
 		figure.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_ON
@@ -460,13 +482,17 @@ func _end_run() -> void:
 func _refresh_loot() -> void:
 	var points := PackedVector2Array(descent.ground().values())
 	props.clear_loot(points)
-	$Crypt.set_loot(points)
+	var books := PackedVector2Array()
+	for item: Loot in descent.ground():
+		if item.slot == Loot.BOOK:
+			books.append(descent.ground()[item])
+	$Crypt.set_loot(points, books)
 
 
 func _inspect(item: Loot) -> void:
 	sound.play(&"loot", game.hero_pos)
 	$HUD.refresh_quick()
-	panel.open(journey.inventory, item, game.hero, true, journey.skills.mana)
+	panel.open(journey.inventory, item, game.hero, true, journey.skills)
 	_save()
 
 
@@ -476,6 +502,8 @@ func _change() -> void:
 	$HUD.refresh_quick()
 	if in_village():
 		game.hero.hp = game.hero.max_hp
+		if journey.visiting:
+			journey.run.apply_gear()
 	_save()
 
 
@@ -506,16 +534,24 @@ func _quick(key: int) -> void:
 	if _paused() or (descent and descent.finished()):
 		return
 	var pack := journey.inventory
-	if key == Inventory.TONIC_KEY:
-		var potions := pack.tonics()
-		var before := game.hero.hp
+	if key in Spells.KEYS:
+		_spell(Spells.KEYS[key])
+		return
+	if key in [Inventory.TONIC_KEY, Inventory.MANA_KEY]:
+		var mana := key == Inventory.MANA_KEY
+		var potions := pack.tonics("mana" if mana else "tonic")
+		var before := journey.skills.mana if mana else game.hero.hp
 		if potions.is_empty():
-			$HUD.notice("Keine Heiltränke. Enna verkauft sie im Dorf.")
+			var title := "Manatränke" if mana else "Heiltränke"
+			$HUD.notice("Keine %s. Enna verkauft sie im Dorf." % title)
 			return
-		if not pack.consume(potions[0], game.hero):
-			$HUD.notice("Dein Leben ist schon voll.")
+		if not pack.consume(potions[0], game.hero, journey.skills):
+			$HUD.notice("Dein Mana ist schon voll." if mana else "Dein Leben ist schon voll.")
 			return
-		$HUD.notice("Heiltrank   ·   +%d Leben" % (game.hero.hp - before))
+		if mana:
+			$HUD.notice("Manatrank   ·   +%d Mana" % (journey.skills.mana - before))
+		else:
+			$HUD.notice("Heiltrank   ·   +%d Leben" % (game.hero.hp - before))
 	elif key == Inventory.BASE_KEY:
 		var worn: Loot = pack.equipped.get(Loot.WEAPON)
 		if not worn:
@@ -536,9 +572,53 @@ func _quick(key: int) -> void:
 	_change()
 
 
+func _learned(id: String) -> void:
+	sound.play(&"loot", game.hero_pos)
+	$HUD.refresh_quick()
+	var key := Spells.key_name(Spells.KEYS.find_key(id))
+	$HUD.notice("Gelernt   ·   %s   [%s]   ·   %d Mana" % [Spells.NAMES[id], key, Spells.COST[id]], 4200)
+	_save()
+
+
+func _portal() -> void:
+	var failure := journey.portal()
+	if failure:
+		$HUD.notice(failure)
+		return
+	if journey.visiting:
+		_show_village()
+		_town_sound()
+		$HUD.notice("Tor geöffnet   ·   [P] bringt dich kostenlos zurück.", 4200)
+	else:
+		_start()
+		$HUD.notice("Zurück am Ausgangspunkt.")
+	_save()
+
+
+func _spell(id: String) -> void:
+	if id == "portal":
+		_portal()
+		return
+	if in_village():
+		$HUD.notice("Zauber wirken im Gewölbe und auf Nebenpfaden.")
+		return
+	var before := game.hero.hp
+	var failure := descent.cast_spell(id)
+	if failure:
+		$HUD.notice(failure)
+		return
+	sound.play(&"attack", game.hero_pos)
+	if id == "heal":
+		$HUD.notice("Heilung   ·   +%d Leben" % (game.hero.hp - before))
+	$HUD.refresh_quick()
+	_save()
+
+
 func _toggle_callings() -> void:
 	if callings.visible:
 		callings.close()
+	elif journey.visiting and not _paused():
+		$HUD.notice("Die Klasse lässt sich nach der Heimkehr wechseln.")
 	elif in_village() and not _paused():
 		callings.open(journey.inventory.calling)
 
@@ -557,7 +637,7 @@ func _toggle_bag() -> void:
 	if panel.visible:
 		panel.close()
 	elif not _paused() and (in_village() or not descent.finished()):
-		panel.open(journey.inventory, null, game.hero, not in_village(), journey.skills.mana)
+		panel.open(journey.inventory, null, game.hero, not in_village(), journey.skills)
 
 
 func _toggle_skills() -> void:
@@ -712,8 +792,10 @@ func _input(event: InputEvent) -> void:
 		_toggle_callings()
 	elif event.keycode == KEY_I:
 		_toggle_bag()
-	elif event.keycode >= KEY_1 and event.keycode <= KEY_5:
+	elif event.keycode >= KEY_0 and event.keycode <= KEY_9:
 		_quick(event.keycode - KEY_0)
+	elif event.keycode in [KEY_H, KEY_P]:
+		_quick(event.keycode)
 	elif event.keycode == KEY_K:
 		_toggle_skills()
 	elif event.keycode == KEY_Q:
@@ -859,6 +941,9 @@ func _physics_process(delta: float) -> void:
 		if game.hero.hp > 0:
 			sound.play(&"hit", game.hero_pos)
 	if descent:
+		for i in descent.magic.hits:
+			_hit(i, &"hit", i == descent.magic.hits[0])
+		descent.magic.hits.clear()
 		for i in game.wrath.hits:
 			var figure := _figures[i]
 			figure.hit((figure.position - bursts.bell.position).slide(Vector3.UP), &"heavy")
@@ -913,7 +998,8 @@ func _position_camera(cut: bool) -> Vector3:
 
 func _update_view(delta: float) -> void:
 	props.advance(delta)
-	bursts.advance(delta)
+	var gate := _world(Village.STAIRS) if journey.visiting else Vector3.INF
+	bursts.advance(delta, descent.magic if descent else null, game.room, _world, gate)
 	_pose(hero, game.hero, game.hero_pos, game.warden_pos, delta)
 	if descent:
 		for i in game.enemies.size():

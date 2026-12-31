@@ -10,7 +10,7 @@ const CELL := 76
 const SLOTS := {Loot.WEAPON: "Waffe", Loot.ARMOR: "Rüstung"}
 
 var _hero: Fighter
-var _mana: int
+var _skills: Skills
 var _weapons: Dictionary[String, SubViewport] = {}
 var _allow_drop := true
 var _selected: Loot
@@ -43,10 +43,10 @@ func _slot_pos(slot: String) -> Vector2:
 
 
 func open(inventory: Inventory, selected_item: Loot = null, hero: Fighter = null,
-		allow_drop := true, mana := Skills.MAX_MANA) -> void:
+		allow_drop := true, skills := Skills.new()) -> void:
 	_pack = inventory
 	_hero = hero
-	_mana = mana
+	_skills = skills
 	_allow_drop = allow_drop
 	_prepare_weapon(Inventory.Calling.PROFILES[_pack.calling].weapon)
 	_prepare_weapon(_pack.weapon_id())
@@ -72,6 +72,7 @@ func close() -> void:
 	_preview = null
 	_pack = null
 	_hero = null
+	_skills = null
 	closed.emit()
 
 
@@ -85,7 +86,8 @@ func _select(item: Loot, notice := "") -> void:
 	_equip.text = "Anlegen" if _pack.bag.has(item) else "Ablegen"
 	if item and item.slot == Loot.CONSUMABLE:
 		_equip.text = "Verwenden"
-		_equip.disabled = not _hero or _hero.hp <= 0 or _hero.hp >= _hero.max_hp
+		var full := _skills.mana >= Skills.MAX_MANA if item.mana else _hero and _hero.hp >= _hero.max_hp
+		_equip.disabled = not _hero or _hero.hp <= 0 or full
 	_describe_items()
 	queue_redraw()
 
@@ -156,8 +158,10 @@ func _choose_slot(slot: String) -> void:
 
 func _change_gear() -> void:
 	if _selected.slot == Loot.CONSUMABLE:
-		if _pack.consume(_selected, _hero):
-			_select(null, "Leben nach Heilung    %d / %d" % [_hero.hp, _hero.max_hp])
+		if _pack.consume(_selected, _hero, _skills):
+			var result := "Mana    %d / %d" % [_skills.mana, Skills.MAX_MANA] if _selected.mana else (
+				"Leben nach Heilung    %d / %d" % [_hero.hp, _hero.max_hp])
+			_select(null, result)
 			_back.grab_focus()
 			changed.emit()
 		return
@@ -182,7 +186,7 @@ func _draw() -> void:
 	_window("Inventar")
 	_text(228, 76, "SPIEL PAUSIERT", 15, MUTED)
 	_text(432, 73, "Heiltrank  × %d" % _pack.tonics().size(), 18, PAPER)
-	_text(628, 73, "Mana  %d / %d" % [_mana, Skills.MAX_MANA], 18, Color("abceff"))
+	_text(628, 73, "Mana  %d / %d" % [_skills.mana, Skills.MAX_MANA], 18, Color("abceff"))
 	_draw_pack()
 	_showcase()
 	draw_set_transform(_origin() + _detail_offset)
@@ -283,7 +287,7 @@ func _draw_details() -> void:
 		_text(578, 455, "Doppelklick legt Waffen und Rüstung an.", 18, PAPER)
 		_text(578, 510, "Wähle ein Teil und drücke 2, 3 oder 4,", 18, PAPER)
 		_text(578, 542, "um es in die Schnellauswahl zu legen.", 18, PAPER)
-		_text(578, 585, "[1]  Grundwaffe         [5]  Heiltrank", 18, MINT)
+		_text(578, 585, "[1] Grundwaffe    [5] Heiltrank    [6] Manatrank", 16, MINT)
 		_text(578, 628, _notice, 17, MINT)
 		return
 
@@ -295,6 +299,13 @@ func _draw_details() -> void:
 		quality = "Selten  ·  %s +%d" % [trait_name, _selected.bonus]
 	_text(578, 172, _selected.title, 33, GOLD, _serif)
 	_text(578, 209, quality + "  ·  " + _footprint(_selected), 18, PAPER)
+	if _selected.mana:
+		_text(578, 247, "Füllt bis zu %d Mana auf" % _selected.mana, 19, MINT)
+		var after := mini(Skills.MAX_MANA, _skills.mana + _selected.mana)
+		_text(578, 328, "Mana             %d  →  %d" % [_skills.mana, after], 22, PAPER)
+		_text(578, 386, "Mana ist voll." if _equip.disabled else "Auch im Spiel mit Taste 6.", 18, MUTED)
+		_text(578, 615, _notice, 17, Color("ffbf76"))
+		return
 	if _selected.slot == Loot.CONSUMABLE:
 		_text(578, 247, "Heilt bis zu %d Leben" % _selected.healing, 19, MINT)
 		if _hero:

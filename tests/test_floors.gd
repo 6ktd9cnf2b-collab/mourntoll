@@ -96,7 +96,8 @@ func _return_path(trial: Descent) -> bool:
 				return false
 			if room == Dungeon.CACHE and not trial.ground().is_empty():
 				return false
-		if trial.visited.size() != 4 or trial.ground().size() != 1:
+		var weapons := trial.ground().keys().filter(func(item): return item.slot == Loot.WEAPON)
+		if trial.visited.size() != 4 or weapons.size() != 1 or trial.ground().size() != (2 if depth else 1):
 			return false
 		if depth > 0 and not Pilgrim.visit(trial, Descent.UP):
 			return false

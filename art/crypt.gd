@@ -265,11 +265,11 @@ func _obstacle(rect: Rect2, bottom := 0.0, model_height := 0.0) -> MultiMeshInst
 	return _batch()
 
 
-func set_loot(points: PackedVector2Array) -> void:
+func set_loot(points: PackedVector2Array, books := PackedVector2Array()) -> void:
 	for child in _loot.get_children():
 		child.free()
 	for point in points:
-		var pouch := Pouch.new()
+		var pouch := Pouch.new(point in books)
 		pouch.position = Vector3(point.x, floor_height(point), point.y)
 		_loot.add_child(pouch)
 

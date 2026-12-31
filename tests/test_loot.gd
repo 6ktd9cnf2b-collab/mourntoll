@@ -55,7 +55,8 @@ func _test_catalog(check: Callable) -> void:
 			and item.size.y in range(1, 5), "Gültiger Preis und Platzbedarf für %s" % key)
 		check.call((item.damage > 0) == (item.slot == Loot.WEAPON)
 			and (item.life > 0) == (item.slot == Loot.ARMOR)
-			and (item.healing > 0) == (item.slot == Loot.CONSUMABLE),
+			and (item.healing > 0 or item.mana > 0) == (item.slot == Loot.CONSUMABLE)
+			and (item.mana > 0) == (item.id == "mana") and item.mana * item.healing == 0,
 			"Wirkung passt zu %s" % key)
 	check.call(ids.size() >= 30 and ids.size() <= 50, "Katalogumfang für die Demo")
 	check.call(Loot.make("tonic", "sharp", 3) == null, "Heilmittel erhalten keine Waffenzusätze")

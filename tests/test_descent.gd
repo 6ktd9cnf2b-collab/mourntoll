@@ -48,7 +48,9 @@ func run(check: Callable) -> void:
 	check.call(run.game.hero.damage == base + blade.damage, "Bonus bleibt beim Raumwechsel einfach")
 	check.call(run.game.hero.hp == 124, "Zu Beginn des zweiten Kampfs ist das Leben aufgefüllt")
 	check.call(_fight(run) == 5, "Der Zweihänder verkürzt den zweiten Kampf auf fünf Treffer")
-	check.call(run.ground().is_empty(), "Seed 1873 lässt den letzten Wurf leer")
+	check.call(Pilgrim.fight(run) and run.ground().size() == 1
+		and run.ground().keys()[0].id == "book_fireball",
+		"Seed 1873 lässt neben dem Zauberbuch den gewöhnlichen Wurf leer")
 	_visit(run, Dungeon.HUB, check)
 	_visit(run, Dungeon.ENTRY, check)
 	_visit(run, Descent.HOME, check)
@@ -117,7 +119,7 @@ func _fight(run: Descent) -> int:
 		run.advance(1.0 / 60)
 		if game.warden.hp < before:
 			hits += 1
-	return hits if not run.guarded() else -1
+	return hits if game.warden.hp == 0 else -1
 
 
 func _wait(run: Descent) -> void:

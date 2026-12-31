@@ -7,7 +7,7 @@ enum { SMITH, GROCER }
 
 const STOCK := [
 	["dirk", "hatchet", "bronze", "cap", "buckler", "jerkin"],
-	["tonic", "salve", "elixir", "balm", "nectar", "resin"],
+	["tonic", "mana", "salve", "elixir", "balm", "nectar", "resin"],
 ]
 
 var stock: Array[Loot] = []

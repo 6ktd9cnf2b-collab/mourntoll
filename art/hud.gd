@@ -11,6 +11,8 @@ signal pause_requested
 signal quick_requested(key: int)
 
 const ActionButton = preload("res://art/action_button.gd")
+const SpellSlot = preload("res://art/spell_slot.gd")
+const Spells = preload("res://game/spells.gd")
 const QuickSlot = preload("res://art/quick_slot.gd")
 const Inventory = preload("res://game/inventory.gd")
 const Skills = preload("res://game/skills.gd")
@@ -55,6 +57,7 @@ var _wrath: Button
 var _calling: Button
 var _pause: Button
 var _quick: Array[QuickSlot] = []
+var _spells: Array[SpellSlot] = []
 var _journey: Journey
 var save_failed := false
 var _run: Descent
@@ -63,6 +66,7 @@ var _enemy_bars: Array[Rect2] = []
 var _distant_enemies: Dictionary[int, Rect2] = {}
 var _notice_until := 0
 var _message := ""
+var _message_width := 0.0
 var _changed := 0
 var _rang := 0
 var _shade := GradientTexture2D.new()
@@ -97,7 +101,6 @@ func _ready() -> void:
 	_wrath.pressed.connect(func(): wrath_requested.emit())
 	_calling = _control("Calling", "", _cast.size)
 	_calling.add_theme_font_size_override("font_size", 16)
-	_calling.tooltip_text = "Klasse wechseln"
 	_calling.pressed.connect(func(): calling_requested.emit())
 	_wrath.hide()
 	set_muted(false)
@@ -116,7 +119,11 @@ func _layout() -> void:
 	_wrath.position = Vector2(109, size.y - 186)
 	var start := _cast.position + Vector2.RIGHT * _cast.size.x
 	for slot in _quick:
-		slot.position = start + Vector2.RIGHT * 7
+		slot.position = start + Vector2.RIGHT * 6
+		start = slot.position + Vector2.RIGHT * slot.size.x
+	start.x += 8
+	for slot in _spells:
+		slot.position = start + Vector2.RIGHT * 5
 		start = slot.position + Vector2.RIGHT * slot.size.x
 
 
@@ -132,7 +139,7 @@ func _control(key: String, caption: String, dimensions: Vector2) -> ActionButton
 
 func reset(journey: Journey, game: Encounter, camera: Camera3D) -> void:
 	_journey = journey
-	_run = journey.run
+	_run = journey.active_run
 	_game = game
 	_camera = camera
 	_targets.clear()
@@ -145,14 +152,20 @@ func reset(journey: Journey, game: Encounter, camera: Camera3D) -> void:
 	_skills.show()
 	_cast.visible = _run != null and _run.guarded()
 	_calling.visible = _run == null
+	_calling.tooltip_text = "Klasse nach der Heimkehr wechseln" if journey.visiting else "Klasse wechseln"
 	_calling.text = "Klasse   [C]\n%s" % Journey.Calling.NAMES[journey.inventory.calling]
 	# Nach den Dialogen einfügen, damit die Plätze auch beim Belegen erreichbar sind.
 	if _quick.is_empty():
-		for key in range(Inventory.BASE_KEY, Inventory.TONIC_KEY + 1):
+		for key in range(Inventory.BASE_KEY, Inventory.MANA_KEY + 1):
 			var slot := QuickSlot.new(key)
 			add_child(slot)
 			slot.pressed.connect(quick_requested.emit.bind(key))
 			_quick.append(slot)
+		for key: int in Spells.KEYS:
+			var slot := SpellSlot.new(key)
+			add_child(slot)
+			slot.pressed.connect(quick_requested.emit.bind(key))
+			_spells.append(slot)
 		_layout()
 	block_controls(false)
 	refresh_quick()
@@ -170,12 +183,17 @@ func set_muted(muted: bool) -> void:
 func refresh_quick() -> void:
 	for slot in _quick:
 		slot.refresh(_journey.inventory)
+	for slot in _spells:
+		slot.refresh(_journey.skills, _journey.visiting)
 	queue_redraw()
 
 
 func block_controls(blocked: bool, assigning := false) -> void:
 	for button in [_bag, _skills, _cast, _wrath, _sound, _pause, _calling]:
 		button.focus_mode = FOCUS_NONE if blocked else FOCUS_ALL
+	for slot in _spells:
+		slot.focus_mode = FOCUS_NONE if blocked else FOCUS_ALL
+		slot.disabled = blocked
 	for slot in _quick:
 		slot.focus_mode = FOCUS_NONE if blocked else FOCUS_ALL
 		slot.disabled = blocked and not (assigning and slot.key in Inventory.GEAR_KEYS)
@@ -183,6 +201,7 @@ func block_controls(blocked: bool, assigning := false) -> void:
 
 func notice(message: String, duration := 2600) -> void:
 	_message = message
+	_message_width = ThemeDB.fallback_font.get_string_size(message, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 	_notice_until = Time.get_ticks_msec() + duration
 
 
@@ -273,9 +292,8 @@ func _draw() -> void:
 		var x := size.x - 178 if _run and _run.current == Dungeon.CHAMBER and _run.completed else size.x * 0.5
 		_text(Vector2(x, 40), "Nicht gespeichert", 19, Color("ffac8c"))
 	if now < _notice_until:
-		var width := ThemeDB.fallback_font.get_string_size(_message, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
-		var center := Vector2(size.x * 0.5, size.y - 142)
-		draw_rect(Rect2(center - Vector2(width * 0.5 + 13, 22), Vector2(width + 26, 34)), INK)
+		var center := Vector2(size.x * 0.5, size.y - _notice_height())
+		draw_rect(Rect2(center - Vector2(_message_width * 0.5 + 13, 22), Vector2(_message_width + 26, 34)), INK)
 		_text(center, _message, 18, PAPER)
 	if now - _changed < 230:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.05, 0.65 * (1.0 - (now - _changed) / 230.0)))
@@ -349,7 +367,10 @@ func _village() -> void:
 			_label(Village.SEXTON, Village.landmark(Village.SEXTON), "Ivo  ·  Sprechen", PAPER)
 		return
 	var p := Vector2(size.x - 212, 48)
-	if _journey.completed:
+	if _journey.visiting:
+		_text(p, "Tor geöffnet   [P]", 23, GOLD, _serif)
+		_text(p + Vector2(0, 30), "Rückkehr · " + place(_journey.run), 17, MINT)
+	elif _journey.completed:
 		_text(p, "Die Glocke schweigt", 23, GOLD, _serif)
 		_text(p + Vector2(0, 30), "Die Namen stehen wieder am Brunnen.", 17, PAPER)
 		_text(p + Vector2(0, 57), "Reise abgeschlossen", 17, MINT)
@@ -357,7 +378,8 @@ func _village() -> void:
 		_text(p, "Finde die Quelle des Läutens", 22, GOLD, _serif)
 		_text(p + Vector2(0, 30), "Die Treppe führt ins Gewölbe.", 17, PAPER)
 		_waves(Village.STAIRS)
-	_label(Village.STAIRS, Village.landmark(Village.STAIRS), "↓   Ins Gewölbe", GOLD)
+	var stairs := "Tor · Rückkehr   [P]" if _journey.visiting else "↓   Ins Gewölbe"
+	_label(Village.STAIRS, Village.landmark(Village.STAIRS), stairs, GOLD)
 	_label(Village.SMITH, Village.landmark(Village.SMITH), "Schmied Raban", PAPER)
 	_label(Village.MERCHANT, Village.landmark(Village.MERCHANT), "Krämerin Enna", PAPER)
 	var odo := "Odo  ·  Nachtwald" if _journey.grove_open() else "Odo  ·  Sprechen"
@@ -437,8 +459,13 @@ func _landmarks() -> void:
 	if not _run.completed:
 		_waves(_game.warden_pos if _run.current == Dungeon.CHAMBER else _run.threshold(forward))
 	for item: Loot in _run.ground():
+		if item.slot == Loot.BOOK:
+			_label(item, _run.ground()[item], item.title + "   ·   Lesen", Color("e2beff"))
+			continue
 		var bonus := "+%d Schaden" % item.damage if item.damage else "+%d Leben" % item.life
-		if item.healing:
+		if item.mana:
+			bonus = "+%d Mana" % item.mana
+		elif item.healing:
 			bonus = "Heilt %d" % item.healing
 		_label(item, _run.ground()[item], item.title + "   " + bonus, MINT)
 	if not _run.guarded():
@@ -494,9 +521,14 @@ func _arrow(rect: Rect2, point: Vector2, color: Color) -> void:
 	draw_colored_polygon(PackedVector2Array([tail - wing, tip, tail + wing, center - axis * 3]), color)
 
 
+func _notice_height() -> float:
+	# Lange Meldungen stehen oberhalb von Glockenzorn und Parade.
+	return 211 if _message_width > size.x - 762 else 142
+
+
 func _playfield_bottom() -> float:
 	# Die Meldung über der Aktionsleiste darf keine Fundnamen oder Ziele verdecken.
-	return size.y - (170 if Time.get_ticks_msec() < _notice_until else 129)
+	return size.y - (_notice_height() + 28 if Time.get_ticks_msec() < _notice_until else 129)
 
 
 func _label_rect(foot: Vector2, width: float) -> Rect2:
@@ -575,7 +607,7 @@ func _player() -> void:
 	elif not _game.route.is_empty():
 		action = "In Bewegung"
 	_text(bar + Vector2(0, 65), "%d Schaden   ·   %s" % [_game.hero.damage, action], 16, GOLD)
-	var right := Vector2(size.x - 191, size.y - 59)
+	var right := Vector2(size.x - 183, size.y - 110)
 	if _run and _run.guarded():
 		_skill_status(bar + Vector2(0, -39))
 	if not _run:
@@ -678,6 +710,7 @@ func _combat_tip(right: Vector2) -> void:
 			"archer", "skeleton_axe": hint = "Weiche dem Pfeil seitlich aus."
 			"lancer", "skeleton_pike": hint = "Geh dem Spieß aus der Bahn."
 			"cantor": hint = "Im inneren Kreis bist du sicher."
+			"mage": hint = "Verlasse den Höllenkreis."
 			"stalker": hint = "Wechsle die Laufrichtung."
 			"hound", "gnome": hint = "Geh einen Schritt zurück."
 			"vampire": hint = "Raus aus dem Blutkreis."

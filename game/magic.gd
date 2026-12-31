@@ -1,0 +1,198 @@
+extends RefCounted
+
+const Encounter = preload("res://game/encounter.gd")
+const Skills = preload("res://game/skills.gd")
+const Spells = preload("res://game/spells.gd")
+
+const REACH := 12.0
+const BALL_SPEED := 14.0
+const BLAST := 1.85
+const RADIUS := 2.65
+const WALL_HALF_WIDTH := 4.0
+const WALL_HALF_DEPTH := 1.8
+const INTERVAL := 0.5
+const STEPS := 20
+const RAYS := 14
+const FROST_TIME := 1.0
+const FROST_WIDTH := 0.65
+
+
+# Spielregel und Darstellung benutzen dieselben Punkte und dieselbe Zeit.
+class Effect:
+	var id: String
+	var age := 0.0
+	var duration := 0.0
+	var origin: Vector2
+	var center: Vector2
+	var axis: Vector2
+	var paths: Array[PackedVector2Array] = []
+	var struck: Array[int] = []
+	var step := 0
+	var ticks := 0
+
+
+var active: Array[Effect] = []
+var hits: Array[int] = []
+var _rng := RandomNumberGenerator.new()
+
+
+func _init(value: int) -> void:
+	_rng.seed = value
+
+
+func cast(id: String, game: Encounter, skills: Skills) -> String:
+	if id not in skills.spells or id not in Spells.COST:
+		return "Finde zuerst das Zauberbuch eines teuflischen Magiers."
+	if skills.mana < Spells.COST[id]:
+		return "Du brauchst %d Mana." % Spells.COST[id]
+	if id == "portal" or game.hero.hp <= 0:
+		return "Dieser Zauber ist hier nicht verfügbar."
+	if active.any(func(spell): return spell.id == id):
+		return "Dieser Zauber wirkt noch."
+	var spell := Effect.new()
+	spell.id = id
+	spell.origin = game.hero_pos
+	spell.center = spell.origin
+	if id == "heal":
+		if game.hero.hp == game.hero.max_hp:
+			return "Dein Leben ist schon voll."
+		game.hero.hp = mini(game.hero.max_hp, game.hero.hp + Spells.HEAL)
+		spell.duration = 0.8
+	else:
+		if game.finished():
+			return "Kein Gegner in diesem Raum."
+		if id in ["fireball", "wall"]:
+			var target := _target(game)
+			if not target.is_finite():
+				return "Kein freies Ziel in %d m Reichweite." % REACH
+			spell.axis = spell.origin.direction_to(target)
+			if spell.axis.is_zero_approx():
+				spell.axis = Vector2.RIGHT
+			if id == "fireball":
+				spell.duration = spell.origin.distance_to(target) / BALL_SPEED + 0.32
+			else:
+				spell.center = target
+				spell.duration = 4.0
+		elif id == "ring":
+			spell.duration = 3.0
+		else:
+			spell.duration = FROST_TIME + 0.4
+			_branch(spell, game)
+		game.alert = true
+	skills.mana -= Spells.COST[id]
+	active.append(spell)
+	return ""
+
+
+func _target(game: Encounter) -> Vector2:
+	# Beim Angriff gilt das ausgewählte Ziel, sonst der nächste sichtbare Gegner.
+	var best := REACH
+	var point := Vector2.INF
+	for foe in game.enemies:
+		if foe.fighter.hp <= 0 or (game.attacking and foe.fighter != game.warden):
+			continue
+		var distance := game.hero_pos.distance_to(foe.pos)
+		if distance <= best and game.room.clear(game.hero_pos, foe.pos):
+			point = foe.pos
+			best = distance
+	return point
+
+
+func _branch(spell: Effect, game: Encounter) -> void:
+	var first := _rng.randf_range(0, TAU)
+	for i in RAYS:
+		var axis := Vector2.from_angle(first + i * TAU / RAYS)
+		var path := PackedVector2Array([spell.origin])
+		var bend := _rng.randf_range(-PI, PI)
+		for j in STEPS:
+			bend += _rng.randf_range(0.52, 1.12)
+			var angle := sin(bend) * 0.66 + _rng.randf_range(-0.24, 0.24)
+			var point := path[-1] + axis.rotated(angle) * 0.44
+			if not game.room.clear(path[-1], point):
+				break
+			path.append(point)
+		spell.paths.append(path)
+
+
+func advance(delta: float, game: Encounter) -> void:
+	hits.clear()
+	for i in range(active.size() - 1, -1, -1):
+		var spell := active[i]
+		spell.age = minf(spell.duration, spell.age + delta)
+		match spell.id:
+			"fireball": _fireball(spell, game)
+			"ring", "wall": _burn(spell, game)
+			"frost": _freeze(spell, game)
+		if spell.age >= spell.duration:
+			active.remove_at(i)
+
+
+func _fireball(spell: Effect, game: Encounter) -> void:
+	if spell.ticks:
+		return
+	var flight := spell.duration - 0.32
+	var next := spell.origin + spell.axis * BALL_SPEED * minf(flight, spell.age)
+	# Die Kugel explodiert am ersten Gegner auf der Bahn oder am Zielpunkt.
+	var nearest := INF
+	var point := next
+	for foe in game.enemies:
+		if foe.fighter.hp <= 0:
+			continue
+		var hit := Geometry2D.get_closest_point_to_segment(foe.pos, spell.center, next)
+		if hit.distance_to(foe.pos) <= 0.5 and spell.center.distance_to(hit) < nearest:
+			if game.room.clear(hit, foe.pos):
+				nearest = spell.center.distance_to(hit)
+				point = hit
+	spell.center = point
+	if spell.age < flight and is_inf(nearest):
+		return
+	spell.ticks = 1
+	spell.duration = spell.age + 0.32
+	for i in game.enemies.size():
+		var foe := game.enemies[i]
+		if point.distance_to(foe.pos) <= BLAST and game.room.clear(point, foe.pos):
+			_hit(game, i, 34)
+
+
+func _burn(spell: Effect, game: Encounter) -> void:
+	if spell.id == "ring":
+		spell.center = game.hero_pos
+	while spell.ticks * INTERVAL < spell.age:
+		spell.ticks += 1
+		for i in game.enemies.size():
+			var foe := game.enemies[i]
+			var offset := foe.pos - spell.center
+			var inside := offset.length() <= RADIUS
+			if spell.id == "wall":
+				inside = (absf(spell.axis.dot(offset)) <= WALL_HALF_DEPTH
+					and absf(spell.axis.cross(offset)) <= WALL_HALF_WIDTH)
+			if inside and game.room.clear(spell.center, foe.pos):
+				_hit(game, i, 9 if spell.id == "ring" else 12)
+
+
+func _freeze(spell: Effect, game: Encounter) -> void:
+	# Auch bei langen Frames jede durchlaufene Strecke genau einmal prüfen.
+	var limit := mini(STEPS, floori(spell.age * STEPS / FROST_TIME))
+	while spell.step < limit:
+		spell.step += 1
+		for path in spell.paths:
+			if path.size() <= spell.step:
+				continue
+			for i in game.enemies.size():
+				var foe := game.enemies[i]
+				if foe.fighter.hp <= 0 or i in spell.struck:
+					continue
+				var point := Geometry2D.get_closest_point_to_segment(foe.pos,
+					path[spell.step - 1], path[spell.step])
+				if point.distance_to(foe.pos) <= FROST_WIDTH and game.room.clear(point, foe.pos):
+					spell.struck.append(i)
+					foe.fighter.interrupt()
+					_hit(game, i, 32)
+
+
+func _hit(game: Encounter, i: int, damage: int) -> void:
+	var foe := game.enemies[i]
+	if foe.fighter.hp > 0:
+		foe.fighter.take_damage(damage)
+		if i not in hits:
+			hits.append(i)

@@ -4,7 +4,7 @@ const Fighter = preload("res://game/fighter.gd")
 const Room = preload("res://game/room.gd")
 const NAMES := {
 	"warden": "Glockenhüter", "archer": "Ascheschütze", "lancer": "Gratspieß",
-	"cantor": "Kantor", "stalker": "Wegschneider", "hound": "Hetzer",
+	"mage": "Teuflischer Magier", "cantor": "Kantor", "stalker": "Wegschneider", "hound": "Hetzer",
 	"skeleton_sword": "Knochenwache", "skeleton_axe": "Hornschütze", "skeleton_pike": "Speerwache",
 	"gnome": "Grubengnom", "troll": "Steintroll", "vampire": "Vampir",
 	"boss": "Erzgießer", "stag": "Moorhirsch", "owl": "Eisuhu", "moth": "Nachtpfau",
@@ -13,6 +13,7 @@ const STATS := {
 	"warden": Fighter.WARDEN,
 	"archer": {"max_hp": 52, "damage": 21, "reach": 5.6, "windup": 1.0, "recovery": 1.6},
 	"lancer": {"max_hp": 78, "damage": 29, "reach": 3.4, "windup": 0.85, "recovery": 1.4},
+	"mage": {"max_hp": 52, "damage": 23, "reach": 5.2, "windup": 1.15, "recovery": 1.6},
 	"cantor": {"max_hp": 68, "damage": 28, "reach": 3.8, "windup": 1.2, "recovery": 1.5},
 	"stalker": {"max_hp": 64, "damage": 23, "reach": 4.1, "windup": 0.85, "recovery": 1.3},
 	"hound": {"max_hp": 46, "damage": 14, "reach": 1.3, "windup": 0.6, "recovery": 0.95},
@@ -28,7 +29,7 @@ const STATS := {
 	"boss": {"max_hp": 210, "damage": 44, "reach": 2.5, "windup": 1.15, "recovery": 1.55},
 }
 const SPEED := {
-	"warden": 2.6, "archer": 2.0, "lancer": 2.9, "cantor": 1.7, "stalker": 3.3, "hound": 4.4,
+	"warden": 2.6, "archer": 2.0, "lancer": 2.9, "mage": 1.9, "cantor": 1.7, "stalker": 3.3, "hound": 4.4,
 	"skeleton_sword": 3.1, "skeleton_axe": 2.4, "skeleton_pike": 2.7,
 	"gnome": 4.6, "troll": 1.9, "vampire": 3.5,
 	"boss": 2.4, "stag": 3.2, "owl": 2.55, "moth": 2.9,
@@ -79,6 +80,8 @@ func _init(type: String, spawn: Vector2, in_horde := false) -> void:
 			radius = {"archer": 0.42, "lancer": 0.8, "skeleton_pike": 0.38, "skeleton_axe": 0.38}[kind]
 		"cantor":
 			inner = 1.75
+		"mage":
+			radius = 1.48
 		"stalker":
 			radius = 1.65
 		"vampire":
@@ -122,7 +125,7 @@ func begin_attack(target: Vector2, goal: Vector2, room: Room) -> void:
 	elif kind == "stalker":
 		center = target.move_toward(goal, 3.25)
 		aim = center
-	elif kind == "vampire":
+	elif kind in ["mage", "vampire"]:
 		center = target
 
 

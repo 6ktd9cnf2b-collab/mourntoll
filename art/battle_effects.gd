@@ -6,6 +6,9 @@ const HIGH := Vector3(-0.354, 0.866, -0.354)
 const BLOOD := Color("a31423")
 const OCHRE := Color("e6ad64")
 const LIMIT := 64
+const Magic = preload("res://game/magic.gd")
+const SpellEffects = preload("res://art/spell_effects.gd")
+const Room = preload("res://game/room.gd")
 const Sigils = preload("res://art/sigils.gd")
 const Bell = preload("res://art/bell.gd")
 const Ashlar = preload("res://art/ashlar.gd")
@@ -18,6 +21,9 @@ var bell := Bell.new(Ashlar.grain())
 var _hatches := preload("res://art/hatches.gd").new()
 var _wave: Wrath
 var _origin := Vector3.ZERO
+var _fire := SpellEffects.new()
+var _magical := false
+var _gate_time := 0.0
 
 
 func _init() -> void:
@@ -36,10 +42,14 @@ func _init() -> void:
 	bell.clapper.cast_shadow = SHADOW_CASTING_SETTING_OFF
 	add_child(bell)
 	add_child(_hatches)
+	add_child(_fire)
 
 
 func reset() -> void:
 	_hatches.reset()
+	_fire.clear()
+	_magical = false
+	_gate_time = 0.0
 	_wave = null
 	bell.hide()
 	active.clear()
@@ -98,11 +108,15 @@ func breach(origin: Vector3, depth: int) -> void:
 	add("embers" if depth == 2 else "grit", origin, Vector3.ZERO, 0.58)
 
 
-func advance(delta: float) -> void:
+func advance(delta: float, magic: Magic = null, room: Room = null,
+		world := Callable(), gate := Vector3.INF) -> void:
 	_hatches.advance(delta)
 	material_override.albedo_color = Color.WHITE if bright else Color(0.65, 0.65, 0.65, 0.68)
-	if active.is_empty() and not _wave:
+	var casting := gate.is_finite() or (magic != null and not magic.active.is_empty())
+	if active.is_empty() and not _wave and not _magical and not casting:
 		return
+	_fire.clear()
+	_magical = casting
 	_batch.clear_surfaces()
 	if _wave and _wave.elapsed >= Wrath.DURATION:
 		bell.hide()
@@ -111,7 +125,7 @@ func advance(delta: float) -> void:
 		active[i].age += delta
 		if active[i].age >= active[i].duration:
 			active.remove_at(i)
-	if active.is_empty() and marks.is_empty() and not _wave:
+	if active.is_empty() and marks.is_empty() and not _wave and not casting:
 		return
 	_batch.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	if _wave:
@@ -120,6 +134,12 @@ func advance(delta: float) -> void:
 		for i in 6:
 			var offset := Vector3.RIGHT.rotated(Vector3.UP, 2.4 * i) * (0.12 * i)
 			_soft(stain.origin + offset, Vector3.RIGHT, Vector3.BACK, 0.56 / (1 + i), stain.color)
+	if gate.is_finite():
+		_gate_time += delta
+		SpellEffects.gate(self, gate, _gate_time)
+	if magic:
+		for spell in magic.active:
+			_fire.draw(self, spell, room, world)
 	for event in active:
 		_draw_event(event, event.age / event.duration)
 	_batch.surface_end()

@@ -1,0 +1,25 @@
+extends RefCounted
+
+# Die Tasten der Zauber bleiben auch nach einem Klassenwechsel gleich.
+const KEYS := {7: "fireball", 8: "ring", 9: "wall", 0: "frost", KEY_H: "heal", KEY_P: "portal"}
+const BOOKS := ["fireball", "ring", "wall", "frost"]
+const INITIAL: Array[String] = ["heal", "portal"]
+const NAMES := {
+	"fireball": "Feuerball", "ring": "Flammenring", "wall": "Flammenwand",
+	"frost": "Frostschuss", "heal": "Heilung", "portal": "Tor ins Dorf",
+}
+const COST := {"fireball": 12, "ring": 20, "wall": 30, "frost": 24, "heal": 18, "portal": 15}
+const HINTS := {
+	"fireball": "Explodiert am Ziel und trifft Gegner in der Nähe.",
+	"ring": "Brennt drei Sekunden lang um dich herum und zieht mit dir.",
+	"wall": "Setzt eine breite Fläche am Ziel vier Sekunden lang in Brand.",
+	"frost": "Schickt gewundene Eisblitze über den Boden in alle Richtungen.",
+	"heal": "Heilt bis zu %d Leben.",
+	"portal": "Außerhalb des Kampfes ins Dorf reisen. Die Rückkehr ist kostenlos.",
+}
+const HEAL := 40
+const ROOM_MANA := 15
+
+
+static func key_name(key: int) -> String:
+	return String.chr(key) if key in [KEY_H, KEY_P] else str(key)

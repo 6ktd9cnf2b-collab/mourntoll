@@ -1,0 +1,147 @@
+extends MultiMeshInstance3D
+
+# Ein gemeinsamer Zeichenaufruf für Ring, Wand und Explosion.
+const FLAME = preload("res://art/flame.gdshader")
+const Ashlar = preload("res://art/ashlar.gd")
+
+const Magic = preload("res://game/magic.gd")
+const Room = preload("res://game/room.gd")
+const SIDE := Vector3(0.7071, 0, -0.7071)
+const HIGH := Vector3(-0.354, 0.866, -0.354)
+const HOT := Color(2.4, 0.27, 0.026)
+const CORE := Color(2.7, 1.65, 0.39)
+const ICE := Color(0.37, 1.47, 2.35)
+const WHITE := Color(1.48, 2.2, 2.6)
+const MINT := Color(0.21, 1.94, 1.11)
+
+
+var _count := 0
+
+
+func _init() -> void:
+	var fire := ShaderMaterial.new()
+	fire.shader = FLAME
+	fire.set_shader_parameter("grain", Ashlar.grain())
+	fire.set_shader_parameter("spell_fire", true)
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1.86, 2.45)
+	quad.material = fire
+	multimesh = MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.use_custom_data = true
+	multimesh.mesh = quad
+	multimesh.instance_count = 48 + 24 + 85 + 19
+	multimesh.visible_instance_count = 0
+	cast_shadow = SHADOW_CASTING_SETTING_OFF
+
+
+func clear() -> void:
+	_count = 0
+	multimesh.visible_instance_count = 0
+
+
+func draw(fx, spell: Magic.Effect, room: Room, world: Callable) -> void:
+	var at: Vector3 = world.call(spell.center) + Vector3.UP * 0.09
+	var fade := smoothstep(0.0, 0.32, spell.duration - spell.age)
+	match spell.id:
+		"fireball":
+			_ball(fx, spell, at, fade)
+		"ring":
+			for i in 48:
+				var ray := Vector2.from_angle(i * TAU / 48)
+				var point := spell.center + ray * Magic.RADIUS
+				if room.clear(spell.center, point):
+					_flame(fx, world.call(point), i, spell.age, fade)
+					if i % 2 == 0:
+						_flame(fx, world.call(spell.center.lerp(point, 0.66)), i, spell.age, fade * 0.64)
+		"wall":
+			for row in 5:
+				for col in 17:
+					var point := spell.center + spell.axis * Magic.WALL_HALF_DEPTH * (row - 2) / 2.0
+					point += spell.axis.orthogonal() * Magic.WALL_HALF_WIDTH * (col - 8) / 8.0
+					if room.clear(spell.center, point):
+						_flame(fx, world.call(point), row * 17 + col, spell.age, fade)
+		"frost":
+			_frost(fx, spell, at, world, fade)
+		"heal":
+			_heal(fx, at, spell.age / spell.duration, fade)
+	multimesh.visible_instance_count = _count
+
+
+func _flame(fx, base: Vector3, index: int, age: float, fade: float) -> void:
+	var scale_y := 0.9 + 0.28 * sin(index * 9.5 + age * 3.2)
+	var basis := Basis.looking_at(Vector3(-12, -9.8, -12)).scaled_local(Vector3(1, scale_y, 1))
+	var intensity := fade * (0.65 if fx.bright else 0.29)
+	var point := base + Vector3.UP * 0.38 * scale_y
+	multimesh.set_instance_transform(_count, Transform3D(basis, point))
+	multimesh.set_instance_custom_data(_count, Color(age, intensity, 0, 0))
+	_count += 1
+	fx._soft(base + Vector3.UP * 0.07, Vector3.RIGHT, Vector3.BACK, 0.69, Color(HOT, 0.58 * fade))
+
+
+func _ball(fx, spell: Magic.Effect, at: Vector3, fade: float) -> void:
+	if spell.ticks:
+		var t := 1.0 - fade
+		fx.ring(at, Magic.BLAST * sqrt(t), 0.08 * fade, Color(CORE, fade))
+		for i in 19:
+			var ray := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 19)
+			_flame(fx, at + ray * Magic.BLAST * t, i, spell.age, fade)
+		return
+	var axis := Vector3(spell.axis.x, 0, spell.axis.y)
+	var head := at + Vector3.UP * 0.96
+	var length := minf(2.1, spell.age * Magic.BALL_SPEED)
+	fx._soft(at, Vector3.RIGHT, Vector3.BACK, 1.4, Color(HOT, 0.6))
+	for i in range(12, -1, -1):
+		var t := i / 12.0
+		var point := head - axis * length * t + HIGH * 0.13 * sin(t * 7 - spell.age * 25)
+		fx._soft(point, SIDE, HIGH, 0.62 - 0.28 * t, Color(HOT, 1.0 - t))
+		fx._soft(point, SIDE, HIGH, 0.32 - 0.23 * t, Color(CORE, 1.0 - t))
+	fx._soft(head, SIDE, HIGH, 0.31, WHITE)
+
+
+static func _frost(fx, spell: Magic.Effect, at: Vector3, world: Callable, fade: float) -> void:
+	var head := minf(Magic.STEPS, spell.age * Magic.STEPS / Magic.FROST_TIME)
+	fx.ring(at, 0.7, 0.025, Color(ICE, fade))
+	for path in spell.paths:
+		var prev := at
+		for i in range(1, mini(path.size(), ceili(head) + 1)):
+			var point := path[i - 1].lerp(path[i], minf(1, head - i + 1))
+			var tip: Vector3 = world.call(point) + Vector3.UP * 0.09
+			var power := fade * maxf(0.32, 1.0 - (head - i) / 12.0)
+			fx.stroke(prev, tip, 0.064, Color(ICE, power * 0.65))
+			fx.stroke(prev, tip, 0.019, Color(WHITE, fade))
+			fx._soft(tip, SIDE, HIGH, 0.31, Color(ICE, power * 0.64))
+			if i % 3 == 0:
+				var peak := tip + (tip - prev) * 0.48 + Vector3.UP * (0.17 + 0.34 * power)
+				fx._tri(prev, tip, peak, Color(ICE, power * 0.62))
+				fx.stroke(tip, peak, 0.013, Color(WHITE, power))
+			prev = tip
+
+
+static func _heal(fx, at: Vector3, t: float, fade: float) -> void:
+	fx.ring(at, 1.16 - 0.53 * t, 0.04, Color(MINT, fade))
+	for i in 12:
+		var angle := TAU * (i / 12.0 + t * 0.36)
+		var point := at + Vector3.RIGHT.rotated(Vector3.UP, angle) * 0.78
+		point.y += fposmod(t + i * 0.23, 1.0) * 2.12
+		fx._soft(point, SIDE, HIGH, 0.28, Color(MINT, fade * 0.6))
+		for axis in [SIDE, HIGH]:
+			fx.stroke(point - axis * 0.09, point + axis * 0.09, 0.026, Color(MINT, fade))
+
+
+static func gate(fx, base: Vector3, time: float) -> void:
+	var center := base + Vector3.UP * 1.37
+	var violet := Color(0.79, 0.29, 1.83)
+	fx._soft(base + Vector3.UP * 0.09, Vector3.RIGHT, Vector3.BACK, 2.0, Color(violet, 0.52))
+	fx._soft(center, SIDE * 0.68, Vector3.UP, 1.48, Color(0.08, 0.034, 0.23, 0.93))
+	for i in 72:
+		var angle := i * TAU / 72 + time * 0.53
+		var ray := SIDE * cos(angle) * 0.89 + Vector3.UP * sin(angle) * 1.30
+		var rim := center + ray
+		var flicker := 1.0 + 0.08 * sin(time * 3 + angle * 9)
+		fx._soft(rim, SIDE, HIGH, 0.36 * flicker, Color(violet, 0.48))
+		fx._soft(rim, SIDE, HIGH, 0.116, Color(ICE, 0.83))
+		if i % 3 == 0:
+			fx.stroke(center + ray * 1.1, center + ray * (1.15 if i % 9 else 1.24), 0.016, WHITE)
+		var swirl := fposmod(time * 0.4 + i * 0.103, 1.0)
+		fx._soft(center + ray * swirl, SIDE, HIGH, 0.088, Color(ICE, swirl))

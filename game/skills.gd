@@ -6,6 +6,7 @@ const Calling = preload("res://game/calling.gd")
 const Skills = preload("res://game/skills.gd")
 const Encounter = preload("res://game/encounter.gd")
 const Fighter = preload("res://game/fighter.gd")
+const Spells = preload("res://game/spells.gd")
 const XP_STEP := 100
 const MAX_XP := 500
 const MAX_ENERGY := 100
@@ -45,6 +46,7 @@ var xp := 0
 var active := "smash"
 var energy := float(MAX_ENERGY)
 var mana := MAX_MANA
+var spells: Array[String] = Spells.INITIAL.duplicate()
 var cooldown := 0.0
 
 
@@ -55,8 +57,20 @@ func copy() -> Skills:
 	other.active = active
 	other.energy = energy
 	other.mana = mana
+	other.spells = spells.duplicate()
 	other.cooldown = cooldown
 	return other
+
+
+func learn(id: String) -> bool:
+	if id not in Spells.BOOKS or id in spells:
+		return false
+	spells.append(id)
+	return true
+
+
+func restore_mana(amount: int) -> void:
+	mana = mini(MAX_MANA, mana + amount)
 
 
 func level() -> int:

@@ -148,7 +148,7 @@ func _draw() -> void:
 
 
 func _details() -> void:
-	var section := "Waffen und Rüstung" if _merchant == Shop.SMITH else "Heilmittel"
+	var section := "Waffen und Rüstung" if _merchant == Shop.SMITH else "Tränke und Heilmittel"
 	_text(578, 165, "Dein Rucksack" if _selling else section, 23, GOLD, _serif)
 	if not _selected:
 		_text(578, 263, _receipt, 18, MINT)
@@ -168,7 +168,9 @@ func _details() -> void:
 	else:
 		_text(708, 265, _footprint(item), 18, MUTED)
 		var effect := "Heilt bis zu %d Leben" % item.healing
-		if item.slot == Loot.ARMOR:
+		if item.mana:
+			effect = "Füllt bis zu %d Mana auf" % item.mana
+		elif item.slot == Loot.ARMOR:
 			effect = "Max. Leben  +%d" % item.life
 		_text(578, 370, effect, 24, MINT)
 	draw_line(Vector2(578, 444), Vector2(1000, 444), EDGE)

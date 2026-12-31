@@ -17,7 +17,7 @@ func _init(canvas: CanvasItem) -> void:
 
 
 static func has_symbol(symbol: int) -> bool:
-	return symbol >= 0 and symbol < 30
+	return symbol >= 0 and symbol <= 30
 
 
 func draw(symbol: int, center: Vector2, height: float) -> void:
@@ -114,6 +114,13 @@ func _armor(symbol: int) -> void:
 
 
 func _remedy(symbol: int) -> void:
+	if symbol == 30:
+		_line(0, -39, 0, -16, STEEL, 18)
+		_line(-13, -41, 13, -41, GOLD, 8)
+		_dot(0, 7, 29, STEEL)
+		_dot(0, 7, 24, Color("326bd3"))
+		_poly([0,-11, 10,7, 0,25, -10,7], Color("c2eeff"))
+		return
 	var liquid: Color = [RED, PLUM, GOLD, MINT, RED, STEEL][symbol - 24]
 	if symbol < 27:
 		var width := 12 + (symbol - 24) * 7

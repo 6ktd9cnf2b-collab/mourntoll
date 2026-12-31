@@ -1,6 +1,8 @@
 extends RefCounted
 
 const Loot := preload("res://game/loot.gd")
+const Spells = preload("res://game/spells.gd")
+const BOOK := "book"
 const WEAPON := "weapon"
 const ARMOR := "armor"
 const CONSUMABLE := "consumable"
@@ -32,6 +34,7 @@ const TEMPLATES := {
 	"shawl": {"slot": ARMOR, "size": Vector2i(1, 2), "value": 20, "price": 30, "symbol": 21},
 	"cape": {"slot": ARMOR, "size": Vector2i(2, 2), "value": 26, "price": 40, "symbol": 22},
 	"shroud": {"slot": ARMOR, "size": Vector2i(2, 3), "value": 32, "price": 48, "symbol": 23},
+	"mana": {"slot": CONSUMABLE, "size": Vector2i.ONE, "value": 45, "price": 10, "symbol": 30},
 	"tonic": {"slot": CONSUMABLE, "size": Vector2i(1, 1), "value": 24, "price": 8, "symbol": 24},
 	"elixir": {"slot": CONSUMABLE, "size": Vector2i(1, 1), "value": 36, "price": 14, "symbol": 25},
 	"nectar": {"slot": CONSUMABLE, "size": Vector2i(1, 1), "value": 60, "price": 26, "symbol": 26},
@@ -67,7 +70,7 @@ const NAMES := {
 	"cap": "Eisenkappe", "helm": "Topfhelm", "mask": "Totenmaske",
 	"buckler": "Faustschild", "kite": "Spitzschild", "tower": "Turmschild",
 	"shawl": "Wolltuch", "cape": "Aschenmantel", "shroud": "Trauerflor",
-	"tonic": "Heiltrank", "elixir": "Wurzelelixier", "nectar": "Goldnektar",
+	"mana": "Manatrank", "tonic": "Heiltrank", "elixir": "Wurzelelixier", "nectar": "Goldnektar",
 	"salve": "Moossalbe", "balm": "Wundbalsam", "resin": "Mondharz",
 }
 
@@ -83,6 +86,8 @@ var affix: String
 var damage := 0
 var life := 0
 var healing := 0
+var mana := 0
+var spell := ""
 var bonus := 0
 var rare: bool:
 	get: return bonus > 0
@@ -98,6 +103,16 @@ func attack_time() -> float:
 
 
 static func make(template_id: String, affix := "", extra := 0) -> Loot:
+	if template_id.begins_with("book_"):
+		var id := template_id.trim_prefix("book_")
+		if id not in Spells.BOOKS or affix != "" or extra != 0:
+			return null
+		var book := Loot.new()
+		book.id = template_id
+		book.spell = id
+		book.slot = BOOK
+		book.title = "Zauberbuch · " + Spells.NAMES[id]
+		return book
 	if not TEMPLATES.has(template_id):
 		return null
 	var base: Dictionary = TEMPLATES[template_id]
@@ -117,7 +132,11 @@ static func make(template_id: String, affix := "", extra := 0) -> Loot:
 	match item.slot:
 		WEAPON: item.damage = base.value + extra
 		ARMOR: item.life = base.value + extra
-		CONSUMABLE: item.healing = base.value
+		CONSUMABLE:
+			if template_id == "mana":
+				item.mana = base.value
+			else:
+				item.healing = base.value
 	return item
 
 
@@ -128,6 +147,9 @@ static func roll(seed_value: int, guaranteed_slot := "", table: Array = TEMPLATE
 		return null
 	var options: Array[String] = []
 	for key in table:
+		# Manatränke verkauft Enna. Bestehende Beutewürfe behalten ihre Reihenfolge.
+		if key == "mana":
+			continue
 		if TEMPLATES.has(key) and (guaranteed_slot.is_empty() or TEMPLATES[key].slot == guaranteed_slot):
 			options.append(key)
 	if options.is_empty():

@@ -10,6 +10,8 @@ const Loot = preload("res://game/loot.gd")
 const FloorState = preload("res://game/floor_state.gd")
 const Skills = preload("res://game/skills.gd")
 const Expedition = preload("res://game/expedition.gd")
+const Magic = preload("res://game/magic.gd")
+const Spells = preload("res://game/spells.gd")
 const DEPTHS := 3
 const HOME := Dungeon.CHAMBER + 1
 const UP := HOME + 1
@@ -18,6 +20,11 @@ const NONE := -1
 const DROP_SPACING := 1.125
 const ROOM_GOLD := 8
 const GUARDIAN_BONUS := 4
+const BOOKS := [
+	{Dungeon.EXIT: "fireball"},
+	{Dungeon.ENTRY: "ring", Dungeon.EXIT: "wall"},
+	{Dungeon.ENTRY: "frost"},
+]
 const SKELETONS := ["skeleton_axe", "skeleton_sword", "skeleton_pike"]
 
 # Der Eingang hat in allen Kartenversionen denselben Kern. Die beiden Flanken
@@ -36,6 +43,7 @@ signal reinforcements
 signal eruption(hazard: Hazard)
 signal ground_changed
 signal picked_up(item: Loot)
+signal learned(id: String)
 signal bag_full
 signal ended
 signal victory(gold: int, xp: int, explanation: String)
@@ -53,6 +61,7 @@ var warded: bool:
 		current != Dungeon.CACHE or not guarded())
 var inventory: Inventory
 var skills: Skills
+var magic: Magic
 var current := Dungeon.ENTRY
 var returned := false
 var completed := false
@@ -77,6 +86,7 @@ func _enter(index: int, spawn: Vector2, hero: Fighter) -> void:
 	current = index
 	hazard = null
 	game = Encounter.new(plan.room(index), hero)
+	magic = Magic.new(floors[depth].loot_seed(index))
 	game.hero_pos = spawn
 	_wave = 0
 	_delay = 0.0
@@ -102,7 +112,11 @@ func _enter(index: int, spawn: Vector2, hero: Fighter) -> void:
 
 
 func _setup_wave(formation: Array = []) -> void:
+	magic.active.clear()
+	magic.hits.clear()
 	game.setup(_waves[_wave], plan.enemy(current), formation)
+	if game.enemies[0].kind == "mage":
+		game.warden.died.connect(_drop_book, CONNECT_ONE_SHOT)
 	if not plan.expedition.is_empty():
 		hazard = Hazard.new(plan.expedition)
 		return
@@ -137,13 +151,21 @@ func _roster() -> Array:
 	# Der Startseed bestimmt die Reihenfolge auch nach dem Laden und bei Seed-Überlauf.
 	var first := floors[0].plan.seed_value % SKELETONS.size()
 	if depth == 0:
-		return [HORDE.values()] if current == Dungeon.ENTRY else [[SKELETONS[first]]]
+		return [HORDE.values()] if current == Dungeon.ENTRY else [[SKELETONS[first]], ["mage"]]
 	if depth == 1:
-		return [["archer"], ["lancer"], ["gnome"]] if current == Dungeon.ENTRY else [["cantor"], ["troll"]]
+		if current == Dungeon.ENTRY:
+			return [["archer"], ["lancer"], ["mage"], ["gnome"]]
+		return [["cantor"], ["mage"], ["troll"]]
 	if current == Dungeon.ENTRY:
-		return [["stalker"], ["hound"], ["vampire"]]
+		return [["stalker"], ["hound"], ["mage"], ["vampire"]]
 	return [[SKELETONS[(first + 1) % SKELETONS.size()], "gnome"],
 		[SKELETONS[(first + 2) % SKELETONS.size()], "vampire"]]
+
+
+func _drop_book() -> void:
+	var id: String = BOOKS[depth][current]
+	if id not in skills.spells:
+		_place(Loot.make("book_" + id), game.enemies[0].pos)
 
 
 func fighting() -> bool:
@@ -301,6 +323,7 @@ func advance(delta: float) -> void:
 		return
 	if _delay > 0.0:
 		game.advance(delta)
+		magic.advance(delta, game)
 		if game.route.is_empty():
 			_arrive()
 		_delay = move_toward(_delay, 0.0, delta)
@@ -315,6 +338,8 @@ func advance(delta: float) -> void:
 	var fighting := guarded()
 	var before := game.hero.hp
 	game.advance(delta)
+	if game.hero.hp > 0:
+		magic.advance(delta, game)
 	if hazard and hazard.advance(delta, game, warded):
 		eruption.emit(hazard)
 	# Treffer durch Hüter und Falle zählen auch nach einer späteren Heilung.
@@ -326,6 +351,23 @@ func advance(delta: float) -> void:
 		_finish_wave()
 	elif game.route.is_empty():
 		_arrive()
+
+
+func cast_spell(id: String) -> String:
+	if finished():
+		return "Diese Reise ist beendet."
+	return magic.cast(id, game, skills)
+
+
+func prepare_portal() -> void:
+	# Ein noch anstehender Klick auf einen Ausgang darf nach Rückkehr nicht auslösen.
+	_destination = NONE
+	_target = null
+	game.route.clear()
+	game.dash.stop()
+	game.release()
+	magic.active.clear()
+	magic.hits.clear()
 
 
 func cast() -> String:
@@ -340,6 +382,7 @@ func _finish_wave() -> void:
 	if _wave + 1 < _waves.size():
 		_delay = 1.0
 		return
+	skills.restore_mana(Spells.ROOM_MANA)
 	if current == Dungeon.CHAMBER:
 		completed = true
 		var reward := mini(32, Inventory.MAX_GOLD - inventory.gold)
@@ -373,7 +416,12 @@ func _arrive() -> void:
 	if _target != null:
 		var item := _target
 		_target = null
-		if inventory.pickup(item):
+		if item.slot == Loot.BOOK:
+			if skills.learn(item.spell):
+				ground().erase(item)
+				ground_changed.emit()
+				learned.emit(item.spell)
+		elif inventory.pickup(item):
 			ground().erase(item)
 			ground_changed.emit()
 			picked_up.emit(item)

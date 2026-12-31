@@ -23,7 +23,7 @@ func _save(check: Callable) -> void:
 		pack.pickup(item)
 	pack.equip(blade)
 	var data := Checkpoint.encode(trip)
-	check.call(data.get("mana") == 100 and data.version == 9, "Eigener Manavorrat in Version 9")
+	check.call(data.get("mana") == 100 and data.version == Checkpoint.VERSION, "Eigener Manavorrat im aktuellen Spielstand")
 	var old := data.duplicate(true)
 	old.version = 8
 	old.erase("mana")

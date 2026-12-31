@@ -1,0 +1,282 @@
+extends RefCounted
+
+const Checkpoint = preload("res://game/checkpoint.gd")
+const Descent = preload("res://game/descent.gd")
+const Encounter = preload("res://game/encounter.gd")
+const Magic = preload("res://game/magic.gd")
+const Skills = preload("res://game/skills.gd")
+const Spells = preload("res://game/spells.gd")
+const Dungeon = preload("res://game/dungeon.gd")
+const Journey = preload("res://game/journey.gd")
+const Loot = preload("res://game/loot.gd")
+const Pilgrim = preload("res://tests/pilgrim.gd")
+const Shop = preload("res://game/shop.gd")
+
+
+func run(check: Callable) -> void:
+	var trip := Journey.new(13)
+	var saved := Checkpoint.encode(trip)
+	check.call(saved.get("spells") == ["heal", "portal"], "Heilung und Tor von Anfang an")
+	check.call(Shop.new(Shop.GROCER).stock.any(func(item): return item.id == "mana"),
+		"Enna bietet Manatränke an")
+	trip.depart()
+	check.call(not trip.run.cast_spell("fireball").is_empty() and trip.skills.mana == 100
+		and not trip.run.game.alert, "Gesperrter Zauber verbraucht kein Mana und weckt niemanden")
+	_books(trip, check)
+	_healing(check)
+	_fire(check)
+	_victory(check)
+	_frost(check)
+	_portal(check)
+	_save(check)
+
+
+func _books(trip: Journey, check: Callable) -> void:
+	var learned := ["heal", "portal"]
+	var expected := ["fireball", "ring", "wall", "frost"]
+	for depth in 3:
+		for index: int in [Dungeon.ENTRY, Dungeon.EXIT]:
+			var run := trip.run
+			var books := run.ground().keys().filter(func(item): return item.slot == "book")
+			check.call(books.is_empty(), "Kein Buch vor dem Tod eines Magiers")
+			check.call(Pilgrim.fight(run), "Auch ohne Zauber ist der Raum zu schaffen")
+			books = run.ground().keys().filter(func(item): return item.slot == "book")
+			var mage := depth == 1 or (depth == 0 and index == Dungeon.EXIT) or (depth == 2 and index == Dungeon.ENTRY)
+			check.call(books.size() == (1 if mage else 0), "Ein Buch je Magier auf Ebene %d, Raum %d" % [depth, index])
+			if mage and books.size() == 1:
+				var book: Loot = books[0]
+				var id: String = expected.pop_front()
+				check.call(book.id == "book_" + id and Checkpoint.encode(trip).spells == learned,
+					"Zauber bleibt bis zum Lesen des richtigen Buches gesperrt")
+				var state := Checkpoint.encode(trip)
+				var duplicate := state.duplicate(true)
+				var floor: Dictionary = duplicate.level.floors[depth]
+				floor.ground.append(floor.ground.filter(func(row): return row.id == book.id)[0])
+				check.call(not Checkpoint.decode(duplicate), "Ein Buch kann nur einmal auf dem Boden liegen")
+				var known := state.duplicate(true)
+				known.spells.append(id)
+				check.call(not Checkpoint.decode(known), "Gelernte Zauber liegen nicht mehr am Boden")
+				var misplaced := state.duplicate(true)
+				var rows: Array = misplaced.level.floors[depth].ground
+				rows.filter(func(row): return row.id == book.id)[0].id = "book_ring" if id != "ring" else "book_wall"
+				check.call(not Checkpoint.decode(misplaced), "Falscher Fundort verworfen")
+				trip = Checkpoint.decode(state)
+				run = trip.run
+				book = run.ground().keys().filter(func(item): return item.slot == "book")[0]
+				var size := run.inventory.bag.size()
+				run.collect(book)
+				for tick in 720:
+					run.advance(Pilgrim.STEP)
+					if not run.ground().has(book):
+						break
+				learned.append(id)
+				check.call(Checkpoint.encode(trip).spells == learned and not run.ground().has(book)
+					and run.inventory.bag.size() == size, "Buch lehrt " + id + " und belegt kein Feld")
+			if index == Dungeon.ENTRY:
+				check.call(Pilgrim.visit(run, Dungeon.HUB) and Pilgrim.visit(run, Dungeon.EXIT), "Zum Ausgang")
+			elif depth < 2:
+				check.call(Pilgrim.visit(run, Descent.DOWN), "Nächste Ebene")
+	check.call(expected.is_empty(), "Alle vier Bücher sind im selben Abstieg erreichbar")
+
+
+func _healing(check: Callable) -> void:
+	var trip := Journey.new(42)
+	trip.depart()
+	var run := trip.run
+	var hero := run.game.hero
+	check.call(not run.cast_spell("heal").is_empty() and run.skills.mana == 100,
+		"Volles Leben schützt den Manavorrat")
+	hero.hp = 41
+	run.skills.mana = 17
+	check.call(not run.cast_spell("heal").is_empty() and hero.hp == 41 and run.skills.mana == 17,
+		"Zu wenig Mana hat keine Wirkung")
+	run.skills.mana = 18
+	check.call(run.cast_spell("heal").is_empty() and hero.hp == 81 and run.skills.mana == 0
+		and run.skills.energy == 100 and not run.game.alert, "Heilung nutzt nur Mana")
+	var potion := Loot.make("mana")
+	run.inventory.pickup(potion)
+	check.call(not run.inventory.consume(potion, hero) and run.inventory.bag.has(potion),
+		"Ein Manatrank kann nie als Heiltrank verbraucht werden")
+	check.call(run.inventory.consume(potion, hero, run.skills) and hero.hp == 81
+		and run.skills.mana == 45 and not run.inventory.bag.has(potion), "Ein Trank füllt 45 Mana auf")
+	run.inventory.pickup(potion)
+	run.skills.mana = 100
+	check.call(not run.inventory.consume(potion, hero, run.skills) and run.inventory.bag.has(potion),
+		"Bei vollem Mana bleibt der Manatrank erhalten")
+	run.skills.mana = 99
+	check.call(run.inventory.consume(potion, hero, run.skills) and run.skills.mana == 100,
+		"Kein Mana oberhalb der Obergrenze")
+	hero.hp = 0
+	check.call(not run.cast_spell("heal").is_empty() and hero.hp == 0, "Keine Wiederbelebung nach dem Tod")
+
+
+func _pair() -> Encounter:
+	var game := Encounter.new()
+	game.hero_pos = Vector2(-6, 1)
+	game.setup(["troll", "troll"], Vector2(1, 1))
+	game.enemies[0].pos = Vector2(0, 1)
+	game.enemies[1].pos = Vector2(1, 1)
+	return game
+
+
+func _fire(check: Callable) -> void:
+	var magic := Magic.new(51)
+	var game := _pair()
+	var skills := Skills.new()
+	for id in Spells.BOOKS:
+		check.call(skills.learn(id) and not skills.learn(id), "Einmaliges Lernen von " + id)
+	check.call(magic.cast("fireball", game, skills).is_empty() and game.alert
+		and skills.mana == 88 and game.warden.hp == 135, "Ein Feuerball fliegt zum Gegner")
+	magic.advance(0.2, game)
+	check.call(magic.hits.is_empty() and magic.active[0].center.x > -6, "Kein vorzeitiger Einschlag")
+	magic.advance(0.3, game)
+	check.call(magic.hits == [0, 1] and game.warden.hp == 101, "Explosion mit Flächenschaden")
+	magic.advance(1, game)
+	check.call(game.warden.hp == 101 and magic.active.is_empty(), "Explosion trifft nur einmal")
+	game.hero_pos = Vector2(3, -2)
+	game.enemies[0].pos = Vector2(4, -2)
+	game.enemies[1].pos = Vector2(5, -2)
+	check.call(not magic.cast("fireball", game, skills).is_empty()
+		and not magic.cast("wall", game, skills).is_empty() and skills.mana == 88, "Deckung schützt vor Zielzaubern")
+	game = _pair()
+	game.hero_pos = Vector2(-2, 1)
+	game.enemies[1].pos = Vector2(2, 1)
+	check.call(magic.cast("ring", game, skills).is_empty()
+		and not magic.cast("ring", game, skills).is_empty() and skills.mana == 68, "Nur ein Ring gleichzeitig")
+	magic.advance(0.1, game)
+	check.call(magic.hits == [0], "Nur Gegner im Nahbereich brennen")
+	game.hero_pos = Vector2(1, 1)
+	magic.advance(0.5, game)
+	check.call(magic.hits == [0, 1] and game.warden.hp == 117, "Der Ring zieht mit und brennt weiter")
+	magic.advance(3, game)
+	check.call(magic.active.is_empty() and game.warden.hp == 81, "Exakt sechs Feuertreffer in drei Sekunden")
+	game = _pair()
+	game.enemies[1].pos = Vector2(0, 4)
+	check.call(magic.cast("wall", game, skills).is_empty() and skills.mana == 38, "Flammenwand kostet 30 Mana")
+	game.hero_pos = Vector2(-7, 2)
+	magic.advance(0.1, game)
+	check.call(magic.hits == [0, 1] and magic.active[0].center == Vector2(0, 1), "Breite Wand bleibt am Ziel")
+	game.enemies[0].pos = Vector2(-3, 1)
+	magic.advance(4.0, game)
+	check.call(game.enemies[0].fighter.hp == 123 and game.enemies[1].fighter.hp == 39
+		and magic.active.is_empty(), "Nur wer in der Fläche bleibt, erleidet den vollen Schaden")
+
+
+func _victory(check: Callable) -> void:
+	var trip := Journey.new(1873)
+	trip.depart()
+	var run := trip.run
+	var prizes := []
+	run.victory.connect(func(gold, xp, _detail): prizes.append([gold, xp]))
+	run.restore(Dungeon.EXIT, [Dungeon.ENTRY, Dungeon.HUB], true, 100)
+	run.game.warden_pos = run.game.hero_pos
+	run.game.warden.hp = 1
+	run.cast()
+	for tick in 65:
+		run.advance(Pilgrim.STEP)
+	check.call(run.game.enemies[0].kind == "mage" and run.ground().is_empty() and prizes.is_empty(),
+		"Vor dem letzten Treffer gibt es weder Buch noch Raumprämie")
+	run.skills.learn("ring")
+	run.skills.mana = 20
+	run.game.warden_pos = run.game.hero_pos
+	run.game.warden.hp = 1
+	check.call(run.cast_spell("ring").is_empty() and run.skills.mana == 0, "Ring verbraucht das letzte Mana")
+	for tick in 240:
+		run.advance(Pilgrim.STEP)
+	check.call(not run.guarded() and prizes == [[8, 100]] and run.skills.mana == 15
+		and run.ground().size() == 1 and run.ground().keys()[0].id == "book_fireball",
+		"Auch anhaltendes Feuer gewährt genau einmal Buch, Mana, Gold und Erfahrung")
+	for i in 24:
+		run.inventory.pickup(Loot.make("tonic"))
+	run.collect(run.ground().keys()[0])
+	for tick in 180:
+		run.advance(Pilgrim.STEP)
+	check.call("fireball" in run.skills.spells and run.ground().is_empty()
+		and run.inventory.free_cells() == 0, "Lesen mit vollem Rucksack")
+	check.call(Pilgrim.visit(run, Dungeon.HUB) and Pilgrim.visit(run, Dungeon.ENTRY)
+		and Pilgrim.visit(run, run.HOME), "Reguläre Rückreise nach dem Lesen")
+	trip.return_home()
+	check.call(trip.skills.mana == 100 and trip.choose_calling("ranger")
+		and "fireball" in trip.skills.spells, "Heimkehr füllt Mana, Klassenwechsel erhält Zauber")
+
+
+func _frost(check: Callable) -> void:
+	var skills := Skills.new()
+	skills.learn("frost")
+	var game := _pair()
+	game.hero_pos = Vector2(0, 1)
+	var magic := Magic.new(13)
+	var repeat := Magic.new(13)
+	check.call(magic.cast("frost", game, skills).is_empty() and skills.mana == 76, "Frostschuss kostet 24 Mana")
+	repeat.cast("frost", game, skills.copy())
+	var paths := magic.active[0].paths
+	check.call(paths.size() == 14 and repeat.active[0].paths == paths, "Gleicher Seed erzeugt dieselben 14 Eisblitze")
+	var quadrants := {}
+	var clear := true
+	for path in paths:
+		var ray := path[1] - path[0]
+		quadrants[ray.sign()] = true
+		for i in range(1, path.size()):
+			clear = clear and game.room.clear(path[i - 1], path[i])
+	check.call(clear and quadrants.size() == 4, "Blitze laufen in alle Richtungen und enden vor Wänden")
+	game.warden.begin_attack()
+	magic.advance(1.5, game)
+	check.call(game.warden.phase == Encounter.Fighter.Phase.RECOVERY, "Frost unterbricht einen laufenden Angriff")
+	check.call(game.warden.hp == 103 and magic.active.is_empty(), "Auch überlappende Blitze treffen nur einmal")
+	magic.cast("frost", game, skills)
+	check.call(magic.active[0].paths != paths, "Der nächste Schuss hat andere Bahnen")
+
+
+func _portal(check: Callable) -> void:
+	var trip := Journey.new(42)
+	check.call(not trip.portal().is_empty() and trip.skills.mana == 100, "Kein Tor ohne Abstieg")
+	trip.explore("fen")
+	var run := trip.run
+	run.attack()
+	check.call(not trip.portal().is_empty() and trip.active_run == run and trip.skills.mana == 100,
+		"Ein begonnener Kampf lässt sich nicht überspringen")
+	check.call(Pilgrim.fight(run) and Pilgrim.visit(run, Dungeon.HUB), "Sicherer Ort auf dem Nebenpfad")
+	var anchor := run.game.hero_pos
+	var seed_before := trip.seed_value
+	trip.skills.mana = 14
+	check.call(not trip.portal().is_empty() and trip.skills.mana == 14, "Ein Mana zu wenig fürs Tor")
+	trip.skills.mana = 15
+	run.travel(Dungeon.EXIT)
+	check.call(trip.portal().is_empty() and trip.active_run == null and trip.skills.mana == 0
+		and not trip.returned and trip.freed.is_empty(), "Besuch beendet den Nebenpfad nicht")
+	check.call(not trip.explore("frost") and not trip.choose_calling("ranger"), "Kein zweiter paralleler Abstieg")
+	var data := Checkpoint.encode(trip)
+	var restored := Checkpoint.decode(JSON.parse_string(JSON.stringify(data)))
+	check.call(restored and restored.visiting and restored.active_run == null, "Tor bleibt über das Laden offen")
+	check.call(restored.portal().is_empty() and restored.active_run.current == Dungeon.HUB
+		and restored.run.plan.expedition == "fen" and restored.seed_value == seed_before
+		and restored.run.game.hero_pos.is_equal_approx(anchor) and restored.skills.mana == 0,
+		"Kostenlos zurück an denselben Ort, auch ohne Mana")
+	trip.portal()
+	trip.run.advance(0.1)
+	check.call(trip.run.current == Dungeon.HUB, "Kein automatischer Raumwechsel nach der Rückkehr")
+	for bad in [null, 1, {}, {"x": "falsch", "y": 2}, {"x": 900, "y": -900}]:
+		var broken := data.duplicate(true)
+		broken.level.portal = bad
+		check.call(not Checkpoint.decode(broken), "Ungültiges Tor abgewiesen")
+
+
+func _save(check: Callable) -> void:
+	var trip := Journey.new(14)
+	trip.skills.mana = 36
+	trip.skills.learn("wall")
+	var data := Checkpoint.encode(trip)
+	check.call(data.version == 10 and Checkpoint.decode(data).skills.spells == ["heal", "portal", "wall"],
+		"Gelernte Zauber bleiben im Spielstand")
+	for spells in [null, 5, [], ["portal"], ["heal", "portal", "wrong"], ["heal", "portal", 0],
+			["heal", "portal", "heal"], ["heal", "portal", "wall", "wall"]]:
+		var broken := data.duplicate(true)
+		broken.spells = spells
+		check.call(not Checkpoint.decode(broken), "Unbekannte, doppelte oder fehlende Zauber verworfen")
+	data.version = 9
+	data.erase("spells")
+	var legacy := Checkpoint.decode(data)
+	check.call(legacy.skills.spells == Spells.INITIAL and legacy.skills.mana == 36,
+		"Bestehende Reise erhält die Startzauber und behält ihr Mana")
+	check.call(not legacy.inventory.pickup(Loot.make("book_frost")) and not Loot.make("book_unknown"),
+		"Bücher sind keine Ausrüstung und müssen bekannte Zauber enthalten")

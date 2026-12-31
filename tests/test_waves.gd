@@ -13,9 +13,10 @@ const WAVES := [
 	{Dungeon.ENTRY: [[
 		"skeleton_sword", "skeleton_sword", "skeleton_pike", "skeleton_pike",
 		"skeleton_axe", "skeleton_axe",
-	]], Dungeon.EXIT: [["skeleton_pike"]]},
-	{Dungeon.ENTRY: [["archer"], ["lancer"], ["gnome"]], Dungeon.EXIT: [["cantor"], ["troll"]]},
-	{Dungeon.ENTRY: [["stalker"], ["hound"], ["vampire"]],
+	]], Dungeon.EXIT: [["skeleton_pike"], ["mage"]]},
+	{Dungeon.ENTRY: [["archer"], ["lancer"], ["mage"], ["gnome"]],
+		Dungeon.EXIT: [["cantor"], ["mage"], ["troll"]]},
+	{Dungeon.ENTRY: [["stalker"], ["hound"], ["mage"], ["vampire"]],
 		Dungeon.EXIT: [["skeleton_axe", "gnome"], ["skeleton_sword", "vampire"]]},
 ]
 

@@ -174,6 +174,13 @@ func run(check: Callable) -> void:
 	resumed.game.warden.hp = 1
 	resumed.game.warden_pos = resumed.game.hero_pos + Vector2.UP
 	resumed._cast()
+	for tick in 65:
+		resumed._physics_process(1.0 / 60)
+	check.call(resumed.warden.kind == "mage" and resumed.descent.guarded(),
+		"Der Magier bewacht die Treppe nach dem Skelett")
+	resumed.game.warden.hp = 1
+	resumed.game.warden_pos = resumed.game.hero_pos + Vector2.UP
+	resumed._cast()
 	await tree.process_frame
 	await tree.process_frame
 	var down: Rect2 = resumed.get_node("HUD")._targets[resumed.descent.DOWN]

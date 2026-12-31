@@ -3,17 +3,20 @@ render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabl
 
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform bool cold;
+uniform bool spell_fire;
+varying vec2 animation;
 instance uniform float fade_out = 0.0;
 varying float phase;
 
 void vertex() {
+	animation = spell_fire ? INSTANCE_CUSTOM.xy : vec2(TIME, 1.0 - fade_out);
 	phase = dot(MODEL_MATRIX[3].xz, vec2(0.13, 0.47));
 }
 
 void fragment() {
 	// Zwei unterschiedlich schnell aufsteigende Schichten formen die Flammenzungen.
 	vec2 p = vec2(UV.x - 0.5, 0.61 - UV.y);
-	vec2 wind = vec2(phase, TIME * 0.31);
+	vec2 wind = vec2(phase, animation.x * 0.31);
 	float plume = texture(grain, p * vec2(0.35, 0.21) - wind).r;
 	float flicker = texture(grain, p * vec2(0.84, 0.46) - wind * 1.7).r;
 	float x = p.x + (plume - 0.5) * (0.11 + 0.53 * p.y);
@@ -28,12 +31,12 @@ void fragment() {
 	float sparks = 0.0;
 	for (int i = 0; i < 5; i++) {
 		float seed = phase + float(i) * 0.381;
-		float t = fract(seed + TIME * (0.68 + 0.25 * sin(seed * 19.0)));
+		float t = fract(seed + animation.x * (0.68 + 0.25 * sin(seed * 19.0)));
 		vec2 trail = vec2(0.12 * sin(seed * 61.0 + t * 5.0) + 0.035 * t, 0.08 + 0.47 * t);
 		float ember = length((p - trail) * vec2(1.0, 0.48));
 		sparks += (1.0 - smoothstep(0.001, 0.009, ember)) * (1.0 - t);
 	}
 	float white = smoothstep(0.45, 0.97, flame - p.y + flicker * 0.21);
 	ALBEDO = mix(glow, core, white) * flame * 5.2 + glow * (halo * (0.39 + plume) + 2.6 * sparks);
-	ALPHA = 1.0 - fade_out;
+	ALPHA = animation.y;
 }

@@ -8,7 +8,8 @@ const Inventory = preload("res://game/inventory.gd")
 const Journey = preload("res://game/journey.gd")
 const Loot = preload("res://game/loot.gd")
 const Skills = preload("res://game/skills.gd")
-const VERSION := 9
+const Spells = preload("res://game/spells.gd")
+const VERSION := 10
 const MAX_GROUND := 64
 const ROOMS := ["entry", "junction", "shaft", "tomb", "chamber"]
 
@@ -26,7 +27,8 @@ static func encode(trip: Journey) -> Dictionary:
 		"returned": trip.returned, "spoke": trip.spoke, "seed": trip.seed_value,
 		"freed": trip.freed.duplicate(),
 		"xp": trip.skills.xp, "active": trip.skills.active, "gold": bag.gold,
-		"mana": trip.skills.mana, "items": items, "level": null,
+		"mana": trip.skills.mana, "spells": trip.skills.spells.duplicate(),
+		"items": items, "level": null,
 	}
 	var run := trip.run
 	if run:
@@ -37,6 +39,9 @@ static func encode(trip: Journey) -> Dictionary:
 			"generator": run.plan.version, "room": ROOMS[run.current], "depth": run.depth,
 			"guarded": run.guarded(), "hp": run.game.hero.hp, "floors": floors,
 		}
+		if trip.visiting:
+			var point := run.game.hero_pos
+			result.level.portal = {"x": point.x, "y": point.y}
 		if not run.plan.expedition.is_empty():
 			result.level.expedition = run.plan.expedition
 	return result
@@ -109,6 +114,14 @@ static func decode(source: Variant) -> Journey:
 	trip.skills.xp = int(data.xp)
 	trip.skills.active = data.active
 	trip.skills.mana = int(data.mana)
+	if data.version >= 10:
+		if not data.get("spells") is Array or data.spells.size() > Spells.NAMES.size():
+			return null
+		if data.spells.slice(0, 2) != Spells.INITIAL:
+			return null
+		for id in data.spells.slice(2):
+			if not id is String or not trip.skills.learn(id):
+				return null
 	if not _unpack(trip.inventory, data.get("items"), data.version < 9):
 		return null
 	if data.level != null and not _restore_level(trip, data.level, int(data.version)):
@@ -195,6 +208,8 @@ static func _restore_level(trip: Journey, level: Variant, version: int) -> bool:
 		var has_chamber := version >= 4 and i == Descent.DEPTHS - 1
 		if not _restore_floor(state, floors[i], has_chamber):
 			return false
+		if not _books_valid(trip, i, version):
+			return false
 		if not reachable and not state.visited.is_empty():
 			return false
 		reachable = Dungeon.EXIT in state.visited and not (i == depth and level.guarded)
@@ -211,7 +226,33 @@ static func _restore_level(trip: Journey, level: Variant, version: int) -> bool:
 			return false
 		if not level.guarded and not trip.completed:
 			return false
+	if level.guarded and run.room_items(index).keys().any(func(item): return item.slot == Loot.BOOK):
+		return false
 	run.restore(index, run.visited, level.guarded, int(level.hp))
+	if level.has("portal"):
+		var point: Variant = level.portal
+		if version < 10 or not point is Dictionary or not _number(point.get("x")) or not _number(point.get("y")):
+			return false
+		var anchor := Vector2(point.x, point.y)
+		if not anchor.is_finite() or not run.game.room.walkable(anchor):
+			return false
+		run.game.hero_pos = anchor
+		trip.visiting = true
+	return true
+
+
+static func _books_valid(trip: Journey, depth: int, version: int) -> bool:
+	var state := trip.run.floors[depth]
+	for index in state.items.size():
+		var seen := false
+		for item: Loot in state.items[index]:
+			if item.slot != Loot.BOOK:
+				continue
+			if seen or version < 10 or not state.plan.expedition.is_empty() or index not in state.visited:
+				return false
+			if Descent.BOOKS[depth].get(index) != item.spell or item.spell in trip.skills.spells:
+				return false
+			seen = true
 	return true
 
 

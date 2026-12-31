@@ -4,12 +4,14 @@ const Calling = preload("res://game/calling.gd")
 const Inventory := preload("res://game/inventory.gd")
 const Loot := preload("res://game/loot.gd")
 const Fighter := preload("res://game/fighter.gd")
+const Skills = preload("res://game/skills.gd")
 const GRID := Vector2i(6, 4)
 const NO_SPACE := Vector2i(-1, -1)
 const MAX_GOLD := 9999
 const BASE_KEY := 1
 const GEAR_KEYS := [2, 3, 4]
 const TONIC_KEY := 5
+const MANA_KEY := 6
 
 var bag: Dictionary[Loot, Vector2i] = {}
 var equipped: Dictionary[String, Loot] = {}
@@ -44,7 +46,7 @@ func free_cells() -> int:
 
 
 func pickup(item: Loot, auto_assign := true) -> bool:
-	if not item or bag.has(item) or equipped.get(item.slot) == item:
+	if not item or item.slot == Loot.BOOK or bag.has(item) or equipped.get(item.slot) == item:
 		return false
 	var cell := _space(item)
 	if cell == NO_SPACE:
@@ -83,10 +85,10 @@ func assign_quick(key: int, item: Loot) -> bool:
 	return true
 
 
-func tonics() -> Array[Loot]:
+func tonics(id := "tonic") -> Array[Loot]:
 	var result: Array[Loot] = []
 	for item in bag:
-		if item.id == "tonic":
+		if item.id == id:
 			result.append(item)
 	return result
 
@@ -133,12 +135,17 @@ func drop(item: Loot) -> bool:
 	return true
 
 
-func consume(item: Loot, hero: Fighter) -> bool:
-	if not hero or hero.hp <= 0 or hero.hp >= hero.max_hp:
+func consume(item: Loot, hero: Fighter, skills: Skills = null) -> bool:
+	if not hero or hero.hp <= 0 or not bag.has(item) or item.slot != Loot.CONSUMABLE:
 		return false
-	if not bag.has(item) or item.slot != Loot.CONSUMABLE:
-		return false
-	hero.hp = mini(hero.hp + item.healing, hero.max_hp)
+	if item.mana > 0:
+		if not skills or skills.mana >= Skills.MAX_MANA:
+			return false
+		skills.restore_mana(item.mana)
+	else:
+		if hero.hp >= hero.max_hp:
+			return false
+		hero.hp = mini(hero.hp + item.healing, hero.max_hp)
 	bag.erase(item)
 	return true
 

@@ -4,6 +4,7 @@ const Calling = preload("res://game/calling.gd")
 const Descent = preload("res://game/descent.gd")
 const Dungeon = preload("res://game/dungeon.gd")
 const Inventory = preload("res://game/inventory.gd")
+const Spells = preload("res://game/spells.gd")
 const Skills = preload("res://game/skills.gd")
 
 var seed_value: int
@@ -13,6 +14,9 @@ var spoke := false
 var returned := false
 var freed: Array[String] = []
 var run: Descent
+var visiting := false
+var active_run: Descent:
+	get: return null if visiting else run
 var completed := false:
 	get: return run.completed if run else completed
 	set(value):
@@ -60,6 +64,23 @@ func _start(generator: int, region: String) -> void:
 	run.completed = remembered
 
 
+func portal() -> String:
+	if not run or run.finished():
+		return "Öffne das Tor im Gewölbe oder auf einem Nebenpfad."
+	if visiting:
+		run.apply_gear()
+		visiting = false
+		return ""
+	if run.fighting():
+		return "Beende zuerst den Kampf."
+	if skills.mana < Spells.COST.portal:
+		return "Du brauchst %d Mana für das Tor." % Spells.COST.portal
+	run.prepare_portal()
+	skills.mana -= Spells.COST.portal
+	visiting = true
+	return ""
+
+
 func return_home() -> String:
 	if not run or not run.returned:
 		return ""
@@ -75,4 +96,5 @@ func return_home() -> String:
 	returned = true
 	seed_value = (seed_value + 1) % (Dungeon.MAX_SEED + 1)
 	skills.reset()
+	skills.mana = Skills.MAX_MANA
 	return rescued

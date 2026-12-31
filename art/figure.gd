@@ -35,7 +35,7 @@ const FUR := Color("655d56")
 const SHADOW_LAYER := Wardrobe.SHADOW_LAYER
 const HEIGHTS := {
 	"hero": 1.89, "warden": 2.31, "archer": 2.03, "lancer": 2.44,
-	"cantor": 2.40, "stalker": 2.03, "hound": 1.25, "boss": 3.04,
+	"mage": 2.52, "cantor": 2.40, "stalker": 2.03, "hound": 1.25, "boss": 3.04,
 	"skeleton_sword": 1.92, "skeleton_axe": 1.98, "skeleton_pike": 1.95,
 	"gnome": 1.36, "troll": 2.73, "vampire": 2.18, "stag": 3.64, "owl": 2.71, "moth": 2.64,
 }
@@ -152,6 +152,11 @@ func _humanoid() -> void:
 			scale = Vector3(1.12, 1.075, 1.1)
 			_trim = SILVER
 			_cloth = BLUE
+		"mage":
+			scale = Vector3(1.14, 1.08, 1.14)
+			_armor = Color("372437")
+			_cloth = Color("7a1723")
+			_trim = BRONZE
 		"cantor":
 			scale = Vector3(1.05, 1.0, 1.05)
 			_armor = VIOLET
@@ -192,6 +197,9 @@ func _humanoid() -> void:
 			_forearm = _joint(_off_arm, ELBOW, _bracer)
 		"lancer":
 			_weapon = _joint(_weapon_arm, GRIP, _lance)
+		"mage":
+			_weapon = _joint(_weapon_arm, GRIP, _hell_staff)
+			_glow(_weapon, Vector3(0, 1.02, 0), Vector3(0.19, 0.26, 0.19), Color("ff722c"))
 		"cantor":
 			_weapon = _joint(_weapon_arm, GRIP, _bell_staff)
 		"stalker":
@@ -203,7 +211,7 @@ func _humanoid() -> void:
 
 
 func _glow_eyes() -> void:
-	var eyes := {"archer": GOLD, "cantor": Color("eea2ff"), "stalker": JADE, "lancer": SILVER}
+	var eyes := {"mage": Color("ff5815"), "archer": GOLD, "cantor": Color("eea2ff"), "stalker": JADE, "lancer": SILVER}
 	for side: int in [-1, 1]:
 		if _wardrobe:
 			_glow(_wardrobe.neck, Vector3(0.043 * side, 0.141, -0.157),
@@ -357,7 +365,7 @@ func reset(peaceful := false) -> void:
 
 
 func trace(delta: float, actor: Fighter, reflection: bool) -> void:
-	if not _weapon or kind in ["skeleton_axe", "cantor"]:
+	if not _weapon or kind in ["skeleton_axe", "cantor", "mage"]:
 		return
 	if not trail:
 		trail = WeaponTrail.new()
@@ -480,7 +488,7 @@ func _enemy_pose(stride: float, lift: float, fatigue: float) -> void:
 			_weapon.rotation.x = level * (lift + fatigue)
 			_chest.rotation.y = 0.12 * lift - 0.09 * fatigue
 			_off_arm.rotation.x = 0.42 - 0.1 * stride + 0.37 * lift
-		"cantor":
+		"cantor", "mage":
 			_hips.position.y += (0.075 + 0.055 * sin(_time * 3.0) + lift * 0.21) * (1.0 - _fall)
 			_weapon_arm.rotation.x = 0.24 + lift * 1.46 - fatigue * 0.4
 			_weapon_arm.rotation.z = -0.18 - _fall
@@ -647,6 +655,8 @@ func _torso() -> void:
 			_quiver()
 		"lancer":
 			_crest()
+		"mage":
+			_infernal_robe()
 		"cantor":
 			_vestments()
 		"stalker":
@@ -712,6 +722,32 @@ func _crest() -> void:
 			var r := 0.046 - 0.004 * i
 			_span(quill, plume, r + 0.005, r, RUST, 1.6)
 			quill = plume
+
+
+func _infernal_robe() -> void:
+	_sculpture.lathe(Vector3.ZERO, Vector3.UP, [Vector3(-0.77, 0.49, 0.39),
+		Vector3(-0.54, 0.40, 0.32), Vector3(0.12, 0.22, 0.18)], _cloth, Sculpture.CLOTH, 36, 0.09)
+	_band(-0.74, -0.70, 0.50, 0.48, BRONZE)
+	for side: int in [-1, 1]:
+		var root := Vector3(side * 0.11, 0.88, 0.0)
+		var bend := Vector3(side * 0.35, 1.04, 0.04)
+		var tip := Vector3(side * 0.25, 1.29, -0.095)
+		_span(root, bend, 0.105, 0.069, BRONZE)
+		_span(bend, tip, 0.069, 0.003, IVORY)
+		_span(Vector3(side * 0.19, 0.52, 0), Vector3(side * 0.38, 0.77, 0),
+			0.15, 0.01, _armor)
+		_span(Vector3(side * 0.18, 0.57, -0.122), Vector3(0, 0.18, -0.2),
+			0.032, 0.018, GOLD)
+
+
+func _hell_staff() -> void:
+	var crown := Vector3(0, 0.82, 0)
+	_span(Vector3.DOWN * 0.75, crown, 0.035, 0.05, DARK)
+	_span(crown - Vector3.UP * 0.1, crown, 0.055, 0.08, GOLD)
+	for side: int in [-1, 1]:
+		var tine := crown + Vector3(side * 0.17, 0.17, 0)
+		_span(crown, tine, 0.063, 0.038, BRONZE)
+		_span(tine, tine + Vector3(-side * 0.085, 0.21, 0), 0.038, 0.002, GOLD)
 
 
 func _vestments() -> void:
@@ -839,7 +875,7 @@ func _arm(armed: bool) -> void:
 			_span(Vector3.ZERO, Vector3(0, -0.38, -0.2), 0.125, 0.22, VIOLET)
 			_span(Vector3(0, -0.33, -0.18), Vector3(0, -0.37, -0.2), 0.215, 0.227, GOLD)
 			return
-		"stalker":
+		"stalker", "mage":
 			_claws()
 			return
 

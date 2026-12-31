@@ -105,7 +105,7 @@ func _enemy_defeated() -> void:
 	hero.cancel_attack()
 	guarding = false
 	attacking = false
-	alert = false
+	alert = pending_groups()
 	var nearest := INF
 	for i in enemies.size():
 		var distance := enemies[i].pos.distance_squared_to(hero_pos)
@@ -113,6 +113,11 @@ func _enemy_defeated() -> void:
 			nearest = distance
 			target_index = i
 			alert = true
+
+
+func pending_groups() -> bool:
+	# Nur die beiden großen Anstürme haben Pausen zwischen den Gruppen.
+	return reserve > 0 and enemies[0].kind in ["gnome", "vampire"]
 
 
 func finished() -> bool:
@@ -250,6 +255,8 @@ func advance(delta: float) -> void:
 
 	if warden.hp == 0:
 		hero.advance(delta, warden, INF, false)
+		if pending_groups():
+			_reinforce(delta)
 		return
 
 	_prepare_enemies(delta)
@@ -493,10 +500,15 @@ func _reinforce(delta: float) -> void:
 				"vampire": kind = "vampire" if reserve % 6 == 0 else "hound"
 			horde = true
 			_add_enemy(kind, point)
+			if warden.hp == 0:
+				target_index = enemies.size() - 1
 			enemies.back().emergence = 0.32
 			reserve -= 1
 			break
-		_arrival += 0.09
+		if pending_groups():
+			_arrival += 0.65 if reserve % 6 == 0 else 0.12
+		else:
+			_arrival += 0.09
 
 
 func _pursue(enemy: Enemy, delta: float) -> Vector2:

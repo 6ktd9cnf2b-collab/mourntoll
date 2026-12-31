@@ -763,6 +763,8 @@ func _horde() -> void:
 
 
 func _enemy() -> void:
+	if _game.warden.hp == 0:
+		return
 	if _game.horde:
 		_horde()
 		return

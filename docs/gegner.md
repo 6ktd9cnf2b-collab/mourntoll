@@ -61,7 +61,10 @@ Flügel nach außen und sinken wieder ins Erdreich. Die
 das Pausieren und die Freigabe des Bodens beim Raumwechsel.
 Im Salzstollen springen Grubengnome aus der zweiten
 Reihe vor. Der Troll schiebt kleinere Gegner zur Seite. In der Gießerei
-stürzen sich Vampire zwischen den Hetzern auf dich. Bleib beim Ausweichen
+stürzen sich Vampire zwischen den Hetzern auf dich. Die 30 Begleiter des
+Grubengnoms und des Vampirs am jeweiligen Eingang rücken in fünf Gruppen
+zu je sechs nach. Auch wenn du eine Gruppe schnell besiegst, kommen die
+übrigen noch aus den Luken. Bleib beim Ausweichen
 in Bewegung. Du kannst weiterhin zwischen den Gegnern hindurchlaufen.
 
 Bei einem Treffer fliegen Splitter in Schlagrichtung. Vampire lösen sich

@@ -171,7 +171,7 @@ func finished() -> bool:
 
 
 func guarded() -> bool:
-	return _delay > 0.0 or game.warden.hp > 0
+	return _delay > 0.0 or game.warden.hp > 0 or game.pending_groups()
 
 
 func ground() -> Dictionary:

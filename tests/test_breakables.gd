@@ -20,6 +20,10 @@ func run(check: Callable) -> void:
 		_variants(scene, props, "barrel", check)
 		_variants(scene, props, "grave", check, 1)
 		_variants(scene, props, "bones", check, 1)
+		for region in ["fen", "frost", "grove"]:
+			for index in [0, 3]:
+				var kind := "ice" if region == "frost" else "stump"
+				_variants(scene, props, kind, check, 1, region, index)
 	scene.sound.stop()
 	scene.queue_free()
 	await tree.process_frame
@@ -103,12 +107,14 @@ func _other_rooms(scene, props, check: Callable) -> void:
 			scene._clear_remains()
 
 
-func _variants(scene, props, kind: String, check: Callable, count := 4) -> void:
+func _variants(scene, props, kind: String, check: Callable, count := 4,
+		region := "", index := 0) -> void:
 	var seen := {}
 	var crypt = scene.get_node("Crypt")
-	var plan = preload("res://game/dungeon.gd").new(42, 0)
-	var room = plan.room(plan.ENTRY)
-	var stairs: Vector2 = plan.stairs(plan.ENTRY)
+	const Dungeon = preload("res://game/dungeon.gd")
+	var plan := Dungeon.new(42, 0, Dungeon.VERSION, region)
+	var room := plan.room(index)
+	var stairs := plan.stairs(index)
 	crypt.build(room, plan.seed_value, stairs, false, 0)
 	for seed_value in [42, 47, 53, 56, 61]:
 		var expected := {}

@@ -8,51 +8,14 @@ const Room = preload("res://game/room.gd")
 const Crypt = preload("res://art/crypt.gd")
 const Effects = preload("res://art/battle_effects.gd")
 const Wrath = preload("res://game/wrath.gd")
-var intact: Dictionary[Vector2, Node3D] = {}
-var flying: Array = []
+var intact: Dictionary[Vector2, MeshInstance3D] = {}
+var flying: Array[Fracture] = []
 var _channel: Channel
 var _room: Room
 var _crypt: Crypt
 var _effects: Effects
 var _pillars: Array[Rect2] = []
 var _cooldown: Dictionary[Vector2, float] = {}
-
-
-# Ein MultiMesh pro Gegenstand, auch im Flug. Nach der Landung bleibt
-# das letzte Bild bis zum Raumwechsel ohne weitere Aktualisierungen stehen.
-class Flight:
-	const DURATION := 0.72
-	var age := 0.0
-	var batch: MultiMesh
-	var starts: Array[Transform3D] = []
-	var ends: Array[Transform3D] = []
-
-	func _init(group: MultiMeshInstance3D, impulse: Vector2, room: Room, crypt: Crypt) -> void:
-		batch = group.multimesh
-		var point := Vector2(group.position.x, group.position.z)
-		for i in batch.instance_count:
-			var start := batch.get_instance_transform(i)
-			var angle := 2.4 * i + point.x
-			var offset := Vector2.from_angle(angle) * (0.76 + 0.39 * sin(7 * i)) + impulse * 0.46
-			if not room.can_step(point, point + offset):
-				offset = Vector2.ZERO
-			var end := point + offset
-			var local := group.transform.affine_inverse() * Vector3(end.x, crypt.floor_height(end), end.y)
-			var size := start.basis.get_scale()
-			var flat := Vector3(maxf(size.x, size.y) * 0.74, minf(0.091, minf(size.x, size.y)), size.z * 0.66)
-			local.y += flat.y * 0.5 + 0.008
-			starts.append(start)
-			ends.append(Transform3D(Basis(Vector3.UP, angle) * Basis.from_scale(flat), local))
-
-	func advance(delta: float) -> bool:
-		age += delta
-		var t := minf(1, age / DURATION)
-		for i in batch.instance_count:
-			var part := starts[i].interpolate_with(ends[i], t)
-			part.origin.y += (3.2 + sin(i)) * t * (1.0 - t)
-			part.basis = Basis(Vector3.RIGHT, TAU * t) * part.basis
-			batch.set_instance_transform(i, part)
-		return t >= 1.0
 
 
 func reset() -> void:
@@ -100,7 +63,7 @@ func build(crypt: Crypt, effects: Effects, room: Room, seed_value: int, entry: V
 			kind = _remnant(room.hall.expedition, intact.size())
 		# Keine zusätzliche Ziehung aus dem Generator für Standorte und Drehungen.
 		var variant := hash([seed_value, point]) % 4 if kind in ["crate", "barrel"] else 0
-		var group := Shapes.create(self, kind, variant, Crypt._ashlar, crypt._masonry)
+		var group := Shapes.create(self, kind, variant)
 		group.set_meta("variant", variant)
 		group.set_meta("kind", kind)
 		group.position = Vector3(point.x, 0, point.y)
@@ -138,10 +101,7 @@ func strike(at: Vector2, radius: float, inner := -1.0) -> void:
 			continue
 		var group := intact[point]
 		intact.erase(point)
-		if group is MeshInstance3D:
-			flying.append(Fracture.new(group, at.direction_to(point), _room, _crypt, _channel))
-		else:
-			flying.append(Flight.new(group, at.direction_to(point), _room, _crypt))
+		flying.append(Fracture.new(group, at.direction_to(point), _room, _crypt, _channel))
 		_effects.mark(group.position, Color("352621"))
 		_effects.add("dust", group.position, Vector3.ZERO, 0.43)
 	for pillar in _pillars:

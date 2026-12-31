@@ -330,10 +330,5 @@ func _person(role: Vector2, angle: float) -> void:
 	if role == RESIDENT:
 		var lamp := Resident.STAFF + Vector3.UP * 1.443
 		_lamp_spot = _frame * lamp
-		_post(lamp - Vector3.UP * 0.122, 0.089, 0.101, 0.242, LIGHT, 8, true)
-		_post(lamp - Vector3.UP * 0.158, 0.062, 0.121, 0.058, BRONZE)
-		_post(lamp + Vector3.UP * 0.121, 0.136, 0.04, 0.09, SHADE)
-		for i in 4:
-			var post := lamp + Vector3.BACK.rotated(Vector3.UP, i * PI / 2) * 0.101
-			_post(post - Vector3.UP * 0.125, 0.012, 0.012, 0.25, SHADE)
+		_fixture(_lamp_spot, LIGHT, _frame.basis.scaled(Vector3.ONE * 0.6))
 		_light(lamp + Vector3(0.17, 0.11, 0.085), FIRE, 1.45, 3.65)

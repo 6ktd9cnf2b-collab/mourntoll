@@ -34,6 +34,13 @@ func run(check: Callable) -> void:
 		"Rabans Hammer sitzt am Griffpunkt und zeigt nach oben")
 	check.call(anvil and anvil.get_aabb().end.y > 1.0 and village.has_node("Hearth"),
 		"Amboss und Esse bleiben neben Raban sichtbar")
+	const Models = preload("res://art/models.gd")
+	const Fixtures = preload("res://art/fixtures.glb")
+	for id in ["Cage", "Glass"]:
+		var part := Models.mesh(Fixtures, id)
+		check.call(village.get_children().any(func(node):
+			return node is MeshInstance3D and node.mesh == part and node.position.is_equal_approx(village._lamp_spot)),
+			"Odos Stab trägt die Laterne am Flugziel des Nachtpfaues · " + id)
 	_portraits(tree, village, check)
 	village.free()
 

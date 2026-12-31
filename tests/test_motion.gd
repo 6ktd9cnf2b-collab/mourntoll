@@ -27,6 +27,7 @@ func run(check: Callable) -> void:
 	await tree.physics_frame
 	scene.set_physics_process(false)
 	_corners(scene, check)
+	_brake_in_turn(scene, check)
 	scene.journey.explore("fen")
 	scene._start()
 	await tree.process_frame
@@ -110,6 +111,40 @@ func _corners(scene: Duel, check: Callable) -> void:
 			check.call(foe.basis.z.angle_to(Vector3.BACK) < 0.32, "Auch die Wache dreht ohne Sprung")
 	check.call(-foe.basis.z.normalized().dot(Vector3.RIGHT) > 0.999,
 		"Nach einem kurzen Schritt richtet die Wache den Körper zu Ende aus")
+
+
+func _brake_in_turn(scene: Duel, check: Callable) -> void:
+	var hero := scene.hero
+	var step := Duel.Encounter.HERO_SPEED * DT
+	for strike in [false, true]:
+		var drift := 0.0
+		var jump := 0.0
+		# Beide Standbeine und den Übergang in die Flugphase erfassen.
+		for approach in [44, 56, 59]:
+			var actor := Duel.Fighter.new(Duel.Fighter.HERO)
+			hero.reset()
+			hero.transform = Transform3D.IDENTITY
+			var point := Vector2.ZERO
+			for tick in approach + 4:
+				point += (Vector2.UP if tick < approach else Vector2.DOWN) * step
+				scene._pose(hero, actor, point, Vector2.INF, DT)
+			if strike:
+				actor.begin_attack()
+				scene.game.attacking = true
+			for tick in 18:
+				var before := [hero._feet[0].global_position, hero._feet[1].global_position]
+				actor.advance_attack(DT, scene.game.warden, false)
+				scene._pose(hero, actor, point, point + Vector2.DOWN, DT)
+				for i in 2:
+					var foot := hero._feet[i].global_position
+					var travel := foot.distance_to(before[i])
+					jump = maxf(jump, travel)
+					if foot.y <= 0.071 and before[i].y <= 0.071:
+						drift = maxf(drift, travel)
+			scene.game.attacking = false
+		var action := "Ausholen" if strike else "Anhalten"
+		check.call(drift < 0.005 and jump < 0.26,
+			"%s in der Kehre ohne Gleiten (%.3f m) und Fußsprung (%.3f m)" % [action, drift, jump])
 
 
 func _change_target(scene: Duel, check: Callable) -> void:

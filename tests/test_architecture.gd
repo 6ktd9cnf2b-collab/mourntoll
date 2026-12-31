@@ -17,6 +17,9 @@ func run(check: Callable) -> void:
 			var bounds := AABB()
 			for transform in wall._boxes + front._profiles.transforms + front._rocks.transforms:
 				bounds = bounds.merge(transform * AABB(-Vector3.ONE * 0.5, Vector3.ONE))
+			for mesh in wall._models:
+				for transform in wall._models[mesh].transforms:
+					bounds = bounds.merge(transform * mesh.get_aabb())
 			check.call(bounds.end.z < Room.RADIUS and bounds.end.y > 2.4,
 				"Die hohe Rückwand bleibt außerhalb der Laufwege auf Ebene %d" % depth)
 			check.call(bounds.position.x >= -0.001 and bounds.end.x <= length + 0.001,
@@ -25,8 +28,8 @@ func run(check: Callable) -> void:
 			for child in wall.get_children():
 				if child is MultiMeshInstance3D and child.multimesh.mesh is CylinderMesh:
 					profiles += child.multimesh.instance_count
-			check.call(profiles > 0 and profiles == front._profiles.transforms.size(),
-				"Rundsäulen, Seile und Ofenrohre nutzen gebündelte Rundprofile")
+			check.call((profiles > 0 or depth == 0) and profiles == front._profiles.transforms.size(),
+				"Seile und Ofenrohre nutzen gebündelte Rundprofile")
 			wall.free()
 	_deposits(check)
 

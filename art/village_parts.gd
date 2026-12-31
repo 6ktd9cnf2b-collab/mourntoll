@@ -111,6 +111,16 @@ func _post(foot: Vector3, base: float, rim: float, height: float, color: Color,
 		previous = radial
 
 
+func _fixture(at: Vector3, tint: Color, frame := Basis.IDENTITY) -> void:
+	const Library = preload("res://art/models.gd")
+	const FIXTURES = preload("res://art/fixtures.glb")
+	Library.place(self, FIXTURES, "Cage", at, frame)
+	var lamp := StandardMaterial3D.new()
+	lamp.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lamp.albedo_color = tint * Color(1.5, 1.5, 1.5)
+	Library.place(self, FIXTURES, "Glass", at, frame, lamp)
+
+
 func _light(point: Vector3, color: Color, energy: float, radius: float) -> void:
 	var lamp := OmniLight3D.new()
 	lamp.position = _frame * point

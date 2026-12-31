@@ -6,6 +6,7 @@ const Descent = preload("res://game/descent.gd")
 
 
 func run(check: Callable) -> void:
+	_fixtures(check)
 	_gates(check)
 	_halls(check)
 
@@ -83,3 +84,26 @@ func _gates(check: Callable) -> void:
 			if child is MultiMeshInstance3D:
 				check.call(child.multimesh.visible_instance_count == 0, "Lukenflügel vollständig versenkt")
 		hatch.free()
+
+
+func _fixtures(check: Callable) -> void:
+	var source := _library("fixtures", ["Brazier", "Holder", "Cage", "Glass", "Pendant",
+		"Candle", "WickLight", "Link", "RedBanner", "BlueBanner", "RustBanner"], check)
+	if not source:
+		return
+	var crypt := Crypt.new()
+	for depth in 3:
+		var plan := Descent.new(42).floors[depth].plan
+		for i in [Descent.Dungeon.ENTRY, Descent.Dungeon.EXIT]:
+			crypt.build(plan.room(i), plan.seed_value + i, plan.stairs(i),
+				i == Descent.Dungeon.EXIT, depth)
+			var gate := crypt.get_node("Gate")
+			var part := "Brazier" if i == Descent.Dungeon.EXIT else "Candle"
+			var group: MultiMeshInstance3D
+			for child in gate.get_children():
+				if child is MultiMeshInstance3D and child.multimesh.mesh == Models.mesh(source, part):
+					group = child
+			check.call(group != null and group.material_override == crypt._cover
+				and group.multimesh.instance_count == (2 if part == "Brazier" else 12),
+				"Feuerschalen und Kerzen markieren die beiden Treppen und blenden mit dem Tor aus")
+	crypt.free()

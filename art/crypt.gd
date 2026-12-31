@@ -19,6 +19,7 @@ const Architecture = preload("res://art/architecture.gd")
 const Outcrop = preload("res://art/outcrop.gd")
 const Models = preload("res://art/models.gd")
 const GATES = preload("res://art/gates.glb")
+const FIXTURES = preload("res://art/fixtures.glb")
 const HALLS = preload("res://art/halls.glb")
 const SLATE := Color("736655")
 const TRIM := Color("988771")
@@ -229,8 +230,8 @@ func _wall_lights(room: Room) -> void:
 		var back := Vector3(side * 4, 1.65, _area.position.y + 0.4)
 		if _depth == 0:
 			# Die Halter sitzen hinter den Schalen in den Wandfugen.
-			_box(left - Vector3(0.39, 0.42, 0), Vector3(0.82, 0.12, 0.14), IRON)
-			_box(back - Vector3(0, 0.42, 0.39), Vector3(0.14, 0.12, 0.82), IRON)
+			_model(FIXTURES, "Holder", left, Basis(Vector3.UP, PI / 2))
+			_model(FIXTURES, "Holder", back)
 			_brazier(left, not _hall or side == 1)
 			_brazier(back, not _hall or side == -1)
 		elif _hall:
@@ -895,20 +896,7 @@ func _light(point: Vector3, parent: Node3D = self, strength := 1.0) -> OmniLight
 
 func _brazier(point: Vector3, illuminate := true) -> MeshInstance3D:
 	braziers.append(point)
-	# Auf dem Schaft trägt ein genieteter Eisenkorb das Kohlebett.
-	for i in 2:
-		_box(point - Vector3.UP * 0.32, Vector3(0.14, 0.36, 0.14), IRON, i * PI / 4)
-		_box(point - Vector3.UP * 0.455, Vector3(0.29, 0.09, 0.29), BRASS, i * PI / 4)
-		_box(point - Vector3.UP * 0.214, Vector3(0.186, 0.055, 0.186), BRASS, i * PI / 4)
-	for i in 12:
-		var frame := Basis(Vector3.UP, i * TAU / 12)
-		var edge := point + frame.z * 0.265
-		_stone(edge, Vector3(0.147, 0.056, 0.038), BRASS, frame)
-		_stone(point + frame.z * 0.169 - frame.y * 0.083,
-			Vector3(0.136, 0.246, 0.057), IRON, frame * Basis(Vector3.RIGHT, 0.92))
-		if i % 2 == 0:
-			_stone(edge + frame.z * 0.025, Vector3.ONE * 0.034, TRIM, frame)
-	_box(point, Vector3(0.332, 0.04, 0.33), EMBER, PI / 4)
+	_model(FIXTURES, "Brazier", point)
 	if illuminate:
 		_light(point + Vector3.UP * 0.32)
 	var flame := MeshInstance3D.new()

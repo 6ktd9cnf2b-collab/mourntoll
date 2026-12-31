@@ -25,9 +25,8 @@ static func sarcophagus(f, base: Vector3) -> void:
 			Vector3(0.84, 0.39, -0.07), Vector3(-0.11, 0.17, 0.64),
 			Vector3(0.03, 0.32, 0.51), Vector3(0.13, 0.23, 0.72)]:
 		var foot := base + frame * Vector3(candle.x, 0.34, candle.z)
-		f._stone(foot + Vector3.UP * candle.y * 0.5, Vector3(0.095, candle.y, 0.095), PALE, frame)
-		f._stone(foot + Vector3.UP * (candle.y + 0.06), Vector3(0.064, 0.12, 0.064),
-			f.EMBER, frame * Basis(Vector3.BACK, 0.22))
+		f._model(f.FIXTURES, "Candle", foot, frame * Basis.from_scale(Vector3(1.34, candle.y / 0.2, 1.34)))
+		f._model(f.FIXTURES, "WickLight", foot + Vector3.UP * candle.y, frame.scaled(Vector3.ONE * 1.6))
 
 
 static func mourner(base: Vector3, material: ShaderMaterial) -> MeshInstance3D:

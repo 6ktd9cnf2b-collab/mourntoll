@@ -212,7 +212,8 @@ func _landmarks(crypt: Probe, check: Callable) -> void:
 			check.call(crypt.find_children("*", "OmniLight3D", true, false).size() <= 8,
 				"Die Feuer passen in das Lichtbudget des Mobile-Renderers")
 			var group := crypt.get_node_or_null(names[depth]) as MultiMeshInstance3D
-			check.call(group in crypt._obstacles and group.get_child(0) is OmniLight3D,
+			check.call(group in crypt._obstacles
+				and group.find_children("*", "OmniLight3D", false, false).size() == 1,
 				"%s und sein Licht gehören zum selben ausblendbaren Hindernis" % names[depth])
 			if not group:
 				continue

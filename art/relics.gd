@@ -102,15 +102,11 @@ static func _candles(f, site: Transform3D, rng: RandomNumberGenerator, count: in
 		var height := rng.randf_range(0.064, 0.245 if count == 3 else 0.35)
 		var spread := (i - (count - 1) * 0.5) * 0.076 + rng.randf_range(-0.013, 0.013)
 		var at := Vector3(spread, 0, rng.randf_range(0.018, 0.069) * (-1 if i % 2 else 1))
-		var wax := Color("f2deb4")
-		for angle: float in [0, PI / 4]:
-			_part(f, site, at + Vector3.UP * height * 0.5, Vector3(0.059, height, 0.059),
-				wax, Basis(Vector3.UP, angle))
-		_part(f, site, at + Vector3(0.017, height * 0.83, 0.025), Vector3(0.015, height * 0.34, 0.02), wax)
+		var wax := site.basis * Basis.from_scale(Vector3(0.82, height / 0.2, 0.82))
+		f._model(f.FIXTURES, "Candle", site * at, wax)
 		if i % 3 != 1:
-			_part(f, site, at + Vector3.UP * (height + 0.035), Vector3(0.032, 0.05, 0.03), f.EMBER)
-			_part(f, site, at + Vector3.UP * (height + 0.065), Vector3(0.015, 0.043, 0.014),
-				f.EMBER, Basis(Vector3.BACK, rng.randf_range(-0.2, 0.2)))
+			var sway := site.basis * Basis(Vector3.BACK, rng.randf_range(-0.2, 0.2))
+			f._model(f.FIXTURES, "WickLight", site * (at + Vector3.UP * height), sway)
 
 
 static func _pit(f, site: Transform3D, winch: bool, rng: RandomNumberGenerator) -> void:

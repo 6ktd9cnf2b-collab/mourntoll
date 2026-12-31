@@ -118,9 +118,10 @@ func _niche(at: Vector3, pattern: int) -> void:
 	_room._model(_room.HALLS, ["Grille", "Votive", "Seal"][pattern], _wall * at, _wall.basis)
 	for i in _rng.randi_range(2, 5):
 		var foot := at + Vector3(0.62 - i * 0.088, 0.6, 0.024)
-		var wick := foot + Vector3.UP * _rng.randf_range(0.07, 0.30)
-		_rod(foot, wick, 0.034, Color("dcc498"))
-		_rod(wick, wick + Vector3.UP * 0.07, 0.021, _room.EMBER)
+		var height := _rng.randf_range(0.07, 0.30)
+		var wax := _wall.basis * Basis.from_scale(Vector3(1, height / 0.2, 1))
+		_room._model(_room.FIXTURES, "Candle", _wall * foot, wax)
+		_room._model(_room.FIXTURES, "WickLight", _wall * (foot + Vector3.UP * height), _wall.basis)
 
 
 func _tunnel(length: int) -> void:
@@ -175,12 +176,9 @@ func _support(x: float, span: float) -> void:
 		_rod(previous, point, 0.027, BRASS)
 		previous = point
 	var lamp := top + Vector3(0, -sag - 0.24, 0.2)
-	_rod(lamp - Vector3.UP * 0.18, lamp + Vector3.UP * 0.18, 0.114, _room.EMBER)
-	for edge: int in [-1, 1]:
-		_rod(lamp + Vector3.UP * edge * 0.18, lamp + Vector3.UP * edge * 0.24, 0.166, IRON)
-	for j in 6:
-		var point := lamp + Vector3.BACK.rotated(Vector3.UP, j * TAU / 6) * 0.13
-		_rod(point - Vector3.UP * 0.18, point + Vector3.UP * 0.18, 0.016, IRON)
+	var frame := _wall.basis.scaled(Vector3.ONE * 0.76)
+	_room._model(_room.FIXTURES, "Pendant", _wall * lamp, frame)
+	_room._model(_room.FIXTURES, "Glass", _wall * lamp, frame, _room.EMBER.linear_to_srgb())
 
 
 func _smelter(length: int) -> void:

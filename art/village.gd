@@ -268,9 +268,7 @@ func _barrel(point: Vector3) -> void:
 
 
 func _lantern(point: Vector3) -> void:
-	_post(point - Vector3.UP * 0.19, 0.14, 0.17, 0.36, LIGHT, 6, true)
-	_post(point + Vector3.UP * 0.17, 0.23, 0.07, 0.15, SHADE, 6)
-	_post(point - Vector3.UP * 0.26, 0.18, 0.19, 0.08, SHADE, 6)
+	_fixture(_frame * point, LIGHT, _frame.basis.scaled(Vector3.ONE * 0.87))
 
 
 func _well() -> void:

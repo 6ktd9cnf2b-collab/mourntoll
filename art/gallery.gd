@@ -180,28 +180,17 @@ static func _pendant(f, top: Vector3, frame: Basis) -> Vector3:
 	var links := maxi(4, roundi((top.y - 3.23) / 0.143))
 	_chain(f, top, frame, links)
 	var lamp := top - Vector3.UP * (links * 0.143 + 0.29)
-	for side: int in [-1, 1]:
-		f._stone(lamp + Vector3.UP * side * 0.31, Vector3(0.56, 0.12, 0.56), BRONZE, frame)
-		f._stone(lamp, Vector3(0.3, 0.56, 0.3), f.EMBER, Basis(Vector3.UP, side * PI / 8))
-		for edge: int in [-1, 1]:
-			f._box(lamp + Vector3(side * 0.19, 0, edge * 0.19), Vector3(0.052, 0.59, 0.052), IRON)
+	f._model(f.FIXTURES, "Pendant", lamp, frame)
+	f._model(f.FIXTURES, "Glass", lamp, frame.scaled(Vector3.ONE * 1.1), f.EMBER.linear_to_srgb())
 	return lamp
 
 
 static func _standard(f, cap: Vector3, frame: Basis) -> void:
 	var bar := cap + frame * Vector3(0, -0.34, 0.67)
-	var cloth: Color = [Color("761e2c"), Color("295161"), Color("8c3d21")][f._depth]
-	f._stone(bar, Vector3(1.58, 0.09, 0.096), BRONZE, frame)
-	for i in range(-6, 7):
-		var length: float = 2.8 - absf(i) * 0.12 - f._rng.randf_range(0.01, 0.22)
-		var top := bar + frame * Vector3(i * 0.081, 0, 0.04 * sin(i * 1.8))
-		f._stone(top - Vector3.UP * length * 0.5, Vector3(0.085, length, 0.067),
-			BRONZE if absi(i) == 5 else cloth, frame)
-	# Die gesprungene Glocke auf dem ausgefransten Tuch.
-	for i in 6:
-		var row := bar + frame * Vector3(0, -0.67 - i * 0.091, 0.092)
-		f._stone(row, Vector3(0.19 + i * i * 0.016, 0.09, 0.022), BRONZE, frame)
-	f._stone(bar + frame * Vector3(0, -1.26, 0.096), Vector3.ONE * 0.117, PALE, frame)
+	# Die dreizehn Fransen sind jetzt Teil des Tuchs. Die Zufallsfolge bleibt gleich.
+	for i in 13:
+		f._rng.randf()
+	f._model(f.FIXTURES, ["RedBanner", "BlueBanner", "RustBanner"][f._depth], bar, frame)
 
 
 static func _course(f, at: Vector3, radius: float, width: float, height: float, offset: float, tint: Color) -> void:
@@ -237,9 +226,7 @@ static func _chain(f, at: Vector3, frame: Basis, links: int) -> void:
 	for i in links:
 		var pivot := at - Vector3.UP * 0.143 * i
 		var turn := frame * Basis(Vector3.UP, PI / 2 if i % 2 else 0)
-		for side: int in [-1, 1]:
-			f._stone(pivot + turn.x * side * 0.044, Vector3(0.027, 0.17, 0.027), TARNISH, turn)
-			f._stone(pivot + turn.y * side * 0.091, Vector3(0.104, 0.028, 0.028), BRONZE, turn)
+		f._model(f.FIXTURES, "Link", pivot, turn)
 
 
 static func _gate(f, hall: Hall, is_exit: bool) -> void:

@@ -183,8 +183,7 @@ func _door(center: Vector2, axis: Vector2) -> void:
 		_post(post, 0.29, 0.235, 1.27, STONE if _frost else BARK)
 		for y in [0.09, 1.14]:
 			_post(post + Vector3.UP * y, 0.315, 0.315, 0.089, BRASS)
-		_post(post + Vector3.UP * 1.27, 0.179, 0.088, 0.35, _tint, 6, true)
-		_post(post + Vector3.UP * 1.62, 0.22, 0.026, 0.245, BRASS)
+		_fixture(post + Vector3.UP * 1.51, _tint, turn.scaled(Vector3.ONE * 0.81))
 	var inside := center - axis
 	_light(Vector3(inside.x, 1.73, inside.y), Color("ffac56"), 3.8, 5.4)
 
@@ -281,6 +280,10 @@ func _dress(room: Room) -> void:
 
 func _shrine() -> void:
 	# Kerzen in einer schmalen Fassung lassen die Fläche am Fund frei.
+	const Library = preload("res://art/models.gd")
+	const FIXTURES = preload("res://art/fixtures.glb")
+	var candles := Architecture.Parts.new()
+	var flames := Architecture.Parts.new()
 	for i in 12:
 		var turn := Basis(Vector3.UP, TAU * i / 12)
 		var p := turn.x * 1.86
@@ -289,8 +292,14 @@ func _shrine() -> void:
 		for j in 3:
 			var height := _rng.randf_range(0.13, 0.35)
 			var foot := p + turn.z * j * 0.13
-			_post(foot, 0.053, 0.049, height, Color("efbd87"), 6)
-			_post(foot + Vector3.UP * height, 0.047, 0.004, 0.097, Color("ffae57"), 6, true)
+			var scale := Basis.from_scale(Vector3(1.33, height / 0.2, 1.33))
+			candles.add(Transform3D(scale, foot), Color.WHITE)
+			flames.add(Transform3D(turn, foot + Vector3.UP * height), Color.WHITE)
+	candles.build(self, Library.mesh(FIXTURES, "Candle"), Library.Sculpture.raiment())
+	var unlit := StandardMaterial3D.new()
+	unlit.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	unlit.albedo_color = Color(1.89, 0.93, 0.41)
+	flames.build(self, Library.mesh(FIXTURES, "WickLight"), unlit)
 	for i in 8:
 		var basis := Basis(Vector3.UP, TAU * i / 8)
 		for side: int in [-1, 1]:

@@ -130,13 +130,7 @@ func _walkway(side: int) -> void:
 
 
 func _lamp(at: Vector3, tint: Color) -> void:
-	_post(at + Vector3.DOWN * 0.31, 0.19, 0.19, 0.09, ROOF, 6)
-	_post(at + Vector3.DOWN * 0.22, 0.14, 0.18, 0.41, tint, 6, true)
-	for side: int in [-1, 1]:
-		var bar := at + Vector3(side * 0.077, 0, 0.149)
-		_box(bar, Vector3(0.021, 0.45, 0.027), ROOF, Basis(Vector3.BACK, -side * 0.068))
-	_post(at + Vector3.UP * 0.19, 0.25, 0.022, 0.24, ROOF, 6)
-	_post(at + Vector3.UP * 0.41, 0.036, 0.043, 0.071, COPPER, 6)
+	_fixture(at, tint)
 	_light(at, tint, 2.7, 4.5)
 
 

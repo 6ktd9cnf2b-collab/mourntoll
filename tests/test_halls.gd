@@ -76,6 +76,7 @@ func _camera(check: Callable) -> void:
 	scene.sound.muted = true
 	scene.journey.depart()
 	scene._begin()
+	_fade(scene, check)
 	var hud := scene.get_node("HUD")
 	var ring: PlaneMesh = scene.threat.get_child(0).mesh
 	var stairs: Array[AABB] = scene.game.room.hall.treads
@@ -118,11 +119,45 @@ func _camera(check: Callable) -> void:
 	scene.descent.entered.disconnect(scene._save)
 	var known: Array[int] = [Dungeon.ENTRY]
 	scene.descent.restore(Dungeon.HUB, known, false, 100)
+	var well := scene.get_node("Crypt/DarkWell") as MultiMeshInstance3D
+	check.call(well.visible and not well.get_instance_shader_parameter("fade_out"),
+		"Ein neuer Raum übernimmt keine laufende Überblendung")
 	check.call(ring.material.get_shader_parameter("landing_height") == 0.0,
 		"Die Wegscheide übernimmt keine unsichtbaren Stufen")
 	scene.sound.stop()
 	scene.queue_free()
 	await tree.process_frame
+
+
+func _fade(scene, check: Callable) -> void:
+	var well := scene.get_node("Crypt/DarkWell") as MultiMeshInstance3D
+	var water := well.get_node("Water") as MeshInstance3D
+	var center: Vector2 = scene.game.room.hall.wells[0].get_center()
+	var start: Vector2 = scene.game.hero_pos
+	scene.game.hero_pos = center - Vector2(2, 2)
+	scene._update_view(0.06)
+	var half: Variant = well.get_instance_shader_parameter("fade_out")
+	check.call(well.visible and half is float and half > 0.0 and half < 1.0
+		and water.get_instance_shader_parameter("fade_out") == half,
+		"Brunnen und Wasser blenden gemeinsam aus")
+	scene._open_pause()
+	scene._physics_process(1.0)
+	check.call(well.get_instance_shader_parameter("fade_out") == half, "Pause hält die Überblendung an")
+	scene.pause_menu.close()
+	scene.game.hero_pos = start
+	scene._update_view(0.04)
+	var reverse: Variant = well.get_instance_shader_parameter("fade_out")
+	check.call(reverse is float and reverse > 0.0 and reverse < half, "Umkehren blendet ohne Sprung ein")
+	scene.game.hero_pos = center - Vector2(2, 2)
+	scene._update_view(0.15)
+	check.call(not well.visible and not scene.game.room.walkable(center), "Freie Sicht bei voller Deckung")
+	scene.game.hero_pos = start
+	scene._update_view(0.07)
+	var back: Variant = well.get_instance_shader_parameter("fade_out")
+	check.call(well.visible and back is float and back > 0.0 and back < 1.0, "Der Brunnen kehrt weich zurück")
+	scene._update_view(0.2)
+	check.call(well.visible and well.get_instance_shader_parameter("fade_out") == 0.0,
+		"Nach dem Einblenden ist der Aufbau wieder vollständig sichtbar")
 
 
 func _scroll(scene: Node, button: MouseButton) -> void:

@@ -87,7 +87,7 @@ func _pages() -> int:
 func _choose(row: int) -> void:
 	_selected = _items[_page * ROWS + row]
 	_receipt = ""
-	_trade.text = ("Verkaufen" if _selling else "Kaufen") + " für %d Münzen" % _price(_selected)
+	_trade.text = ("Verkaufen" if _selling else "Kaufen") + " für %d Gold" % _price(_selected)
 	_trade.show()
 	_trade.disabled = not _problem().is_empty()
 	queue_redraw()
@@ -101,7 +101,7 @@ func _problem() -> String:
 	if _selling:
 		return "Die Geldbörse ist voll." if _pack.gold + _selected.resale > Inventory.MAX_GOLD else ""
 	if _pack.gold < _selected.price:
-		return "Du hast zu wenig Münzen."
+		return "Du hast zu wenig Gold."
 	if not _pack.copy().pickup(_selected):
 		return "Im Rucksack fehlt Platz."
 	return ""
@@ -114,7 +114,7 @@ func _commit() -> void:
 	if not ok:
 		return
 	var action := "verkauft" if _selling else "gekauft"
-	_receipt = "%s für %d Münzen %s." % [_selected.title, _price(_selected), action]
+	_receipt = "%s für %d Gold %s." % [_selected.title, _price(_selected), action]
 	_refresh()
 	_back.grab_focus()
 	changed.emit()
@@ -124,6 +124,7 @@ func _draw() -> void:
 	if not _pack:
 		return
 	_window(NAMES[_merchant], 133)
+	draw_line(Vector2(536, 142), Vector2(536, 625), EDGE)
 	Portrait.draw(self, _portrait, Vector2(78, 61), 33.0)
 	var x := 282 if _selling else 48
 	draw_line(Vector2(x, 183), Vector2(x + 222, 183), MINT, 3)
@@ -140,7 +141,7 @@ func _draw() -> void:
 		var y := area.get_center().y
 		_icon(Vector2(86, y), item, 48)
 		_text(128, y + 6, item.title + ("  ◆" if item.rare else ""), 19, PAPER)
-		_text(380, y + 6, "%d Münzen" % _price(item), 17, GOLD)
+		_text(380, y + 6, "%d Gold" % _price(item), 17, GOLD)
 	if _pages() > 1:
 		_text(251, 634, "%d / %d" % [_page + 1, _pages()], 18, PAPER)
 	_details()
@@ -176,4 +177,4 @@ func _details() -> void:
 		_text(578, 482, problem, 21, Color("ffbf76"))
 	else:
 		var balance := _pack.gold + (item.resale if _selling else -item.price)
-		_text(578, 482, "Danach hast du %s." % _coins(balance), 20, PAPER)
+		_text(578, 482, "Danach hast du %d Gold." % balance, 20, PAPER)

@@ -8,7 +8,7 @@ const Inventory = preload("res://game/inventory.gd")
 const Journey = preload("res://game/journey.gd")
 const Loot = preload("res://game/loot.gd")
 const Skills = preload("res://game/skills.gd")
-const VERSION := 8
+const VERSION := 9
 const MAX_GROUND := 64
 const ROOMS := ["entry", "junction", "shaft", "tomb", "chamber"]
 
@@ -17,15 +17,16 @@ static func encode(trip: Journey) -> Dictionary:
 	var bag := trip.inventory
 	var items := []
 	for slot in bag.equipped:
-		items.append(_item(bag.equipped[slot], slot))
+		var item := bag.equipped[slot]
+		items.append(_item(item, slot, Vector2.ZERO, bag.quick_key(item)))
 	for item in bag.bag:
-		items.append(_item(item, "bag", Vector2(bag.bag[item])))
+		items.append(_item(item, "bag", Vector2(bag.bag[item]), bag.quick_key(item)))
 	var result := {
 		"version": VERSION, "hero": bag.calling, "quest": "find_bell", "completed": trip.completed,
 		"returned": trip.returned, "spoke": trip.spoke, "seed": trip.seed_value,
 		"freed": trip.freed.duplicate(),
 		"xp": trip.skills.xp, "active": trip.skills.active, "gold": bag.gold,
-		"items": items, "level": null,
+		"mana": trip.skills.mana, "items": items, "level": null,
 	}
 	var run := trip.run
 	if run:
@@ -53,9 +54,13 @@ static func _encode_floor(state: FloorState) -> Dictionary:
 	return {"visited": visited, "ground": ground}
 
 
-static func _item(item: Loot, place: String, point := Vector2.ZERO) -> Dictionary:
-	return {"id": item.id, "affix": item.affix, "bonus": item.bonus,
+static func _item(item: Loot, place: String, point: Vector2, quick := 0) -> Dictionary:
+	var row := {"id": item.id, "affix": item.affix, "bonus": item.bonus,
 		"place": place, "x": point.x, "y": point.y}
+	# Die Taste gehört zum einzelnen Fund, auch bei zwei identischen Waffen.
+	if quick:
+		row.quick = quick
+	return row
 
 
 static func decode(source: Variant) -> Journey:
@@ -67,6 +72,10 @@ static func decode(source: Variant) -> Journey:
 		data.spoke = false
 	if data.version < 4:
 		data.completed = false
+	if data.version < 9:
+		data.mana = Skills.MAX_MANA
+	if not _int_in(data.get("mana"), 0, Skills.MAX_MANA):
+		return null
 	if not data.get("hero") is String or not data.get("quest") is String:
 		return null
 	if data.version < 5 and data.hero != Calling.PILGRIM:
@@ -99,14 +108,15 @@ static func decode(source: Variant) -> Journey:
 	trip.inventory.gold = int(data.gold)
 	trip.skills.xp = int(data.xp)
 	trip.skills.active = data.active
-	if not _unpack(trip.inventory, data.get("items")):
+	trip.skills.mana = int(data.mana)
+	if not _unpack(trip.inventory, data.get("items"), data.version < 9):
 		return null
 	if data.level != null and not _restore_level(trip, data.level, int(data.version)):
 		return null
 	return trip
 
 
-static func _unpack(pack: Inventory, items: Variant) -> bool:
+static func _unpack(pack: Inventory, items: Variant, legacy: bool) -> bool:
 	if not items is Array or items.size() > Inventory.GRID.x * Inventory.GRID.y + 2:
 		return false
 	for row in items:
@@ -117,7 +127,7 @@ static func _unpack(pack: Inventory, items: Variant) -> bool:
 			if not _int_in(row.x, 0, Inventory.GRID.x - 1) or not _int_in(row.y, 0, Inventory.GRID.y - 1):
 				return false
 			# Dieselben Platzregeln wie bei der Aufnahme und im Rucksack anwenden.
-			if not pack.pickup(item) or not pack.move_item(item, Vector2i(int(row.x), int(row.y))):
+			if not pack.pickup(item, false) or not pack.move_item(item, Vector2i(int(row.x), int(row.y))):
 				return false
 		elif row.place in [Loot.WEAPON, Loot.ARMOR] and item.slot == row.place:
 			if pack.equipped.has(item.slot):
@@ -125,6 +135,14 @@ static func _unpack(pack: Inventory, items: Variant) -> bool:
 			pack.equipped[item.slot] = item
 		else:
 			return false
+		if legacy:
+			pack.fill_quick(item)
+		elif row.has("quick"):
+			if not _int_in(row.quick, Inventory.GEAR_KEYS.front(), Inventory.GEAR_KEYS.back()):
+				return false
+			var key := int(row.quick)
+			if pack.shortcuts.has(key) or not pack.assign_quick(key, item):
+				return false
 	return true
 
 
@@ -217,7 +235,7 @@ static func _restore_floor(state: FloorState, data: Variant, has_chamber: bool) 
 		items.clear()
 	for row in data.ground:
 		var item := _read_item(row)
-		if not item or not row.place in ROOMS:
+		if not item or not row.place in ROOMS or row.has("quick"):
 			return false
 		var point := Vector2(row.x, row.y)
 		var room_index := ROOMS.find(row.place)

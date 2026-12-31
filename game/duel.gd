@@ -5,6 +5,7 @@ const Descent = preload("res://game/descent.gd")
 const Dungeon = preload("res://game/dungeon.gd")
 const Encounter = preload("res://game/encounter.gd")
 const Journey = preload("res://game/journey.gd")
+const Inventory = preload("res://game/inventory.gd")
 const SaveStore = preload("res://game/save_store.gd")
 const Fighter = preload("res://game/fighter.gd")
 const WarningArea = preload("res://art/warning.gd")
@@ -101,6 +102,7 @@ func _ready() -> void:
 	menu.visibility_changed.connect(_pause)
 	$HUD.restart.connect(_restart)
 	$HUD.bag_requested.connect(_toggle_bag)
+	$HUD.quick_requested.connect(_quick)
 	$HUD.sound_requested.connect(_open_mixer)
 	if not sound.levels.load_settings():
 		sound.levels.master = 0.0
@@ -126,7 +128,7 @@ func _ready() -> void:
 		var place: String = $HUD.place(_resume.run) if _resume.run else "Dorf"
 		if _resume.completed:
 			place = "Abschluss · " + place
-		detail = "%s  ·  Stufe %d  ·  %d Münzen" % [place, _resume.skills.level(), _resume.inventory.gold]
+		detail = "%s  ·  Stufe %d  ·  %d Gold" % [place, _resume.skills.level(), _resume.inventory.gold]
 	menu.show_title(detail, store.message, store.locked)
 
 
@@ -136,6 +138,8 @@ func _new_game() -> void:
 		if arg.begins_with("--seed="):
 			value = Dungeon.parse_seed(arg.trim_prefix("--seed="))
 	journey = Journey.new(DEFAULT_SEED if value < 0 else value)
+	for i in 2:
+		journey.inventory.pickup(Loot.make("tonic"))
 	_begin()
 	_save()
 	if value < 0:
@@ -318,7 +322,7 @@ func _guardian_impact(foe: Enemy) -> void:
 
 
 func _win(gold: int, xp: int, explanation: String) -> void:
-	var text := "+%d Münzen" % gold
+	var text := "+%d Gold" % gold
 	if descent.current == Dungeon.CHAMBER:
 		text = "Namenstafel geborgen   ·   " + text
 		sound.enter_room(Vector2.INF, descent.depth)
@@ -461,13 +465,15 @@ func _refresh_loot() -> void:
 
 func _inspect(item: Loot) -> void:
 	sound.play(&"loot", game.hero_pos)
-	panel.open(journey.inventory, item, game.hero)
+	$HUD.refresh_quick()
+	panel.open(journey.inventory, item, game.hero, true, journey.skills.mana)
 	_save()
 
 
 func _change() -> void:
 	journey.inventory.apply_to(game.hero)
 	_dress()
+	$HUD.refresh_quick()
 	if in_village():
 		game.hero.hp = game.hero.max_hp
 	_save()
@@ -490,7 +496,44 @@ func _pause() -> void:
 	if _paused() and descent:
 		game.release()
 	sound.suspend(_paused() and not mixer.visible)
-	$HUD.block_controls(_paused())
+	$HUD.block_controls(_paused(), panel.visible)
+
+
+func _quick(key: int) -> void:
+	if panel.visible:
+		panel.assign_quick(key)
+		return
+	if _paused() or (descent and descent.finished()):
+		return
+	var pack := journey.inventory
+	if key == Inventory.TONIC_KEY:
+		var potions := pack.tonics()
+		var before := game.hero.hp
+		if potions.is_empty():
+			$HUD.notice("Keine Heiltränke. Enna verkauft sie im Dorf.")
+			return
+		if not pack.consume(potions[0], game.hero):
+			$HUD.notice("Dein Leben ist schon voll.")
+			return
+		$HUD.notice("Heiltrank   ·   +%d Leben" % (game.hero.hp - before))
+	elif key == Inventory.BASE_KEY:
+		var worn: Loot = pack.equipped.get(Loot.WEAPON)
+		if not worn:
+			return
+		if not pack.unequip(worn):
+			$HUD.notice("Im Rucksack fehlt Platz für die Waffe.")
+			return
+	else:
+		var item: Loot = pack.shortcuts.get(key)
+		if not item:
+			$HUD.notice("Im Inventar [I] Ausrüstung wählen und %d drücken." % key)
+			return
+		if pack.equipped.get(item.slot) == item:
+			return
+		if not pack.equip(item):
+			$HUD.notice("Im Rucksack fehlt Platz für den Tausch.")
+			return
+	_change()
 
 
 func _toggle_callings() -> void:
@@ -514,7 +557,7 @@ func _toggle_bag() -> void:
 	if panel.visible:
 		panel.close()
 	elif not _paused() and (in_village() or not descent.finished()):
-		panel.open(journey.inventory, null, game.hero, not in_village())
+		panel.open(journey.inventory, null, game.hero, not in_village(), journey.skills.mana)
 
 
 func _toggle_skills() -> void:
@@ -669,6 +712,8 @@ func _input(event: InputEvent) -> void:
 		_toggle_callings()
 	elif event.keycode == KEY_I:
 		_toggle_bag()
+	elif event.keycode >= KEY_1 and event.keycode <= KEY_5:
+		_quick(event.keycode - KEY_0)
 	elif event.keycode == KEY_K:
 		_toggle_skills()
 	elif event.keycode == KEY_Q:

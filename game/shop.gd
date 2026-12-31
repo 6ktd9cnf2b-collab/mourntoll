@@ -31,6 +31,6 @@ func buy(pack: Inventory, item: Loot) -> bool:
 func sell(pack: Inventory, item: Loot) -> bool:
 	if not pack.bag.has(item) or pack.gold + item.resale > Inventory.MAX_GOLD:
 		return false
-	pack.bag.erase(item)
+	pack.drop(item)
 	pack.gold += item.resale
 	return true

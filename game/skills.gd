@@ -9,6 +9,7 @@ const Fighter = preload("res://game/fighter.gd")
 const XP_STEP := 100
 const MAX_XP := 500
 const MAX_ENERGY := 100
+const MAX_MANA := 100
 const REGEN := 8
 const WAIT := 3
 enum State { READY, INACTIVE, LOCKED, COOLDOWN, ENERGY, RANGE, COVER, WINDUP, RECOVERY, FULL }
@@ -43,6 +44,7 @@ var calling := Calling.PILGRIM
 var xp := 0
 var active := "smash"
 var energy := float(MAX_ENERGY)
+var mana := MAX_MANA
 var cooldown := 0.0
 
 
@@ -52,6 +54,7 @@ func copy() -> Skills:
 	other.calling = calling
 	other.active = active
 	other.energy = energy
+	other.mana = mana
 	other.cooldown = cooldown
 	return other
 

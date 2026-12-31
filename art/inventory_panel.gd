@@ -3,11 +3,15 @@ extends "res://art/item_window.gd"
 signal dropped(item: Loot)
 
 const Fighter := preload("res://game/fighter.gd")
+const Skills := preload("res://game/skills.gd")
+const Portrait := preload("res://art/portrait.gd")
 const GRID := Vector2(48, 173)
 const CELL := 76
 const SLOTS := {Loot.WEAPON: "Waffe", Loot.ARMOR: "Rüstung"}
 
 var _hero: Fighter
+var _mana: int
+var _weapons: Dictionary[String, SubViewport] = {}
 var _allow_drop := true
 var _selected: Loot
 var _preview: Inventory
@@ -17,10 +21,11 @@ var _drop: Button
 
 
 func _ready() -> void:
+	_detail_offset = Vector2(160, 0)
 	super()
-	_back = _button("Close", "Zurück   [I]", Vector2(840, 41), Vector2(172, 48), close)
-	_equip = _button("Equip", "Anlegen", Vector2(578, 510), Vector2(204, 54), _change_gear)
-	_drop = _button("Drop", "Auf den Boden", Vector2(794, 510), Vector2(206, 54), _drop_item)
+	_back = _button("Close", "Zurück   [I]", _detail_offset + Vector2(840, 41), Vector2(172, 48), close)
+	_equip = _button("Equip", "Anlegen", _detail_offset + Vector2(578, 510), Vector2(204, 54), _change_gear)
+	_drop = _button("Drop", "Auf den Boden", _detail_offset + Vector2(794, 510), Vector2(206, 54), _drop_item)
 	for slot in SLOTS:
 		var button := _button(slot, "", _slot_pos(slot), Vector2(222, 82), _choose_slot.bind(slot))
 		button.accessibility_name = SLOTS[slot]
@@ -29,7 +34,7 @@ func _ready() -> void:
 			var cell := Vector2i(col, row)
 			var button := _button("Cell%d%d" % [col, row], "", GRID + Vector2(cell) * CELL,
 				Vector2.ONE * CELL, _choose_cell.bind(cell))
-			button.accessibility_name = "Spalte %d, Reihe %d" % [col + 1, row + 1]
+			button.gui_input.connect(_cell_input.bind(cell))
 	_finish_layout()
 
 
@@ -38,16 +43,27 @@ func _slot_pos(slot: String) -> Vector2:
 
 
 func open(inventory: Inventory, selected_item: Loot = null, hero: Fighter = null,
-		allow_drop := true) -> void:
+		allow_drop := true, mana := Skills.MAX_MANA) -> void:
 	_pack = inventory
 	_hero = hero
+	_mana = mana
 	_allow_drop = allow_drop
+	_prepare_weapon(Inventory.Calling.PROFILES[_pack.calling].weapon)
+	_prepare_weapon(_pack.weapon_id())
+	for item in _pack.bag:
+		if item.slot == Loot.WEAPON:
+			_prepare_weapon(item.id)
 	_present()
 	_select(selected_item)
 	if _equip.visible and not _equip.disabled:
 		_equip.grab_focus()
 	else:
 		_back.grab_focus()
+
+
+func _prepare_weapon(id: String) -> void:
+	if not _weapons.has(id):
+		_weapons[id] = Portrait.weapon(self, id)
 
 
 func close() -> void:
@@ -70,19 +86,64 @@ func _select(item: Loot, notice := "") -> void:
 	if item and item.slot == Loot.CONSUMABLE:
 		_equip.text = "Verwenden"
 		_equip.disabled = not _hero or _hero.hp <= 0 or _hero.hp >= _hero.max_hp
+	_describe_items()
 	queue_redraw()
 
 
-func _choose_cell(cell: Vector2i) -> void:
+func _describe_items() -> void:
+	for row in Inventory.GRID.y:
+		for col in Inventory.GRID.x:
+			var button := get_node("Cell%d%d" % [col, row]) as Button
+			var item := _at(Vector2i(col, row))
+			var label := item.title if item else "Frei"
+			button.accessibility_name = "%s, Spalte %d, Reihe %d" % [label, col + 1, row + 1]
+			button.tooltip_text = item.title if item else ""
+	for slot in SLOTS:
+		var item: Loot = _pack.equipped.get(slot)
+		var label := "Grundwaffe" if slot == Loot.WEAPON else "Frei"
+		get_node(slot).accessibility_name = SLOTS[slot] + ", " + (item.title if item else label)
+
+
+func _at(cell: Vector2i) -> Loot:
 	for item in _pack.bag:
 		if Rect2i(_pack.bag[item], item.size).has_point(cell):
-			_select(null if item == _selected else item)
-			return
+			return item
+	return null
+
+
+func _cell_input(event: InputEvent, cell: Vector2i) -> void:
+	if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if not event.pressed or not event.double_click:
+		return
+	var item := _at(cell)
+	if item and item.slot != Loot.CONSUMABLE:
+		# Der zweite Klick darf nach dem Tausch nicht das frei gewordene Feld bedienen.
+		accept_event()
+		_select(item)
+		_change_gear()
+
+
+func _choose_cell(cell: Vector2i) -> void:
+	var item := _at(cell)
+	if item:
+		_select(null if item == _selected else item)
+		return
 	if _selected and _pack.bag.has(_selected):
 		var moved := _pack.move_item(_selected, cell)
 		_select(_selected, "" if moved else "Hier ist zu wenig Platz.")
 		if moved:
 			changed.emit()
+
+
+func assign_quick(key: int) -> void:
+	if key not in Inventory.GEAR_KEYS:
+		return
+	if not _pack.assign_quick(key, _selected):
+		_select(_selected, "Wähle zuerst eine Waffe oder Rüstung.")
+		return
+	_select(_selected, "%s liegt jetzt auf Taste %d." % [_selected.title, key])
+	changed.emit()
 
 
 func _choose_slot(slot: String) -> void:
@@ -120,8 +181,44 @@ func _draw() -> void:
 		return
 	_window("Inventar")
 	_text(228, 76, "SPIEL PAUSIERT", 15, MUTED)
+	_text(432, 73, "Heiltrank  × %d" % _pack.tonics().size(), 18, PAPER)
+	_text(628, 73, "Mana  %d / %d" % [_mana, Skills.MAX_MANA], 18, Color("abceff"))
 	_draw_pack()
+	_showcase()
+	draw_set_transform(_origin() + _detail_offset)
 	_draw_details()
+	draw_set_transform(Vector2.ZERO)
+	draw_rect(Rect2(0, size.y - 59, size.x, 59), BASE)
+	_text(size.x * 0.5 - 240, size.y - 24, "Schnellauswahl", 18, GOLD, _serif)
+
+
+func _weapon(id: String, center: Vector2, area: Vector2) -> void:
+	var texture := _weapons[id].get_texture()
+	var extent := texture.get_size()
+	extent *= minf(area.x / extent.x, area.y / extent.y)
+	var rect := Rect2(center - extent * 0.5, extent)
+	draw_texture_rect(texture, Rect2(rect.position + Vector2(2, 3), extent), false, Color("00000080"))
+	draw_texture_rect(texture, rect, false)
+
+
+func _showcase() -> void:
+	var center := Vector2(620, 381)
+	for i in 12:
+		draw_circle(center, 100 - 7 * i, Color("74dfc909"))
+	for radius in [83, 91]:
+		draw_circle(center, radius, Color("ae845060"), false, 1, true)
+	for i in 36:
+		var ray := Vector2.RIGHT.rotated(TAU * i / 36)
+		draw_line(center + ray * 84, center + ray * (98 if i % 3 == 0 else 91), BRASS, 1, true)
+	for side: int in [-1, 1]:
+		var ray := Vector2.DOWN * side
+		draw_line(center + ray * 91, center + ray * 243, EDGE)
+		_gem(self, center + ray * 243, 4, GOLD)
+	if _selected and _selected.slot != Loot.WEAPON:
+		_icon(center, _selected, 156)
+	else:
+		var id := _selected.id if _selected else _pack.weapon_id()
+		_weapon(id, center, Vector2(178, 432))
 
 
 func _draw_pack() -> void:
@@ -134,8 +231,10 @@ func _draw_pack() -> void:
 		var p := GRID + Vector2(_pack.bag[item]) * CELL
 		var area := Rect2(p, Vector2(item.size) * CELL).grow(-3)
 		_frame(area, item)
-		var height := minf(area.size.y * 0.76, area.size.x * (2.1 if item.damage else 1.1))
-		_icon(area.get_center(), item, height)
+		if item.slot == Loot.WEAPON:
+			_weapon(item.id, area.get_center(), area.size * 0.9)
+		else:
+			_icon(area.get_center(), item, minf(area.size.y * 0.76, area.size.x * 1.1))
 	var free := _pack.free_cells()
 	_text(356, 155, "1 Feld frei" if free == 1 else "%d Felder frei" % free, 18, MUTED)
 	_text(48, 525, "Angelegt", 24, PAPER, _serif)
@@ -143,13 +242,13 @@ func _draw_pack() -> void:
 		var p := _slot_pos(slot)
 		var item: Loot = _pack.equipped.get(slot)
 		_frame(Rect2(p, Vector2(222, 82)), item)
-		if item:
+		if slot == Loot.WEAPON:
+			_weapon(_pack.weapon_id(), p + Vector2(33, 41), Vector2(46, 68))
+		elif item:
 			_icon(p + Vector2(33, 41), item, 54)
 		if slot == Loot.WEAPON and not item:
 			var id := _pack.weapon_id()
 			var title: String = Loot.NAMES[id] if id else "Startklinge"
-			_icons.draw(Loot.TEMPLATES[id].symbol if id else 0, _origin() + p + Vector2(33, 41), 54)
-			draw_set_transform(_origin())
 			_text(p.x + 65, p.y + 32, "Grundwaffe", 16, GOLD)
 			_text(p.x + 65, p.y + 59, title, 17, PAPER)
 			continue
@@ -163,18 +262,29 @@ func _frame(area: Rect2, item: Loot) -> void:
 	draw_rect(area, MINT if active else EDGE, false, 3 if active else 1)
 	if item and item.rare:
 		_text(area.position.x + 7, area.position.y + 21, "◆", 16, GOLD)
+	if item and _pack.quick_key(item):
+		var at := area.end - Vector2(23, 23)
+		draw_rect(Rect2(at, Vector2(21, 21)), BASE)
+		_text(at.x + 6, at.y + 16, str(_pack.quick_key(item)), 14, GOLD)
 
 
 func _draw_details() -> void:
 	if not _selected:
-		_text(578, 222, "Wähle einen Gegenstand", 30, GOLD, _serif)
-		_text(578, 273, "Ein Klick zeigt dir, was sich beim Anlegen", 19, PAPER)
-		_text(578, 304, "oder Ablegen ändert.", 19, PAPER)
-		_text(578, 378, "Schaden", 19, MUTED)
-		_text(836, 378, str(_pack.damage()), 20, PAPER)
-		_text(578, 424, "Max. Leben", 19, MUTED)
-		_text(836, 424, str(_pack.max_hp()), 20, PAPER)
-		_text(578, 486, _notice, 19, MINT)
+		var id := _pack.weapon_id()
+		_text(578, 172, Loot.NAMES[id] if id else "Startklinge", 33, GOLD, _serif)
+		_text(578, 209, "Angelegt", 18, MUTED)
+		_text(578, 265, "Schaden", 19, MUTED)
+		_text(836, 265, str(_pack.damage()), 20, PAPER)
+		_text(578, 304, "Max. Leben", 19, MUTED)
+		_text(836, 304, str(_pack.max_hp()), 20, PAPER)
+		draw_line(Vector2(578, 335), Vector2(1000, 335), EDGE)
+		_text(578, 385, "Ausrüstung wechseln", 24, GOLD, _serif)
+		_text(578, 423, "Ein Klick vergleicht die Werte.", 18, PAPER)
+		_text(578, 455, "Doppelklick legt Waffen und Rüstung an.", 18, PAPER)
+		_text(578, 510, "Wähle ein Teil und drücke 2, 3 oder 4,", 18, PAPER)
+		_text(578, 542, "um es in die Schnellauswahl zu legen.", 18, PAPER)
+		_text(578, 585, "[1]  Grundwaffe         [5]  Heiltrank", 18, MINT)
+		_text(578, 628, _notice, 17, MINT)
 		return
 
 	var in_bag := _pack.bag.has(_selected)
@@ -199,6 +309,7 @@ func _draw_details() -> void:
 		comparison = "Ersetzt " + worn.title if worn else SLOTS[_selected.slot] + "  ·  Platz frei"
 	_text(578, 247, comparison, 18, MUTED)
 	var action := "Beim Anlegen" if in_bag else "Beim Ablegen"
+	_text(578, 642, "Schnellauswahl belegen   [2]   [3]   [4]", 17, GOLD)
 	if not _preview:
 		if _selected.slot == Loot.WEAPON:
 			_comparison(287, action, _weapon_values(_selected if in_bag else null), Loot.WEAPON)
@@ -211,7 +322,8 @@ func _draw_details() -> void:
 	if _notice:
 		_text(578, 615, _notice, 17, Color("ffbf76"))
 	elif in_bag:
-		_text(578, 615, "Zum Verschieben ein freies Feld anklicken.", 18, MUTED)
+		_text(578, 593, "Doppelklick zum Anlegen.", 17, MUTED)
+		_text(578, 616, "Zum Verschieben ein freies Feld anklicken.", 17, MUTED)
 	elif _selected.life > 0:
 		_text(578, 615, "Vor dem nächsten Kampf füllt sich dein Leben.", 17, MUTED)
 	else:

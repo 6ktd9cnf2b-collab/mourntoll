@@ -74,7 +74,7 @@ func _choose(id: String) -> void:
 
 
 func _origin() -> Vector2:
-	return ((size - FRAME) * 0.5).round()
+	return ((size - FRAME) * 0.5).round() - Vector2(0, 12)
 
 
 func _layout() -> void:

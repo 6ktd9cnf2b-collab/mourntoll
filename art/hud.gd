@@ -8,8 +8,11 @@ signal cast_requested
 signal wrath_requested
 signal calling_requested
 signal pause_requested
+signal quick_requested(key: int)
 
 const ActionButton = preload("res://art/action_button.gd")
+const QuickSlot = preload("res://art/quick_slot.gd")
+const Inventory = preload("res://game/inventory.gd")
 const Skills = preload("res://game/skills.gd")
 const State = Skills.State
 const Dialog = preload("res://art/dialog.gd")
@@ -51,6 +54,7 @@ var _cast: ActionButton
 var _wrath: Button
 var _calling: Button
 var _pause: Button
+var _quick: Array[QuickSlot] = []
 var _journey: Journey
 var save_failed := false
 var _run: Descent
@@ -86,11 +90,14 @@ func _ready() -> void:
 	_sound.pressed.connect(func(): sound_requested.emit())
 	_pause = _control("Pause", "Pause [Esc]", Vector2(118, 44))
 	_pause.pressed.connect(func(): pause_requested.emit())
-	_cast = _control("Cast", "", Vector2(540, 44))
+	_cast = _control("Cast", "", Vector2(200, 46))
+	_cast.add_theme_font_size_override("font_size", 15)
 	_cast.pressed.connect(func(): cast_requested.emit())
 	_wrath = _control("Wrath", "[G]   Glockenzorn", Vector2(231, 44))
 	_wrath.pressed.connect(func(): wrath_requested.emit())
-	_calling = _control("Calling", "", Vector2(260, 44))
+	_calling = _control("Calling", "", _cast.size)
+	_calling.add_theme_font_size_override("font_size", 16)
+	_calling.tooltip_text = "Klasse wechseln"
 	_calling.pressed.connect(func(): calling_requested.emit())
 	_wrath.hide()
 	set_muted(false)
@@ -100,13 +107,17 @@ func _ready() -> void:
 
 func _layout() -> void:
 	_button.position = (size - _button.size) * 0.5 + Vector2.DOWN * 96
-	var left := roundf((size.x - _cast.size.x) * 0.5)
+	var left := roundf((size.x - 540) * 0.5)
 	for button in [_bag, _skills, _sound, _pause]:
-		button.position = Vector2(left, size.y - 63)
+		button.position = Vector2(left, size.y - 106)
 		left += button.size.x + 7
-	_cast.position = _bag.position - Vector2(0, 51)
-	_calling.position = Vector2((size.x - _calling.size.x) * 0.5, _cast.position.y)
-	_wrath.position = Vector2(109, size.y - 176)
+	_cast.position = _bag.position + Vector2(0, 52)
+	_calling.position = _cast.position
+	_wrath.position = Vector2(109, size.y - 186)
+	var start := _cast.position + Vector2.RIGHT * _cast.size.x
+	for slot in _quick:
+		slot.position = start + Vector2.RIGHT * 7
+		start = slot.position + Vector2.RIGHT * slot.size.x
 
 
 func _control(key: String, caption: String, dimensions: Vector2) -> ActionButton:
@@ -134,7 +145,17 @@ func reset(journey: Journey, game: Encounter, camera: Camera3D) -> void:
 	_skills.show()
 	_cast.visible = _run != null and _run.guarded()
 	_calling.visible = _run == null
-	_calling.text = "Klasse   ·   %s   [C]" % Journey.Calling.NAMES[journey.inventory.calling]
+	_calling.text = "Klasse   [C]\n%s" % Journey.Calling.NAMES[journey.inventory.calling]
+	# Nach den Dialogen einfügen, damit die Plätze auch beim Belegen erreichbar sind.
+	if _quick.is_empty():
+		for key in range(Inventory.BASE_KEY, Inventory.TONIC_KEY + 1):
+			var slot := QuickSlot.new(key)
+			add_child(slot)
+			slot.pressed.connect(quick_requested.emit.bind(key))
+			_quick.append(slot)
+		_layout()
+	block_controls(false)
+	refresh_quick()
 	_until = 0
 	_rang = 0
 	_notice_until = 0
@@ -146,9 +167,18 @@ func set_muted(muted: bool) -> void:
 	_sound.tooltip_text = "Lautstärke einstellen · M schaltet den Ton ein oder aus"
 
 
-func block_controls(blocked: bool) -> void:
+func refresh_quick() -> void:
+	for slot in _quick:
+		slot.refresh(_journey.inventory)
+	queue_redraw()
+
+
+func block_controls(blocked: bool, assigning := false) -> void:
 	for button in [_bag, _skills, _cast, _wrath, _sound, _pause, _calling]:
 		button.focus_mode = FOCUS_NONE if blocked else FOCUS_ALL
+	for slot in _quick:
+		slot.focus_mode = FOCUS_NONE if blocked else FOCUS_ALL
+		slot.disabled = blocked and not (assigning and slot.key in Inventory.GEAR_KEYS)
 
 
 func notice(message: String, duration := 2600) -> void:
@@ -234,8 +264,9 @@ func _draw() -> void:
 		_map()
 		if _run.guarded():
 			_enemy()
-			_cast.text = "[Q]   " + _journey.skills.summary()
-			_cast.tooltip_text = _journey.skills.effect(_journey.skills.active)
+			var skill := _journey.skills
+			_cast.text = "[Q]  %s\n%s" % [skill.title(), Skills.details(skill.active)]
+			_cast.tooltip_text = skill.effect(skill.active)
 		_landmarks()
 	var now := Time.get_ticks_msec()
 	if save_failed:
@@ -289,11 +320,11 @@ func _title() -> void:
 	const PLACES := {-1: "Mühlensteg", 0: "Dorfplatz", 1: "Totengarten"}
 	var caption := place(_run) if _run else str(PLACES[_district()])
 	_text(p + Vector2(0, 41), caption, 21, PAPER, _serif)
-	_text(p + Vector2(0, 68), "Stufe %d   ·   %d Münzen" % [
+	_text(p + Vector2(0, 68), "Stufe %d   ·   %d Gold" % [
 		_journey.skills.level(), _journey.inventory.gold], 16, GOLD)
 	if _run and _run.guardian_bonus > 0:
 		var count := _run.guardian_bonus
-		var reward := "1 Bonusmünze" if count == 1 else "%d Bonusmünzen" % count
+		var reward := "+%d Gold" % count
 		var detail := " ohne Treffer" if _run.guarded() else " erhalten"
 		_text(p + Vector2(0, 92), reward + detail, 15, MINT)
 
@@ -520,10 +551,14 @@ func _player() -> void:
 			_text(center + Vector2.DOWN * 5, label, 17, GOLD)
 			var start := _wrath.position + Vector2.DOWN * 41
 			draw_line(start, start + Vector2.RIGHT * 231 * wrath.remaining / wrath.INTERVAL, GOLD, 3)
-	var bar := p + Vector2(160, 0)
-	_health(bar, 230, 15, _game.hero, MINT)
-	_text(bar + Vector2(-88, -16), "Leben", 19, PAPER, _serif)
-	_text(bar + Vector2(70, -16), _score(_game.hero), 17, PAPER)
+	var bar := p + Vector2(160, -18)
+	_health(bar, 230, 10, _game.hero, MINT)
+	_text(bar + Vector2(-88, -13), "Leben", 18, PAPER, _serif)
+	_text(bar + Vector2(70, -13), _score(_game.hero), 16, PAPER)
+	var mana := bar + Vector2.DOWN * 39
+	_meter(mana, 230, 10, float(_journey.skills.mana) / Skills.MAX_MANA, Color("629de9"))
+	_text(mana + Vector2(-88, -13), "Mana", 18, PAPER, _serif)
+	_text(mana + Vector2(70, -13), "%d / %d" % [_journey.skills.mana, Skills.MAX_MANA], 16, PAPER)
 	if _run and _run.finished():
 		return
 	var action := "Angriff" if _game.attacking else "Schlagbereit"
@@ -539,10 +574,10 @@ func _player() -> void:
 		action = "Erholung"
 	elif not _game.route.is_empty():
 		action = "In Bewegung"
-	_text(bar + Vector2(0, 31), "%d Schaden   ·   %s" % [_game.hero.damage, action], 16, GOLD)
+	_text(bar + Vector2(0, 65), "%d Schaden   ·   %s" % [_game.hero.damage, action], 16, GOLD)
 	var right := Vector2(size.x - 191, size.y - 59)
 	if _run and _run.guarded():
-		_skill_status(bar + Vector2(0, -43))
+		_skill_status(bar + Vector2(0, -39))
 	if not _run:
 		_text(right, "Klicke zum Laufen auf den Boden", 17, PAPER)
 		_text(right + Vector2(0, 26), "oder wähle ein Ziel.", 17, PAPER)
@@ -826,10 +861,14 @@ func _score(actor: Fighter) -> String:
 
 
 func _health(center: Vector2, width: float, height: float, actor: Fighter, color: Color) -> void:
+	_meter(center, width, height, float(actor.hp) / actor.max_hp, color)
+
+
+func _meter(center: Vector2, width: float, height: float, fraction: float, color: Color) -> void:
 	var bar := Rect2(center - Vector2(width, height) * 0.5, Vector2(width, height))
 	draw_rect(bar.grow(4), INK)
 	draw_rect(bar.grow(2), GOLD, false, 1)
-	bar.size.x *= float(actor.hp) / actor.max_hp
+	bar.size.x *= fraction
 	draw_rect(bar, color)
 	draw_rect(Rect2(bar.position, bar.size * Vector2(1, 0.25)), color.lightened(0.32))
 	for sign_x in [-1, 1]:
@@ -839,6 +878,7 @@ func _health(center: Vector2, width: float, height: float, actor: Fighter, color
 func defeat() -> void:
 	for control in [_bag, _sound, _skills, _cast, _wrath, _pause]:
 		control.hide()
+	block_controls(true)
 	_button.show()
 	_button.grab_focus()
 

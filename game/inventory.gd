@@ -7,9 +7,13 @@ const Fighter := preload("res://game/fighter.gd")
 const GRID := Vector2i(6, 4)
 const NO_SPACE := Vector2i(-1, -1)
 const MAX_GOLD := 9999
+const BASE_KEY := 1
+const GEAR_KEYS := [2, 3, 4]
+const TONIC_KEY := 5
 
 var bag: Dictionary[Loot, Vector2i] = {}
 var equipped: Dictionary[String, Loot] = {}
+var shortcuts: Dictionary[int, Loot] = {}
 var gold := 30
 var calling := Calling.PILGRIM
 
@@ -19,6 +23,7 @@ func copy() -> Inventory:
 	var other := Inventory.new()
 	other.bag = bag.duplicate()
 	other.equipped = equipped.duplicate()
+	other.shortcuts = shortcuts.duplicate()
 	other.gold = gold
 	other.calling = calling
 	return other
@@ -38,14 +43,52 @@ func free_cells() -> int:
 	return free
 
 
-func pickup(item: Loot) -> bool:
+func pickup(item: Loot, auto_assign := true) -> bool:
 	if not item or bag.has(item) or equipped.get(item.slot) == item:
 		return false
 	var cell := _space(item)
 	if cell == NO_SPACE:
 		return false
 	bag[item] = cell
+	if auto_assign:
+		fill_quick(item)
 	return true
+
+
+func fill_quick(item: Loot) -> void:
+	if item.slot != Loot.CONSUMABLE and quick_key(item) == 0:
+		for key in GEAR_KEYS:
+			if not shortcuts.has(key):
+				assign_quick(key, item)
+				return
+
+
+func quick_key(item: Loot) -> int:
+	var key: Variant = shortcuts.find_key(item)
+	return key if key != null else 0
+
+
+func assign_quick(key: int, item: Loot) -> bool:
+	if key not in GEAR_KEYS or not item or item.slot == Loot.CONSUMABLE:
+		return false
+	if not bag.has(item) and equipped.get(item.slot) != item:
+		return false
+	var previous := quick_key(item)
+	if previous:
+		if shortcuts.has(key):
+			shortcuts[previous] = shortcuts[key]
+		else:
+			shortcuts.erase(previous)
+	shortcuts[key] = item
+	return true
+
+
+func tonics() -> Array[Loot]:
+	var result: Array[Loot] = []
+	for item in bag:
+		if item.id == "tonic":
+			result.append(item)
+	return result
 
 
 func move_item(item: Loot, cell: Vector2i) -> bool:
@@ -82,9 +125,12 @@ func unequip(item: Loot) -> bool:
 
 
 func drop(item: Loot) -> bool:
-	if bag.erase(item):
-		return true
-	return item != null and equipped.get(item.slot) == item and equipped.erase(item.slot)
+	if not bag.erase(item):
+		if not item or equipped.get(item.slot) != item:
+			return false
+		equipped.erase(item.slot)
+	shortcuts.erase(quick_key(item))
+	return true
 
 
 func consume(item: Loot, hero: Fighter) -> bool:

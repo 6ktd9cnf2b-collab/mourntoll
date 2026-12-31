@@ -12,6 +12,7 @@ var _pack: Inventory
 var _icons := ItemIcon.new(self)
 var _back: Button
 var _positions: Dictionary[Button, Vector2] = {}
+var _detail_offset := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -39,13 +40,12 @@ func _layout() -> void:
 
 
 func _origin() -> Vector2:
-	return ((size - FRAME) * 0.5).round()
+	return ((size - FRAME - _detail_offset) * 0.5).round()
 
 
 func _window(title: String, title_x := 46) -> void:
-	_draw_dialog(Rect2(_origin(), FRAME), title, false, SHADE, title_x)
-	_text(634, 73, _coins(_pack.gold), 21, GOLD)
-	draw_line(Vector2(536, 142), Vector2(536, 625), EDGE)
+	_draw_dialog(Rect2(_origin(), FRAME + _detail_offset), title, false, SHADE, title_x)
+	_text(658 + _detail_offset.x, 73, "%d Gold" % _pack.gold, 21, GOLD)
 
 
 func _text(x: float, y: float, text: String, height: int, color: Color,
@@ -96,7 +96,3 @@ func _icon(p: Vector2, item: Loot, height: float) -> void:
 
 func _footprint(item: Loot) -> String:
 	return "1 Feld" if item.size == Vector2i.ONE else "%d × %d Felder" % [item.size.x, item.size.y]
-
-
-func _coins(amount: int) -> String:
-	return "1 Münze" if amount == 1 else "%d Münzen" % amount

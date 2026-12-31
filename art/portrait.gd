@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Resident = preload("res://art/resident.gd")
+const Figure = preload("res://art/figure.gd")
 const RIM := [Color("ff9454"), Color("8ed6ab"), Color("9abdef"), Color("9ee8bf"), Color("cdb8ff")]
 
 
@@ -41,6 +42,26 @@ static func resident(host: Control, role: Resident.Role) -> SubViewport:
 	model.rotation.y = 0.39 if role != Resident.Role.SEXTON else 0.29
 	var view := render(host, model, Vector2i(336, 336), RIM[role], 0.55, 1.569, 0.24)
 	view.name = title
+	return view
+
+
+static func weapon(host: Control, id: String) -> SubViewport:
+	# Die Aufnahme verwendet dasselbe Netz und Material wie der Pilger.
+	var actor := Figure.new(false)
+	actor.equip(id, "")
+	var model := actor._weapon
+	model.get_parent().remove_child(model)
+	actor.free()
+	# Die Schneide einer Axt steht quer zur Parierstange eines Schwerts.
+	var sideways := id in ["hatchet", "greataxe", "cleaver", "maul", "mallet", "pike", "halberd"]
+	var yaw := -1.26 if sideways else 0.26
+	model.basis = Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, PI / 2)
+	var bounds := Transform3D(model.basis, Vector3.ZERO) * model.get_aabb()
+	model.position = -bounds.get_center()
+	var height := bounds.size.y * 1.04
+	var pixels := Vector2i(ceili(1152 * bounds.size.x * 1.08 / height), 1152)
+	var view := render(host, model, pixels, Color("a6ddff"), height, 0.0, 0.0)
+	view.name = "Weapon_" + id
 	return view
 
 

@@ -47,9 +47,6 @@ func _save(check: Callable) -> void:
 	bad.items[2].erase("quick")
 	bad.items.back().quick = 4
 	check.call(not Checkpoint.decode(bad), "Tränke belegen keinen Ausrüstungsplatz")
-	if not pack.has_method("assign_quick"):
-		check.call(false, "Schnellplätze lassen sich zuordnen")
-		return
 	check.call(pack.assign_quick(2, twin) and pack.shortcuts[3] == blade
 		and pack.shortcuts[2] == twin, "Gleiche Waffen tauschen Plätze nach Instanz")
 	check.call(not pack.assign_quick(1, twin) and not pack.assign_quick(4, Loot.make("dirk"))
@@ -67,6 +64,9 @@ func _save(check: Callable) -> void:
 		and loaded.inventory.shortcuts[3] == loaded.inventory.equipped[Loot.WEAPON]
 		and loaded.inventory.bag.has(loaded.inventory.shortcuts[2]) and Checkpoint.encode(loaded) == data,
 		"Mana und genaue Zuordnung überstehen Abstieg und Laden mit leerem Platz")
+	var ground := data.level.floors[0].ground as Array
+	ground[0].quick = 4
+	check.call(not Checkpoint.decode(data), "Ein Bodenfund darf keine Taste belegen")
 
 
 func _weapons(check: Callable) -> void:
@@ -85,6 +85,17 @@ func _weapons(check: Callable) -> void:
 		check.call(view and view.own_world_3d and view.transparent_bg and view.size.y >= 1024
 			and view.render_target_update_mode != SubViewport.UPDATE_ALWAYS,
 			"Einmalige hochauflösende 3D-Aufnahme im Raster für " + id)
+		if view:
+			var model := view.get_child(0) as MeshInstance3D
+			var camera := view.get_camera_3d()
+			var frame := Rect2(Vector2.ZERO, Vector2(view.size))
+			var fits := model and camera and model.mesh.get_faces().size() > 0
+			if fits:
+				for vertex in model.mesh.get_faces():
+					if not frame.has_point(camera.unproject_position(model.global_transform * vertex)):
+						fits = false
+						break
+			check.call(fits, "Spitze und Griff bleiben vollständig im Bild für " + id)
 		if item:
 			panel.open(pack, item)
 			check.call(panel.get_node_or_null("Weapon_" + id) == view, "Detailansicht teilt die Aufnahme")
@@ -107,6 +118,7 @@ func _play(check: Callable) -> void:
 	check.call(heal and heal.is_visible_in_tree() and pack.bag.size() == 2 and pack.gold == 30,
 		"Im Dorf stehen zwei Heiltränke und 30 Gold zur Verfügung")
 	if heal:
+		await _dialogs(scene, heal, check)
 		scene.shop.open(pack, Shop.SMITH)
 		check.call("14 Gold" in scene.shop.get_node("Trade").text, "Der Dolch kostet 14 Gold")
 		_click(scene.shop.get_node("Trade"))
@@ -118,6 +130,9 @@ func _play(check: Callable) -> void:
 		check.call(scene.hero.weapon_id == "" and scene.game.route.is_empty(), "Klick wechselt zur Grundwaffe")
 		_key(tree.root, KEY_I)
 		_click(scene.panel.get_node("Cell20"))
+		_click(hud.get_node("Quick3"))
+		check.call(pack.shortcuts.has(3) and not pack.shortcuts.has(2) and scene.hero.weapon_id == "",
+			"Klick auf die Leiste im Inventar belegt die Taste ohne Anlegen")
 		_key(tree.root, KEY_4)
 		check.call(scene.panel.visible and heal.focus_mode == Control.FOCUS_NONE
 			and scene.store.read().inventory.shortcuts[4].id == "dirk",
@@ -145,7 +160,8 @@ func _play(check: Callable) -> void:
 		check.call(scene.game.hero.hp == 99 and pack.bag.is_empty() and "0" in heal.accessibility_name,
 			"Der letzte Trank heilt einmal und der Zähler fällt auf null")
 		scene._restart()
-		check.call(scene.journey.inventory.bag.size() == 3 and scene.hero.weapon_id == "",
+		check.call(scene.journey.inventory.bag.size() == 3 and scene.hero.weapon_id == ""
+			and heal.focus_mode == Control.FOCUS_ALL and not heal.disabled,
 			"Ein Neustart erhält die Tränke und Ausrüstung von vor dem Kampf")
 	scene.sound.stop()
 	scene.free()
@@ -153,6 +169,27 @@ func _play(check: Callable) -> void:
 	for suffix in ["", ".bak"]:
 		if FileAccess.file_exists(path + suffix):
 			DirAccess.remove_absolute(path + suffix)
+
+
+func _dialogs(scene: Node, heal: Button, check: Callable) -> void:
+	var window_size := scene.get_window().size
+	scene.get_window().size = Vector2i(1280, 800)
+	await scene.get_tree().process_frame
+	var top := heal.get_global_rect().position.y
+	scene.menu.talk(false, false, true)
+	check.call(scene.menu._story_box().end.y < top and heal.disabled,
+		"Odos Gespräch lässt die gesperrte Leiste frei")
+	scene.menu.close()
+	for window in [scene.callings, scene.panel, scene.skills]:
+		match window:
+			scene.callings: scene._toggle_callings()
+			scene.panel: scene._toggle_bag()
+			scene.skills: scene._toggle_skills()
+		check.call(window._origin().y + window.FRAME.y < top and heal.is_visible_in_tree()
+			and heal.disabled, "Freie Sicht auf die Leiste unter " + str(window.get_script().resource_path))
+		window.close()
+	scene.get_window().size = window_size
+	await scene.get_tree().process_frame
 
 
 func _click(button: Button) -> void:

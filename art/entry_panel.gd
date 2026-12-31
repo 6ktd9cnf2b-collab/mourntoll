@@ -136,7 +136,7 @@ func _layout() -> void:
 	_new.position = p + Vector2(0, 137 if _resume.visible else 20)
 	if _story:
 		var offset := 334 if _invited else 161
-		_cancel.position = Vector2(size.x * 0.5 + 92 - offset, size.y - 113)
+		_cancel.position = Vector2(size.x * 0.5 + 92 - offset, _story_box().end.y - 87)
 		_grove.position = _cancel.position + Vector2(346, 0)
 	elif _confirm:
 		_new.text = "Spielstand ersetzen"
@@ -167,9 +167,13 @@ func _draw() -> void:
 			HORIZONTAL_ALIGNMENT_LEFT, 475, 18, 3, PAPER)
 
 
+func _story_box() -> Rect2:
+	# Unter dem Gespräch bleibt die Schnellauswahl sichtbar.
+	return Rect2(Vector2(size.x * 0.5 - 530, size.y - 372).round(), Vector2(1060, 308))
+
+
 func _dialogue() -> void:
-	var box := Rect2(Vector2(size.x * 0.5 - 530, size.y - 334).round(), Vector2(1060, 308))
-	_draw_dialog(box, _speaker, false, Color("03070b70"), 230)
+	_draw_dialog(_story_box(), _speaker, false, Color("03070b70"), 230)
 	Portrait.draw(self, _portrait, Vector2(123, 154), 83.0)
 	for i in _lines.size():
 		var y := (131 if _lines.size() == 3 else 151) + 32 * i

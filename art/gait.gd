@@ -26,8 +26,8 @@ class Support:
 	var weight := 0.0
 
 	func plant(previous: Vector3, target: Vector3, hip: Vector3, frame: Transform3D,
-			turn: float, delta: float) -> Vector3:
-		if previous.y <= SOLE + 0.003 and target.y <= SOLE + 0.003:
+			turn: float, delta: float, stop: float) -> Vector3:
+		if stop < 1.0 and previous.y <= SOLE + 0.003 and target.y <= SOLE + 0.003:
 			# Bodenpunkt ins neue Bezugssystem umrechnen. Die Stufenhöhe
 			# kommt weiterhin vom Boden unter der Figur.
 			var anchor := frame * previous
@@ -41,7 +41,7 @@ class Support:
 				return anchor
 			weight = 1.0
 		# Beim Abheben den Versatz weich in die normale Flugbahn zurückführen.
-		weight = move_toward(weight, 0.0, delta / SETTLE)
+		weight = minf(2.0 - stop, move_toward(weight, 0.0, delta / SETTLE))
 		if weight == 0.0:
 			yaw = 0.0
 			offset = Vector3.ZERO
@@ -113,13 +113,13 @@ func move(f, delta: float, walking: bool, distance: float, lift: float, fatigue:
 		left = _blend(_ankles[0], left, travel)
 		right = _blend(_ankles[1], right, travel)
 	var track: bool = _stop < 2.0 and delta > 0.0 and f._fall == 0.0 and f.sprint == 0.0 \
-		and f.shuffle.is_zero_approx() and windup < 0.0 and recovery < 0.0
+		and f.shuffle.is_zero_approx()
 	if track and _tracking:
 		var turn: float = f.basis.z.signed_angle_to(_frame.basis.z, Vector3.UP)
 		if not is_zero_approx(turn) or _supports[0].weight > 0.0 or _supports[1].weight > 0.0:
 			var relative: Transform3D = f.transform.affine_inverse() * _frame
-			left = _supports[0].plant(_ankles[0], left, f._legs[0].position, relative, turn, delta)
-			right = _supports[1].plant(_ankles[1], right, f._legs[1].position, relative, turn, delta)
+			left = _supports[0].plant(_ankles[0], left, f._legs[0].position, relative, turn, delta, _stop)
+			right = _supports[1].plant(_ankles[1], right, f._legs[1].position, relative, turn, delta, _stop)
 	elif _tracking:
 		_supports = [Support.new(), Support.new()]
 	_tracking = track
@@ -282,6 +282,9 @@ func _ankle(f, i: int, length: float) -> Vector3:
 		foot.y += 0.035 * sin(PI * _steps / 0.42)
 	# Beim Bremsen zuerst das Schwungbein und dann das Standbein absetzen.
 	var stop := clampf(_stop - (1.0 if t < 1.0 else 0.0), 0.0, 1.0)
+	# Bei einer Kehrtwende erst aufsetzen, wenn die Füße zum Ziel zeigen.
+	if f._remaining_turn != 0.0:
+		stop = minf(stop, 0.84)
 	foot = foot.lerp(guard, smoothstep(0.0, 1.0, stop))
 	foot.y += 0.048 * sin(PI * stop)
 	if not f.shuffle.is_zero_approx():

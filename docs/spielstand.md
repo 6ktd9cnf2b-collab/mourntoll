@@ -61,7 +61,7 @@ passende Spielfassung. **Ohne Speichern spielen** lässt die Dateien unberührt.
 
 ## Datenformat
 
-[Version 17](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
+[Version 18](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
 (`pilgrim`, `sentinel` oder `ranger`). Spielstände bis Version 4 führen
 den Pilger fort. Die Klassenfähigkeit und die maximale Lebenszahl müssen
 zur Klasse passen. `quest` bezeichnet den Auftrag (`find_bell`). `completed` hält den Sieg
@@ -154,6 +154,19 @@ Die Glockenkammer (`chamber`) lässt sich nur über das Glockentor auf der
 dritten Ebene betreten. Bis zum Sieg muss die Figur nach Betreten der
 Kammer dort bleiben.
 
+Ab Version 18 kann das Gewölbe [mehrere Wege](ebenen.md#zwei-wege-zum-tor)
+haben. In den beiden tieferen Ebenen von Generator 9 kommen die
+Bogenhalle (`arch`), die Lichtkammer (`secret`) und je nach Seed
+die Galerie (`gallery`) und Kehre (`bend`) hinzu. Jede neu besuchte
+Kammer muss an einen zuvor besuchten Raum anschließen. Erst der Besuch
+der Lichtkammer öffnet die Wand für diesen Abstieg. Bereits abgeholter
+Goldnektar erscheint nach dem Laden kein zweites Mal.
+
+Bei einem Türwechsel hält `level.via` den vorherigen Raum fest, damit
+ein zweiter Versuch am Tor auf derselben Seite beginnt. Er muss besucht
+und über eine Tür mit dem aktuellen Raum verbunden sein. Die alten
+Raumkennungen bleiben erhalten.
+
 Auf den [Nebenpfaden](ebenen.md#nebenpfade) enthält `level.expedition`
 ab Version 6 den Wert `fen` oder `frost`. Ab Version 8 ist auch `grove`
 möglich, wenn `freed` bereits `fen` und `frost` enthält. Jeder Nebenpfad
@@ -185,8 +198,9 @@ auf 28 × 24 Meter. Ab **v6** gibt es eine
 ersten Sieg eine [besondere Wache](gegner.md#der-nachschlag-am-glockentor).
 Ab **v7** bestimmt der Startseed die
 [zweite Gruppe am Glockentor](gegner.md#die-zweite-gruppe-am-glockentor).
-Bis **v6** bleibt der Vampir am Tor. Neue Hauptabstiege verwenden
-**v8** mit den zusätzlichen Waffenwirkungen. Bei älteren Abstiegen
+Bis **v6** bleibt der Vampir am Tor. Ab **v8** gelten die zusätzlichen
+Waffenwirkungen. Neue Hauptabstiege verwenden **v9** mit den drei
+Wegenetzen und der wachsenden Karte. Bei älteren Abstiegen
 bleiben der Grundriss und die Beutewürfe bis zur Heimkehr erhalten.
 Die Nebenpfade bleiben bei **v3**.
 

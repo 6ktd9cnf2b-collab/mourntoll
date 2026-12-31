@@ -13,7 +13,7 @@ die Abmessungen von der Aufgabe des Raums ab.
 | Wegscheide ab Generator 5 | 28 × 24 m | 672 m² |
 | Wegscheide in Generator 3 und 4 | 40 × 32 m | 1.280 m² |
 | Glockenschacht und Glockentor | 36 × 28 m | 1.008 m² |
-| Grabkammer | 24 × 20 m | 480 m² |
+| Grabkammer, Bogenhalle, Galerie, Kehre und Lichtkammer | 24 × 20 m | 480 m² |
 | Glockenkammer | 36 × 32 m | 1.152 m² |
 
 Die [Raumdarstellung](../art/crypt.gd) übernimmt Lage und Größe von

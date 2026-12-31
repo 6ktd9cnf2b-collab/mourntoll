@@ -182,9 +182,12 @@ Ist bereits ein Menü offen, schließt **Esc** zuerst dieses Menü.
    Löse den Keil oder richte beide Spiegel aus. Für die Rüstung kannst
    du die Aufgabe überspringen.
    Auf der Karte umkreist ein heller Ring deinen Standort. Gefüllte Rauten
-   zeigen besuchte Räume, leere Rauten noch unbekannte Räume. Der Punkt
-   kennzeichnet den Ausgang. Durchgezogene Linien führen zu den Räumen,
-   die du von hier aus direkt betreten kannst.
+   zeigen besuchte Räume, leere Rauten die nächsten Abzweige.
+   Der Punkt kennzeichnet den Ausgang, Stufen markieren bekannte Treppen.
+   Durchgezogene Linien zeigen, wohin du jetzt gehen kannst.
+   Ab dem Salzstollen führen glühende Fußspuren direkt zu den Wachen.
+   Über die Grabkammer erreichst du das Tor [von der Seite](docs/ebenen.md#zwei-wege-zum-tor).
+   Halte in der Grabkammer nach einem Lichtspalt Ausschau.
    Vor jedem neuen Kampf füllt sich dein Leben. **M** schaltet den Ton um.
    Mit **T** regelst du Gesamtlautstärke, Musik und Geräusche getrennt.
    **Esc** schließt das Tonmenü. Die Einstellungen bleiben beim nächsten Start

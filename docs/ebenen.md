@@ -1,9 +1,10 @@
 # Bis zum Glockentor
 
-Der Seed auf der Karte bestimmt die gesamte Reise. Jede Ebene besteht
-aus Eingang, Wegscheide, Grabkammer und Ausgang. Der Eingang führt
-nach oben, der Glockenschacht nach
-unten. Hinter dem letzten Tor liegt die Glockenkammer.
+Der Seed auf der Karte bestimmt die gesamte Reise. Jede Ebene hat
+einen Eingang, eine Wegscheide, eine Grabkammer und einen Ausgang.
+Ab dem Salzstollen kommen weitere Durchgänge hinzu. Der Eingang führt
+nach oben, der Glockenschacht nach unten. Hinter dem letzten Tor liegt
+die Glockenkammer.
 
 | Ebene | In der Umgebung sichtbar | Wachen am Eingang | Wachen am Ausgang | Gold pro Raumkampf |
 | --- | --- | --- | --- | ---: |
@@ -34,6 +35,35 @@ Nach einem Sieg über eine Gruppe hast du wieder
 volles Leben und volle Kraft für die nächste. Eine Waffe am Eingang und
 eine Rüstung in der freiwilligen Grabkammer sind garantiert. Besiegte
 Wachen und aufgehobene Funde bleiben bei der Rückkehr verschwunden.
+
+## Zwei Wege zum Tor
+
+Im Salzstollen und in der Glutgießerei hast du ab Generator 9 eine Wahl.
+Folge an der Wegscheide den glühenden Stiefelspuren und den gekreuzten
+Klingen zum bewachten Ausgang. Oder geh zuerst in die Grabkammer,
+hole die Rüstung und nähere dich über die Bogenhalle von der Seite.
+Die Wache wartet bei beiden Zugängen am selben Ort. Du erhältst die
+Raumprämie einmal, auch wenn du später auf dem anderen Weg zurückgehst.
+
+| Im Salzstollen | Vom Rüstungsfund zur Bogenhalle |
+| --- | --- |
+| Seed 13 | Die Tür führt direkt in die Bogenhalle. |
+| Seed 14 | Durchquere Galerie und Kehre. |
+| Seed 12 | Du kannst die Schleife über die Galerie nehmen oder abkürzen. |
+
+Ein Lichtspalt im Boden der Grabkammer verrät einen weiteren Zugang.
+Klicke auf den Spalt oder auf **Lichtspalt untersuchen**. Unterbrichst
+du den Anlauf, bleibt die Wand geschlossen. Erst beim Betreten erscheint
+die Lichtkammer auf der Karte. Im Stern liegt ein Goldnektar für
+60 Leben. Den Weg zurück zur Grabkammer zeigen die Glockenwellen.
+
+Die Karte wächst mit jedem besuchten Raum. Eine leere Raute zeigt
+den nächsten noch offenen Abzweig, eine gefüllte einen bekannten Raum.
+Ein Punkt zeigt den Ausgang, sobald du einen Weg dorthin kennst.
+Beim Betreten ersetzen Treppenstufen den Punkt. Auch die Treppe am
+Eingang ist markiert. Du stehst im hellen Ring. Durchgezogene Linien
+zeigen begehbare Türen von hier aus. Die Wellen bleiben bis zum Sieg
+auch bei stummem Ton sichtbar.
 
 ## Spuren in der Grabkammer
 
@@ -205,12 +235,35 @@ Seed ab. Ebene 1 nutzt den ursprünglichen Wert. Pro weiterer Ebene kommen
 zusätzlich die Deckung je Ebene. Generator 3 erweitert die Räume zu
 [Hallen mit Seitenschiffen und Brunnen](raumteile.md). Ab Generator 4
 bestimmen Ebenen-Seed und Raum auch die Lage der Säulenreihen und Brunnen
-sowie den Versatz der seitlichen Felsen und Öfen. Die Reihenfolge
-der Türen und die Würfe für Beute bleiben für denselben Seed erhalten.
+sowie den Versatz der seitlichen Felsen und Öfen. Generator 9 ergänzt
+die [Verbindungen](../game/passages.gd) neben der bisherigen Hauptachse.
+Scheitern alle 16 Versuche, führt der Ersatzweg von der Grabkammer
+direkt in die Bogenhalle. Die Ausrüstung liegt bei gleichem Seed
+unabhängig von der Reihenfolge der Besuche an denselben Fundorten.
 Begonnene Abstiege behalten ihren Grundriss. Der [Spielstand](spielstand.md) enthält
 pro Ebene die bereits besuchten Räume und die noch liegenden Gegenstände.
 
 ## Lokale Prüfung mit Godot 4.8
+
+Die [Grundrisstests](../tests/test_dungeon.gd) vergleichen auf den
+Ebenen zwei und drei je 128 Seeds mit einer zweiten Erzeugung. Sie
+prüfen Türen in beiden Richtungen, sichere Ankünfte, Funde und den
+erzwungenen Ersatzweg. Seed 2828 prüft weiterhin den alten Ersatzplan.
+Die [Etappentests](../tests/test_floors.gd) führen auch von der Seite
+bis zum Sieg. Die [Ladetests](../tests/test_save.gd) prüfen den offenen
+Spalt, den abgeholten Nektar und die Eintrittsseite nach dem Neustart.
+Bei 512 zusätzlichen simulierten Wegen wurde nach jedem der 1.878
+Raumwechsel neu geladen. Alle Eintrittspunkte und Spielstände blieben erhalten.
+
+Die stumme Metal-Probe verglich mit simulierten Mausklicks die Wege
+bei den Seeds 12, 13 und 14. Die zwölf Routen funktionierten jeweils
+bei 1280 × 800 und 960 × 540. Bei Seed 13 im Salzstollen erreichte die
+Figur die Wache auf direktem Weg von Osten. Auf dem Umweg untersuchte
+sie den Lichtspalt, kehrte aus der Lichtkammer zurück und erreichte
+die Wache über die Bogenhalle von Norden. Die Karte zeigte die neue
+Tür erst nach der Entdeckung. Die Glockenwellen blieben auch in
+Graustufen erkennbar. Eine Beobachtung zweier Personen ohne
+Wegbeschreibung steht noch aus.
 
 Der [Testpilger](../tests/pilgrim.gd) bewegt sich und greift an. Er kauft
 nichts, legt keine Beute an und nutzt keine Fähigkeit. Die

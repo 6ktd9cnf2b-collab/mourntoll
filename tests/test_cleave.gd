@@ -6,6 +6,7 @@ const Loot = preload("res://game/loot.gd")
 
 
 func run(check: Callable) -> void:
+	_finishers(check)
 	_steering(check)
 	_chain(check)
 	_rhythm(check)
@@ -164,3 +165,39 @@ func _steering(check: Callable) -> void:
 	game.advance(0.01)
 	game.release()
 	check.call(not game.attacking and game.route.is_empty(), "Loslassen beendet die Bodenverfolgung")
+
+
+func _finishers(check: Callable) -> void:
+	for id in [""] + Loot.STRIKES.keys():
+		var game := Encounter.new()
+		game.hero_pos = Vector2(-4, 2)
+		game.setup(["gnome", "gnome", "gnome", "gnome"], Vector2.ZERO,
+			[Vector2(-3, 2), Vector2(-5, 2), Vector2(-4, 3), Vector2(-1.6, 2)])
+		for foe in game.enemies:
+			foe.fighter.hp = 500
+		game.hero.set_attack(17, Loot.STRIKES.get(id, Encounter.Fighter.HERO))
+		game.attack()
+		game.hold(Vector2.RIGHT)
+		for step in 3:
+			game._approach_target(0.0)
+			game._advance_strike(game.hero.windup)
+			game.hero.advance_attack(game.hero.recovery, game.warden, false)
+		var hp := game.warden.hp
+		game.hits.clear()
+		game._approach_target(0.0)
+		game._advance_strike(game.hero.windup)
+		check.call(game.combo == 4 and hp - game.warden.hp == 34 and game._sequence == 0,
+			"Doppelter Schaden genau einmal auch bei ungeradem Grundwert " + id)
+		match game.hero.technique:
+			Loot.Move.SPIN:
+				check.call(game.hits == ([0, 1, 2, 3] if id == "greatsword" else [0, 1, 2]),
+					"Wirbel und erweiterte Druckwelle " + id)
+			Loot.Move.LUNGE:
+				check.call(game.hits == [0], "Sechs Stiche bleiben am Hauptziel")
+			Loot.Move.THRUST:
+				check.call(game.hits == [0, 3] if game.hero.reach >= 2.4 else game.hits == [0],
+					"Nur die Reihe vor der Spitze " + id)
+			Loot.Move.LEAP:
+				check.call(game.enemies[1].stagger > 0, "Hammer betäubt die hintere Wache " + id)
+			Loot.Move.SWEEP:
+				check.call(game.enemies[1].pos.x < -5.0, "Axt schleudert leichte Wachen " + id)

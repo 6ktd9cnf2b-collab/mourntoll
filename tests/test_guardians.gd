@@ -18,12 +18,33 @@ func run(check: Callable) -> void:
 			"Eigener Hüter am Ende von " + region)
 		if id not in Enemy.STATS:
 			continue
+		_marks(region, check)
 		if id == "stag":
 			_stag(check)
 		else:
 			_owl(check)
 		check.call(Pilgrim.fight(trip.run) and trip.run.ground().size() == 1,
 			"Sieg ohne Segen und seltene Beute in " + region)
+
+
+func _marks(region: String, check: Callable) -> void:
+	var trip := Journey.new(42)
+	trip.explore(region)
+	var run := trip.run
+	run.restore(Dungeon.EXIT, [Dungeon.ENTRY, Dungeon.HUB], true, 100)
+	var hud := preload("res://art/hud.gd").new()
+	hud._run = run
+	hud._game = run.game
+	var foe := run.game.enemies[0]
+	run.game.alert = true
+	run.hazard.advance(1.3, run.game, false)
+	foe.begin_attack(foe.pos + Vector2.UP, foe.pos, run.game.room)
+	check.call(not hud._trap_first(), "Der zuerst treffende Hüter hat Vorrang")
+	run.hazard.advance(1.4, run.game, false)
+	check.call(hud._trap_first(), "Warnung vor der unmittelbar bevorstehenden Falle")
+	run.visited.append(Dungeon.CACHE)
+	check.call(not hud._trap_first(), "Schreinschutz lässt den Angriffstipp sichtbar")
+	hud.free()
 
 
 func _stag(check: Callable) -> void:
@@ -46,9 +67,43 @@ func _stag(check: Callable) -> void:
 	check.call(not foe.line and foe.center == foe.pos and foe.contains(sidestep),
 		"Auf den Ansturm folgt ein Hufschlag im Nahbereich")
 	var stopped := Enemy.new("stag", Vector2(0, 1))
+	var impacts: Array[String] = []
+	stopped.struck.connect(func(foe_hit): impacts.append(foe_hit.kind))
 	stopped.begin_attack(target, target, room)
 	stopped.fighter.interrupt()
-	check.call(stopped.recovery_step(target, 0.2) == stopped.pos, "Unterbrechen stoppt den Ansturm")
+	stopped.advance_attack(0.1, hero, target, room)
+	check.call(stopped.recovery_step(target, 0.2) == stopped.pos and impacts.is_empty(),
+		"Unterbrechen stoppt Ansturm und Wurzelausbruch")
+	stopped.advance_attack(stopped.fighter.recovery, hero, target, room)
+	stopped.begin_attack(target, target, room)
+	stopped.advance_attack(stopped.fighter.windup, hero, target, room)
+	check.call(impacts == ["stag"] and stopped.line, "Nach der Unterbrechung erst wieder ein Geweihstoß")
+	_hooves(check)
+
+
+func _hooves(check: Callable) -> void:
+	var stag := preload("res://art/figure.gd").new(true, "stag")
+	var tree: SceneTree = Engine.get_main_loop()
+	tree.root.add_child(stag)
+	var stable := true
+	var contacts := 0
+	var last: Dictionary[int, Vector3] = {}
+	for i in 120:
+		var step: float = Enemy.SPEED.stag * Pilgrim.STEP
+		stag.position.z -= step
+		stag.pose(Pilgrim.STEP, true, -1.0, -1.0, false, step)
+		for j in 4:
+			var foot := stag._feet[j].global_position
+			stable = stable and foot.y >= 0.156
+			if foot.y > 0.158 or i < 12:
+				last.erase(j)
+				continue
+			if last.has(j):
+				contacts += 1
+				stable = stable and foot.distance_to(last[j]) < 0.01
+			last[j] = foot
+	check.call(stable and contacts > 100, "Der Hirsch setzt im Trab beide diagonalen Hufpaare fest auf")
+	stag.free()
 
 
 func _owl(check: Callable) -> void:

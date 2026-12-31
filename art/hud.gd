@@ -545,8 +545,20 @@ func _player() -> void:
 		_combat_tip(right)
 
 
+func _trap_first() -> bool:
+	var hazard := _run.hazard
+	if not hazard or not hazard.warning:
+		return false
+	var remaining := (1.0 - hazard.progress) * hazard.WARNING
+	for foe in _game.enemies:
+		if foe.fighter.phase == Fighter.Phase.WINDUP:
+			if _run.warded or (1.0 - foe.fighter.progress()) * foe.fighter.windup <= remaining:
+				return false
+	return true
+
+
 func _combat_tip(right: Vector2) -> void:
-	if _run.hazard and _run.hazard.warning:
+	if _trap_first():
 		var title := "Eisspur" if _run.hazard.line else "Dornenkreis"
 		var hint := "Locke Gegner ins Zeichen." if _run.warded else "Verlasse die Markierung!"
 		_text(right, title + ("  ·  Geschützt" if _run.warded else ""), 18, GOLD)
@@ -571,6 +583,8 @@ func _combat_tip(right: Vector2) -> void:
 			"stalker": hint = "Wechsle die Laufrichtung."
 			"hound", "gnome": hint = "Geh einen Schritt zurück."
 			"vampire": hint = "Raus aus dem Blutkreis."
+			"stag": hint = "Weiche dem Geweih seitlich aus." if foe.line else "Weg von den Hufen!"
+			"owl": hint = "Unter den Flügeln ist es sicher." if foe.inner > 0 else "Verlasse den Frostkreis."
 			"boss": hint = "Weiche seitlich aus." if foe.line else "Verlasse den Kreis."
 		if foe.parryable() and foe.threatens(_game.hero_pos, _game.room):
 			_parry_hint(right, foe)
@@ -616,6 +630,8 @@ func _parry_hint(right: Vector2, foe: Enemy) -> void:
 func _bar_height(kind: String) -> float:
 	if kind in ["hound", "gnome"]:
 		return 1.8
+	if kind in ["stag", "owl"]:
+		return 4.65
 	return 3.8 if kind in ["boss", "troll"] else 3.1
 
 

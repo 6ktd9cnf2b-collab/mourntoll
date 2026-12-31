@@ -267,6 +267,23 @@ func _erupt(hazard: Descent.Hazard) -> void:
 			bursts.add("ice" if hazard.line else "thorn", _world(at), Vector3(ray.x, 0, ray.y), 0.57)
 
 
+func _guardian_impact(foe: Enemy) -> void:
+	var ice := foe.kind == "owl"
+	sound.play(&"heavy", foe.center)
+	if not ice:
+		bursts.add("dust", _world(foe.pos), Vector3.ZERO, 0.41)
+	var count := 11 if foe.line else 20
+	for i in count:
+		var ray := Vector2.from_angle(2.4 * i)
+		var p := foe.center
+		if foe.line:
+			p = p.lerp(foe.end, float(i) / (count - 1)) + ray * 0.47
+		else:
+			p += ray * lerpf(foe.inner, foe.radius, (i % 7 + 1) / 7.0)
+		if game.room.walkable(p):
+			bursts.add("ice" if ice else "thorn", _world(p), Vector3(ray.x, 0, ray.y), 0.46)
+
+
 func _win(gold: int, xp: int, explanation: String) -> void:
 	var text := "+%d Münzen" % gold
 	if descent.current == Dungeon.CHAMBER:
@@ -355,6 +372,8 @@ func _spawn() -> void:
 func _add_figures() -> void:
 	while _figures.size() < game.enemies.size():
 		var foe := game.enemies[_figures.size()]
+		if foe.kind in ["stag", "owl"]:
+			foe.struck.connect(_guardian_impact)
 		var figure := Figure.new(true, foe.kind, game.horde)
 		if foe.emergence > 0.0:
 			bursts.add("breach", _world(foe.pos), Vector3.ZERO, 0.58)
@@ -715,7 +734,7 @@ func _physics_process(delta: float) -> void:
 	if game.hero.hp < hp:
 		var attacker := _warning if _warning else game.enemies[selected]
 		var push := game.hero_pos - attacker.pos
-		var heavy := attacker.kind in ["boss", "warden", "troll", "skeleton_sword"]
+		var heavy := attacker.kind in ["boss", "warden", "troll", "skeleton_sword", "stag"]
 		var cue: StringName = &"heavy" if heavy else &"hit"
 		hero.hit(Vector3(push.x, 0.0, push.y), cue)
 		if descent:
@@ -847,7 +866,7 @@ func _pose(figure: Figure, actor: Fighter, point: Vector2, rival: Vector2, delta
 	if preparing or defending:
 		figure.target_distance = point.distance_to(rival if figure == hero else game.hero_pos)
 		direction = Vector3(rival.x - point.x, 0, rival.y - point.y)
-	elif repositioning:
+	elif repositioning and figure.kind != "stag":
 		direction = hero.position - figure.position
 		direction.y = 0.0
 	if game.horde and figure != hero and actor.phase == Fighter.Phase.IDLE:

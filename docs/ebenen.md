@@ -57,14 +57,18 @@ zur Weggabelung wählen. Von dort führen zwei Wege weiter.
 
 | Gebiet | Eingang | Weggabelung | Freiwilliger Schrein | Ziel und Ausrüstung |
 | --- | --- | --- | --- | --- |
-| Erlenbruch | Erlenfurt mit Hetzer und Grubengnom | Drei Stege | Dornenschrein mit Wegschneider | Im Faulgrund warten ein Ascheschütze und danach ein Vampir mit Hetzer. Du erhältst eine seltene Gruftgabel. |
-| Frostchor | Eisbruch mit Gratspieß und danach Kantor | Windkluft | Sternenschrein mit Speerwache und Grubengnom | Im Blauen Dom bewacht ein Steintroll den seltenen Trauerflor. |
+| Erlenbruch | Erlenfurt mit Hetzer und Grubengnom | Drei Stege | Dornenschrein mit Wegschneider | Im Faulgrund bewacht der Moorhirsch die seltene Gruftgabel. |
+| Frostchor | Eisbruch mit Gratspieß und danach Kantor | Windkluft | Sternenschrein mit Speerwache und Grubengnom | Im Blauen Dom trägt der Eisuhu den seltenen Trauerflor. |
 
 **Nutze die Fallen gegen die Wachen.** Der Dornenkreis schließt sich am
 Ort deiner Figur. Die Eisspur wechselt zwischen zwei Richtungen. Die
 Warnung bleibt 1,65 Sekunden an derselben Stelle. Laufe aus der Markierung
 und locke deine Verfolger hinein. Ein Treffer kostet dich 9 und einen
 Gegner 19 Lebenspunkte. Außerhalb des Kampfes bleiben die Fallen still.
+
+Der [Moorhirsch und der Eisuhu](gegner.md) wechseln jeweils zwischen
+zwei Angriffen. Achte auf die roten Markierungen. Sie bleiben auch
+mit einem Segen gefährlich.
 
 Wer den Schrein befreit, findet eine Rüstung und erhält automatisch
 Schutz vor den Fallen dieses Ausflugs. Die Wachen bleiben verwundbar.

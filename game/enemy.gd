@@ -7,7 +7,7 @@ const NAMES := {
 	"cantor": "Kantor", "stalker": "Wegschneider", "hound": "Hetzer",
 	"skeleton_sword": "Knochenwache", "skeleton_axe": "Hornschütze", "skeleton_pike": "Speerwache",
 	"gnome": "Grubengnom", "troll": "Steintroll", "vampire": "Vampir",
-	"boss": "Erzgießer",
+	"boss": "Erzgießer", "stag": "Moorhirsch", "owl": "Eisuhu",
 }
 const STATS := {
 	"warden": Fighter.WARDEN,
@@ -22,19 +22,24 @@ const STATS := {
 	"gnome": {"max_hp": 40, "damage": 13, "reach": 1.0, "windup": 0.55, "recovery": 0.95},
 	"troll": {"max_hp": 135, "damage": 42, "reach": 2.5, "windup": 1.25, "recovery": 1.8},
 	"vampire": {"max_hp": 75, "damage": 24, "reach": 4.5, "windup": 1.0, "recovery": 1.55},
+	"stag": {"max_hp": 154, "damage": 32, "reach": 4.2, "windup": 1.08, "recovery": 1.64},
+	"owl": {"max_hp": 168, "damage": 34, "reach": 4.8, "windup": 1.22, "recovery": 1.53},
 	"boss": {"max_hp": 210, "damage": 44, "reach": 2.5, "windup": 1.15, "recovery": 1.55},
 }
 const SPEED := {
 	"warden": 2.6, "archer": 2.0, "lancer": 2.9, "cantor": 1.7, "stalker": 3.3, "hound": 4.4,
 	"skeleton_sword": 3.1, "skeleton_axe": 2.4, "skeleton_pike": 2.7,
 	"gnome": 4.6, "troll": 1.9, "vampire": 3.5,
-	"boss": 2.4,
+	"boss": 2.4, "stag": 3.2, "owl": 2.55,
 }
+const STOMP := 2.18
 const DRAIN := 10
 const PARRY_WINDOW := 0.32
 const BOWS := ["archer", "skeleton_axe"]
 const SPEARS := ["lancer", "skeleton_pike"]
 const BLADES := ["skeleton_sword", "gnome"]
+
+signal struck(attacker)
 
 var kind: String
 var fighter: Fighter
@@ -53,6 +58,7 @@ var inner := 0.0
 var line := false
 var parry_attempted := false
 var _next_line := false
+var _charging := false
 
 
 func _init(type: String, spawn: Vector2, in_horde := false) -> void:
@@ -90,9 +96,17 @@ func begin_attack(target: Vector2, goal: Vector2, room: Room) -> void:
 		line = _next_line
 		_next_line = not line
 		radius = 0.95 if line else fighter.reach
+	elif kind == "stag":
+		_charging = false
+		line = not fighter.follow_up
+		radius = 0.73 if line else STOMP
+	elif kind == "owl":
+		inner = 2.28 if fighter.follow_up else 0.0
+		radius = fighter.reach if fighter.follow_up else 1.52
+		center = pos if fighter.follow_up else target
 	if line:
 		var length := 4.8 if kind == "boss" else fighter.reach
-		if kind in ["skeleton_pike", "skeleton_axe"]:
+		if kind in ["skeleton_pike", "skeleton_axe", "stag"]:
 			# Die runde Kappe endet genau an der Waffenreichweite.
 			length -= radius
 		end = _line_end(room, length)
@@ -118,8 +132,14 @@ func parry_open() -> bool:
 
 func advance_attack(delta: float, hero: Fighter, point: Vector2, room: Room, guarded := false) -> bool:
 	var hits := threatens(point, room)
+	var winding_up := fighter.phase == Fighter.Phase.WINDUP
 	var before := hero.hp
 	fighter.advance_attack(delta, hero, hits and not guarded)
+	if winding_up and fighter.phase != Fighter.Phase.WINDUP:
+		if kind == "stag":
+			_charging = line
+			fighter.reach = STOMP if line else STATS.stag.reach
+		struck.emit(self)
 	if kind == "vampire" and hero.hp < before:
 		fighter.hp = mini(fighter.max_hp, fighter.hp + mini(DRAIN, before - hero.hp))
 	return guarded and hits and fighter.phase != Fighter.Phase.WINDUP
@@ -143,6 +163,12 @@ func _line_end(room: Room, length: float) -> Vector2:
 
 
 func recovery_step(target: Vector2, delta: float) -> Vector2:
+	# Nach dem Geweihstoß trägt der Schwung den Hirsch bis kurz vor sein
+	# ursprüngliches Ziel. Ein unterbrochener Stoß löst keinen Satz aus.
+	if _charging:
+		var progress := fighter.progress() + delta / fighter.recovery
+		var distance := maxf(center.distance_to(aim) - 0.95, 0.0)
+		return center.move_toward(aim, distance * smoothstep(0.0, 0.21, progress))
 	# Zuerst bleibt Zeit zum Kontern. Nur im letzten Teil der Erholung
 	# verlagert die Wache ihren Stand, mit weichem Antritt und Abbremsen.
 	var t := fighter.progress()
@@ -164,6 +190,9 @@ func recovery_step(target: Vector2, delta: float) -> Vector2:
 func contains(point: Vector2) -> bool:
 	if line:
 		var nearest := Geometry2D.get_closest_point_to_segment(point, center, end)
-		return nearest.distance_to(point) <= radius
+		# Bei maximaler Reichweite können Rundungsfehler an der Kappe
+		# den fest anvisierten Punkt um wenige Mikrometer verfehlen.
+		var gap := nearest.distance_to(point)
+		return gap <= radius or is_equal_approx(gap, radius)
 	var distance := center.distance_to(point)
 	return distance >= inner and distance <= radius

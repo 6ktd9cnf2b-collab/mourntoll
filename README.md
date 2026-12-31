@@ -23,8 +23,10 @@ kommst du mit einem Klick zurück.
 
 - **Mühlensteg → Erlenbruch** führt über die Fähre ins Moor. Tritt aus dem
   Dornenkreis, sobald er am Boden erscheint. Die Dornen treffen auch Gegner.
+  Weiche im Faulgrund dem Geweih des Moorhirschs seitlich aus.
 - **Totengarten → Frostchor** führt in die Eisklüfte. Verlasse die gestrichelte
-  Spur zur Seite, bevor das Eis aufbricht.
+  Spur zur Seite, bevor das Eis aufbricht. Beim Eisuhu schützt dich die
+  Mitte des Rings vor seinem zweiten Flügelschlag.
 
 Beide [Nebenpfade](docs/ebenen.md#nebenpfade) stehen schon zu Beginn offen.
 Klicke nach dem Gespräch auf **Zurück** und dann auf den Gebietsnamen am

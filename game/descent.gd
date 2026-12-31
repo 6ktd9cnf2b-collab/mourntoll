@@ -121,12 +121,12 @@ func _roster() -> Array:
 		match current:
 			Dungeon.ENTRY: return [["hound", "gnome"]]
 			Dungeon.CACHE: return [["stalker"]]
-			Dungeon.EXIT: return [["archer"], ["vampire", "hound"]]
+			Dungeon.EXIT: return [["stag"]]
 	if plan.expedition == Expedition.FROST:
 		match current:
 			Dungeon.ENTRY: return [["lancer"], ["cantor"]]
 			Dungeon.CACHE: return [["skeleton_pike", "gnome"]]
-			Dungeon.EXIT: return [["troll"]]
+			Dungeon.EXIT: return [["owl"]]
 	if current == Dungeon.CHAMBER:
 		return [["boss"]]
 	# Der Startseed bestimmt die Reihenfolge auch nach dem Laden und bei Seed-Überlauf.

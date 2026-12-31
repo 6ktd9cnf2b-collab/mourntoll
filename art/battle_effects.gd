@@ -75,6 +75,9 @@ func impact(kind: String, origin: Vector3, direction: Vector3, killed: bool) -> 
 	if not killed or kind.begins_with("skeleton"):
 		add("shards", origin, direction, 0.31)
 		return
+	if kind in ["stag", "owl"]:
+		add("feathers" if kind == "owl" else "leaves", origin, direction, 1.53)
+		add("soul", origin, Vector3.ZERO, 1.87)
 	if kind in ["vampire", "troll", "gnome", "hound"]:
 		add(kind, origin, direction, 1.15)
 		mark(origin, Color("51473c") if kind == "troll" else Color("590e19"))
@@ -138,16 +141,7 @@ func _draw_event(event: Dictionary, t: float) -> void:
 	var origin: Vector3 = event.origin
 	var direction: Vector3 = event.dir
 	if event.kind in ["ice", "thorn"]:
-		var ice: bool = event.kind == "ice"
-		var crest := maxf(0.001, sin(PI * pow(t, 0.64)))
-		var stem := direction * (0.15 if ice else 0.37)
-		var top := origin + (Vector3.UP * (0.84 + direction.length()) + stem) * crest
-		var tint := Color("85ccff") if ice else Color("8acc7b")
-		var edge := SIDE * (0.148 if ice else 0.084) * crest
-		_tri(origin + edge, origin - edge, top, Color(tint, 0.87 * (1.0 - t)))
-		stroke(origin - edge, top, 0.035, Color(tint.lightened(0.39), 1.0 - t))
-		if not ice:
-			_tri(origin.lerp(top, 0.37), origin.lerp(top, 0.73), top - stem * 1.41, tint)
+		_spike(origin, direction, t, event.kind == "ice")
 		return
 	if event.kind in ["chips", "embers"]:
 		var fire: bool = event.kind == "embers"
@@ -161,6 +155,9 @@ func _draw_event(event: Dictionary, t: float) -> void:
 			else:
 				var edge := SIDE.rotated(SIDE.cross(HIGH), i + 9 * t) * 0.082
 				_tri(point + edge, point - edge, point + HIGH * 0.136, Color(0.69, 0.6, 0.49, 1.0 - t))
+		return
+	if event.kind in ["feathers", "leaves"]:
+		_scatter(origin, event.kind == "feathers", t)
 		return
 	if event.kind == "soul":
 		var point := origin + Vector3.UP * (0.32 + t * 3.8) + SIDE * sin(t * 9 + origin.x) * 0.24
@@ -231,6 +228,56 @@ func _breach(origin: Vector3, t: float) -> void:
 		var chip := at + Vector3.RIGHT.rotated(Vector3.UP, 2.4 * i) * t
 		chip.y += 3.4 * t * (1 - t)
 		_tri(chip, chip + SIDE * 0.13, chip + HIGH * 0.25, color)
+
+
+func _spike(base: Vector3, ray: Vector3, t: float, ice: bool) -> void:
+	var rise := sin(PI * pow(t, 0.64))
+	var alpha := 1.0 - smoothstep(0.39, 0.97, t)
+	var angle := base.x * 17.0 + base.z * 11.0
+	var h := (0.72 + (0.65 if ice else 0.49) * sin(angle) ** 2) * rise
+	var reach := ray * (0.25 if ice else 0.45) * rise
+	var tip := base + Vector3.UP * h + reach
+	var joint := base + Vector3.UP * h * 0.64 + reach * (0.62 if ice else 0.22)
+	var size := (0.172 if ice else 0.125) * rise
+	var pale := Color("82dcff" if ice else "b4d977").srgb_to_linear()
+	var dark := Color("284eac" if ice else "214e39").srgb_to_linear()
+	_soft(base + Vector3.UP * 0.035, Vector3.RIGHT, Vector3.BACK, size * 3.8, Color(pale, alpha * 0.56))
+	# Lichtkante und Bruchfläche bleiben an der Spitze, auch wenn sie
+	# schräg aus der Erde oder entlang einer Eisrinne wächst.
+	var a := Vector3.RIGHT.rotated(Vector3.UP, angle) * size
+	var taper := 0.81 if ice else 0.48
+	for i in 5:
+		var b := a.rotated(Vector3.UP, TAU / 5)
+		var light := 0.47 * (1.0 + sin(angle + TAU * i / 5))
+		var tint := Color(dark.lerp(pale, 0.38 * light), 0.91 * alpha)
+		var edge := joint + a * taper
+		var far := joint + b * taper
+		_tri(base + a, edge, far, tint)
+		_tri(base + a, far, base + b, tint)
+		_tri(edge, tip, far, Color(dark.lerp(pale, 0.39 + 0.6 * light), alpha))
+		if i == 2 or (ice and i == 4):
+			stroke(edge, tip, 0.014 * rise, Color(pale, alpha))
+		a = b
+	if not ice:
+		var thorn := joint - reach * 0.82 + Vector3.UP * 0.14 * rise
+		_tri(base.lerp(joint, 0.37), joint, thorn, Color(dark, alpha))
+		stroke(thorn, joint, 0.014 * rise, Color(pale, alpha))
+
+
+func _scatter(origin: Vector3, frost: bool, t: float) -> void:
+	var tint := Color("acd9ff") if frost else Color("8dba51")
+	for i in 28:
+		var angle := 2.4 * i + t * (1.2 + sin(i))
+		var ray := Vector3.RIGHT.rotated(Vector3.UP, angle)
+		var point := origin + ray * (0.25 + 2.1 * t + 0.61 * t * cos(i))
+		point.y += maxf(0.06, 1.25 + (2.9 + sin(i * 3.74)) * t - 5.3 * t * t)
+		var axis := SIDE.rotated(SIDE.cross(HIGH), i + 6 * t)
+		var edge := axis.cross(SIDE.cross(HIGH)) * (0.043 + 0.037 * cos(12 * t + i))
+		var tip := axis * (0.262 if frost else 0.146)
+		var color := Color(tint, 1.0 - smoothstep(0.61, 1.0, t))
+		_tri(point + edge, point + tip, point - tip, color)
+		_tri(point - edge, point + tip, point - tip, color.darkened(0.45))
+		stroke(point - tip * 1.4, point + tip, 0.009, color.lightened(0.24))
 
 
 func _bats(origin: Vector3, t: float) -> void:

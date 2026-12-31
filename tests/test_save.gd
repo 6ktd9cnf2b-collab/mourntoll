@@ -33,6 +33,7 @@ func run(check: Callable) -> void:
 	_bad_records(data, check)
 	_second_skill(check)
 	_named_weapon(check)
+	_contract(check)
 	_grips(check)
 	_spell_bar(check)
 	_lesson("lure", "fen", check)
@@ -52,6 +53,28 @@ func run(check: Callable) -> void:
 	_finale(check)
 	_inscriptions(check)
 	_journey(trip, check)
+
+
+func _contract(check: Callable) -> void:
+	var trip := Journey.new(13)
+	trip.completed = true
+	trip.returned = true
+	var old := Checkpoint.encode(trip)
+	old.version = 15
+	trip = Checkpoint.decode(old)
+	check.call(trip and trip.accept("defend", true), "Abgeschlossenes Altprofil kann das Risiko wählen")
+	var data := Checkpoint.encode(trip)
+	var saved := Checkpoint.decode(data)
+	check.call(saved and saved.run.contract.id == "defend" and saved.run.contract.risk
+		and not saved.run.contract.done, "Wahl und Risiko gespeichert")
+	for pair in [["id", "other"], ["id", "recover"], ["done", true], ["done", 0], ["risk", "yes"]]:
+		var broken := data.duplicate(true)
+		broken.level.contract[pair[0]] = pair[1]
+		check.call(not Checkpoint.decode(broken), "Fehlerhafter Auftrag abgewiesen · " + pair[0])
+	for pair in [["pending", "recover"], ["pending", 1], ["completed", false], ["version", 19]]:
+		var broken := data.duplicate(true)
+		broken[pair[0]] = pair[1]
+		check.call(not Checkpoint.decode(broken), "Widersprüchliche Auszahlung abgewiesen · " + pair[0])
 
 
 func _named_weapon(check: Callable) -> void:

@@ -41,6 +41,7 @@ func run(check: Callable) -> void:
 			if depth + 1 < WAVES.size():
 				check.call(Pilgrim.visit(trip.run, Descent.DOWN), "Abstieg nach dem letzten Sieg")
 	_intermission(check)
+	_defense(check)
 	_choir(check)
 	_pour(check)
 	_pour_timing(check)
@@ -259,6 +260,52 @@ func _choir(check: Callable) -> void:
 	var kinds := game.enemies.map(func(foe): return foe.kind)
 	check.call(kinds.count("archer") == 1 and kinds.count("gnome") == 8 and game.enemies.size() + 3 == 13,
 		"Ein Schütze und acht Gnome bleiben beim Troll, zusammen dreizehn Gegner im Raum")
+
+
+func _defense(check: Callable) -> void:
+	for choice in ["free", "normal", "hard"]:
+		var trip := Journey.new(13)
+		trip.completed = true
+		trip.returned = true
+		if choice == "free":
+			trip.depart()
+		else:
+			trip.accept("defend", choice == "hard")
+		var run := trip.run
+		for floor_state in run.floors:
+			floor_state.visited.assign([Dungeon.ENTRY, Dungeon.HUB, Dungeon.EXIT])
+		run.depth = 2
+		run.restore(Dungeon.EXIT, run.visited, true, 100)
+		var safe := Checkpoint.encode(trip)
+		var waves := run._waves
+		check.call(waves.size() == (2 if choice == "free" else 3) and waves.front() != waves.back(),
+			"Verteidigung mit wechselnden Gruppen · " + choice)
+		var gold := trip.inventory.gold
+		for wave in waves.size():
+			run.game.hero.hp = 35
+			for foe in run.game.enemies:
+				foe.fighter.take_damage(foe.fighter.hp)
+			run._finish_wave()
+			if wave == waves.size() - 1:
+				break
+			for i in 61:
+				run.advance(Pilgrim.STEP)
+			check.call(run.game.hero.hp == (67 if choice == "hard" else 100)
+				and trip.inventory.gold == gold, "Erholung und ausstehende Belohnung · " + choice)
+			if choice != "free":
+				var retry := Checkpoint.decode(safe)
+				check.call(retry and not retry.run.contract.done and retry.run._wave == 0
+					and retry.run._waves == waves and retry.inventory.gold == gold, "Neustart vor der ersten Welle")
+		if choice != "free":
+			var restored := Checkpoint.decode(Checkpoint.encode(trip))
+			check.call(restored and restored.run.contract.done and not restored.run.guarded()
+				and restored.run.contract.risk == (choice == "hard"), "Verteidigung abgeschlossen und gesichert")
+			if restored:
+				gold = restored.inventory.gold
+				restored.run.returned = true
+				restored.return_home()
+				check.call(restored.inventory.gold == gold + Descent.Contract.GOLD and restored.completed,
+					"Heimkehr zahlt den Auftrag aus")
 
 
 func _intermission(check: Callable) -> void:

@@ -312,6 +312,8 @@ func target_at(cursor: Vector2) -> Variant:
 			return _run.channel
 	if not _run.inscription().is_empty() and _plate_rect().has_point(cursor):
 		return _run.inscription()
+	if _run.mold.is_finite() and cursor.distance_to(_screen(_run.mold, 0.6)) <= 32:
+		return Descent.MOLD
 	if closest:
 		return closest
 	if not _run.guarded():
@@ -502,6 +504,8 @@ func _village() -> void:
 		_text(p + Vector2(0, 30), "Die Treppe führt ins Gewölbe.", 17, PAPER)
 		_waves(Village.STAIRS)
 	var stairs := "Tor · Rückkehr   [P]" if _journey.visiting else "↓   Ins Gewölbe"
+	if _journey.completed and not _journey.visiting:
+		stairs = "Fund abholen · Abstieg" if _journey.pending else "Aufträge · Abstieg"
 	_label(Village.STAIRS, Village.landmark(Village.STAIRS), stairs, GOLD)
 	_label(Village.SMITH, Village.landmark(Village.SMITH), "Schmied Raban", PAPER)
 	_label(Village.MERCHANT, Village.landmark(Village.MERCHANT), "Krämerin Enna", PAPER)
@@ -650,6 +654,8 @@ func _waves(source: Vector2) -> void:
 
 func _landmarks() -> void:
 	var forward := _run.forward()
+	if _run.mold.is_finite():
+		_label(Descent.MOLD, _run.mold, "Gussform bergen  [E]", GOLD)
 	if not _run.completed:
 		var source := _game.warden_pos if _run.current == Dungeon.CHAMBER else _run.threshold(forward)
 		_waves(_game.toll.source if _game.toll and _game.toll.remaining > 0 else source)
@@ -923,6 +929,10 @@ func _player() -> void:
 	if not _run:
 		_text(right, "Klicke zum Laufen auf den Boden", 17, PAPER)
 		_text(right + Vector2(0, 26), "oder wähle ein Ziel.", 17, PAPER)
+	elif _run.contract and not _run.guarded():
+		var title := "Verteidigung" if _run.contract.id == Descent.Contract.DEFEND else "Bergung"
+		_text(right, title, 19, GOLD)
+		_text(right + Vector2(0, 26), _run.contract.hint(), 16, PAPER)
 	elif _run.plan.story and _run.current in [Dungeon.HUB, Dungeon.CACHE]:
 		var story := _run.plan.story
 		var wet := story.id == Story.RILL

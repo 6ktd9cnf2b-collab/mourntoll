@@ -1,0 +1,83 @@
+extends "res://art/dialog.gd"
+
+signal depart(kind: String, risk: bool)
+signal collect
+
+const Contract := preload("res://game/contract.gd")
+const FRAME := Vector2(940, 640)
+const ROWS := {
+	Contract.RECOVER: ["Bergung", "Suche die Gussform am Umweg der Glutgießerei.",
+		"Umgehe die Wachen und bring die Form heim."],
+	Contract.DEFEND: ["Verteidigung", "Halte das Glockentor gegen drei Gruppen.",
+		"Mit Risiko heilt die Hälfte des fehlenden Lebens."],
+}
+var _pending := ""
+
+
+func _ready() -> void:
+	super()
+	_action("Free", "Frei absteigen", Vector2(206, 54), _choose.bind("", false))
+	_action("Recover", "Form bergen", Vector2(218, 52), _choose.bind(Contract.RECOVER, false))
+	_action("Defend", "Tor halten", Vector2(218, 52), _choose.bind(Contract.DEFEND, false))
+	_action("Risk", "Mit Risiko · %d %%" % Contract.RISK_CHANCE, Vector2(218, 52), _choose.bind(Contract.DEFEND, true))
+	_action("Claim", "Fund abholen", Vector2(218, 52), collect.emit)
+	_action("Back", "Zurück   [Esc]", Vector2(176, 48), close)
+	resized.connect(_layout)
+	_layout()
+
+
+func _layout() -> void:
+	var start := ((size - FRAME) * 0.5).round()
+	$Back.position = start + Vector2(718, 34)
+	$Recover.position = start + Vector2(664, 196)
+	$Defend.position = start + Vector2(664, 350)
+	$Risk.position = start + Vector2(664, 414)
+	$Claim.position = start + Vector2(450, 546)
+	$Free.position = start + Vector2(680, 546)
+	queue_redraw()
+
+
+func open(pending: String) -> void:
+	_pending = pending
+	$Claim.visible = not pending.is_empty()
+	for button in [$Recover, $Defend, $Risk]:
+		button.disabled = $Claim.visible
+	_present()
+	if $Claim.visible:
+		$Claim.grab_focus()
+	else:
+		$Free.grab_focus()
+	queue_redraw()
+
+
+func close() -> void:
+	_dismiss()
+
+
+func _choose(kind: String, risk: bool) -> void:
+	if visible:
+		depart.emit(kind, risk)
+
+
+func _draw() -> void:
+	_draw_dialog(Rect2(((size - FRAME) * 0.5).round(), FRAME), "Aufträge aus dem Dorf")
+	_line(138, "Bei Heimkehr nach erfülltem Auftrag erhältst du %d Gold und mit etwas Glück eine Waffe." % Contract.GOLD, 18, PAPER)
+	for kind: String in ROWS:
+		var y := 164 if kind == Contract.RECOVER else 334
+		var lines: Array = ROWS[kind]
+		var item := Contract.reward(kind)
+		draw_rect(Rect2(44, y, 850, 150), HEADER)
+		draw_rect(Rect2(44, y, 4, 150), BRASS)
+		draw_string(_serif, Vector2(66, y + 34), lines[0], HORIZONTAL_ALIGNMENT_LEFT, 570, 26, GOLD)
+		_line(y + 65, lines[1], 19, PAPER)
+		_line(y + 93, lines[2], 18, PAPER)
+		_line(y + 128, "%d %% %s · %s" % [Contract.BASE_CHANCE, item.title, item.effect()], 17, MINT)
+	_line(523, "Wer vorher heimkehrt, gibt den Auftrag auf. Das Zaubertor erlaubt eine Pause.", 18, MUTED)
+	if _pending:
+		_line(579, "%s liegt bereit. Schaffe Platz." % Contract.reward(_pending).title, 17, GOLD)
+	else:
+		_line(579, "Beim freien Abstieg bleibt die Glocke still.", 19, GOLD)
+
+
+func _line(y: int, text: String, height: int, ink: Color) -> void:
+	draw_string(ThemeDB.fallback_font, Vector2(66, y), text, HORIZONTAL_ALIGNMENT_LEFT, 820, height, ink)

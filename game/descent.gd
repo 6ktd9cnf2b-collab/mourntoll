@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Channel = preload("res://game/channel.gd")
+const Contract = preload("res://game/contract.gd")
 const Descent = preload("res://game/descent.gd")
 const Dungeon = preload("res://game/dungeon.gd")
 const Encounter = preload("res://game/encounter.gd")
@@ -21,7 +22,8 @@ const DOWN := UP + 1
 const LEVER := DOWN + 1
 const MILL_DEVICE := LEVER + 1
 const SEAM := MILL_DEVICE + 1
-const TOMB_CONTROL := SEAM + 1
+const MOLD := SEAM + 1
+const TOMB_CONTROL := MOLD + 1
 const NONE := -1
 const INSCRIPTION := -2
 const INSCRIPTIONS := ["candle", "ladle", "tongs", "chain"]
@@ -52,6 +54,7 @@ signal eruption(hazard: Hazard)
 signal ground_changed
 signal weir_requested
 signal mill_changed
+signal recovered
 signal picked_up(item: Loot)
 signal learned(id: String)
 signal story_changed
@@ -82,6 +85,8 @@ var has_seam: bool:
 var returned := false
 var completed := false
 var inscriptions: Array[String] = []
+var contract: Contract
+var mold := Vector2.INF
 var guardian_bonus := 0
 var _destination := NONE
 var _target: Loot
@@ -106,6 +111,10 @@ func _enter(index: int, spawn: Vector2, hero: Fighter, previous := NONE) -> void
 	arrived_from = previous if plan.passages and current != Dungeon.ENTRY else NONE
 	hazard = null
 	game = Encounter.new(plan.room(index), hero)
+	mold = Vector2.INF
+	if (contract and contract.id == Contract.RECOVER and not contract.done
+			and depth == DEPTHS - 1 and index == Dungeon.CACHE):
+		mold = _mold_position()
 	channel = null
 	if depth == 2 and index == Dungeon.ENTRY and game.room.hall:
 		# In allen großen Gießereien bleibt dieser Streifen ohne Öfen,
@@ -126,6 +135,10 @@ func _enter(index: int, spawn: Vector2, hero: Fighter, previous := NONE) -> void
 		if index == Dungeon.EXIT and plan.expedition in Expedition.IDS:
 			guardian_bonus = clampi(Inventory.MAX_GOLD - inventory.gold - ROOM_GOLD, 0, GUARDIAN_BONUS)
 		_waves = _roster()
+		if defending():
+			# Die erste Wache bleibt erhalten. Der letzte Stoß greift die andere Flanke an.
+			var escort := "lancer" if "hound" in _waves.back() else "hound"
+			_waves.append([SKELETONS[floors[0].plan.seed_value % SKELETONS.size()], escort])
 		var horde := depth == 0 and index == Dungeon.ENTRY and plan.expedition.is_empty()
 		var formation := HORDE.keys() if horde else []
 		_setup_wave(formation)
@@ -383,6 +396,25 @@ func read_inscription() -> bool:
 	return true
 
 
+func defending() -> bool:
+	return contract != null and contract.id == Contract.DEFEND and depth == DEPTHS - 1 and current == Dungeon.EXIT
+
+
+func _mold_position() -> Vector2:
+	for i in 8:
+		var point := Dungeon.CACHE_LOOT + Vector2(3, -3).rotated(i * PI / 4)
+		if game.room.can_step(Dungeon.CACHE_LOOT, point):
+			return point
+	return Dungeon.CACHE_LOOT
+
+
+func recover() -> bool:
+	if not mold.is_finite() or guarded() or not move_to(mold):
+		return false
+	_destination = MOLD
+	return true
+
+
 func use_mill() -> bool:
 	if not plan.mill or guarded() or forward() != MILL_DEVICE or not move_to(threshold(MILL_DEVICE)):
 		return false
@@ -459,6 +491,8 @@ func _drop_point(origin: Vector2) -> Vector2:
 func _has_space(point: Vector2, occupied: Array) -> bool:
 	if not inscription().is_empty() and point.distance_to(inscription_point()) < DROP_SPACING:
 		return false
+	if mold.is_finite() and point.distance_to(mold) < 1.5:
+		return false
 	if channel and channel.reserved(point):
 		return false
 	if has_seam and threshold(SEAM).distance_to(point) < 1:
@@ -481,7 +515,10 @@ func advance(delta: float) -> void:
 		if _delay == 0.0:
 			_wave += 1
 			_setup_wave()
-			game.hero.hp = game.hero.max_hp
+			if defending() and contract.risk:
+				game.hero.hp += floori((game.hero.max_hp - game.hero.hp) * 0.5)
+			else:
+				game.hero.hp = game.hero.max_hp
 			skills.reset()
 			reinforcements.emit()
 		return
@@ -597,6 +634,8 @@ func _finish_wave() -> void:
 		inventory.gold += reward
 		victory.emit(reward, 0, "")
 		return
+	if defending():
+		contract.done = true
 	var item := _reward()
 	if item != null:
 		_place(item, Dungeon.CACHE_LOOT if current == Dungeon.CACHE else game.warden_pos)
@@ -640,6 +679,12 @@ func _arrive() -> void:
 			if id not in inscriptions:
 				inscriptions.append(id)
 			inscription_read.emit(id)
+	elif _destination == MOLD:
+		_destination = NONE
+		if mold.is_finite() and game.hero_pos.is_equal_approx(mold):
+			contract.done = true
+			mold = Vector2.INF
+			recovered.emit()
 	elif _destination == MILL_DEVICE:
 		_destination = NONE
 		if not game.hero_pos.is_equal_approx(threshold(MILL_DEVICE)):

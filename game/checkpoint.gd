@@ -9,7 +9,7 @@ const Journey = preload("res://game/journey.gd")
 const Loot = preload("res://game/loot.gd")
 const Skills = preload("res://game/skills.gd")
 const Spells = preload("res://game/spells.gd")
-const VERSION := 19
+const VERSION := 20
 const MAX_GROUND := 64
 const ROOMS := ["entry", "junction", "shaft", "tomb", "chamber", "arch", "secret", "gallery", "bend"]
 
@@ -34,6 +34,8 @@ static func encode(trip: Journey) -> Dictionary:
 		"spell_bar": trip.skills.spell_bar.duplicate(), "frost_form": trip.skills.frost_form,
 		"items": items, "level": null,
 	}
+	if trip.pending:
+		result.pending = trip.pending
 	var run := trip.run
 	if run:
 		var floors := []
@@ -46,6 +48,8 @@ static func encode(trip: Journey) -> Dictionary:
 		var story := run.floors[0].plan.story
 		if run.arrived_from != Descent.NONE:
 			result.level.via = ROOMS[run.arrived_from]
+		if run.contract:
+			result.level.contract = {"id": run.contract.id, "risk": run.contract.risk, "done": run.contract.done}
 		if story:
 			result.level.tomb = {"id": story.id, "progress": story.progress, "solved": story.solved()}
 		if trip.visiting:
@@ -111,6 +115,12 @@ static func decode(source: Variant) -> Journey:
 		return null
 	trip.completed = data.completed
 	trip.returned = data.returned
+	if data.has("pending"):
+		if data.version < 20 or not trip.completed or not trip.returned or not data.pending is String:
+			return null
+		if not Descent.Contract.valid(data.pending, false):
+			return null
+		trip.pending = data.pending
 	if data.version >= 7:
 		if not data.get("freed") is Array or data.freed.size() > Dungeon.Expedition.IDS.size():
 			return null
@@ -340,6 +350,8 @@ static func _restore_level(trip: Journey, level: Variant, version: int, grips: b
 	var index := ROOMS.find(level.room)
 	if index not in run.visited:
 		return false
+	if level.has("contract") and not _restore_contract(trip, level, version, index):
+		return false
 	if mill and not _mill_valid(run, level.guarded):
 		return false
 	if level.guarded and (not run.plan.guarded(index) or (index == Dungeon.ENTRY and run.visited.size() != 1)):
@@ -372,6 +384,28 @@ static func _restore_level(trip: Journey, level: Variant, version: int, grips: b
 			return false
 		run.game.hero_pos = anchor
 		trip.visiting = true
+	return true
+
+
+static func _restore_contract(trip: Journey, level: Dictionary, version: int, index: int) -> bool:
+	if version < 20 or level.generator < 10 or level.has("expedition") or not trip.completed or trip.pending:
+		return false
+	var data: Variant = level.contract
+	if not data is Dictionary or not data.get("id") is String or not data.get("risk") is bool:
+		return false
+	if not data.get("done") is bool or not Descent.Contract.valid(data.id, data.risk):
+		return false
+	var run := trip.run
+	var foundry := run.floors.back() as FloorState
+	if data.id == Descent.Contract.RECOVER:
+		if data.done and Dungeon.CACHE not in foundry.visited:
+			return false
+	else:
+		var fighting: bool = run.depth == Descent.DEPTHS - 1 and index == Dungeon.EXIT and level.guarded
+		if data.done != (Dungeon.EXIT in foundry.visited and not fighting):
+			return false
+	run.contract = Descent.Contract.new(data.id, data.risk)
+	run.contract.done = data.done
 	return true
 
 

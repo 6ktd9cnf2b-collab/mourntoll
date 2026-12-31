@@ -2,6 +2,7 @@ extends RefCounted
 
 const Calling = preload("res://game/calling.gd")
 const Descent = preload("res://game/descent.gd")
+const Contract = Descent.Contract
 const Dungeon = preload("res://game/dungeon.gd")
 const Inventory = preload("res://game/inventory.gd")
 const Spells = preload("res://game/spells.gd")
@@ -12,6 +13,7 @@ var inventory := Inventory.new()
 var skills := Skills.new()
 var spoke := false
 var returned := false
+var pending := ""
 var freed: Array[String] = []
 var keepsakes: Array[String] = []
 var inscriptions: Array[String] = []
@@ -101,6 +103,21 @@ func explore(region: String) -> bool:
 	return true
 
 
+func accept(kind: String, risk := false) -> bool:
+	if run or not completed or pending or not Contract.valid(kind, risk):
+		return false
+	depart()
+	run.contract = Contract.new(kind, risk)
+	return true
+
+
+func claim() -> bool:
+	if run or not pending or not inventory.pickup(Contract.reward(pending)):
+		return false
+	pending = ""
+	return true
+
+
 func depart(generator := Dungeon.VERSION) -> void:
 	if not run:
 		_start(generator, "")
@@ -144,7 +161,13 @@ func return_home() -> String:
 		freed.append(region)
 		rescued = region
 	completed = run.completed
+	var contract := run.contract
 	run = null
+	if contract and contract.done:
+		inventory.gold = mini(Inventory.MAX_GOLD, inventory.gold + Contract.GOLD)
+		if contract.prize(seed_value):
+			pending = contract.id
+			claim()
 	returned = true
 	seed_value = (seed_value + 1) % (Dungeon.MAX_SEED + 1)
 	skills.reset()

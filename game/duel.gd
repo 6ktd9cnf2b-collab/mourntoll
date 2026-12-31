@@ -50,6 +50,8 @@ var _levels_dirty := false
 var panel := InventoryPanel.new()
 var menu := EntryPanel.new()
 var weir := preload("res://art/weir_panel.gd").new()
+var contracts := preload("res://art/contract_panel.gd").new()
+var mold: Node3D
 var shop := ShopPanel.new()
 var skills := SkillsPanel.new()
 var callings := preload("res://art/calling_panel.gd").new()
@@ -115,6 +117,10 @@ func _ready() -> void:
 	menu.visibility_changed.connect(_pause)
 	$HUD.add_child(weir)
 	weir.visibility_changed.connect(_pause)
+	$HUD.add_child(contracts)
+	contracts.visibility_changed.connect(_pause)
+	contracts.depart.connect(_depart)
+	contracts.collect.connect(_claim)
 	$HUD.restart.connect(_restart)
 	$HUD.bag_requested.connect(_toggle_bag)
 	$HUD.quick_requested.connect(_quick)
@@ -253,6 +259,30 @@ func _enter_mill() -> void:
 		_save()
 
 
+func _depart(kind: String, risk: bool) -> void:
+	if journey.run:
+		return
+	if kind.is_empty():
+		journey.depart()
+	elif not journey.accept(kind, risk):
+		return
+	contracts.close()
+	_start()
+	_save()
+
+
+func _claim() -> void:
+	if not contracts.visible:
+		return
+	if journey.claim():
+		contracts.open("")
+		$HUD.refresh_quick()
+		_save()
+	else:
+		contracts.close()
+		$HUD.notice("Zu wenig Platz. Der Fund wartet an der Treppe.")
+
+
 func _town_step(delta: float) -> void:
 	game.advance(delta)
 	if not game.route.is_empty() or not _target.is_finite():
@@ -267,9 +297,10 @@ func _town_step(delta: float) -> void:
 		return
 	match destination:
 		Village.STAIRS:
-			journey.depart()
-			_start()
-			_save()
+			if journey.completed:
+				contracts.open(journey.pending)
+			else:
+				_depart("", false)
 		Village.FEN, Village.FROST:
 			journey.explore(Dungeon.Expedition.FEN if destination == Village.FEN else Dungeon.Expedition.FROST)
 			_start()
@@ -311,6 +342,7 @@ func _start() -> void:
 	descent.entered.connect(_save)
 	descent.weir_requested.connect(func(): weir.open(descent))
 	descent.mill_changed.connect(_mill_changed)
+	descent.recovered.connect(_recovered)
 	descent.reinforcements.connect(_spawn)
 	descent.eruption.connect(_erupt)
 	descent.ground_changed.connect(_refresh_loot)
@@ -377,6 +409,8 @@ func _guardian_impact(foe: Enemy) -> void:
 func _win(gold: int, xp: int, explanation: String) -> void:
 	$HUD.refresh_quick()
 	var text := "+%d Gold" % gold
+	if descent.defending():
+		text = "Tor gehalten · Kehre heim   ·   " + text
 	if descent.current == Dungeon.CHAMBER:
 		text = "Namenstafel geborgen   ·   " + text
 		$Crypt.silence()
@@ -402,6 +436,13 @@ func _show_inscription() -> void:
 
 func _read_inscription(id: String) -> void:
 	$HUD.notice(Inscription.CAPTIONS[id].line, 5200)
+	_save()
+
+
+func _recovered() -> void:
+	if is_instance_valid(mold):
+		mold.queue_free()
+	$HUD.notice("Gussform geborgen · Bring sie zurück ins Dorf.", 4200)
 	_save()
 
 
@@ -443,6 +484,11 @@ func _enter_room() -> void:
 		props.build($Crypt, bursts, game.room, plan.seed_value + index, game.hero_pos, plan.stairs(index),
 			descent.channel)
 	trace = null
+	mold = null
+	if descent.mold.is_finite():
+		mold = preload("res://art/casting_mold.gd").new(descent.mold)
+		$Crypt.add_child(mold)
+		props.clear_loot(PackedVector2Array([descent.mold]))
 	if plan.story and index in [Dungeon.HUB, Dungeon.CACHE]:
 		trace = TombTrace.new()
 		trace.build(plan.story, descent.threshold(Dungeon.CACHE) if index == Dungeon.HUB else Vector2.INF)
@@ -578,10 +624,20 @@ func _end_run() -> void:
 		sound.defeat(game.hero_pos)
 		$HUD.defeat()
 		return
+	var contract := descent.contract
+	var seed_value := journey.seed_value
+	var before := journey.inventory.gold
 	var freed := journey.return_home()
 	_show_village()
 	_town_sound()
 	var note := "Zurück im Dorf. Deine Funde sind gesichert."
+	if contract:
+		note = "Auftrag aufgegeben · Deine Funde bleiben bei dir."
+		if contract.done:
+			note = "Auftrag erfüllt · +%d Gold" % (journey.inventory.gold - before)
+			if contract.prize(seed_value):
+				note += " · " + Descent.Contract.reward(contract.id).title
+				note += " an der Treppe abholen" if journey.pending else " im Rucksack"
 	match freed:
 		Dungeon.Expedition.FEN: note = "Moorhirsch frei · Jara lehrt Lockgeläut"
 		Dungeon.Expedition.FROST: note = "Eisuhu frei · Ivo lehrt den Reifanker"
@@ -626,7 +682,7 @@ func _dress() -> void:
 
 func _paused() -> bool:
 	return (pause_menu.visible or mixer.visible or menu.visible or shop.visible
-		or skills.visible or panel.visible or callings.visible or weir.visible)
+		or skills.visible or panel.visible or callings.visible or weir.visible or contracts.visible)
 
 
 func _pause() -> void:
@@ -974,7 +1030,7 @@ func _input(event: InputEvent) -> void:
 		elif not _paused():
 			_open_pause()
 		else:
-			for window in [panel, skills, menu, shop, pause_menu, callings, weir]:
+			for window in [panel, skills, menu, shop, pause_menu, callings, weir, contracts]:
 				if window.visible:
 					window.close()
 					break
@@ -1044,7 +1100,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if descent.investigate(descent.plan.story.nearest(game.hero_pos)):
 				_cancel_aim()
 				get_viewport().set_input_as_handled()
-		elif descent and (descent.use_mill() or descent.pull_lever() or descent.read_inscription()):
+		elif descent and (descent.recover() or descent.use_mill() or descent.pull_lever() or descent.read_inscription()):
 			_cancel_aim()
 			get_viewport().set_input_as_handled()
 		return
@@ -1093,6 +1149,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		game.hold(game.warden_pos - game.hero_pos)
 	elif target is Loot:
 		descent.collect(target)
+	elif target is int and target == Descent.MOLD:
+		descent.recover()
 	elif target is int and target == Descent.MILL_DEVICE:
 		descent.use_mill()
 	elif target is int:
@@ -1275,6 +1333,8 @@ func _update_view(delta: float) -> void:
 			points.append(_world(point))
 		if not descent.inscription().is_empty():
 			points.append(_world(descent.inscription_point()) + Vector3.UP * 0.34)
+		if descent.mold.is_finite():
+			points.append(_world(descent.mold) + Vector3.UP * 0.45)
 		if goal.visible:
 			points.append(goal.position)
 		if trace and descent.current == Dungeon.CACHE:

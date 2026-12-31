@@ -10,6 +10,7 @@ const Checkpoint = preload("res://game/checkpoint.gd")
 
 
 func run(check: Callable) -> void:
+	_contracts(check)
 	_full_bag(check)
 	var trip := Journey.new(1873)
 	trip.depart()
@@ -120,6 +121,65 @@ func _fight(run: Descent) -> int:
 		if game.warden.hp < before:
 			hits += 1
 	return hits if game.warden.hp == 0 else -1
+
+
+func _contracts(check: Callable) -> void:
+	var trip := Journey.new(42)
+	check.call(not trip.accept("recover") and not trip.accept("defend", true) and not trip.run,
+		"Vor dem ersten Sieg gibt es keine Aufträge")
+	trip.completed = true
+	trip.returned = true
+	check.call(not trip.accept("recover", true) and not trip.accept("unknown")
+		and trip.accept("recover") and not trip.accept("defend"), "Nur eine gültige Aufgabe je Abstieg")
+	var run := trip.run
+	var gold := trip.inventory.gold
+	check.call(not run.recover() and not run.contract.done, "Die Form liegt nicht am Eingang")
+	run.returned = true
+	trip.return_home()
+	check.call(trip.inventory.gold == gold and not trip.pending and trip.completed and not trip.run,
+		"Eine frühe Heimkehr bricht den Auftrag ohne Lohn ab")
+	var wins := 0
+	for seed_value in 1000:
+		var normal := Descent.Contract.new("defend", false).prize(seed_value)
+		var hard := Descent.Contract.new("defend", true).prize(seed_value)
+		if hard and not normal:
+			wins += 1
+		if normal and not hard:
+			check.call(false, "Erschwernis erhält jeden gewöhnlichen Gewinn")
+	check.call(wins > 200 and wins < 500, "Mehr Stollenechos bei halber Erholung")
+	for value in 100:
+		if Descent.Contract.new("recover", false).prize(value):
+			trip.seed_value = value
+			break
+	for i in 24:
+		trip.inventory.pickup(Loot.make("tonic"))
+	trip.accept("recover")
+	run = trip.run
+	for floor_state in run.floors:
+		floor_state.visited.assign([Dungeon.ENTRY, Dungeon.HUB, Dungeon.EXIT])
+	run.depth = 2
+	run.restore(Dungeon.CACHE, run.visited, false, 100)
+	check.call(run.recover() and run.move_to(run.game.hero_pos), "Bergung lässt sich abbrechen")
+	_wait(run)
+	check.call(not run.contract.done and run.recover(), "Ein neuer Anlauf führt zur Form")
+	_wait(run)
+	check.call(run.contract.done and not run.recover(), "Die Form hat einen eigenen Platz und wird einmal geborgen")
+	var loaded := Checkpoint.decode(Checkpoint.encode(trip))
+	check.call(loaded and loaded.run.contract.done and loaded.completed, "Bergung übersteht das Laden")
+	if not loaded:
+		return
+	loaded.run.returned = true
+	loaded.return_home()
+	loaded.return_home()
+	check.call(loaded.inventory.gold == gold + Descent.Contract.GOLD and loaded.pending == "recover"
+		and not loaded.claim() and not loaded.accept("defend"), "Ein Lohn, der Fund wartet bei voller Tasche")
+	loaded = Checkpoint.decode(Checkpoint.encode(loaded))
+	for potion in loaded.inventory.bag.keys():
+		loaded.inventory.drop(potion)
+	check.call(loaded.claim() and not loaded.claim() and loaded.inventory.bag.size() == 1
+		and loaded.inventory.bag.keys()[0].title == "Blutguss", "Bei der Treppe nur einmal abholen")
+	loaded.depart()
+	check.call(loaded.run.completed and not loaded.run.contract, "Freier Abstieg mit stiller Glocke")
 
 
 func _wait(run: Descent) -> void:

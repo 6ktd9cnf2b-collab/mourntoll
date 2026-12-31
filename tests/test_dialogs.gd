@@ -23,13 +23,14 @@ func run(check: Callable) -> void:
 	scene.menu.close()
 	scene._begin()
 	var trigger: Button = scene.get_node("HUD/Bag")
-	for window: Control in [scene.panel, scene.skills, scene.shop, scene.menu]:
+	for window: Control in [scene.panel, scene.skills, scene.shop, scene.menu, scene.contracts]:
 		trigger.grab_focus()
 		match window:
 			scene.panel: scene._toggle_bag()
 			scene.skills: scene._toggle_skills()
 			scene.shop: scene.shop.open(scene.journey.inventory, 0)
 			scene.menu: scene.menu.talk(false)
+			scene.contracts: scene.contracts.open("")
 		check.call(window.is_visible_in_tree() and window.is_ancestor_of(tree.root.gui_get_focus_owner()),
 			"Der Dialog erhält den Fokus")
 		window.set_anchors_preset(Control.PRESET_TOP_LEFT)
@@ -41,7 +42,21 @@ func run(check: Callable) -> void:
 						and child.size.y >= 44, "%s ist erreichbar bei %s" % [child.name, extent])
 		window.close()
 		check.call(trigger.has_focus(), "Zurück stellt den vorherigen Fokus wieder her")
+	scene.journey.completed = true
+	scene.journey.returned = true
+	scene._target = scene.Village.STAIRS
+	scene._town_step(0.0)
+	check.call(scene.contracts.visible and scene.contracts.get_node("Free").has_focus()
+		and scene._paused(), "Nach dem Sieg führt die Treppe zur freien Wahl")
+	scene.contracts.get_node("Risk").pressed.emit()
+	check.call(not scene._paused() and scene.descent and scene.descent.contract.risk
+		and scene._safe.level.contract.id == "defend", "Die gewählte Erschwernis gilt am sicheren Eintritt")
+	var path: String = scene.store.path
+	scene.sound.stop()
 	scene.free()
+	for suffix in ["", ".bak"]:
+		if FileAccess.file_exists(path + suffix):
+			DirAccess.remove_absolute(path + suffix)
 	await tree.process_frame
 
 

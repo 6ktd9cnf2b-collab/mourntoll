@@ -103,17 +103,17 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 	_lantern = SpotLight3D.new()
 	_lantern.name = "Lantern"
 	_lantern.light_color = Color("ffe7c9")
-	_lantern.light_energy = 4.15
-	_lantern.spot_range = 6.4
-	_lantern.spot_angle = 63.0
+	_lantern.light_energy = 3.95
+	_lantern.spot_range = 8.0
+	_lantern.spot_angle = 66.0
 	_lantern.shadow_enabled = true
 	# Die Architektur wirft Schatten im gerichteten Licht. Beim Mitwandern
 	# durch Wände und Säulen wirft nur die Figurengruppe einen Schatten.
 	_lantern.shadow_caster_mask = Figure.SHADOW_LAYER
-	_lantern.shadow_blur = 1.65
+	_lantern.shadow_blur = 2.0
 	_lantern.shadow_normal_bias = 0.7
-	_lantern.shadow_opacity = 0.82
-	_lantern.spot_angle_attenuation = 0.6
+	_lantern.shadow_opacity = 0.74
+	_lantern.spot_angle_attenuation = 0.85
 	_lantern.basis = Basis.looking_at(-LIGHT_OFFSET)
 	add_child(_lantern)
 	_chamber = chamber
@@ -296,11 +296,15 @@ func reveal(points: Array[Vector3], camera_direction: Vector3, actors := 0) -> v
 	_lantern.visible = actors > 0
 	if actors:
 		_lantern.position = points[0] + LIGHT_OFFSET
-	var feet := PackedVector2Array()
-	# Nur die ersten Kontakte schattieren. Die Sichtprüfung nutzt alle Figuren.
+	# Die nächsten Kontakte erhalten das begrenzte Schattenbudget.
+	# Die Reihenfolge für Sichtprüfung und Laufziele bleibt unberührt.
+	var nearby := points.slice(0, actors)
+	if actors > 13:
+		var hero := points[0]
+		nearby.sort_custom(func(a: Vector3, b: Vector3):
+			return a.distance_squared_to(hero) < b.distance_squared_to(hero))
+	var feet := PackedVector3Array(nearby)
 	feet.resize(13)
-	for i in mini(actors, feet.size()):
-		feet[i] = Vector2(points[i].x, points[i].z)
 	if _land:
 		_land.soil.set_shader_parameter("feet", feet.slice(0, 3))
 		_land.soil.set_shader_parameter("actors", mini(actors, 3))

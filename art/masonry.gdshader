@@ -6,7 +6,7 @@ uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform sampler2D surfaces : repeat_disable, filter_linear_mipmap;
 instance uniform bool ashlar = false;
 uniform int depth; // -1 auf dem Dorfplatz, 0 bis 2 im Gewölbe
-uniform vec2 feet[13];
+uniform vec3 feet[13];
 uniform int actor_count;
 uniform vec4 blocks[3];
 uniform vec2 shift;
@@ -44,9 +44,11 @@ void vertex() {
 	pattern += fract(MODEL_MATRIX[3].xz * vec2(0.383, 0.655)) * 2.37;
 }
 
-float contact(vec2 at) {
-	vec2 offset = (world.xz - at) * vec2(1.7, 2.0);
-	return 1.0 - smoothstep(0.0, 1.0, dot(offset, offset));
+float contact(vec3 at) {
+	// Ein kleiner dunkler Kern und ein weicher Halbschatten auf Tritthöhe.
+	vec3 offset = (world - at) * vec3(1.28, 2.8, 1.51);
+	float d = dot(offset, offset);
+	return 1.0 - 0.58 * smoothstep(0.0, 0.19, d) - 0.42 * smoothstep(0.0, 1.0, d);
 }
 
 float footing(vec4 block) {
@@ -94,10 +96,12 @@ void fragment() {
 	}
 	float shade = 0.0;
 	float film = 0.0;
-	if (depth >= 0 && world.y < 0.35) {
+	if (depth >= 0 && world.y < 1.0 && face.y > 0.5) {
 		for (int i = 0; i < actor_count; i++) {
 			shade = max(shade, contact(feet[i]));
 		}
+	}
+	if (depth >= 0 && world.y < 0.35) {
 		float occlusion = max(footing(blocks[0]), max(footing(blocks[1]), footing(blocks[2])));
 		surface *= 1.0 - max(occlusion, wall * 0.65) * 0.76;
 		// Unter dem Grabmal lagern sich Rotwachs und Schmutz ab, in den
@@ -118,7 +122,7 @@ void fragment() {
 	float front = smoothstep(-0.65, 1.82, min(half_room.x - world.x, half_room.y - world.z));
 	front = max(front, 0.68 * smoothstep(0.25, 0.8, world.y));
 	float rim = rear * front;
-	float focus = 1.0 - smoothstep(1.85, 8.5, distance(world.xz, feet[0]));
+	float focus = 1.0 - smoothstep(1.35, 10.0, distance(world.xz, feet[0].xz));
 	rim = max(rim, focus * 0.79 * smoothstep(-0.2, 0.37, min(gap.x, gap.y)));
 	float light = (0.18 + 0.72 * focus) * mix(0.015, 1.0, rim);
 	if (half_room.x > 8.0) {
@@ -137,7 +141,7 @@ void fragment() {
 	ALBEDO = surface * light * (1.0 - shade * 0.85);
 	METALLIC = iron * (0.29 + 0.25 * wear);
 	ROUGHNESS = clamp(0.94 - 0.14 * wear - 0.38 * damp - 0.33 * salt - 0.15 * iron - 0.12 * bevel, 0.27, 1.0);
-	SPECULAR = light * (0.38 + 0.3 * damp);
+	SPECULAR = light * (0.38 + 0.3 * damp) * (1.0 - shade * 0.75);
 	vec3 emission = tint * (hot * 2.65 + salt * 0.06);
 	if (depth == 2 && hot > 0.0) {
 		// In der Schmelze treiben dunkle Schlackenfilme über dem heißen Kern.

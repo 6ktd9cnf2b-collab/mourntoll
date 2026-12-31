@@ -85,8 +85,10 @@ nur die Figuren Schatten, damit Mauern neben dem Pilger ihn nicht
 verdunkeln. Mit einem verdeckenden Aufbau
 verschwindet dessen eigenes Licht. Jeder Raum hat ein gerichtetes Licht über der nächsten
 Schwelle. Die Position folgt demselben Ziel wie das sichtbare Glockensignal.
-Weiche Schatten direkt unter dem Pilger und bis zu zwei Gegnern ergänzen
-den gerichteten Schattenwurf. Beutel und Laufziele lösen nur die Sichtfreigabe aus.
+Weiche Kontaktschatten folgen der Tritthöhe des Pilgers und der zwölf
+nächsten Gegner im Gewölbe. Auf den Nebenpfaden genügen zwei Gegner.
+Beutel und Laufziele lösen nur die Sichtfreigabe aus. Nach oben gewandte
+Metallkanten fangen mehr vom kühlen Streiflicht ein.
 
 ## Quellen und Prüfung
 

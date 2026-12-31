@@ -5,7 +5,7 @@ uniform bool frost;
 uniform bool grove;
 uniform vec2 shift;
 uniform vec2 half_room;
-uniform vec2 feet[3];
+uniform vec3 feet[3];
 uniform int actors;
 varying vec2 world;
 
@@ -74,10 +74,10 @@ void fragment() {
 	}
 	float contact = 0.0;
 	for (int i = 0; i < actors; i++) {
-		vec2 foot = (world - feet[i]) * vec2(1.34, 1.53);
+		vec3 foot = (vec3(world.x, 0.0, world.y) - feet[i]) * vec3(1.34, 2.8, 1.53);
 		contact = max(contact, 1.0 - smoothstep(0.0, 1.0, dot(foot, foot)));
 	}
-	float pool = 1.0 - smoothstep(2.4, 10.0, distance(world, feet[0]));
+	float pool = 1.0 - smoothstep(2.4, 10.0, distance(world, feet[0].xz));
 	ALBEDO *= shade * (1.0 - 0.67 * contact) * (0.65 + 0.35 * pool);
 	vec2 relief = vec2(dFdx(rough), dFdy(rough)) * (frost ? 0.51 : 1.0);
 	NORMAL = normalize(NORMAL - vec3(clamp(relief * 1.75, vec2(-0.25), vec2(0.25)), 0.0));

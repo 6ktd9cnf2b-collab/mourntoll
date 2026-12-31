@@ -51,11 +51,12 @@ void fragment() {
 	vec3 grime = mix(vec3(0.65, 0.59, 0.57), vec3(0.92, 0.95, 0.96), faded);
 	grime = mix(grime, vec3(0.91, 0.88, 0.86), skin + eye);
 	ALBEDO = dye * grime * max(0.3, 0.86 + wear - metal * 0.17);
-	ROUGHNESS = clamp(UV.x + metal * 0.09 - wear * 0.42, 0.24, 1.0);
+	ROUGHNESS = clamp(UV.x + metal * 0.03 - wear * 0.42, 0.24, 1.0);
 	METALLIC = metal;
 	SPECULAR = 0.21 + metal * 0.24 + 0.065 * eye;
 	// Warmes Streiflicht an Wangen und Ohren und kühle Kanten am Stahl.
-	vec3 rim = metal * vec3(0.13, 0.16, 0.21) + cloth * dye * 0.24;
+	float sky = smoothstep(-0.65, 0.75, (mat3(INV_VIEW_MATRIX) * NORMAL).y);
+	vec3 rim = metal * vec3(0.23, 0.31, 0.41) * (0.55 + 0.85 * sky) + cloth * dye * 0.24;
 	// Der Treffer bleibt auch im Dunkeln lesbar, ohne die Modellierung zu überstrahlen.
 	vec3 impact = glow * flash * (0.09 + 0.56 * dye + 0.62 * grazing);
 	// Ein schmaler Lichtsaum betont auch die hellen Geweihspitzen und Flügeladern.

@@ -1,5 +1,9 @@
 extends "res://art/village_parts.gd"
 
+const Paths = preload("res://game/village_paths.gd")
+const District = preload("res://art/district.gd")
+const MILLER := Paths.MILLER
+const SEXTON := Paths.SEXTON
 const START := Vector2(2.4, 2.4)
 const RETURN := Vector2(-0.35, -0.35)
 const SMITH := Vector2(-4.3, 2.4)
@@ -23,13 +27,16 @@ var _memorial := Node3D.new()
 
 
 static func walkable(point: Vector2) -> bool:
-	# Der Platz ist konvex, alle Ziele sind auf gerader Linie erreichbar.
-	var depth := point.x + point.y
-	return absf(point.x) <= 4.35 and absf(point.y) <= 4.35 and depth >= -3.85 and depth <= 6.5
+	return Paths.zone(point) != Paths.OUTSIDE
+
+
+static func path(start: Vector2, finish: Vector2) -> PackedVector2Array:
+	return Paths.route(start, finish)
 
 
 static func landmark(target: Vector2) -> Vector2:
 	match target:
+		MILLER, SEXTON: return target - Paths.FRONT * 1.16
 		SMITH: return target + Vector2.LEFT
 		MERCHANT: return target + Vector2.UP
 		RESIDENT: return target + Vector2(1.0, -0.62)
@@ -52,6 +59,11 @@ func _ready() -> void:
 	_person(MERCHANT, 0, Color("a93649"))
 	_person(RESIDENT, -0.8, Color("495873"))
 	_finish()
+	for side in [-1, 1]:
+		var district := District.new()
+		district.rotation.y = PI / 4
+		district.build(side)
+		add_child(district)
 	visibility_changed.connect(_sync_visibility)
 	_sync_visibility()
 
@@ -77,7 +89,8 @@ func _square() -> void:
 	for z in range(-12, 12):
 		for x in range(-12, 12):
 			var p := Vector2(x, z) + Vector2.ONE * 0.5
-			if p.distance_to(landmark(STAIRS)) < 1.2:
+			# Unter den Brücken bleibt das Bachbett frei.
+			if absf(p.dot(Paths.EAST)) > 8.5 or p.distance_to(landmark(STAIRS)) < 1.2:
 				continue
 			var grass := absf(p.x) > 6 or absf(p.y) > 6 or p.x + p.y > 7.5
 			var color := STONE if walkable(p) else STONE.darkened(0.27)
@@ -126,7 +139,7 @@ func _forest() -> void:
 		if i % 4 < 2:
 			p = Vector3(p.z, 0, p.x)
 		var h := _rng.randf_range(2.2, 5.4)
-		if minf(p.x, p.z) < -5.6 or absf(p.x - p.z) < 11:
+		if minf(p.x, p.z) < -5.6 or absf(p.x - p.z) < 11 or p.x + p.z < 10:
 			continue
 		_pine(p, h)
 	for i in 6:
@@ -141,7 +154,8 @@ func _verge() -> void:
 		var p := Vector3(_rng.randf_range(-7, 7), -0.07, _rng.randf_range(5.1, 7.4))
 		if i % 2:
 			p = Vector3(p.z, p.y, p.x)
-		if Vector2(p.x, p.z).distance_to(landmark(RESIDENT)) < 0.86:
+		var ground := Vector2(p.x, p.z)
+		if ground.distance_to(landmark(RESIDENT)) < 0.86 or ground.dot(Paths.FRONT) < 2.85:
 			continue
 		var scale_factor := _rng.randf_range(0.13, 0.46)
 		_post(p, scale_factor, 0.08, scale_factor, MOSS.lightened(i % 3 * 0.08), 5)

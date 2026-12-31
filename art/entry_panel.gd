@@ -10,8 +10,8 @@ var _cancel: Button
 var _status := ""
 var _detail := ""
 var _story := false
-var _returned := false
-var _completed := false
+var _speaker := ""
+var _lines: Array[String] = []
 var _confirm := false
 var _locked := false
 
@@ -29,6 +29,7 @@ func _ready() -> void:
 
 
 func show_title(detail: String, status: String, locked: bool) -> void:
+	accessibility_description = (detail + " " + status).strip_edges()
 	_detail = detail
 	_status = status
 	_locked = locked
@@ -40,9 +41,35 @@ func show_title(detail: String, status: String, locked: bool) -> void:
 
 
 func talk(returned: bool, completed := false) -> void:
-	_completed = completed
+	var lines: Array[String] = ["„Seit hundert Jahren ist der Glockenstuhl leer. Heute hat es geläutet.",
+		"Der Brunnen ist aufgesprungen. Auf den Stufen liegt Bronzestaub.“"]
+	if completed:
+		lines = ["„Mara, Veit, Ilse und Jon. Mein Vater kannte ihre Namen noch.",
+			"Jetzt stehen sie wieder am Brunnen. Der Glöckner darf ruhen.“"]
+	elif returned:
+		lines = ["„Du hast den Schacht gesehen? Früher stand dort unser Gießerhaus.",
+			"Die Glocke muss noch tiefer liegen. Folge ihrem Klang.“"]
+	_speak("Odo  ·  Laternenwart", lines)
+
+
+func visit(mill: bool, completed: bool) -> void:
+	if mill:
+		_speak("Jara  ·  Müllerin", [
+			"„Ich habe das Rad gestern angehalten. Das Mehl lief trotzdem weiter.",
+			"Heute fand ich im Sack vier Kornblumen.“" if completed else
+			"Und zwischen den Körnern lagen kleine Zähne aus Erz.“"])
+	else:
+		_speak("Ivo  ·  Totengräber", [
+			"„Der alte Dorn hat für jeden Vermissten einen Ast verloren.",
+			"Seit die Namen wieder da sind, treibt er aus.“" if completed else
+			"Sieh dir die Stümpfe an. Es sind vier.“"])
+
+
+func _speak(speaker: String, lines: Array[String]) -> void:
 	_story = true
-	_returned = returned
+	_speaker = speaker
+	_lines = lines
+	accessibility_description = speaker + ". " + " ".join(lines)
 	_present()
 	_layout()
 	_cancel.grab_focus()
@@ -109,17 +136,9 @@ func _draw() -> void:
 
 func _dialogue() -> void:
 	var box := Rect2(Vector2(size.x * 0.5 - 448, size.y - 334).round(), Vector2(896, 308))
-	_draw_dialog(box, "Odo  ·  Laternenwart", false, Color("03070b70"))
-	var lines := ["„Seit hundert Jahren ist der Glockenstuhl leer. Heute hat es geläutet.",
-		"Der Brunnen ist aufgesprungen. Auf den Stufen liegt Bronzestaub.“"]
-	if _completed:
-		lines = ["„Mara, Veit, Ilse und Jon. Mein Vater kannte ihre Namen noch.",
-			"Jetzt stehen sie wieder am Brunnen. Der Glöckner darf ruhen.“"]
-	elif _returned:
-		lines = ["„Du hast den Schacht gesehen? Früher stand dort unser Gießerhaus.",
-			"Die Glocke muss noch tiefer liegen. Folge ihrem Klang.“"]
-	for i in lines.size():
-		_line(Vector2(46, 151 + 34 * i), lines[i], 20, PAPER)
+	_draw_dialog(box, _speaker, false, Color("03070b70"))
+	for i in _lines.size():
+		_line(Vector2(46, 151 + 34 * i), _lines[i], 20, PAPER)
 
 
 func _line(p: Vector2, text: String, height: int, color: Color, font: Font = ThemeDB.fallback_font) -> void:

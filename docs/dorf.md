@@ -1,4 +1,4 @@
-# Der Dorfplatz
+# Dorfplatz, Mühlensteg und Totengarten
 
 Eine Spur aus Bronzestaub führt vom Start über den gepflasterten Platz
 zum aufgebrochenen Brunnen. Dort steigen goldene Partikel über den
@@ -9,20 +9,42 @@ Links arbeitet Raban mit Hammer und Amboss an der Esse. Rechts verkauft
 Enna ihre Waren unter dem gestreiften Vordach. Odo mit der Laterne steht
 am Zaun. Handel und Gespräch sind freiwillig.
 
+Die beiden Wegweiser am Bildrand führen zum Mühlensteg im Westen und
+zum Totengarten im Osten. Am Wasser dreht sich das Schaufelrad hinter
+Jara. Auf der anderen Seite wartet Ivo an der Kapelle zwischen Gräbern
+und Schlehdorn. Beide erzählen nach dem Ende der Hauptgeschichte mehr.
+Ein Klick auf **Dorfplatz** führt von beiden Vierteln zurück.
+
 ## Aufbau und lokale Prüfung
 
 Die [Dorfansicht](../art/village.gd) und ihre [Bauteile](../art/village_parts.gd)
 sind eigene GDScript-Modelle. Holz und Pflaster nutzen denselben
 [Materialatlas](raumteile.md#quellen-und-prüfung) wie das Gewölbe.
-Die drei [Dorfbewohner](../art/resident.gd) tragen Schürze, Schultertuch
-oder Mantel. Der Pilger senkt die Klinge und hält lange Waffen aufrecht.
-Beim Abstieg wechselt er in Kampfhaltung. Eine Einheit entspricht einem Meter.
+Die fünf [Dorfbewohner](../art/resident.gd) tragen Schürze, Schultertuch
+oder Mantel. Die Spielfigur senkt die Klinge und hält lange Waffen aufrecht.
+Beim Abstieg wechselt sie in Kampfhaltung. Eine Einheit entspricht einem Meter.
 
-Alle Laufziele liegen auf einem konvexen Platz. Deshalb kann die Figur
-zwischen beliebigen Zielen geradeaus laufen. Die Personen und der Brunnen
-stehen außerhalb des begehbaren Bereichs. Wer sie anklickt, läuft bis
-zum zugehörigen Haltepunkt. Beim Abstieg verschwinden die Lichter des
-Dorfs und die Bewegung des Bronzestaubs pausiert.
+Die [Wege](../game/village_paths.gd) verbinden fünf konvexe Flächen.
+Ein Klick am anderen Ufer setzt automatisch die nötigen Zwischenziele
+auf die Stege. Auch unterwegs lässt sich das Ziel ändern. Die Kamera
+bleibt auf dem Dorfplatz ruhig und folgt der Figur über die Brücken.
+Beim Abstieg verschwinden die Lichter des Dorfs. Die Bewegung von
+Bronzestaub und Wasserrad pausiert.
+
+Das [Modell des Schlehdorns](../art/blackthorn.glb) entsteht aus einem
+[eigenen Blender-Skript](../tools/blackthorn.py). Die Verzweigung folgt
+dem Wuchs eines windschiefen Baums mit freigespülten Wurzeln, Flechten
+und Baumpilzen. Um es mit Blender 5.3 neu zu erzeugen, im Projektordner
+ausführen und anschließend das Projekt in Godot importieren.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python tools/blackthorn.py
+```
+
+Der [Vierteltest](../tests/test_districts.gd) prüft 289 Wege zwischen
+Zielen, Brücken und Ufern. Er prüft auch Kamerafahrt, Rückkehr, Wegweiser
+und das Wasserrad. Die beiden Ufer und ihre Übergänge wurden mit Godot 4.8
+und Metal bei 1280 × 800 und 960 × 540 geprüft.
 
 Der [Dorftest](../tests/test_village.gd) prüft die Wege zwischen den sechs
 Haltepunkten, die Grenzen des Platzes und das Aus- und Einblenden der

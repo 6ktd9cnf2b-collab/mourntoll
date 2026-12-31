@@ -177,7 +177,8 @@ func target_at(cursor: Vector2) -> Variant:
 		if _targets[target].has_point(cursor):
 			return target
 	if not _run:
-		for point in [Village.STAIRS, Village.SMITH, Village.MERCHANT, Village.RESIDENT]:
+		for point in [Village.STAIRS, Village.SMITH, Village.MERCHANT, Village.RESIDENT,
+				Village.MILLER, Village.SEXTON]:
 			var foot := _screen(Village.landmark(point))
 			var nearest := Geometry2D.get_closest_point_to_segment(cursor, foot, foot + Vector2.UP * 100)
 			if cursor.distance_to(nearest) < 52 or cursor.distance_to(_screen(point)) < 36:
@@ -271,16 +272,31 @@ func _destination(index: int) -> String:
 	return NAMES[index]
 
 
+func _district() -> int:
+	var x := _game.hero_pos.dot(Village.Paths.EAST)
+	return int(signf(x)) if absf(x) > 8.0 else 0
+
+
 func _title() -> void:
 	var p := Vector2(162, 46)
 	_text(p, "M O U R N T O L L", 25, GOLD, _serif)
 	_rule(p + Vector2(0, 14), 112)
-	_text(p + Vector2(0, 41), place(_run) if _run else "Dorfplatz", 21, PAPER, _serif)
+	const PLACES := {-1: "Mühlensteg", 0: "Dorfplatz", 1: "Totengarten"}
+	var caption := place(_run) if _run else str(PLACES[_district()])
+	_text(p + Vector2(0, 41), caption, 21, PAPER, _serif)
 	_text(p + Vector2(0, 68), "Stufe %d   ·   %d Münzen" % [
 		_journey.skills.level(), _journey.inventory.gold], 16, GOLD)
 
 
 func _village() -> void:
+	var side := _district()
+	if side != 0:
+		_label(Vector2.ZERO, Vector2.ZERO, "Dorfplatz", GOLD)
+		if side < 0:
+			_label(Village.MILLER, Village.landmark(Village.MILLER), "Jara  ·  Sprechen", PAPER)
+		else:
+			_label(Village.SEXTON, Village.landmark(Village.SEXTON), "Ivo  ·  Sprechen", PAPER)
+		return
 	var p := Vector2(size.x - 212, 48)
 	if _journey.completed:
 		_text(p, "Die Glocke schweigt", 23, GOLD, _serif)
@@ -294,6 +310,8 @@ func _village() -> void:
 	_label(Village.SMITH, Village.landmark(Village.SMITH), "Schmied Raban", PAPER)
 	_label(Village.MERCHANT, Village.landmark(Village.MERCHANT), "Krämerin Enna", PAPER)
 	_label(Village.RESIDENT, Village.landmark(Village.RESIDENT), "Odo  ·  Sprechen", PAPER)
+	_label(Village.MILLER, Village.MILLER, "Mühlensteg", MINT)
+	_label(Village.SEXTON, Village.SEXTON, "Totengarten", MINT)
 
 
 func _map() -> void:
@@ -363,12 +381,15 @@ func _label(key: Variant, point: Vector2, caption: String, color: Color) -> void
 	var distant := _offscreen(foot)
 	var w := ThemeDB.fallback_font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
 	w += 68 if distant else 40
-	var rect := _label_rect(foot, w)
+	var anchor := foot
+	if distant and not _run and key in [Village.MILLER, Village.SEXTON]:
+		anchor.y = size.y * 0.5 + 173
+	var rect := _label_rect(anchor, w)
 	# Im Dorf endet der Zeiger über dem Kopf der angesprochenen Person.
 	var pin := foot
-	if not _run and key != Village.STAIRS:
+	if not _run and key != Village.STAIRS and key != Vector2.ZERO:
 		pin = _camera.unproject_position(Vector3(point.x, 2.1, point.y))
-	elif not _run and _journey.completed:
+	elif not _run and key == Village.STAIRS and _journey.completed:
 		# Den Wegweiser über den Querbalken setzen, damit die Namen lesbar bleiben.
 		pin = _camera.unproject_position(Vector3(point.x, 2.7, point.y))
 		rect.position.y = maxf(12.0, pin.y - 62)
@@ -384,7 +405,7 @@ func _label(key: Variant, point: Vector2, caption: String, color: Color) -> void
 
 
 func _offscreen(point: Vector2) -> bool:
-	return _run != null and _game.room.hall != null and (point.x < 10 or point.x > size.x - 10
+	return (_run == null or _game.room.hall != null) and (point.x < 10 or point.x > size.x - 10
 		or point.y < 130 or point.y > _playfield_bottom())
 
 

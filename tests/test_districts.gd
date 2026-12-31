@@ -7,11 +7,7 @@ func run(check: Callable) -> void:
 	var village := Village.new()
 	var tree: SceneTree = Engine.get_main_loop()
 	tree.root.add_child(village)
-	check.call(village.has_method("path"), "Die neuen Viertel brauchen Laufwege über beide Stege")
-	if not village.has_method("path"):
-		village.free()
-		return
-	_paths(village, check)
+	_paths(check)
 	var wheel := village.find_child("Waterwheel", true, false) as Node3D
 	var tree_model := village.find_child("Blackthorn", true, false) as MeshInstance3D
 	check.call(wheel and tree_model and tree_model.get_aabb().size.y > 4,
@@ -30,15 +26,26 @@ func run(check: Callable) -> void:
 	await _tour(check)
 
 
-func _paths(village, check: Callable) -> void:
+func _paths(check: Callable) -> void:
 	var stops := [Village.SMITH, Village.MERCHANT, Village.RESIDENT, Village.STAIRS, Village.START,
-		Village.RETURN, village.MILLER, village.SEXTON, Vector2.ZERO]
-	for destination: Vector2 in [village.MILLER, village.SEXTON]:
+		Village.RETURN, Village.MILLER, Village.SEXTON, Vector2.ZERO]
+	for direction: int in [-1, 1]:
+		var last := Vector2.ZERO
+		var continuous := true
+		for i in 200:
+			var point := Village.Paths.EAST * i * 0.1 * direction + Village.Paths.FRONT
+			var offset := Village.Paths.camera_offset(point)
+			continuous = continuous and offset.distance_to(last) < 0.152 and offset.length() >= last.length()
+			last = offset
+		check.call(continuous and is_equal_approx(last.length(), 16.0), "Stetige Kamerafahrt über den Steg")
+		for distance in [4.5, 7.0, 11.6, 12.2]:
+			stops.append(Village.Paths.EAST * (distance * direction) + Village.Paths.FRONT)
+	for destination: Vector2 in [Village.MILLER, Village.SEXTON]:
 		check.call(destination.length() > 15.0 and Village.walkable(destination)
 			and not Village.walkable(Village.landmark(destination)), "Neue Ziele mit freiem Standplatz")
 	for start: Vector2 in stops:
 		for finish: Vector2 in stops:
-			var route: PackedVector2Array = village.path(start, finish)
+			var route: PackedVector2Array = Village.path(start, finish)
 			var safe := not route.is_empty() and route[-1] == finish
 			var from := start
 			for turn in route:
@@ -46,11 +53,11 @@ func _paths(village, check: Callable) -> void:
 					safe = safe and Village.walkable(from.lerp(turn, i / 40.0))
 				from = turn
 			check.call(safe, "Durchgehend begehbarer Weg von %s nach %s" % [start, finish])
-	check.call(village.path(Village.START, Vector2(30, 30)).is_empty(), "Kein Weg ins Abseits")
+	check.call(Village.path(Village.START, Vector2(30, 30)).is_empty(), "Kein Weg ins Abseits")
 
 
 func _tour(check: Callable) -> void:
-	var scene = preload("res://game/duel.tscn").instantiate()
+	var scene := preload("res://game/duel.tscn").instantiate()
 	var tree: SceneTree = Engine.get_main_loop()
 	scene.store.path = "user://test-districts-%d.json" % Time.get_ticks_usec()
 	scene.sound.levels.path = scene.store.path + ".audio"
@@ -59,7 +66,7 @@ func _tour(check: Callable) -> void:
 	scene._begin()
 	var center: Vector3 = scene.camera.position
 	var hud: Control = scene.get_node("HUD")
-	for destination: Vector2 in [scene.village.MILLER, Vector2.ZERO, scene.village.SEXTON, Vector2.ZERO]:
+	for destination: Vector2 in [Village.MILLER, Vector2.ZERO, Village.SEXTON, Vector2.ZERO]:
 		await tree.process_frame
 		await tree.process_frame
 		var targets: Dictionary = hud.get("_targets")

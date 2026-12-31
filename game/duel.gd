@@ -214,6 +214,8 @@ func _town_step(delta: float) -> void:
 			journey.depart()
 			_start()
 			_save()
+		Village.MILLER, Village.SEXTON:
+			menu.visit(destination == Village.MILLER, journey.completed)
 		Village.RESIDENT:
 			journey.spoke = true
 			menu.talk(journey.returned, journey.completed)
@@ -623,7 +625,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			$HUD.reject(cursor)
 			return
 		_target = goal_point if target is Vector2 else Vector2.INF
-		game.route = PackedVector2Array([goal_point])
+		game.route = Village.path(game.hero_pos, goal_point)
 	elif index >= 0:
 		descent.attack(index)
 		game.hold(game.warden_pos - game.hero_pos)
@@ -763,6 +765,9 @@ func _update_view(delta: float) -> void:
 		# In der vorderen Ecke Platz für Beutel oberhalb der Bedienleiste lassen.
 		var front := maxf(0.0, hero.position.x + hero.position.z - 10.0)
 		focus += Vector3(1, 0, 1) * front * 0.35
+	else:
+		var shift := Village.Paths.camera_offset(game.hero_pos)
+		focus += Vector3(shift.x, 0, shift.y)
 	var offset := VAULT_OFFSET if descent else CAMERA_OFFSET
 	if _shock > 0 and sound.levels.shake:
 		focus += Vector3(sin(125 * _shock), cos(86 * _shock), 0) * 0.11 * (_shock / 0.18) ** 2

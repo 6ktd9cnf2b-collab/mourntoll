@@ -15,7 +15,9 @@ zwischen [Pilger, Eisenwacht und Dornläufer](docs/faehigkeiten.md) wechseln.
 Die Vorschau zeigt dir die Grundwaffe und die besondere Fähigkeit für **Q**.
 Klicke beim aufgebrochenen Brunnen auf **Ins Gewölbe**. Die Treppe ist
 auch stumm sichtbar. Wenn du möchtest, sprich vorher mit Odo oder besuche
-Schmied Raban und Krämerin Enna.
+Schmied Raban und Krämerin Enna. Die Wegweiser **Mühlensteg** und
+**Totengarten** führen über zwei Brücken zu Jara und Ivo. Über **Dorfplatz**
+kommst du mit einem Klick zurück.
 
 Im Gewölbe folgt die Kamera dem Pilger durch die Hallen. **Drehe das
 Mausrad nach unten**, um die ganze Halle zu sehen, und nach oben für
@@ -99,7 +101,8 @@ Der Mobile-Renderer lief auf dem Mac mit Metal. Die orthografische
 und Materialien liegen in [art](art/). Beim ersten Import lädt Godot
 auch den [Materialatlas und die Grabfigur](docs/raumteile.md#quellen-und-prüfung).
 Die [Figuren](docs/gegner.md#herkunft-und-prüfung) nutzen vorgefertigte
-3D-Modelle. Blender ist nur nötig, um sie oder die Grabfigur neu zu erzeugen.
+3D-Modelle. Blender ist nur nötig, um sie, die Grabfigur oder den
+[Schlehdorn](docs/dorf.md) neu zu erzeugen.
 Für Text nutzt das Spiel vorhandene Systemschriften und Godots Standardschrift.
 Weitere Pakete oder Exportvorlagen sind zum Spielen und Testen nicht nötig.
 

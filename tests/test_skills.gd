@@ -15,6 +15,7 @@ func run(check: Callable) -> void:
 	_limits(check)
 	_effects(check)
 	_groups(check)
+	_bowling(check)
 	_radial(check)
 	_shapes(check)
 	_particles(check)
@@ -343,3 +344,33 @@ func _harvest(check: Callable) -> void:
 	marked.hp = 10
 	skills.use(game)
 	check.call(not skills.marked and game.target_index == 1, "Tödlicher Wurf markiert kein Ersatzziel")
+
+
+func _bowling(check: Callable) -> void:
+	var game := Encounter.new()
+	game.hero_pos = Vector2(-5, 2)
+	game.setup(["skeleton_sword", "gnome", "hound", "gnome"], Vector2.ZERO,
+		[Vector2(-3.5, 2), Vector2(-2.2, 2), Vector2(-1, 2), Vector2(-1, 3.2)])
+	game.enemies[1].fighter.begin_attack()
+	Skills.new().use(game)
+	check.call(game.enemies[0].fighter.hp == 0 and game.wrath.charge == 1
+		and game.enemies[1].fighter.hp == 4 and game.enemies[1].fighter.interrupted
+		and game.enemies[2].fighter.hp == 4 and game.enemies[3].fighter.hp == 12,
+		"Tödlicher Wuchtstoß reißt zwei weitere Wachen mit und schont die Flanke")
+	check.call(game.hits == [0, 1, 2], "Jeden Aufprall genau einmal zeigen")
+	for kind in ["skeleton_sword", "skeleton_pike", "skeleton_axe"]:
+		game.setup([kind], Vector2.ZERO)
+		game.hero_pos = Vector2(-4, -1)
+		game.warden_pos = Vector2(-3, -1)
+		var hp := game.warden.hp
+		Skills.new().use(game)
+		check.call(game.warden.hp == hp - 40 and game.room.walkable(game.warden_pos)
+			and game.warden_pos.x < -2.12, "Säule stoppt und verletzt " + kind)
+	game.setup(["skeleton_sword", "troll", "gnome"], Vector2.ZERO,
+		[Vector2(-3, 2), Vector2(-1.5, 2), Vector2(0, 2)])
+	game.hero_pos = Vector2(-4, 2)
+	game.enemies[1].fighter.begin_attack()
+	Skills.new().use(game)
+	check.call(game.enemies[1].pos == Vector2(-1.5, 2) and game.enemies[1].fighter.hp == 12
+		and game.enemies[1].fighter.phase == Fighter.Phase.WINDUP
+		and game.enemies[2].fighter.hp == 12, "Ein Troll hält die Kette auf")

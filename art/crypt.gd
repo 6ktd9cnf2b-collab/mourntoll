@@ -32,6 +32,7 @@ const YOKE := Vector3(-8.0, 3.42, 3.0)
 const EXIT_YOKE := Vector3(0, 2.67, Room.BOUNDS.position.y + 0.32)
 const RING_TIME := 2.4
 const LIGHT_OFFSET := Vector3(-1.32, 3.2, 0.58)
+const ATTACK_OFFSET := Vector3(2.15, 2.64, -0.78)
 const FADE_OUT := 0.12
 const FADE_IN := 0.22
 
@@ -62,6 +63,7 @@ var _time := 0.0
 var _masonry := Ashlar.material()
 var _flame := ShaderMaterial.new()
 var _lantern: SpotLight3D
+var _attack_light: SpotLight3D
 static var _ashlar: ArrayMesh
 
 
@@ -128,6 +130,7 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 	_swing = 0.0
 	_rng.seed = room_seed
 	_stair_center = stairs
+	_attack_light = null
 	_loot = Node3D.new()
 	add_child(_loot)
 	if _hall and not _hall.expedition.is_empty():
@@ -158,6 +161,15 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 	_obstacle_models(room)
 	if _hall:
 		Gallery.build(self, _hall, is_exit)
+		_attack_light = SpotLight3D.new()
+		_attack_light.name = "AttackLight"
+		_attack_light.light_cull_mask = Figure.SHADOW_LAYER
+		_attack_light.light_color = Color("ffe4bb")
+		_attack_light.spot_range = 5.5
+		_attack_light.spot_angle = 19.0
+		_attack_light.basis = Basis.looking_at(-ATTACK_OFFSET)
+		_attack_light.hide()
+		add_child(_attack_light)
 		if chamber:
 			_belfry()
 	if depth == SALT:
@@ -814,6 +826,17 @@ func _partition(rect: Rect2) -> void:
 				TRIM if j == 2 else SLATE)
 		_box(Vector3(rect.get_center().x, 1.23, z), Vector3(0.64, 0.06, 0.99), BRASS)
 		_box(Vector3(rect.get_center().x, 1.67, z), Vector3(0.72, 0.1, 0.98), SLATE)
+
+
+func light_attacker(point: Vector3, progress := 0.0) -> void:
+	# Ein schmaler Kegel pro Halle. Er teilt die Ebene der Figuren und
+	# trifft weder die Bodenwarnung noch spiegelnde Platten darunter.
+	if not _attack_light:
+		return
+	_attack_light.visible = point.is_finite()
+	if _attack_light.visible:
+		_attack_light.position = point + Vector3.UP + ATTACK_OFFSET
+		_attack_light.light_energy = lerpf(2.8, 7.6, progress)
 
 
 func guide_to(target: Vector2) -> void:

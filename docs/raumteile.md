@@ -63,8 +63,8 @@ auch alte Grundrisse, Treppen, Pause und Raumwechsel geprüft.
 
 Die [Seitenschiffe](../art/gallery.gd) tragen Steinbögen, Grubenholz oder
 Eisenträger mit Hängelampen. Zwischen gebrochenen Pfeilern und Bannern
-zieht [Bodennebel](../art/mist.gdshader) über den Stein. Unter der
-Brunnenkette breiten sich [Wasserringe](../art/blackwater.gdshader) aus.
+zieht [Bodennebel](../art/mist.gdshader) über den Stein. Unter dem
+[Brunnenaufbau](../art/wellhead.gd) breiten sich [Wasserringe](../art/blackwater.gdshader) aus.
 Jede Wegscheide hat zwei Brunnen, die übrigen Hallen jeweils einen.
 Der Schacht versperrt den Weg und schützt vor Angriffen.
 
@@ -75,6 +75,21 @@ Der Schacht versperrt den Weg und schützt vor Angriffen.
 | Vorkrypta | Geflügelte Trauernde auf dem [Steinsarg](../art/tomb.gd), Grabnischen und vergitterte Arkaden | Abgetretene Steinplatten, Wachsreste, Messingring und ausgefranste Läufer |
 | Salzstollen | [Salzlore](../art/mine.gd) mit Spitzhacke, gebrochene Felswände, Grubenholz und Seillampen | Salzkrusten, Geröll und Gleise zwischen den Felsinseln |
 | Glutgießerei | [Kipptiegel](../art/foundry.gd) mit Handrad und fließender Schmelze, Ofenrohre und Feuer hinter Rosten | Genietete Randplatten, Ölflecken und Gussrinnen unter begehbaren Rosten |
+
+In den großen Hallen unterscheidet sich schon der Umriss am Treppentor.
+In der Vorkrypta steht ein Rundbogen, im Salzstollen ein verstrebter
+Türstock aus Eiche und in der Glutgießerei ein gekantetes Eisentor.
+Die sieben Stufen und die Schwellen bleiben an ihren bisherigen Orten.
+
+Am Wasser erzählen die Aufbauten, wofür die Hallen genutzt wurden.
+In der Vorkrypta stehen zwei beschädigte Grabplatten vor einem Kreuz mit
+Messingreif. Viele Hände haben den Beckenrand glatt gerieben. Über der
+Sole hängt eine beladene Mulde an der Seilscheibe. Salz wächst über
+den Rand und bricht in hellen Tafeln ab. In der Gießerei hängt eine
+gesprungene Glockenform zwischen zwei verrußten Abzügen über dem
+Kühlwasser. Die niedrigen Pfeilersockel tragen kleinere Kreuze,
+Salzstufen oder Abzüge. Sie helfen bei der Orientierung, wenn die
+Kamera den Brunnen ausblendet.
 
 Die Einlagen liegen flach unter den Lauf- und Angriffsmarkierungen.
 Vier Grundrisse je Ebene bestimmen die Laufwege. Ab Generator 4 gibt es
@@ -100,6 +115,10 @@ Weiche Kontaktschatten folgen der Tritthöhe des Pilgers und der zwölf
 nächsten Gegner im Gewölbe. Auf den Nebenpfaden genügen zwei Gegner.
 Beutel und Laufziele lösen nur die Sichtfreigabe aus. Nach oben gewandte
 Metallkanten fangen mehr vom kühlen Streiflicht ein.
+Ein schmaler Lichtkegel in den großen Hallen hebt beim Ausholen die
+Figur hervor, deren Angriff die Warnung zeigt. Er trifft nur die Ebene
+der Figuren. Bei gedämpftem Kampflicht entfällt dieser Kegel. Die
+Bodenzeichen und die Hinweise im HUD bleiben erhalten.
 
 ## Quellen und Prüfung
 
@@ -260,3 +279,45 @@ wurden Eingang und Ausgang im Kampf sowie die Wegscheide in der
 ohne VSync gemessen. Das 95. Perzentil lag bei 1280 × 800 zwischen
 11,49 und 13,76 ms, bei 3456 × 1922 im Fenster zwischen 11,11 und
 15,21 ms. Die Messung erfasst keine Ladezeiten.
+
+### Hallenvergleich in #27 mit Generator 6
+
+Alle neuen Bauteile stammen aus eigenen Skripten. Die Spielkamera und
+der Grundriss sind gegenüber `ee7aa09` unverändert. Für jede Ebene
+wurde der Pilger im Eingang mit Startseed 13 bei (−3,70 m, 2,40 m)
+und im Ausgang mit Startseed 42 bei (0 m, 1,80 m) platziert. Jeweils
+vor dem Kampf entstand ein Bild ohne HUD, zusätzlich in Graustufen.
+Die sechs anonymisierten Graustufenbilder sind für eine Zuordnung durch
+eine Testperson vorbereitet. Diese Prüfung steht noch aus.
+
+Die Kampfmessung lief auf demselben M2 Pro mit Godot 4.8, Metal,
+1280 × 800 im Fenster, stummem Ton und eingeblendetem HUD. Nach dem
+Angriff auf das erste Ziel und 24 Bildern Vorlauf wurden je Raum 180
+aufeinanderfolgende Abstände zwischen `RenderingServer.frame_post_draw`
+gemessen. VSync und Bildratenlimit waren ausgeschaltet. Die Simulation
+lief in Echtzeit. Die Tabelle zeigt das 95. Perzentil in Millisekunden
+und in Klammern die Zahl der Bilder bis einschließlich 16,7 ms.
+
+| Ebene | Seed | Vorher | Nachher | Wiederholung |
+| --- | ---: | ---: | ---: | ---: |
+| Vorkrypta | 13 | 12,07 (180) | 8,33 (179) | 12,61 (179) |
+| Vorkrypta | 42 | 10,94 (179) | 10,05 (179) | 10,67 (180) |
+| Salzstollen | 13 | 13,28 (180) | 13,16 (177) | 9,68 (178) |
+| Salzstollen | 42 | 13,19 (180) | 13,78 (174) | 11,99 (180) |
+| Glutgießerei | 13 | 13,06 (179) | 12,69 (180) | 12,19 (180) |
+| Glutgießerei | 42 | 12,73 (180) | 12,97 (178) | 12,51 (180) |
+
+In beiden Durchläufen nach dem Umbau lagen pro Raum mindestens 174 von
+180 Bildern (96,7 %) im Zeitbudget. Der erste Nachher-Lauf überschnitt
+sich mit einem Test ohne Grafik. Beim zweiten waren kurze parallele
+Import- und Testarbeiten möglich. Die Messung belegt für diese
+Stichproben die Einhaltung des Zeitbudgets. Kleine Zeitunterschiede
+zwischen den Fassungen lassen sich daraus nicht sicher ableiten.
+
+Der [Raumtest](../tests/test_room.gd) prüft in beiden Räumen pro Ebene
+bei beiden Seeds den Weg zur Treppe, die Deckung und den Durchgang am
+Brunnen. Der [Geometrietest](../tests/test_crypt.gd) kontrolliert die
+Silhouetten, das Ausblenden der Aufbauten, die Wiederholbarkeit und das
+Angriffslicht. Eine zusätzliche lokale Probe mit den Seeds 0 bis 1023
+bestätigte für alle drei Motive, dass auch die äußersten Teile der
+Brunnen und der niedrigen Stützen innerhalb der Sichtprüfung liegen.

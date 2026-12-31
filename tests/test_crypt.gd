@@ -66,8 +66,42 @@ func run(check: Callable) -> void:
 	_architecture(crypt, check)
 	_layouts(crypt, check)
 	_landmarks(crypt, check)
+	_halls(crypt, check)
 	_chamber(crypt, check)
 	crypt.free()
+	await _lighting(check)
+
+
+func _lighting(check: Callable) -> void:
+	var tree: SceneTree = Engine.get_main_loop()
+	var scene: Duel = preload("res://game/duel.tscn").instantiate()
+	scene.store.path = "user://test-light-%d.json" % Time.get_ticks_usec()
+	scene.sound.levels.path = scene.store.path + ".audio"
+	tree.root.add_child(scene)
+	scene.set_physics_process(false)
+	scene.sound.muted = true
+	scene.journey.depart()
+	scene._begin()
+	var spot := scene.get_node_or_null("Crypt/AttackLight") as SpotLight3D
+	check.call(spot != null and not spot.visible, "Kein Kampflicht vor dem Ausholen")
+	if spot:
+		var foe := scene.game.enemies[0]
+		foe.begin_attack(scene.game.hero_pos, scene.game.hero_pos, scene.game.room)
+		scene._update_view(0.1)
+		var focus := scene._world(foe.pos) + Vector3.UP
+		check.call(spot.visible and (-spot.basis.z).is_equal_approx(spot.position.direction_to(focus))
+			and spot.light_cull_mask == Duel.Figure.SHADOW_LAYER and scene.threat.visible,
+			"Das Streiflicht hebt den Angreifer hervor und lässt den Warnkreis frei")
+		scene.sound.levels.bright = false
+		scene._update_view(0.1)
+		check.call(not spot.visible and scene.threat.visible, "Gedämpft bleibt die Flächenwarnung allein")
+		scene.sound.levels.bright = true
+		foe.fighter.interrupt()
+		scene._update_view(0.1)
+		check.call(not spot.visible, "Bei Abbruch erlischt das Licht ohne Nachlauf")
+	scene.sound.stop()
+	scene.queue_free()
+	await tree.process_frame
 
 
 func _depths(crypt: Probe, check: Callable) -> void:
@@ -182,6 +216,64 @@ func _landmarks(crypt: Probe, check: Callable) -> void:
 				check.call(not group.visible, "Bei flachem Blick gibt die Lore das Ziel frei")
 				crypt.reveal([foot], Duel.CAMERA_OFFSET, 1)
 				check.call(group.visible, "Freier Blick über die niedrige Lore lässt sie stehen")
+
+
+func _halls(crypt: Probe, check: Callable) -> void:
+	var view := Basis(Vector3.UP, PI / 4)
+	for value in [13, 42]:
+		var run := Duel.Descent.new(value)
+		var index := Duel.Dungeon.ENTRY if value == 13 else Duel.Dungeon.EXIT
+		for depth in 3:
+			var plan := run.floors[depth].plan
+			var room := plan.room(index)
+			var stairs := plan.stairs(index)
+			var id := "Ebene %d, Seed %d" % [depth + 1, value]
+			var rect := room.hall.wells[0]
+			var p := rect.get_center()
+			var base := Vector3(p.x, 0, p.y)
+			var seed_value := plan.seed_value + index
+			crypt.stones.clear()
+			crypt.build(room, seed_value, stairs, index == Duel.Dungeon.EXIT, depth)
+			var well := crypt.get_node("DarkWell") as MultiMeshInstance3D
+			var gate := crypt.get_node("Gate") as MultiMeshInstance3D
+			var shape := crypt.stones[well]
+			var portal := crypt.stones[gate]
+			# Kreuz, Seilscheibe und Doppelkamin haben schon von Weitem
+			# unterschiedliche Kronen. Die mittlere Zone bleibt beim Kamin offen.
+			var high := crypt.has_stone(base + view * Vector3(0, 4.16, -0.61))
+			var side := crypt.has_stone(base + view * Vector3(0.98, 3.69, -0.48))
+			var axle := crypt.has_stone(base + view * Vector3(0, 3.16, 0.06))
+			check.call(high == (depth == 0) and axle == (depth == 1) and side == (depth == 2),
+				id + " hat die Silhouette seines Brunnenaufbaus")
+			var crown := room.hall.gate.get_center()
+			var crest := Vector3(crown.x, room.hall.treads[-1].end.y + 3.6, crown.y)
+			check.call(crypt.has_stone(crest) == (depth == 0),
+				id + " hat nur in der Vorkrypta einen hohen steinernen Rundbogen")
+			var bounds := crypt._bounds[crypt._obstacles.find(well)]
+			var unit := AABB(-Vector3.ONE * 0.5, Vector3.ONE)
+			check.call(well.get_instance_shader_parameter("wellhead") == true
+				and not gate.get_instance_shader_parameter("wellhead"),
+				id + " begrenzt die Arbeitsspuren am Beckenrand auf den Brunnen")
+			check.call(shape.all(func(t: Transform3D): return bounds.encloses(t * unit)),
+				id + " berücksichtigt auch auskragende Teile beim Ausblenden")
+			for i in room.hall.piers.size():
+				var j := room.pillars.size() + room.walls.size() + i
+				var pier := crypt.stones[crypt._obstacles[j]]
+				var cover := crypt._bounds[j]
+				check.call(pier.all(func(t: Transform3D): return cover.encloses(t * unit)),
+					id + " prüft die ganze Stütze %d auf Verdeckung" % i)
+			var behind := base - Vector3(2, 0, 2)
+			crypt.set_loot(PackedVector2Array([p - Vector2(2, 2)]))
+			crypt.reveal([behind], Duel.VAULT_OFFSET)
+			check.call(not well.visible and crypt.has_stone(base + Vector3.UP * 0.12),
+				id + " zeigt den Fund hinter dem Brunnen und behält den Sockel")
+			crypt.reveal([], Duel.VAULT_OFFSET)
+			crypt.stones.clear()
+			crypt.build(room, seed_value, stairs, index == Duel.Dungeon.EXIT, depth)
+			well = crypt.get_node("DarkWell")
+			gate = crypt.get_node("Gate")
+			check.call(shape == crypt.stones[well] and portal == crypt.stones[gate],
+				id + " reproduziert Tor und Brunnen samt Gebrauchsspuren")
 
 
 func _base_matches(crypt: Probe, rect: Rect2) -> bool:

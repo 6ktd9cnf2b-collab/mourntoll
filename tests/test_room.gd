@@ -28,6 +28,29 @@ func run(check: Callable) -> void:
 	check.call(_safe_route(room, corner, start, room.path(corner, start)), "Rückweg durch die Tür")
 	for depth in 3:
 		_passages(depth, check)
+	_hall_routes(check)
+
+
+func _hall_routes(check: Callable) -> void:
+	for seed_value in [13, 42]:
+		var run := preload("res://game/descent.gd").new(seed_value)
+		for floor_state in run.floors:
+			var plan := floor_state.plan
+			for index in [Dungeon.ENTRY, Dungeon.EXIT]:
+				var room := plan.room(index)
+				var gate := room.hall.gate
+				var well := room.hall.wells[0]
+				var landing := plan.stairs(index)
+				var edge := room.door_point(room.doors[0])
+				var id := "Seed %d, Raum %d" % [plan.seed_value, index]
+				check.call(not room.walkable(gate.get_center()) and not room.walkable(well.get_center())
+					and _safe_route(room, edge, landing, room.path(edge, landing)),
+					id + " erreicht trotz Tor und Brunnen die oberste Stufe")
+				var p := well.get_center()
+				var r := well.size.x * 0.5 + Room.RADIUS + 0.01
+				check.call(not room.clear(p - Vector2(r, 0), p + Vector2(r, 0))
+					and room.can_step(p - Vector2(r, r), p + Vector2(r, -r)),
+					id + " behält die Deckung und den schmalen Weg am Brunnenrand")
 
 
 func _passages(depth: int, check: Callable) -> void:

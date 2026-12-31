@@ -4,6 +4,7 @@ const Hall = preload("res://game/hall.gd")
 const Room = preload("res://game/room.gd")
 const Architecture = preload("res://art/architecture.gd")
 const Relics = preload("res://art/relics.gd")
+const Wellhead = preload("res://art/wellhead.gd")
 const Ashlar = preload("res://art/ashlar.gd")
 const WATER = preload("res://art/blackwater.gdshader")
 const MIST = preload("res://art/mist.gdshader")
@@ -115,7 +116,7 @@ static func _sheet(parent: Node3D, title: String, size: Vector2, shader: Shader)
 static func _pier(f, rect: Rect2, ruined: bool) -> MultiMeshInstance3D:
 	var p := rect.get_center()
 	var base := Vector3(p.x, 0, p.y)
-	var rows: int = f._rng.randi_range(1, 3) if ruined else 8
+	var rows := 0 if ruined else 8
 	f._box(base + Vector3.UP * 0.46, Vector3(1.33, 0.24, 1.33), PALE)
 	for i in rows:
 		var at := base + Vector3.UP * (0.86 + i * 0.56)
@@ -129,10 +130,7 @@ static func _pier(f, rect: Rect2, ruined: bool) -> MultiMeshInstance3D:
 			f._box(at - Vector3.UP * 0.22, Vector3(1.26, 0.085, 1.26), BRONZE if i else PALE)
 	var cap := base + Vector3.UP * (0.58 + rows * 0.56)
 	if ruined:
-		for i in 5:
-			var pock := cap + Vector3(f._rng.randf_range(-0.4, 0.4), 0.07, f._rng.randf_range(-0.4, 0.4))
-			f._stone(pock, Vector3(0.32, 0.27, 0.34), STONE, Basis(Vector3.RIGHT, 0.47 * i))
-		Relics._candles(f, Transform3D(Basis.IDENTITY, cap + Vector3.BACK * 0.35), f._rng, 5)
+		Wellhead.new(f, base).ruin()
 	else:
 		for i in 4:
 			var width := 1.27 + i * 0.12
@@ -233,28 +231,19 @@ static func _well(f, rect: Rect2) -> void:
 		_course(f, base + Vector3.UP * (0.37 + row * 0.19), 1.14, 0.27, 0.183, 0.5 * (row % 2), STONE)
 	_course(f, base + Vector3.UP * 0.84, 1.19, 0.32, 0.06, 0, TARNISH)
 	_course(f, base + Vector3.UP * 0.96, 1.18, 0.46, 0.18, 0.5, PALE)
-	var frame := Basis(Vector3.UP, PI / 4)
-	for side: int in [-1, 1]:
-		var foot := base + frame * Vector3(side * 1.04, 1.05, -0.51)
-		f._stone(foot + Vector3.UP * 0.94, Vector3(0.21, 1.88, 0.23), SHALE, frame)
-		for y: float in [0.09, 1.45, 1.88]:
-			f._stone(foot + Vector3.UP * y, Vector3(0.32, 0.13, 0.32), BRONZE, frame)
-		f._stone(foot + frame * Vector3(-0.25 * side, 1.49, 0), Vector3(0.12, 0.79, 0.19),
-			TARNISH, frame * Basis(Vector3.BACK, side * 0.78))
-		var ledge := base + frame * Vector3(0.94 * side, 1.05, 0.67)
-		Relics._candles(f, Transform3D(frame, ledge), f._rng, 3)
-	var spindle := base + frame * Vector3(0, 2.8, -0.51)
-	f._stone(spindle, Vector3(2.81, 0.17, 0.21), IRON, frame)
-	for i in range(-4, 5):
-		f._stone(spindle + frame.x * i * 0.07, Vector3(0.056, 0.29, 0.29), BRONZE, frame)
-	_chain(f, spindle + frame.z * 0.14, frame, 15)
+	var head := Wellhead.new(f, base)
+	match f._depth:
+		0: head.memorial()
+		1: head.hoist()
+		2: head.casting_rig()
 	var group: MultiMeshInstance3D = f._obstacle(rect)
 	group.name = "DarkWell"
+	group.set_instance_shader_parameter("wellhead", true)
 	f._obstacles.append(group)
 	var water := _sheet(group, "Water", Vector2.ONE * 2.18, WATER)
 	water.position = base + Vector3.UP * 0.72
-	var light: OmniLight3D = f._light(base + Vector3.UP * 1.37, group, 0.74)
-	light.light_color = Color("57c6bc")
+	var light: OmniLight3D = f._light(base + Vector3(0.62, 2.16, 0.69), group, 0.85)
+	light.light_color = [Color("ffcc87"), Color("95e6ff"), Color("ff773b")][f._depth]
 
 
 static func _chain(f, at: Vector3, frame: Basis, links: int) -> void:
@@ -270,13 +259,21 @@ static func _gate(f, hall: Hall, is_exit: bool) -> void:
 	var p := hall.gate.get_center()
 	var foot := Vector3(p.x, hall.treads[-1].end.y, p.y)
 	var spring := foot + Vector3.UP * 2.39
-	var arch := Architecture.new(f, spring, Basis.IDENTITY)
-	arch.arch(Vector3.ZERO, 1.24, 0.43, 0.76)
-	arch.arch(Vector3.BACK * 0.25, 1.02, 0.16, 0.42)
+	match f._depth:
+		0:
+			var arch := Architecture.new(f, spring, Basis.IDENTITY)
+			arch.arch(Vector3.ZERO, 1.24, 0.43, 0.76)
+			arch.arch(Vector3.BACK * 0.25, 1.02, 0.16, 0.42)
+		1: _pithead(f, spring)
+		2: _blast_door(f, spring)
 	# Dunkle Öffnung mit hochgezogenem Fallgatter und zwei Ketten.
 	for i in range(-8, 9):
 		var x := i * 0.12
-		var height := 2.39 + sqrt(1.08 - x * x)
+		var height := 2.39
+		match f._depth:
+			0: height += sqrt(1.08 - x * x)
+			1: height += 0.33
+			2: height += minf(0.81, 1.26 - absf(x))
 		f._box(foot + Vector3(x, height / 2, -0.27), Vector3(0.124, height, 0.19), Color("080b11"))
 		if i % 2 == 0:
 			var length := 0.68 + 0.14 * cos(i * 1.4)
@@ -286,8 +283,15 @@ static func _gate(f, hall: Hall, is_exit: bool) -> void:
 	var flames: Array[MeshInstance3D] = []
 	for side: int in [-1, 1]:
 		var post := foot + Vector3.RIGHT * side * 1.245
-		for i in 6:
-			f._box(post + Vector3.UP * (i + 0.5) * 0.4, Vector3(0.53, 0.39, 0.8), STONE if i % 2 else PALE)
+		if f._depth == 0:
+			for i in 6:
+				f._box(post + Vector3.UP * (i + 0.5) * 0.4, Vector3(0.53, 0.39, 0.8), STONE if i % 2 else PALE)
+		else:
+			var tint := Wellhead.OAK if f._depth == 1 else IRON
+			f._box(post + Vector3.UP * 1.35, Vector3(0.53, 2.7, 0.8), tint)
+			if f._depth == 2:
+				for i in 7:
+					f._box(post + Vector3(0.27 * side, 0.74 + i * 0.18, 0), Vector3(0.04, 0.06, 0.57), f.EMBER)
 		for y: float in [0.12, 0.41, 2.29]:
 			f._box(post + Vector3.UP * y, Vector3(0.67, 0.14, 0.94), BRONZE)
 		_chain(f, post + Vector3(0, 2.24, 0.48), Basis.IDENTITY, 11)
@@ -305,3 +309,30 @@ static func _gate(f, hall: Hall, is_exit: bool) -> void:
 		light.light_color = Color("9da8f4")
 	if is_exit and f._depth == 2:
 		f._bell(spring + Vector3.BACK * 0.4, gate)
+
+
+static func _pithead(f, spring: Vector3) -> void:
+	# Ein gedrungener Türstock, dahinter die versetzten Bohlen der Verzimmerung.
+	for i in 3:
+		var cap := spring + Vector3(0, 0.44 + i * 0.238, 0)
+		f._box(cap, Vector3(3.28 - 0.19 * i, 0.231, 0.8), Wellhead.OAK.darkened(i * 0.16))
+	for side: int in [-1, 1]:
+		var brace := spring + Vector3(side * 0.84, 0.03, 0.31)
+		f._stone(brace, Vector3(0.23, 1.07, 0.18), Wellhead.OAK, Basis(Vector3.BACK, side * 0.78))
+		for i in 3:
+			var strap := spring + Vector3(side * (0.89 + 0.102 * i), 0.66, 0)
+			f._box(strap, Vector3(0.086, 0.75, 0.84), IRON if i == 1 else BRONZE)
+			f._box(strap + Vector3.BACK * 0.44, Vector3.ONE * 0.075, PALE)
+
+
+static func _blast_door(f, spring: Vector3) -> void:
+	# Abgekantete Eisenplatten schließen um die Aufhängung der Glocke.
+	f._box(spring + Vector3.UP * 0.91, Vector3(1.49, 0.46, 0.83), IRON)
+	for side: int in [-1, 1]:
+		var seam := spring + Vector3(side * 0.95, 0.59, 0)
+		var frame := Basis(Vector3.BACK, side * PI / 4)
+		f._stone(seam, Vector3(0.58, 1.48, 0.82), IRON, frame)
+		for i in 5:
+			var rib := seam + frame.y * (0.26 * i - 0.52)
+			f._stone(rib, Vector3(0.63, 0.107, 0.87), Wellhead.RUST, frame)
+			f._stone(rib + Vector3.BACK * 0.45, Vector3.ONE * 0.082, PALE, frame)

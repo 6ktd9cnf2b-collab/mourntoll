@@ -1238,6 +1238,10 @@ func _update_view(delta: float) -> void:
 			for point in trace.markers:
 				points.append(_world(point) + Vector3.UP * 0.45)
 		$Crypt.reveal(points, offset, actors, delta)
+		if _warning and sound.levels.bright:
+			$Crypt.light_attacker(_world(_warning.pos), _warning.fighter.progress())
+		else:
+			$Crypt.light_attacker(Vector3.INF)
 	_pulse = maxf(0.0, _pulse - delta)
 	effect.visible = _pulse > 0
 	if effect.visible:

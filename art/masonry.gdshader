@@ -6,6 +6,7 @@ shader_type spatial;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform sampler2D surfaces : repeat_disable, filter_linear_mipmap;
 instance uniform bool ashlar = false;
+instance uniform bool wellhead = false;
 uniform int depth; // -1 auf dem Dorfplatz, 0 bis 2 im Gewölbe
 uniform vec3 feet[13];
 uniform int actor_count;
@@ -97,6 +98,24 @@ void fragment() {
 	}
 	float shade = 0.0;
 	float film = 0.0;
+	if (wellhead) {
+		// In Griffhöhe polieren Hände den Stein. Unter der Kante trocknet
+		// Sole an, an der Gussform sitzen Ruß und blanke Scheuerstellen.
+		float lip = 1.0 - smoothstep(0.04, 0.16, abs(world.y - 1.02));
+		if (depth == 0) {
+			film = lip * (0.32 + 0.52 * wear);
+			surface += vec3(0.13, 0.11, 0.08) * film;
+		} else if (depth == 1) {
+			float crust = smoothstep(0.46, 0.67, strata + 0.26 * (grit - 0.5));
+			surface += vec3(0.32, 0.59, 0.68) * crust * (lip + bevel * salt);
+			film = salt * (0.1 + 0.58 * bevel);
+		} else {
+			float soot = smoothstep(1.72, 3.32, world.y) * (1.0 - wear * bevel);
+			surface *= 1.0 - 0.74 * soot;
+			film = bevel * wear * 0.78;
+			surface += vec3(0.095) * (film + lip * grit);
+		}
+	}
 	if (depth >= 0 && world.y < 1.0 && face.y > 0.5) {
 		for (int i = 0; i < actor_count; i++) {
 			shade = max(shade, contact(feet[i]));

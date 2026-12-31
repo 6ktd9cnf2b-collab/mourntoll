@@ -32,6 +32,49 @@ func run(check: Callable) -> void:
 	_club(check)
 	_footfalls(check)
 	_flash(check)
+	_hunt(check)
+
+
+func _hunt(check: Callable) -> void:
+	var dog := Figure.new(true, "hound")
+	var tree: SceneTree = Engine.get_main_loop()
+	tree.root.add_child(dog)
+	check.call(dog._feet.size() == 4, "Vier Pfoten mit getrennten Gelenken")
+	if dog._feet.size() == 4:
+		var airborne := false
+		var contacts := 0
+		var error := 0.0
+		var floor := INF
+		var previous: Array[Vector3] = []
+		for tick in 160:
+			var travel := 0.036 if tick < 120 else 0.0
+			dog.pose(1.0 / 120.0, travel > 0.0, -1.0, -1.0, false, travel)
+			var lifted := 0
+			for i in 4:
+				var foot := dog._feet[i] as MeshInstance3D
+				var pad := foot.global_transform * (Vector3.UP * foot.mesh.get_aabb().position.y)
+				floor = minf(floor, pad.y)
+				if pad.y > 0.005:
+					lifted += 1
+				if tick == 0:
+					previous.append(pad)
+				if tick > 24 and tick < 120 and pad.y < 0.0001 and previous[i].y < 0.0001:
+					contacts += 1
+					error = maxf(error, absf(pad.z - previous[i].z - travel))
+				previous[i] = pad
+			airborne = airborne or lifted == 4
+		check.call(contacts > 40 and error < 0.003, "Die belastete Pfote bleibt trotz Laufbewegung am Ort")
+		check.call(airborne and floor >= -0.001, "Flugphase ohne Versinken der Pfoten beim Bremsen")
+		for pad in previous:
+			check.call(absf(pad.y) < 0.001, "Nach dem Anlauf stehen die Ballen auf dem Boden")
+	dog.pose(0.0, false, 0.8, -1.0, false)
+	var warning := dog._jaw.rotation.x
+	dog.pose(0.0, false, 1.0, -1.0, false)
+	check.call(warning < -0.7 and absf(dog._jaw.rotation.x) < 0.01,
+		"Beim ersten Trefferbild sind die geöffneten Kiefer wieder geschlossen")
+	var snout := dog._head.global_transform * Vector3(0, -0.009, -0.51)
+	check.call(absf(-snout.z - Enemy.STATS.hound.reach) < 0.12, "Der Hetzer erreicht die Warnkante beim Biss")
+	dog.free()
 
 
 func _flash(check: Callable) -> void:

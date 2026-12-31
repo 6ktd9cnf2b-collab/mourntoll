@@ -10,6 +10,7 @@ const Stance = preload("res://art/stance.gd")
 const Sculpture = preload("res://art/sculpture.gd")
 const Models = preload("res://art/models.gd")
 const GUARD_GEAR = preload("res://art/guard_gear.glb")
+const HOUND = preload("res://art/hound.glb")
 const BODIES = preload("res://art/bodies.glb")
 const Wardrobe = preload("res://art/wardrobe.gd")
 const Anatomy = preload("res://art/anatomy.gd")
@@ -18,19 +19,12 @@ const Bestiary = preload("res://art/bestiary.gd")
 const Moth = preload("res://art/moth.gd")
 const Guardian = preload("res://art/guardian.gd")
 const Gait = preload("res://art/gait.gd")
+const Enemy = preload("res://game/enemy.gd")
 const Fighter = preload("res://game/fighter.gd")
 const WeaponTrail = preload("res://art/weapon_trail.gd")
-const IVORY := Color("cbbfa4")
-const RUST := Color("5b2920")
-const DARK := Color("231f1e")
-const STEEL := Color("535b64")
 const GOLD := Color("b78c5c")
-const BRONZE := Color("815b3a")
-const ASH := Color("795239")
 const JADE := Color("8bddb6")
 const SILVER := Color("a6adb6")
-const LEATHER := Color("4a3123")
-const FUR := Color("655d56")
 const SHADOW_LAYER := Wardrobe.SHADOW_LAYER
 const HEIGHTS := {
 	"hero": 1.89, "warden": 2.31, "archer": 2.03, "lancer": 2.44,
@@ -48,8 +42,6 @@ var _remains: Collapse
 var kind: String
 var height: float
 var _material := Sculpture.raiment()
-static var _meshes := {}
-var _sculpture := Sculpture.new()
 var _hips := Node3D.new()
 var _chest: Node3D
 var _head: Node3D
@@ -92,6 +84,8 @@ var _forearm: Node3D
 var _orb: Node3D
 var _jaw: Node3D
 var _tail: Node3D
+var _bound := 0.0
+var _pace := 0.0
 var _time := 0.0
 var _guardian: Guardian
 var _moth: Moth
@@ -340,6 +334,8 @@ func reset(peaceful := false) -> void:
 		trail.reset()
 	_time = 0.0
 	_gait.reset()
+	_bound = 0.0
+	_pace = 0.0
 	target_distance = INF
 	_windup = -1.0
 	_interrupted = false
@@ -436,7 +432,7 @@ func pose(delta: float, walking: bool, windup: float, recovery: float, dead: boo
 		_guardian.pose(self, delta, moving, distance, lift, fatigue)
 		return
 	if kind == "hound":
-		_gallop(sin(_time * 14.0) if moving else 0.0, lift, fatigue)
+		_gallop(delta, moving, distance, lift, fatigue)
 		return
 	var stride := _gait.move(self, delta, moving, distance, lift, fatigue, windup, recovery)
 	if _cloak:
@@ -602,137 +598,69 @@ func _glow(parent: Node3D, at: Vector3, size: Vector3, color: Color, part := "Ey
 
 func _hound() -> void:
 	scale.x = 1.14
-	_chest = _joint(_hips, Vector3.ZERO, _hide)
-	var head := _joint(_chest, Vector3(0, 0.16, -0.5), _skull)
-	_jaw = _joint(head, Vector3(0, -0.06, -0.12), _teeth)
-	_tail = _joint(_chest, Vector3(0, 0.05, 0.42), _brush)
+	_chest = _part(_hips, "Ribs", Vector3.ZERO, HOUND)
+	_head = _part(_chest, "Head", Vector3(0, 0.16, -0.5), HOUND)
+	_jaw = _part(_head, "Jaw", Vector3(0, -0.06, -0.12), HOUND)
+	_tail = _part(_chest, "Brush", Vector3(0, 0.05, 0.42), HOUND)
 	for side: int in [-1, 1]:
-		_glow(head, Vector3(0.115 * side, 0.042, -0.222), Vector3(0.064, 0.036, 0.045), Color("ff5322"))
-		_legs.append(_joint(_hips, Vector3(0.17 * side, 0, -0.32), _paw.bind(false)))
-		_legs.append(_joint(_hips, Vector3(0.16 * side, 0, 0.41), _paw.bind(true)))
+		_glow(_head, Vector3(0.115 * side, 0.042, -0.244), Vector3(0.064, 0.036, 0.045), Color("ff5322"))
+		for limb in ["Fore", "Hind"]:
+			var hip := Vector3(0.17 * side, 0, -0.32 if limb == "Fore" else 0.41)
+			_legs.append(_part(_hips, limb + "Upper", hip, HOUND))
+			_boots.append(_part(_legs[-1], limb + "Lower", Vector3.DOWN * 0.31, HOUND))
+			_feet.append(_part(_boots[-1], "Paw", Vector3.DOWN * 0.31, HOUND))
 
 
-func _hide() -> void:
-	# Eingezogene Flanken zwischen den hohen Schulterblättern und dem Becken.
-	_sculpture.lathe(Vector3(0, 0.04, 0), Vector3(0, 0.147, -1), [
-		Vector3(-0.56, 0.116, 0.127), Vector3(-0.411, 0.189, 0.224),
-		Vector3(-0.206, 0.142, 0.154), Vector3(0.064, 0.17, 0.207),
-		Vector3(0.273, 0.222, 0.285), Vector3(0.36, 0.205, 0.274),
-		Vector3(0.48, 0.157, 0.157)], FUR, Sculpture.HIDE)
-	var neck := Vector3(0, 0.13, -0.394)
-	var axis := Vector3(0, 0.18, -0.98)
-	_span(neck, neck + axis * 0.113, 0.229, 0.198, RUST)
-	_span(neck, neck + axis * 0.022, 0.233, 0.232, GOLD)
-	_span(neck + axis * 0.098, neck + axis * 0.117, 0.208, 0.204, BRONZE)
-	for i in 12:
-		var ray := Vector3.RIGHT.rotated(axis.normalized(), TAU * i / 12)
-		var spike := neck + axis * 0.045 + ray * 0.21
-		_span(spike, spike + ray * 0.05, 0.034, 0.007, GOLD)
-	for i in range(-2, 3):
-		var base := Vector3(0.081 * i, 0.298 - abs(i) * 0.056, -0.301)
-		var tip := base + Vector3(i * 0.043, 0.208, 0.312)
-		_span(base, tip, 0.077, 0.001, SILVER, 0.425, 6)
-		_span(base, base.lerp(tip, 0.26), 0.082, 0.066, BRONZE, 0.45, 6)
-
-
-func _skull() -> void:
-	_sculpture.oval(Vector3(0, 0.029, -0.094), Vector3(0.181, 0.164, 0.186), FUR, Sculpture.HIDE)
-	_sculpture.lathe(Vector3(0, 0.084, -0.149), Vector3(0, -0.345, -1), [
-		Vector3(0.0, 0.099, 0.119), Vector3(0.106, 0.091, 0.086),
-		Vector3(0.217, 0.088, 0.061), Vector3(0.325, 0.093, 0.069)], ASH, Sculpture.HIDE)
-	_sculpture.oval(Vector3(0, -0.009, -0.47), Vector3(0.077, 0.048, 0.04), FUR, Sculpture.HIDE)
-	for side: int in [-1, 1]:
-		var ear := Vector3(0.101 * side, 0.117, -0.043)
-		var tip := Vector3(0.211 * side, 0.383, 0.092)
-		_span(ear, tip, 0.11, 0.003, FUR, 0.567)
-		_span(ear + Vector3.FORWARD * 0.034, tip.lerp(ear, 0.174), 0.081, 0.002, LEATHER, 0.47)
-		_span(Vector3(0.041 * side, 0.092, -0.246), Vector3(0.153 * side, 0.132, -0.117), 0.024, 0.055, IVORY)
-		_sculpture.oval(Vector3(0.063 * side, -0.016, -0.392), Vector3(0.052, 0.056, 0.079), ASH, Sculpture.HIDE)
-		for j in 4:
-			var tooth := Vector3(0.079 * side, -0.042, -0.381 + j * 0.037)
-			var length := 0.131 if j == 0 else 0.062
-			_span(tooth, tooth + Vector3(0, -length, 0.024), 0.018, 0.002, IVORY)
-
-
-func _teeth() -> void:
-	_span(Vector3.ZERO, Vector3(0, -0.026, -0.305), 0.095, 0.066, RUST, 0.424)
-	_span(Vector3(0, -0.031, 0), Vector3(0, -0.071, -0.302), 0.109, 0.07, DARK, 0.458)
-	for side: int in [-1, 1]:
-		var tooth := Vector3(0.049 * side, -0.049, -0.28)
-		_span(tooth, tooth + Vector3(0, 0.059, 0.009), 0.015, 0.003, IVORY)
-
-
-func _brush() -> void:
-	var previous := Vector3.ZERO
-	for i in range(1, 10):
-		var t := i / 9.0
-		var point := Vector3(0.184 * t, 0.27 * sin(t * 3.64), 0.734 * t)
-		var r := 0.051 + 0.05 * sin(t * PI) - 0.046 * t
-		_span(previous, point, r + 0.012, r, FUR if i < 7 else LEATHER)
-		previous = point
-
-
-func _paw(rear: bool) -> void:
-	var knee := Vector3(0, -0.24, -0.17 if rear else 0.085)
-	var heel := Vector3(0, -0.43, 0.065 if rear else 0.0)
-	_sculpture.oval(Vector3(0, -0.02, 0), Vector3(0.113, 0.208, 0.139), FUR, Sculpture.HIDE)
-	_span(Vector3.ZERO, knee, 0.103, 0.07, FUR)
-	_span(knee, heel, 0.072, 0.043, FUR)
-	_span(heel, Vector3(0, -0.578, -0.032), 0.043, 0.04, LEATHER)
-	_span(heel, heel + Vector3.DOWN * 0.048, 0.06, 0.055, BRONZE)
-	for i in range(-1, 2):
-		var toe := Vector3(i * 0.04, -0.558, -0.075 + 0.024 * abs(i))
-		_sculpture.oval(toe, Vector3(0.038, 0.056, 0.077), FUR, Sculpture.HIDE, 8)
-		_span(toe + Vector3.FORWARD * 0.04, toe + Vector3(0, -0.034, -0.114), 0.021, 0.001, IVORY)
-
-
-func _gallop(stride: float, lift: float, fatigue: float) -> void:
-	var bound := absf(stride) * 0.068
-	_hips.position = Vector3(0, 0.61 + bound - lift * 0.12 - _fall * 0.34, lift * 0.22 - fatigue * 0.32)
-	_hips.rotation.z = 1.64 * _fall
+func _gallop(delta: float, moving: bool, distance: float, lift: float, fatigue: float) -> void:
+	const CYCLE := 1.68
+	const CONTACT := 0.265
+	const OFFSET := [0.0, 0.48, 0.08, 0.56]
+	if moving:
+		var travel: float = distance if distance >= 0.0 else Enemy.SPEED.hound * delta
+		_bound = fposmod(_bound + travel / CYCLE, 1.0)
+	_pace = move_toward(_pace, 1.0 if moving else 0.0, delta * 7.5)
+	var stride := sin(TAU * _bound) * _pace
+	var arch := -0.041 * sin(2.0 * TAU * _bound) * _pace
+	var hips := Vector3(0, 0.61 + arch - 0.12 * lift - 0.065 * fatigue, 0.22 * lift - 0.32 * fatigue)
+	var pads: Array[Vector3] = []
+	for i in 4:
+		# Versetzte Bodenkontakte der beiden Laufpaare mit zwei Flugphasen pro Galoppsprung.
+		var phase := fposmod(_bound + OFFSET[i], 1.0)
+		var swing := clampf((phase - CONTACT) / (1.0 - CONTACT), 0.0, 1.0)
+		var reach := CYCLE * (phase - CONTACT * 0.5 - smoothstep(0.0, 1.0, swing))
+		var rise := sin(PI * swing) ** 2 * 0.19
+		var pad := Vector3(0, 0.073 + rise * _pace, reach * _pace)
+		# Vor dem Biss schieben nur die Vorderläufe vor, die Hinterpfoten stoßen ab.
+		if i % 2 == 0:
+			pad.z -= fatigue * 0.18
+			pad.y += 0.071 * sin(PI * fatigue)
+		if not moving:
+			pad.y += 0.063 * sin(PI * _pace) * absf(reach) / 0.3
+		var offset := clampf(pad.z - hips.z, -0.53, 0.53)
+		pad.z = hips.z + offset
+		hips.y = minf(hips.y, pad.y + sqrt(0.619 ** 2 - offset ** 2))
+		pads.append(pad)
+	for i in 4:
+		_bend_paw(i, pads[i] - hips)
+	var roll := 1.64 * _fall
+	# Beim Rollen um die seitlichen Ballen hebt sich das Becken zunächst leicht an.
+	hips.y = maxf(lerpf(hips.y, 0.27, _fall), hips.y * cos(roll) + 0.25 * sin(roll))
+	_hips.position = hips
+	_hips.rotation.z = roll
 	_chest.rotation.x = sin(_time * 4.0) * 0.04 + _recoil * 0.35 + lift * 0.21 - fatigue * 0.14
-	_jaw.rotation.x = -0.08 - lift * 0.85 - absf(stride) * 0.12
+	_head.rotation.x = -0.13 * lift + 0.08 * fatigue - (0.045 if moving else 0.0)
+	_jaw.rotation.x = -(0.08 + lift * 0.85 + absf(stride) * 0.12) * (1.0 - fatigue)
 	_tail.rotation.y = sin(_time * 5.0) * 0.29
 	_tail.rotation.x = 0.16 + stride * 0.29 - lift * 0.26
-	for i in _legs.size():
-		var reach := 0.72 * stride * (1 if i in [0, 3] else -1)
-		_legs[i].rotation.x = reach + (lift * 0.61 + fatigue * 0.47) * (1 if i % 2 == 0 else -1)
 
 
-# Nur die Form wird geteilt. Material und Gelenke bleiben je Figur getrennt.
-func _joint(parent: Node3D, pivot: Vector3, build: Callable) -> MeshInstance3D:
-	var joint := MeshInstance3D.new()
-	joint.layers = SHADOW_LAYER
-	parent.add_child(joint)
-	joint.position = pivot
-	var args := build.get_bound_arguments()
-	# Waffen und Rüstungen binden die Figur zur Konstruktion. Keine Nodes speichern.
-	if not args.is_empty() and args[0] is Node:
-		args.pop_front()
-	var key := [kind, build.get_method(), args]
-	if not _meshes.has(key):
-		_sculpture.begin()
-		build.call()
-		_meshes[key] = _sculpture.finish()
-	joint.mesh = _meshes[key]
-	joint.material_override = _material
-	return joint
-
-
-func _band(bottom: float, top: float, base: float, rim: float, color: Color) -> void:
-	_span(Vector3.UP * bottom, Vector3.UP * top, base, rim, color, 0.82)
-
-
-func _span(a: Vector3, b: Vector3, base: float, rim: float, color: Color,
-		depth: float = 1.0, sides: int = 8) -> void:
-	var finish := Sculpture.CLOTH
-	if color in [STEEL, SILVER, Weapon.EDGE]:
-		finish = Sculpture.METAL
-	elif color in [GOLD, BRONZE]:
-		finish = Sculpture.TRIM
-	elif color in [LEATHER, DARK, ASH]:
-		finish = Sculpture.HIDE
-	if sides == 8 and maxf(base, rim) > 0.048:
-		sides = 24 if maxf(base, rim) > 0.137 else 14
-	_sculpture.lathe(a, b - a, [Vector3(0, base, base * depth),
-		Vector3(a.distance_to(b), rim, rim * depth)], color, finish, sides)
+func _bend_paw(i: int, target: Vector3) -> void:
+	# Zwei gleich lange Segmente. Vorderläufe knicken nach hinten, Hinterläufe nach vorn.
+	var axis := Vector3(0, target.z, -target.y).normalized()
+	var bend := sqrt(maxf(0.0, 0.31 ** 2 - target.length_squared() * 0.25))
+	var knee := target * 0.5 + axis * (bend if i % 2 == 0 else -bend)
+	var thigh := Basis(Quaternion(Vector3.DOWN, knee.normalized()))
+	var shin := Basis(Quaternion(Vector3.DOWN, (target - knee).normalized()))
+	_legs[i].basis = thigh
+	_boots[i].basis = thigh.transposed() * shin
+	_feet[i].basis = shin.transposed()

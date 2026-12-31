@@ -4,7 +4,6 @@ const Models = preload("res://art/models.gd")
 const WEAPONS = preload("res://art/pilgrim_weapons.glb")
 const Loot := preload("res://game/loot.gd")
 const POLES := ["pike", "fork", "halberd"]
-const EDGE := Color("dceffd")
 
 
 static func two_handed(id: String) -> bool:

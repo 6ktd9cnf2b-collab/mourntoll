@@ -716,7 +716,7 @@ func _landmarks() -> void:
 	if not _run.completed:
 		var source := _game.warden_pos if _run.current == Dungeon.CHAMBER else _run.threshold(forward)
 		_waves(_game.toll.source if _game.toll and _game.toll.remaining > 0 else source)
-	if not _run.ground().is_empty():
+	if _game.powder or not _run.ground().is_empty():
 		_protect_warnings()
 	var id := _run.inscription()
 	if not id.is_empty():
@@ -745,6 +745,12 @@ func _landmarks() -> void:
 		_label(item, _run.ground()[item], quality + item.title + " · " + bonus, GOLD if item.rare else MINT)
 	if _run.channel and _run.channel.ready:
 		_label(_run.channel, Descent.Channel.LEVER, "Zughebel  [E]", GOLD)
+	if _game.powder:
+		for i in Encounter.Powder.CASKS:
+			if not _game.powder.spent(i):
+				var barrel: Vector2 = Encounter.Powder.POINTS[i]
+				var caption := "Weg vom Fass!" if _game.powder.burning(i) else "!  Pulverfass"
+				_label(barrel, barrel, caption, GOLD)
 	if _run.current == Dungeon.CACHE and _run.plan.story and not _run.plan.story.solved():
 		var story := _run.plan.story
 		var controls := story.controls()

@@ -292,6 +292,11 @@ func _fireball(spell: Effect, game: Encounter) -> void:
 	spell.ticks = 1
 	spell.duration = spell.age + 0.32
 	var ward := game.chant_target()
+	if game.powder:
+		for i in Encounter.Powder.POINTS.size():
+			var site: Vector2 = Encounter.Powder.POINTS[i]
+			if point.distance_to(site) <= BLAST and game.room.clear(point, site):
+				game.powder.light(i)
 	spell.steam = frost.impact(direct, game, point, BLAST)
 	for i in game.enemies.size():
 		var foe := game.enemies[i]
@@ -303,6 +308,14 @@ func _fireball(spell: Effect, game: Encounter) -> void:
 func _burn(spell: Effect, game: Encounter) -> void:
 	if spell.id == "ring":
 		spell.center = game.hero_pos
+	if game.powder:
+		for i in Encounter.Powder.OIL:
+			var site: Vector2 = Encounter.Powder.POINTS[i]
+			if spell.id == "wall":
+				if wall_contains(spell, site, game.room):
+					game.powder.light(i)
+			elif site.distance_to(spell.center) <= RADIUS and game.room.clear(spell.center, site):
+				game.powder.light(i)
 	while spell.ticks * INTERVAL < spell.age:
 		spell.ticks += 1
 		var ward := game.chant_target()

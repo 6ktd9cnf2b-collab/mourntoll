@@ -178,7 +178,7 @@ func _powder(check: Callable) -> void:
 	var run := trip.run
 	run.depth = 2
 	run.restore(Dungeon.ENTRY, [], true, 100)
-	var fire = run.game.get("powder")
+	var fire := run.game.powder
 	if not fire:
 		return
 	var before := run.floors[2].broken.duplicate()

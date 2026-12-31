@@ -148,6 +148,8 @@ func _enter(index: int, spawn: Vector2, hero: Fighter, previous := NONE) -> void
 	if not cleared and plan.guarded(index):
 		if index == Dungeon.EXIT and plan.expedition in Expedition.IDS:
 			guardian_bonus = clampi(Inventory.MAX_GOLD - inventory.gold - ROOM_GOLD, 0, GUARDIAN_BONUS)
+		if channel:
+			game.powder = Encounter.Powder.new()
 		_waves = _roster()
 		if defending():
 			# Die erste Wache bleibt erhalten. Der letzte Stoß greift die andere Flanke an.
@@ -623,6 +625,11 @@ func advance(delta: float) -> void:
 	var origin := game.hero_pos
 	if _delay > 0.0:
 		game.advance(delta)
+		if game.powder:
+			game.powder.advance(delta, game)
+			if game.hero.hp == 0:
+				ended.emit()
+				return
 		_gather(origin)
 		magic.advance(delta, game)
 		if game.route.is_empty():
@@ -679,6 +686,8 @@ func advance(delta: float) -> void:
 
 func _combat_step(delta: float) -> void:
 	game.advance(delta)
+	if game.powder:
+		game.powder.advance(delta, game)
 	if game.hero.hp > 0:
 		magic.advance(delta, game)
 	if hazard and hazard.advance(delta, game, warded):
@@ -760,6 +769,7 @@ func _finish_wave() -> void:
 	if _wave + 1 < _waves.size():
 		_delay = 1.0
 		return
+	game.powder = null
 	skills.restore_mana(Spells.ROOM_MANA)
 	if current == Dungeon.CHAMBER:
 		completed = true

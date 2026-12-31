@@ -1,5 +1,6 @@
 extends Node3D
 
+const Powder = preload("res://game/powder.gd")
 const Channel = preload("res://game/channel.gd")
 const Dungeon = preload("res://game/dungeon.gd")
 const Fracture = preload("res://art/fracture.gd")
@@ -67,7 +68,7 @@ func build(crypt: Crypt, effects: Effects, room: Room, seed_value: int, _entry: 
 		var point := Vector2.from_angle(angle) * rng.randf_range(2.0, 8.6 if room.hall else 5.7)
 		if not room.walkable(point) or point.distance_to(stairs) < 4.1 or _near(arrivals, point):
 			continue
-		if channel and channel.reserved(point):
+		if channel and (channel.reserved(point) or _near(PackedVector2Array(Powder.POINTS), point)):
 			continue
 		if crypt.floor_height(point) > 0 or intact.keys().any(func(p): return point.distance_to(p) < 1.65):
 			continue

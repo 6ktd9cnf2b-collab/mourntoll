@@ -1030,7 +1030,7 @@ func _powder(check: Callable) -> void:
 	run.depth = 2
 	run.restore(Dungeon.ENTRY, [], true, 100)
 	var fresh := Checkpoint.decode(Checkpoint.encode(trip))
-	check.call(fresh != null and fresh.run.game.get("powder") != null, "Vor dem Kampf sind beide Fässer da")
+	check.call(fresh != null and fresh.run.game.powder != null, "Vor dem Kampf sind beide Fässer da")
 	run.restore(Dungeon.ENTRY, [Dungeon.ENTRY], false, 100)
 	var cleared := Checkpoint.decode(Checkpoint.encode(trip))
-	check.call(cleared != null and cleared.run.game.get("powder") == null, "Kein Feuer in der geräumten Halle")
+	check.call(cleared != null and cleared.run.game.powder == null, "Kein Feuer in der geräumten Halle")

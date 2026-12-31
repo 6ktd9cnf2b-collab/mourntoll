@@ -23,6 +23,7 @@ const ShopPanel = preload("res://art/shop_panel.gd")
 const SkillsPanel = preload("res://art/skills_panel.gd")
 const Village = preload("res://art/village.gd")
 const Loot = preload("res://game/loot.gd")
+const PowderTrail = preload("res://art/powder_trail.gd")
 const Sluice = preload("res://art/sluice.gd")
 const TombTrace = preload("res://art/tomb_trace.gd")
 const Inscription = preload("res://art/inscription.gd")
@@ -74,6 +75,7 @@ var _shock := 0.0
 @onready var halo := _mark(0.58, Color("82cbdedd"), true)
 @onready var goal := _mark(0.32, Color("ffedac"))
 var sluice: Sluice
+var powder_trail: PowderTrail
 var trace: TombTrace
 var threat := WarningArea.new()
 var volley := WarningArea.new()
@@ -492,6 +494,12 @@ func _enter_room() -> void:
 		descent.depth, chamber)
 	if game.toll and not game.toll.strike.is_connected(_strike):
 		game.toll.strike.connect(_strike)
+	powder_trail = null
+	if game.powder:
+		powder_trail = PowderTrail.new()
+		$Crypt.add_child(powder_trail)
+		if not game.powder.exploded.is_connected(_blast):
+			game.powder.exploded.connect(_blast)
 	sluice = null
 	if descent.channel:
 		sluice = Sluice.new($Crypt)
@@ -728,7 +736,20 @@ func _container_floor(point: Vector2) -> Vector2:
 	return point.clamp(floor_area.position, floor_area.end)
 
 
+func _blast(point: Vector2) -> void:
+	var at := Vector3(point.x, 0.45, point.y)
+	_impact(at)
+	bursts.add("embers", at, Vector3.UP, 0.45)
+	sound.play(&"heavy", point)
+
+
 func _hit_container(point: Vector2) -> void:
+	if game.powder:
+		var index := Encounter.Powder.POINTS.find(point)
+		if index in Encounter.Powder.CASKS:
+			game.powder.light(index)
+			game.alert = true
+			return
 	if not props.intact.has(point):
 		return
 	if in_village():
@@ -1222,7 +1243,12 @@ func _dodge(cursor: Vector2) -> void:
 func _wall_point(cursor: Vector2) -> Vector2:
 	if not get_viewport().get_visible_rect().has_point(cursor) or $HUD.over_hud(cursor):
 		return Vector2.INF
-	return _floor_point(cursor)
+	var point := _floor_point(cursor)
+	# Die Rückprojektion an der Reichweitengrenze kann um Bruchteile eines Millimeters abweichen.
+	var distance := point.distance_to(game.hero_pos)
+	if distance > Magic.REACH and distance <= Magic.REACH + 0.001:
+		point = game.hero_pos.move_toward(point, Magic.REACH - 0.00001)
+	return point
 
 
 func _floor_point(cursor: Vector2) -> Vector2:
@@ -1273,8 +1299,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var index := _enemy_at(cursor)
 	var target: Variant = $HUD.target_at(cursor)
+	if game.powder and target is Vector2 and Encounter.Powder.POINTS.find(target) in Encounter.Powder.CASKS:
+		var i := Encounter.Powder.POINTS.find(target)
+		if not game.powder.burning(i) and not game.powder.spent(i):
+			_approach_container(target)
+		return
 	if index < 0 and target == null:
-		var container := props.container_at(camera, cursor)
+		var container := Vector2.INF
+		if descent and game.powder and powder_trail:
+			container = powder_trail.pick(camera, cursor)
+		if not container.is_finite():
+			container = props.container_at(camera, cursor)
 		if container.is_finite():
 			if not _approach_container(container):
 				$HUD.reject(cursor)
@@ -1624,6 +1659,8 @@ func _mark(radius: float, color: Color, pilgrim := false) -> MeshInstance3D:
 func _update_marks() -> void:
 	if descent and descent.channel:
 		sluice.sync(descent.channel)
+		if powder_trail:
+			powder_trail.sync(game.powder, sound.levels.bright)
 	var lift := Vector3.UP * (0.12 if hero.position.y > 0 else 0.02)
 	halo.position = hero.position + lift
 	halo.visible = in_village() or not descent.finished()

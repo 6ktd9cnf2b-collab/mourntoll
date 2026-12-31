@@ -166,7 +166,7 @@ func _powder(scene: Duel, check: Callable) -> void:
 	scene.descent.depth = 2
 	scene.descent.restore(scene.Dungeon.ENTRY, [], true, 100)
 	scene._start()
-	var fire = scene.game.get("powder")
+	var fire := scene.game.powder
 	if not fire:
 		check.call(false, "Pulverfass fehlt")
 		return

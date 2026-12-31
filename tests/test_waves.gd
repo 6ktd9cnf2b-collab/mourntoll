@@ -748,7 +748,7 @@ func _last_blast(check: Callable) -> void:
 	var run := Descent.new(1873)
 	run.depth = 2
 	run.restore(Dungeon.ENTRY, [], true, 100)
-	var fire = run.game.get("powder")
+	var fire := run.game.powder
 	if not fire:
 		return
 	var gold := run.inventory.gold

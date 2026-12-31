@@ -701,7 +701,7 @@ func _chain(check: Callable) -> void:
 	run.depth = 2
 	run.restore(Dungeon.ENTRY, [], true, 100)
 	var game := run.game
-	var fire = game.get("powder")
+	var fire := game.powder
 	check.call(fire != null, "Die Gießerei hat eine Pulverstrecke")
 	if not fire:
 		return
@@ -721,6 +721,22 @@ func _chain(check: Callable) -> void:
 	fire.light(0)
 	fire.advance(9, game)
 	check.call(game.hero.hp == 92 and game.warden.hp == hp - 24, "Kein zweiter Durchlauf")
+	run.restore(Dungeon.ENTRY, [], true, 100)
+	game = run.game
+	game.hero.pace = 0.9
+	game.hero_pos = game.powder.POINTS[0]
+	game.warden_pos = Vector2(8, -6)
+	game.powder.light(0)
+	run.move_to(game.hero_pos + Vector2.LEFT * 3)
+	for tick in 60:
+		run.advance(1.0 / 60)
+	check.call(game.hero.hp == 100 and game.powder.spent(0),
+		"Die Eisenwacht kann einer frischen Warnung zu Fuß entkommen")
+	var blocked := Encounter.new(Encounter.Room.new(1, [], 1))
+	var split := Encounter.Powder.new()
+	split.light(0)
+	split.advance(10, blocked)
+	check.call(split.spent(0) and not split.spent(4), "Ein Fels unterbricht die Ölspur")
 	for id in ["ring", "wall", "fireball"]:
 		run.restore(Dungeon.ENTRY, [], true, 100)
 		game = run.game

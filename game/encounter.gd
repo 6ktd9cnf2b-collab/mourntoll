@@ -4,6 +4,7 @@ const Dash = preload("res://game/dash.gd")
 const Enemy = preload("res://game/enemy.gd")
 const Fighter = preload("res://game/fighter.gd")
 const Loot = preload("res://game/loot.gd")
+const Powder = preload("res://game/powder.gd")
 const Room = preload("res://game/room.gd")
 const Squad = preload("res://game/squad.gd")
 const Toll = preload("res://game/toll.gd")
@@ -25,6 +26,7 @@ signal container_hit(point: Vector2)
 
 var container := Vector2.INF
 var room: Room
+var powder: Powder
 var hero: Fighter
 var enemies: Array[Enemy] = []
 var hits: Array[int] = []

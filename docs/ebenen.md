@@ -93,6 +93,21 @@ der vorrückende Wasserrand (Seed 1874) auch in Graustufen zu erkennen.
 Die Probe lief mit geskripteten Eingaben. Die Beobachtung je einer Person
 mit und ohne Hinweis steht noch aus.
 
+## Pulver und Öl
+
+In der großen Eingangshalle der Glutgießerei stehen östlich der Rinne zwei
+mit **◆ ! ◆** markierte Pulverfässer. Ein gezielter Hieb oder ein Feuerball
+zündet sie. Der schraffierte Kreis zeigt die Gefahr, der wachsende Innenring
+die verbleibende Zeit. Verlasse den Kreis innerhalb einer Sekunde. Die
+Explosion trifft im Radius von zwei Metern Wachen für 24 und dich für 8 Punkte.
+
+Feuerball, Flammenring und Flammenwand entzünden auch die Ölspur. Die
+Schraffur wandert zum nächsten Abschnitt und zum anderen Fass. Jeder
+Abschnitt brennt drei Sekunden lang. Alle halbe Sekunde erleiden Gegner
+4 und du 2 Schaden. Deckung stoppt das Feuer. Westlich der Rinne bleibst du
+außerhalb der Kette. Der Hebel funktioniert unabhängig vom Pulver.
+Pulverfässer enthalten keine Beute und verschwinden mit dem Ende des Kampfs.
+
 ## Die Gussrinne
 
 Am Eingang der Glutgießerei liegt ein breiter Rost zwischen den Öfen.

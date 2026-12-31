@@ -40,6 +40,7 @@ func run(check: Callable) -> void:
 	_files(data, check)
 	_old_levels(data, check)
 	_old_generator(check)
+	_routes(check)
 	_tomb(check)
 	_keepsakes(check)
 	_old_junction(check)
@@ -70,6 +71,17 @@ func _named_weapon(check: Callable) -> void:
 		check.call(not Checkpoint.decode(broken), "Falsches Einzelstück abgewiesen · " + pair[0])
 	data.version = 16
 	check.call(not Checkpoint.decode(data), "Alte Version kennt keine Einzelstücke")
+
+
+func _routes(check: Callable) -> void:
+	var trip := Journey.new(13)
+	trip.depart()
+	var data := Checkpoint.encode(trip)
+	check.call(data.version >= 18 and data.level.generator >= 9, "Eigene Version für Wege und neue Raum-IDs")
+	for place in ["secret", "arch"]:
+		var invalid := data.duplicate(true)
+		invalid.level.floors[0].visited.append(place)
+		check.call(not Checkpoint.decode(invalid), "Keine fremde Wegvariante in der Vorkrypta · " + place)
 
 
 func _lesson(id: String, region: String, check: Callable) -> void:

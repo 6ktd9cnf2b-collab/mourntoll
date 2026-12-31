@@ -8,6 +8,7 @@ const Room = preload("res://game/room.gd")
 
 func run(check: Callable) -> void:
 	_tombs(check)
+	_branches(check)
 	var shapes := {}
 	for value in 128:
 		var plan := Dungeon.new(value)
@@ -32,6 +33,19 @@ func run(check: Callable) -> void:
 	for invalid in ["", "-1", "3,4", "1e9", "9999999999999999999999"]:
 		check.call(Dungeon.parse_seed(invalid) == -1, "Ungültige Eingabe für den Seed")
 	check.call(Dungeon.parse_seed("0") == 0, "Null ist ein gültiger Seed")
+
+
+func _branches(check: Callable) -> void:
+	for depth in [1, 2]:
+		var valid := true
+		for value in 128:
+			var plan := FloorState.new(value, depth).plan
+			var replay := FloorState.new(value, depth).plan
+			var old := FloorState.new(value, depth, 1).plan
+			valid = valid and plan.doors(Dungeon.EXIT).size() == 2 and plan.doors(Dungeon.CACHE).size() >= 2
+			valid = valid and replay.doors(Dungeon.EXIT) == plan.doors(Dungeon.EXIT)
+			valid = valid and old.doors(Dungeon.EXIT).size() == 1 and old.doors(Dungeon.CACHE).size() == 1
+		check.call(valid, "128 wiederholbare Pläne mit zweitem Weg und unverändertem Altplan · Ebene %d" % (depth + 1))
 
 
 func _tombs(check: Callable) -> void:

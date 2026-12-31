@@ -9,6 +9,7 @@ const Pilgrim = preload("res://tests/pilgrim.gd")
 
 
 func run(check: Callable) -> void:
+	_detour(check)
 	var variants := [{}, {}, {}]
 	check.call(Descent.DEPTHS == 3, "Drei Ebenen führen zur Quelle")
 	# Jede Ausgangsvariante aus jeder der vier Richtungen betreten.
@@ -36,6 +37,20 @@ func run(check: Callable) -> void:
 			"Seed %d · über die richtige Treppe zurück ins Dorf" % value)
 	for depth in 3:
 		check.call(variants[depth].size() == 12, "Alle Ausgangsvarianten und Zugänge auf Ebene %d gespielt" % (depth + 1))
+
+
+func _detour(check: Callable) -> void:
+	for depth in [1, 2]:
+		var trial := Descent.new(13)
+		trial.depth = depth
+		trial.restore(Dungeon.CACHE, [Dungeon.ENTRY, Dungeon.HUB], false, 100)
+		var turns := 0
+		while trial.current != Dungeon.EXIT and turns < 5 and trial.forward() != Dungeon.HUB:
+			if not Pilgrim.visit(trial, trial.forward()):
+				break
+			turns += 1
+		check.call(turns >= 2 and trial.current == Dungeon.EXIT and trial.guarded() and not trial.game.alert,
+			"Vom Rüstungsfund erreicht man das bewachte Tor ohne Umkehr · Ebene %d" % (depth + 1))
 
 
 func _floor(trial: Descent, depth: int, backtrack: bool) -> bool:

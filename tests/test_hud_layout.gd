@@ -115,10 +115,11 @@ func _map_readability(hud: Probe, viewport: SubViewport, camera: Camera3D, check
 			await viewport.get_tree().process_frame
 			await viewport.get_tree().process_frame
 			var filled := hud.diamonds.values().filter(func(c: Color): return c.get_luminance() > 0.5)
-			check.call(hud.diamonds.size() == 4 and filled.size() == trip.run.visited.size(),
+			var count := 2 if current == Dungeon.ENTRY else 4
+			check.call(hud.diamonds.size() == count and filled.size() == trip.run.visited.size(),
 				"Besuchte Räume bleiben ohne Farbe gefüllt, Raum %d bei %s" % [current, extent])
 			var open := 0 if trip.run.guarded() else (3 if current == Dungeon.HUB else 1)
-			check.call(hud.links.size() == 3 and hud.links.values().count(true) == open,
+			check.call(hud.links.size() == count - 1 and hud.links.values().count(true) == open,
 				"Nur jetzt begehbare Verbindungen sind durchgezogen, Raum %d bei %s" % [current, extent])
 			var name := hud.lines[hud._destination(current)]
 			var seed_line := hud.lines["Seed %d  ·  v%d" % [trip.seed_value, trip.run.plan.version]]

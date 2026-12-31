@@ -4,9 +4,12 @@ const Journey = preload("res://game/journey.gd")
 const Loot = preload("res://game/loot.gd")
 const Hud = preload("res://art/hud.gd")
 const Duel = preload("res://game/duel.gd")
+const FloorState = preload("res://game/floor_state.gd")
+const Dungeon = preload("res://game/dungeon.gd")
 
 
 func run(check: Callable) -> void:
+	_distribution(check)
 	var tree: SceneTree = Engine.get_main_loop()
 	var camera := Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -53,6 +56,38 @@ func run(check: Callable) -> void:
 	hud.queue_free()
 	await tree.process_frame
 	await _corner_clicks(tree, check)
+
+
+func _distribution(check: Callable) -> void:
+	var allowed := ["", "sharp", "resolve", "spring"]
+	for depth in 3:
+		if depth == 1:
+			allowed.append_array(["rune", "echo"])
+		elif depth == 2:
+			allowed.append_array(["verdict", "bloodcast"])
+		var counts := {}
+		var stable := true
+		for value in 1000:
+			var offset := 104729 * depth + value
+			var seed_value := offset * 31 + Dungeon.ENTRY + 101
+			var item := Loot.at_depth(seed_value, depth, Loot.WEAPON)
+			counts[item.affix] = counts.get(item.affix, 0) + 1
+			stable = stable and item.slot == Loot.WEAPON and item.affix in allowed
+			if value < 32:
+				var old := FloorState.new(value, depth, 7)
+				var floor := FloorState.new(value, depth)
+				var exit := floor.reward(Dungeon.EXIT)
+				var weapon := floor.reward(Dungeon.ENTRY)
+				stable = stable and _key(exit) == _key(floor.reward(Dungeon.EXIT))
+				stable = stable and _key(weapon) == _key(item)
+				stable = stable and _key(old.reward(Dungeon.ENTRY)) == _key(Loot.roll(seed_value, Loot.WEAPON))
+		print("Waffen an Eingang %d · " % (depth + 1), counts)
+		check.call(stable and counts.size() == allowed.size(),
+			"1.000 garantierte Waffen, alle Zusätze ab passender Tiefe, alte Würfe und Reihenfolge stabil")
+
+
+func _key(item: Loot) -> Array:
+	return [item.id, item.affix, item.bonus] if item else []
 
 
 func _corner_clicks(tree: SceneTree, check: Callable) -> void:

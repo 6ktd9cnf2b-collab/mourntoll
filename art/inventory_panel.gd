@@ -299,6 +299,9 @@ func _draw_details() -> void:
 	var quality := "Gewöhnlich"
 	if _selected.grip != "base":
 		quality += " · " + Loot.GRIPS[_selected.grip].name
+	elif _selected.affix in Loot.TRAITS:
+		var rule: Dictionary = Loot.TRAITS[_selected.affix]
+		quality = "Einzelstück · " + Loot.NAMES[_selected.id] if rule.has("base") else "Selten · " + rule.name
 	elif _selected.rare:
 		var trait_name := "Scharf" if _selected.slot == Loot.WEAPON else "Gefüttert"
 		quality = "Selten  ·  %s +%d" % [trait_name, _selected.bonus]
@@ -325,16 +328,20 @@ func _draw_details() -> void:
 		comparison = "Ersetzt " + worn.description() if worn else SLOTS[_selected.slot] + "  ·  Platz frei"
 	_text(578, 247, comparison, 18, MUTED)
 	var action := "Beim Anlegen" if in_bag else "Beim Ablegen"
+	if _selected.slot == Loot.WEAPON:
+		_effects(462, _selected if in_bag else null)
 	_text(578, 642, "Schnellauswahl belegen   [2]   [3]   [4]", 17, GOLD)
 	if not _preview:
 		if _selected.slot == Loot.WEAPON:
 			_comparison(287, action, _weapon_values(_selected if in_bag else null), Loot.WEAPON)
-		_text(578, 440, "Im Rucksack fehlt Platz.", 23, GOLD, _serif)
-		_text(578, 475, "Schaffe zusammenhängende freie Felder.", 18, PAPER)
+		_text(578, 432, "Im Rucksack fehlt Platz.", 23, GOLD, _serif)
+		_text(578, 606, "Schaffe zusammenhängende freie Felder.", 18, PAPER)
 		return
 	var y := _comparison(287, action, _preview, _selected.slot)
-	_row(y, "Max. Leben", _pack.max_hp(), _preview.max_hp())
-	_row(y + 34, "Freie Felder", _pack.free_cells(), _preview.free_cells())
+	if _selected.slot == Loot.ARMOR:
+		_row(y, "Max. Leben", _pack.max_hp(), _preview.max_hp())
+		y += 34
+	_row(y, "Freie Felder", _pack.free_cells(), _preview.free_cells())
 	if _notice:
 		_text(578, 615, _notice, 17, Color("ffbf76"))
 	elif in_bag:

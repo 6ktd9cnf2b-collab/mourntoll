@@ -216,8 +216,10 @@ zeigen den Zusammenhang zwischen Platzbedarf und Wirkung.
 Der erste Raumkampf jeder Ebene bringt eine Waffe. In der Grabkammer
 liegt eine Rüstung. Am jeweiligen Ausgang bleibt der Wurf mit 25 % Wahrscheinlichkeit
 leer. Der Manatrank ist nur bei Enna erhältlich. Zauberbücher sind
-unabhängig vom Wurf. Alle für den Wurf passenden Vorlagen sind gleich wahrscheinlich.
-Gefundene Ausrüstung ist mit 25 % Wahrscheinlichkeit selten. Nur Waffen können
+unabhängig vom Wurf. Beim Ausgang entfallen also je 30 % auf Waffen und
+Rüstung und 15 % auf Heilmittel. Die 30 Grundvorlagen sind gleich wahrscheinlich.
+Bei Rüstungen und Waffen ohne besondere Wirkung gilt die bisherige Chance
+von 25 % auf einen Zahlenbonus. Nur Waffen können
 „Scharf“ (`sharp`, +2 bis +4 Schaden) erhalten, nur Rüstung „Gefüttert“
 (`lined`, +6 bis +12 maximales Leben). Die Grenzen sind eingeschlossen.
 Rüstung erhöht das Maximum. Vor einem neuen Kampf wird das Leben aufgefüllt.
@@ -228,3 +230,40 @@ Jeder Wurf hat einen eigenen Zufallsgenerator.
 und dem Raum ab. Die Reihenfolge der Besuche beeinflusst weder Funde noch
 Grundriss. Zwei gleiche Würfe erzeugen getrennte Gegenstände. Die Vorschau
 prüft den Tausch auf einer Kopie des [Inventars](../game/inventory.gd).
+
+## Waffen mit besonderer Wirkung
+
+Ab Generator 8 erhält jede gewürfelte Waffe im Hauptabstieg eine zweite
+Chance. Die Prozentwerte beziehen sich auf Waffen. Auf die Grundvorlage
+kommt höchstens eine Eigenschaft, alternativ ersetzt ein Einzelstück die
+ganze Waffe. Dann entfällt „Scharf“. Im Dorf sind diese Stücke nur zu
+verkaufen, für 6 Gold mehr als die Grundwaffe. Jede Variante lässt sich
+ohne Einkäufe finden.
+
+| Eigenschaft oder Einzelstück | Vorkrypta | Salzstollen | Glutgießerei |
+| --- | ---: | ---: | ---: |
+| Standhaft · nach erfolgreichem Bannschlag einmal 20 Kraft zurück | 10 % | 10 % | 10 % |
+| Mild · Wundsegen heilt bis zu 15 Leben mehr | 10 % | 10 % | 10 % |
+| Runenritzung · Wuchtstoß gibt einmal 12 Mana | – | 10 % | 10 % |
+| Stollenecho · Grabdolch mit einem zweiten Flug des Klingenwurfs | – | 5 % | 5 % |
+| Unerbittlich · Urteil fügt jedem Ziel 16 Schaden mehr zu | – | – | 10 % |
+| Blutguss · Handbeil mit 12 mehr Schaden und Heilgrenze beim Entzug | – | – | 5 % |
+| Gewöhnlich oder scharf | 80 % | 65 % | 50 % |
+
+Stollenecho springt vom gewählten Ziel bis zu drei Meter zum nächsten
+noch ungetroffenen Gegner. Beide Flugbahnen und die Sicht vom Pilger zum
+weiteren Ziel müssen frei sein. Es gibt keinen weiteren Sprung.
+Heilung durch Entzug bleibt auf das tatsächlich geraubte Leben begrenzt.
+Ein Tausch ändert nur künftige Einsätze. Die Vorschau zeigt gewonnene
+und verlorene Wirkungen, auch bei zu wenig Platz.
+
+Die [Stichprobe](../tests/test_drops.gd) mit den Seeds 0 bis 999 an den
+drei Eingängen ergab in Tabellenreihenfolge 97, 103, 0, 0, 0, 0 und 800
+Waffen in der Vorkrypta, 108, 113, 114, 46, 0, 0 und 619 im Salzstollen
+sowie 99, 92, 114, 44, 95, 58 und 498 in der Glutgießerei.
+
+Im [Vergleich gegen denselben Glockenhüter](../tests/test_loot.gd) mit
+75 Kraft blieben nach dem Bannschlag mit dem Glockenbrecher (25 Schaden)
+45 Kraft, mit dem standhaften Grabdolch (18) genau 65 für Urteil.
+Mit Blutguss (19) brachte der Entzug bei 40 Leben den Pilger auf 73,
+mit dem Glockenbrecher auf 61. Beim Ablegen verschwand der Vorteil.

@@ -262,6 +262,10 @@ func _details() -> void:
 	if item.slot == Loot.WEAPON:
 		_text(708, 265, _footprint(item) + "  ·  +%d Schaden" % item.damage, 18, MUTED)
 		_comparison(314, "Beim Anlegen", _weapon_values(item), item.slot)
+		if _mode == Mode.SELL and item.effect():
+			_text(578, 594, item.effect(), 17, MINT)
+		elif _mode == Mode.BUY:
+			_effects(594, item)
 	else:
 		_text(708, 265, _footprint(item), 18, MUTED)
 		var effect := "Heilt bis zu %d Leben" % item.healing

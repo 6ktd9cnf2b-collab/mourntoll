@@ -67,6 +67,22 @@ const AFFIXES := {
 	"sharp": {"slot": WEAPON, "min": 2, "max": 4},
 	"lined": {"slot": ARMOR, "min": 6, "max": 12},
 }
+# Pro Waffe genau ein Zusatz. Die Einzelstücke behalten das Profil ihrer Vorlage.
+const TRAITS := {
+	"resolve": {"name": "Standhaft", "skill": "banish", "amount": 20, "text": "Bannschlag gibt %d Kraft zurück"},
+	"spring": {"name": "Mild", "skill": "mend", "amount": 15, "text": "Wundsegen heilt bis zu %d mehr"},
+	"rune": {"name": "Runenritzung", "skill": "smash", "amount": 12, "text": "Wuchtstoß gibt %d Mana"},
+	"verdict": {"name": "Unerbittlich", "skill": "judgment", "amount": 16, "text": "Urteil trifft für +%d Schaden"},
+	"echo": {"name": "Stollenecho", "base": "dirk", "skill": "throw", "amount": 3,
+		"text": "Klingenwurf springt 1× bis %d m weiter"},
+	"bloodcast": {"name": "Blutguss", "base": "hatchet", "skill": "drain", "amount": 12,
+		"text": "Entzug +%d Schaden und Heilung"},
+}
+const CHANCES := [
+	{"resolve": 10, "spring": 10},
+	{"resolve": 10, "spring": 10, "rune": 10, "echo": 5},
+	{"resolve": 10, "spring": 10, "rune": 10, "echo": 5, "verdict": 10, "bloodcast": 5},
+]
 const NAMES := {
 	"bronze": "Bronzeklinge", "dirk": "Grabdolch", "greatsword": "Zweihänder",
 	"hatchet": "Handbeil", "greataxe": "Doppelaxt", "cleaver": "Spalter",
@@ -97,7 +113,14 @@ var mana := 0
 var spell := ""
 var bonus := 0
 var rare: bool:
-	get: return bonus > 0
+	get: return not affix.is_empty()
+
+
+func effect() -> String:
+	if affix not in TRAITS:
+		return ""
+	var rule: Dictionary = TRAITS[affix]
+	return rule.text % rule.amount
 
 
 func adjustable() -> bool:
@@ -149,7 +172,10 @@ static func make(template_id: String, affix := "", extra := 0) -> Loot:
 	if not TEMPLATES.has(template_id):
 		return null
 	var base: Dictionary = TEMPLATES[template_id]
-	if affix != "" or extra != 0:
+	if affix in TRAITS:
+		if extra != 0 or base.slot != WEAPON or TRAITS[affix].get("base", template_id) != template_id:
+			return null
+	elif affix != "" or extra != 0:
 		var rule: Dictionary = AFFIXES.get(affix, {})
 		if rule.is_empty() or rule.slot != base.slot or extra < rule.min or extra > rule.max:
 			return null
@@ -160,6 +186,10 @@ static func make(template_id: String, affix := "", extra := 0) -> Loot:
 	item.slot = base.slot
 	item.symbol = base.symbol
 	item.price = base.price + extra * 2
+	if affix in TRAITS:
+		item.price += 12
+		if TRAITS[affix].has("base"):
+			item.title = TRAITS[affix].name
 	item.affix = affix
 	item.bonus = extra
 	match item.slot:
@@ -170,6 +200,21 @@ static func make(template_id: String, affix := "", extra := 0) -> Loot:
 				item.mana = base.value
 			else:
 				item.healing = base.value
+	return item
+
+
+static func at_depth(seed_value: int, depth: int, guaranteed_slot := "") -> Loot:
+	var item := roll(seed_value, guaranteed_slot)
+	if not item or item.slot != WEAPON:
+		return item
+	# Eigene Teilfolge, damit sich Leerwürfe, Rüstungen und Heilmittel nicht verschieben.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value + 413731
+	var ticket := rng.randi_range(0, 99)
+	for id: String in CHANCES[depth]:
+		ticket -= CHANCES[depth][id]
+		if ticket < 0:
+			return make(TRAITS[id].get("base", item.id), id)
 	return item
 
 

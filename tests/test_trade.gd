@@ -10,10 +10,13 @@ const InventoryPanel := preload("res://art/inventory_panel.gd")
 
 class InventoryProbe extends InventoryPanel:
 	var captions: Array[String] = []
+	var overlaps_actions := false
 
 	func _text(x: float, y: float, text: String, height: int, color: Color,
 			font: Font = ThemeDB.fallback_font) -> void:
 		captions.append(text)
+		if text.begins_with("Entfällt ·") or text.begins_with("Neu ·"):
+			overlaps_actions = overlaps_actions or y + 5 >= _positions[_equip].y
 		super._text(x, y, text, height, color, font)
 
 
@@ -34,6 +37,45 @@ func run(check: Callable) -> void:
 	_test_consumption(check)
 	_test_controls(check)
 	await _test_weapon_preview(check)
+	await _effect_preview(check)
+
+
+func _effect_preview(check: Callable) -> void:
+	var tree: SceneTree = Engine.get_main_loop()
+	var pack := Inventory.new()
+	var old := Loot.make("maul", "resolve")
+	var gift := Loot.make("dirk", "echo")
+	if not old or not gift:
+		check.call(false, "Vorschau der Waffeneigenschaften")
+		return
+	pack.pickup(old)
+	pack.equip(old)
+	pack.pickup(gift)
+	var shop := ShopProbe.new()
+	tree.root.add_child(shop)
+	shop.open(pack, Shop.SMITH)
+	await tree.process_frame
+	check.call(shop.captions.has("Entfällt · Bannschlag gibt 20 Kraft zurück")
+		and shop.captions.has("14 Gold"), "Verlorene Wirkung und Preis beim Kauf")
+	shop.captions.clear()
+	_click(shop.get_node("Sell"))
+	_click(shop.get_node("Offer0"))
+	await tree.process_frame
+	check.call(shop.captions.has("Klingenwurf springt 1× bis 3 m weiter")
+		and shop.captions.has("%d Gold" % gift.resale), "Wirkung und Preis beim Verkauf")
+	shop.free()
+	var panel := InventoryProbe.new()
+	tree.root.add_child(panel)
+	for i in 23:
+		pack.pickup(Loot.make("tonic"))
+	var before := pack.bag.duplicate()
+	panel.open(pack, gift)
+	await tree.process_frame
+	check.call(panel.captions.has("Neu · Klingenwurf springt 1× bis 3 m weiter")
+		and panel.captions.has("Entfällt · Bannschlag gibt 20 Kraft zurück")
+		and not panel.overlaps_actions and panel.get_node("Equip").disabled and not pack.equip(gift)
+		and pack.bag == before and pack.equipped.weapon == old, "Blockierter Tausch zeigt Gewinn und Verlust")
+	panel.free()
 
 
 func _test_weapon_preview(check: Callable) -> void:

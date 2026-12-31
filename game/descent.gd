@@ -554,16 +554,12 @@ func _finish_wave() -> void:
 func _reward() -> Loot:
 	if plan.mill:
 		return null
-	var value := floors[depth].loot_seed(current)
-	match current:
-		Dungeon.ENTRY: return Loot.roll(value, Loot.WEAPON)
-		Dungeon.CACHE: return Loot.roll(value, Loot.ARMOR)
-		Dungeon.EXIT:
-			match plan.expedition:
-				Expedition.FEN: return Loot.make("fork", "sharp", 4)
-				Expedition.FROST: return Loot.make("shroud", "lined", 12)
-				Expedition.GROVE: return Loot.make("halberd", "sharp", 4)
-	return Loot.roll(value)
+	if current == Dungeon.EXIT:
+		match plan.expedition:
+			Expedition.FEN: return Loot.make("fork", "sharp", 4)
+			Expedition.FROST: return Loot.make("shroud", "lined", 12)
+			Expedition.GROVE: return Loot.make("halberd", "sharp", 4)
+	return floors[depth].reward(current)
 
 
 func _arrive() -> void:

@@ -31,6 +31,7 @@ func run(check: Callable) -> void:
 		and restored.inventory.bag.keys()[0].id == "tonic", "Gegenstand und Rasterposition bleiben erhalten")
 	_bad_records(data, check)
 	_second_skill(check)
+	_named_weapon(check)
 	_grips(check)
 	_spell_bar(check)
 	_lesson("lure", "fen", check)
@@ -48,6 +49,27 @@ func run(check: Callable) -> void:
 	_bad_levels(check)
 	_finale(check)
 	_journey(trip, check)
+
+
+func _named_weapon(check: Callable) -> void:
+	var trip := Journey.new(42)
+	var item := Loot.make("dirk", "echo")
+	if not item:
+		check.call(false, "Einzelstück wird erzeugt")
+		return
+	trip.inventory.pickup(item)
+	trip.inventory.equip(item)
+	trip.depart()
+	var data := Checkpoint.encode(trip)
+	var loaded := Checkpoint.decode(data)
+	check.call(loaded and loaded.inventory.equipped.weapon.title == "Stollenecho"
+		and loaded.inventory.equipped.weapon.damage == 3, "Einzelstück mit Grundschaden geladen")
+	for pair in [["id", "maul"], ["affix", "bloodcast"], ["bonus", 1], ["grip", "short"]]:
+		var broken := data.duplicate(true)
+		broken.items[0][pair[0]] = pair[1]
+		check.call(not Checkpoint.decode(broken), "Falsches Einzelstück abgewiesen · " + pair[0])
+	data.version = 16
+	check.call(not Checkpoint.decode(data), "Alte Version kennt keine Einzelstücke")
 
 
 func _lesson(id: String, region: String, check: Callable) -> void:

@@ -61,7 +61,7 @@ passende Spielfassung. **Ohne Speichern spielen** lässt die Dateien unberührt.
 
 ## Datenformat
 
-[Version 16](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
+[Version 17](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
 (`pilgrim`, `sentinel` oder `ranger`). Spielstände bis Version 4 führen
 den Pilger fort. Die Klassenfähigkeit und die maximale Lebenszahl müssen
 zur Klasse passen. `quest` bezeichnet den Auftrag (`find_bell`). `completed` hält den Sieg
@@ -81,6 +81,13 @@ Bis Version 15 bleibt die bisherige Fähigkeit auf **Q**. Ab Stufe 2
 liegt auf **W** der Bannschlag oder, falls dieser bereits belegt ist,
 die Klassenfähigkeit. Eine Spezialisierung wird erst im Dorf gewählt.
 Laufende Trefferfolgen und Zeitfenster gehören zum aktuellen Kampf.
+
+Seit Version 17 kann `affix` eine [besondere Wirkung](beute.md#waffen-mit-besonderer-wirkung)
+bezeichnen. Dann muss `bonus` genau 0 sein und der Originalgriff erhalten bleiben.
+`resolve`, `spring`, `rune` und `verdict` gelten nur für Waffen, `echo`
+nur für den Grabdolch und `bloodcast` nur für das Handbeil. Generator 8
+führt diese Würfe im Hauptabstieg ein. Bereits laufende Abstiege
+behalten die bisherigen Chancen und alle Bodenfunde.
 
 Seit Version 13 enthält `keepsakes` die [Andenken](dorf.md#andenken-aus-der-vorkrypta)
 `rill` und `niche`, jedes höchstens einmal. Ohne Heimkehr und bei der
@@ -176,10 +183,11 @@ die 40 × 32 Meter große Wegscheide. **v5** verkleinert die Wegscheide
 auf 28 × 24 Meter. Ab **v6** gibt es eine
 [Spur in der Grabkammer](ebenen.md#spuren-in-der-grabkammer) und nach dem
 ersten Sieg eine [besondere Wache](gegner.md#der-nachschlag-am-glockentor).
-Neue Hauptabstiege verwenden **v7**. Der Startseed bestimmt die
+Ab **v7** bestimmt der Startseed die
 [zweite Gruppe am Glockentor](gegner.md#die-zweite-gruppe-am-glockentor).
-Der Beutewurf bleibt gleich. Ältere Abstiege behalten ihren Grundriss
-und den Vampir am Tor bis zur Heimkehr.
+Bis **v6** bleibt der Vampir am Tor. Neue Hauptabstiege verwenden
+**v8** mit den zusätzlichen Waffenwirkungen. Bei älteren Abstiegen
+bleiben der Grundriss und die Beutewürfe bis zur Heimkehr erhalten.
 Die Nebenpfade bleiben bei **v3**.
 
 Spielstände der Versionen 1 und 2 setzen den bisherigen Abstieg auf Ebene

@@ -6,6 +6,7 @@ const Calling = preload("res://game/calling.gd")
 const Skills = preload("res://game/skills.gd")
 const Encounter = preload("res://game/encounter.gd")
 const Fighter = preload("res://game/fighter.gd")
+const Loot = preload("res://game/loot.gd")
 const Spells = preload("res://game/spells.gd")
 const XP_STEP := 100
 const MAX_XP := 500
@@ -314,6 +315,12 @@ func use(game: Encounter, second := false) -> String:
 
 func _apply(game: Encounter, id: String, power: int) -> void:
 	game.hits.clear()
+	var effect: Dictionary = Loot.TRAITS.get(game.hero.weapon_affix, {})
+	var extra: int = effect.amount if effect.get("skill") == id else 0
+	match id:
+		"mend", "judgment", "drain": power += extra
+		"smash": restore_mana(extra)
+		"banish": energy = minf(MAX_ENERGY, energy + extra)
 	if id == "mend":
 		game.hero.hp = mini(game.hero.max_hp, game.hero.hp + power)
 		return
@@ -322,6 +329,8 @@ func _apply(game: Encounter, id: String, power: int) -> void:
 		_radial_targets(game, game.hits, id)
 	else:
 		_directed_targets(game, id)
+		if id == "throw" and extra:
+			_ricochet(game, extra)
 	var ward := game.chant_target()
 	if id == "smash":
 		game.push_wave(game.hits)
@@ -339,6 +348,23 @@ func _apply(game: Encounter, id: String, power: int) -> void:
 		game.hero.hp = mini(game.hero.max_hp, game.hero.hp + ACTIONS.bastion.heal)
 	elif id == "drain":
 		game.hero.hp = mini(game.hero.max_hp, game.hero.hp + mini(power + bonus, stolen))
+
+
+func _ricochet(game: Encounter, reach: float) -> void:
+	# Nur vom Hauptziel aus springen. Bereits durchschlagene Ziele zählen nicht erneut.
+	var nearest := -1
+	for i in game.enemies.size():
+		var foe := game.enemies[i]
+		if i in game.hits or foe.fighter.hp == 0:
+			continue
+		var distance := game.warden_pos.distance_to(foe.pos)
+		if distance > reach or not game.room.clear(game.warden_pos, foe.pos):
+			continue
+		if game.room.clear(game.hero_pos, foe.pos):
+			nearest = i
+			reach = distance
+	if nearest >= 0:
+		game.hits.append(nearest)
 
 
 func _directed_targets(game: Encounter, id: String) -> void:

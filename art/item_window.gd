@@ -63,6 +63,19 @@ func _weapon_values(weapon: Loot) -> Inventory:
 	return result
 
 
+func _effects(y: int, weapon: Loot) -> void:
+	var worn: Loot = _pack.equipped.get(Loot.WEAPON)
+	if weapon and worn and weapon.affix == worn.affix:
+		if weapon.effect():
+			_text(578, y, "Bleibt · " + weapon.effect(), 17, PAPER)
+		return
+	if weapon and weapon.effect():
+		_text(578, y, "Neu · " + weapon.effect(), 17, MINT)
+		y += 28
+	if worn and worn.effect():
+		_text(578, y, "Entfällt · " + worn.effect(), 17, Color("ffae91"))
+
+
 func _comparison(y: int, action: String, after: Inventory, slot: String) -> int:
 	_text(578, y, action, 19, GOLD)
 	_text(756, y, "Jetzt", 16, MUTED)

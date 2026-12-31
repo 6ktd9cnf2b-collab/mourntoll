@@ -568,7 +568,11 @@ func _gate_squads(check: Callable) -> void:
 		var original := old._waves
 		var roster := run._waves
 		var loaded := Checkpoint.decode(Checkpoint.encode(trip))
-		replay = replay and loaded and loaded.run._waves == roster and _roll(old) == _roll(run)
+		replay = replay and loaded and loaded.run._waves == roster and _roll(loaded.run) == _roll(run)
+		# Generator 7 änderte die Wachen, erst Generator 8 auch die Waffenzusätze.
+		var previous := _gate(value, false, 7).run
+		replay = replay and previous._waves == roster and _roll(old) == _roll(previous)
+		replay = replay and _roll(old).is_empty() == _roll(run).is_empty()
 		replay = replay and original[0] == roster[0] and original[1] == [roster[1][0], "vampire"]
 		groups[roster[1].slice(1)] = true
 		run._wave = 1

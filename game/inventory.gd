@@ -187,6 +187,8 @@ func max_hp() -> int:
 
 
 func apply_to(hero: Fighter) -> void:
+	var weapon: Loot = equipped.get(Loot.WEAPON)
+	hero.weapon_affix = weapon.affix if weapon else ""
 	hero.set_attack(damage(), strike())
 	hero.pace = Calling.PROFILES[calling].pace
 	hero.max_hp = max_hp()

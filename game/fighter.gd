@@ -24,6 +24,7 @@ var hp: int
 var pace := 1.0
 var phase := Phase.IDLE
 var technique := Loot.Move.SPIN
+var weapon_affix := ""
 var circle := false
 var follow_up := false
 var counter := false

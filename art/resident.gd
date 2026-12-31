@@ -34,7 +34,7 @@ class Neck extends Node3D:
 func model(role: Role, cloth := Color.TRANSPARENT) -> MeshInstance3D:
 	if cloth == Color.TRANSPARENT:
 		cloth = CLOTHES[role]
-	# Die Dorfbewohner stehen still. Körper, Kleidung und Werkzeug teilen
+	# Die Dorfbewohner stehen still. Körper und Kleidung teilen
 	# je Rolle ein Netz, das beim nächsten Aufbau des Dorfs erhalten bleibt.
 	if not _fabric:
 		_fabric = raiment()
@@ -59,6 +59,10 @@ func model(role: Role, cloth := Color.TRANSPARENT) -> MeshInstance3D:
 	neck.rotation.y = PI
 	figure.add_child(neck)
 	neck.face = Wardrobe.attach(neck, FACES[role], _fabric)
+	if role == Role.SMITH:
+		const Models = preload("res://art/models.gd")
+		var lift := Basis(Quaternion(Vector3.UP, Vector3(-0.27, 1, -0.24).normalized()))
+		Models.place(figure, preload("res://art/forge.glb"), "HandHammer", GRIP, lift)
 	if role == Role.ELDER:
 		var hat := MeshInstance3D.new()
 		hat.mesh = _hat()
@@ -151,15 +155,7 @@ func _hat() -> Mesh:
 
 
 func _tools(role: Role) -> void:
-	if role == Role.SMITH:
-		var shaft := Vector3(-0.27, 1, -0.24).normalized()
-		var head := GRIP + shaft * 0.338
-		_bar(GRIP - shaft * 0.183, head + shaft * 0.073, 0.027, 0.033, LEATHER, HIDE)
-		_bar(GRIP + shaft * 0.211, GRIP + shaft * 0.273, 0.043, 0.043, BRASS, TRIM)
-		lathe(head, Vector3(0, 0.24, 1), [
-			Vector3(-0.154, 0.078, 0.082), Vector3(-0.124, 0.085, 0.087),
-			Vector3(0.075, 0.071, 0.068), Vector3(0.166, 0.07, 0.027)], Color("74727a"), METAL, 4)
-	elif role == Role.ELDER:
+	if role == Role.ELDER:
 		_bar(STAFF, STAFF + Vector3.UP * 1.33, 0.039, 0.029, LEATHER, HIDE)
 		_bar(STAFF + Vector3.UP * 1.236, STAFF + Vector3.UP * 1.296, 0.041, 0.041, BRASS, TRIM)
 	elif role == Role.SEXTON:

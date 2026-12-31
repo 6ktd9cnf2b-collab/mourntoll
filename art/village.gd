@@ -15,7 +15,6 @@ const MERCHANT := Vector2(2.4, -4.3)
 const RESIDENT := Vector2(4.3, 0.45)
 const STAIRS := Vector2(-1.9, -1.9)
 const OAK := Color("663f33")
-const WOOD := Color("a66b42")
 const SHADE := Color("2c2530")
 const IRON := Color("404455")
 const STONE := Color("766f72")
@@ -243,25 +242,16 @@ func _house(front: Vector2, angle: float, roof: Color) -> void:
 
 
 func _forge() -> void:
-	for i in 8:
-		var width := maxf(0.64, 1.35 - 0.22 * (i - 2))
-		_box(Vector3(1.67, 1.46 + i * 0.41, 0.66), Vector3(width, 0.4, width * 0.74), STONE)
-	for side: int in [-1, 1]:
-		_box(Vector3(1.67 + 0.58 * side, 0.68, 0.66), Vector3(0.26, 1.36, 1.05), IRON)
-	_box(Vector3(1.67, 0.27, 0.8), Vector3(1.14, 0.52, 1.2), IRON)
-	_box(Vector3(1.67, 1.31, 0.74), Vector3(1.64, 0.14, 1.29), SHADE)
-	for i in 5:
-		_box(Vector3(1.03 + i * 0.32, 1.32, 1.4), Vector3.ONE * 0.062, BRONZE)
+	const FORGE = preload("res://art/forge.glb")
+	var stove := _frame * Vector3(1.67, 0, 0.75)
+	Models.place(self, FORGE, "Hearth", stove, _frame.basis)
+	Models.place(self, FORGE, "Coals", stove, _frame.basis, _luminous())
 	for i in 7:
 		var flame := Vector3(1.36 + i * 0.105, 0.52, 1.06)
 		_post(flame, 0.125, 0.008, _rng.randf_range(0.24, 0.65), LIGHT if i % 2 else FIRE, 5, true)
 	_light(Vector3(1.4, 1.32, 1.67), Color("ff7122"), 5.2, 5.1)
 	_light(Vector3(-0.54, 2.02, 2.3), FIRE, 2.25, 3.5)
-	var anvil := Vector3(-1.12, 0, 1.18)
-	_post(anvil, 0.41, 0.36, 0.58, WOOD)
-	_box(anvil + Vector3.UP * 0.61, Vector3(0.61, 0.1, 0.4), IRON)
-	_box(anvil + Vector3.UP * 0.79, Vector3(0.32, 0.26, 0.32), IRON)
-	_box(anvil + Vector3.UP * 0.97, Vector3(0.87, 0.18, 0.4), IRON)
+	Models.place(self, FORGE, "Anvil", _frame * Vector3(-1.12, 0, 1.18), _frame.basis)
 	_barrel(Vector3(-2.05, 0, 0.92))
 
 

@@ -149,41 +149,25 @@ static func _cask(f, site: Transform3D) -> void:
 
 
 static func _smithy(f, site: Transform3D, anvil: bool, rng: RandomNumberGenerator) -> void:
+	const Models = preload("res://art/models.gd")
+	const FORGE = preload("res://art/forge.glb")
+	const Parts = preload("res://art/architecture.gd").Parts
 	if anvil:
-		# Auf dem Holzklotz sitzt der Amboss mit Stauchfläche und Horn.
-		_part(f, site, Vector3.UP * 0.24, Vector3(0.47, 0.48, 0.28), OAK)
-		for y: float in [0.047, 0.41]:
-			_part(f, site, Vector3.UP * y, Vector3(0.49, 0.066, 0.311), IRON)
-		_part(f, site, Vector3.UP * 0.52, Vector3(0.48, 0.09, 0.28), IRON)
-		_part(f, site, Vector3.UP * 0.638, Vector3(0.21, 0.155, 0.18), IRON)
-		_part(f, site, Vector3.UP * 0.78, Vector3(0.65, 0.14, 0.238), STEEL)
-		for i in 6:
-			var edge := Vector3(-0.35 - i * 0.051, 0.783 + i * 0.01, 0)
-			_part(f, site, edge, Vector3(0.052, 0.125 - i * 0.021, 0.206 - i * 0.036), STEEL)
-		_part(f, site, Vector3(0.17, 0.937, 0), Vector3(0.138, 0.183, 0.112), IRON)
-		_part(f, site, Vector3(-0.035, 0.926, 0), Vector3(0.64, 0.053, 0.051), OAK)
+		# Nur 16 cm bis zur Grenze des Laufwegs. Der Klotz wird hier schmaler.
+		var size := Basis.from_scale(Vector3(0.78, 0.8, 0.41))
+		Models.place(f, FORGE, "Anvil", site.origin, site.basis * size)
+		var laid := Basis(Vector3.BACK, -PI / 2) * Basis.from_scale(Vector3(1, 1, 0.85))
+		Models.place(f, FORGE, "HandHammer", site * Vector3(-0.23, 0.922, 0), site.basis * laid)
 	else:
-		# Zwei Hämmer und eine gekreuzte Schmiedezange lehnen an der Ofenwand.
-		for i in 2:
-			var h := rng.randf_range(0.78, 0.89) + 0.21 * i
-			var shaft := site.translated_local(Vector3(i * 0.34 - 0.62, h * 0.483, 0.031))
-			shaft = shaft.rotated_local(Vector3.RIGHT, -0.16 / h).rotated_local(Vector3.BACK, -0.14)
-			_part(f, shaft, Vector3.ZERO, Vector3(0.064, h, 0.076), OAK)
-			var head := Vector3.UP * (h * 0.5 - 0.051)
-			_part(f, shaft, head, Vector3(0.224, 0.133, 0.141), IRON)
-			for side: int in [-1, 1]:
-				_part(f, shaft, head + Vector3.RIGHT * side * 0.113, Vector3(0.043, 0.102, 0.119), STEEL)
-			_part(f, shaft, head + Vector3.DOWN * 0.109, Vector3(0.078, 0.04, 0.082), BRONZE)
-		var tongs := site.translated_local(Vector3(0.212, 0.25, 0.054)).rotated_local(Vector3.RIGHT, -0.23)
-		for side: int in [-1, 1]:
-			var leg := tongs.rotated_local(Vector3.BACK, side * 0.17)
-			_part(f, leg, Vector3(0, 0.22, side * 0.02), Vector3(0.04, 0.94, 0.039), STEEL)
-		_part(f, tongs, Vector3.ZERO, Vector3(0.093, 0.086, 0.115), BRONZE)
-	for row in 4:
-		for i in 4 - row:
-			var bar := Vector3(0.57 + 0.13 * i + 0.065 * row, 0.044 + row * 0.086, 0)
-			_part(f, site, bar, Vector3(0.122, 0.086, 0.279), BRONZE.darkened(0.091 * i))
+		var height := rng.randf_range(0.93, 1.05)
+		var offset := rng.randf_range(-0.045, 0.045)
+		Models.place(f, FORGE, "ToolRack", site * Vector3(offset, 0, 0),
+			site.basis * Basis.from_scale(Vector3(1, height, 1)))
+	Models.place(f, FORGE, "Ingots", site * Vector3(0.57, 0, 0), site.basis)
+	var slag := Parts.new()
 	for i in 9:
 		var chip := Vector3(rng.randf_range(-0.86, 0.88), 0.009, rng.randf_range(0.25, 0.84))
-		_part(f, site, chip, Vector3(0.049, 0.017, rng.randf_range(0.023, 0.075)), IRON if i % 3 else f.EMBER,
-			Basis(Vector3.UP, rng.randf_range(-1.0, 1.0)))
+		var size := Basis.from_scale(Vector3(1, 1, rng.randf_range(0.36, 1.14)))
+		var turn := Basis(Vector3.UP, rng.randf_range(-1, 1))
+		slag.add(site * Transform3D(turn * size, chip), IRON if i % 3 else f.EMBER)
+	slag.build(f, Models.mesh(FORGE, "Slag"), Models.Sculpture.raiment())

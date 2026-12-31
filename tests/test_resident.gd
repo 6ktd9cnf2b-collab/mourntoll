@@ -27,6 +27,13 @@ func run(check: Callable) -> void:
 			"Die Person steht auf dem Pflaster und passt unter die Markise")
 		check.call(person.mesh not in meshes, "Jede Rolle trägt eine eigene Silhouette")
 		meshes.append(person.mesh)
+	var hammer := village.get_node_or_null("SMITH/HandHammer") as MeshInstance3D
+	var anvil := village.get_node_or_null("Anvil") as MeshInstance3D
+	check.call(hammer and hammer.position == preload("res://art/resident.gd").GRIP
+		and hammer.get_aabb().has_point(Vector3.ZERO) and hammer.basis.y.y > 0.9,
+		"Rabans Hammer sitzt am Griffpunkt und zeigt nach oben")
+	check.call(anvil and anvil.get_aabb().end.y > 1.0 and village.has_node("Hearth"),
+		"Amboss und Esse bleiben neben Raban sichtbar")
 	_portraits(tree, village, check)
 	village.free()
 

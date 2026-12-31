@@ -35,7 +35,19 @@ func _arrangement(crypt: Crypt, room: Room, room_seed: int) -> Array[Transform3D
 	crypt._boxes.clear()
 	crypt._colors.clear()
 	Relics.arrange(crypt, room, crypt._depth, room_seed)
-	return crypt._boxes.duplicate()
+	var shapes := crypt._boxes.duplicate()
+	for node in crypt.get_children():
+		if node is MeshInstance3D:
+			var bounds: AABB = node.get_aabb()
+			shapes.append(node.transform * Transform3D(Basis.from_scale(bounds.size), bounds.get_center()))
+		elif node is MultiMeshInstance3D:
+			var mesh: MultiMesh = node.multimesh
+			var bounds: AABB = mesh.mesh.get_aabb()
+			var shape := Transform3D(Basis.from_scale(bounds.size), bounds.get_center())
+			for i in mesh.instance_count:
+				shapes.append(node.transform * mesh.get_instance_transform(i) * shape)
+		node.free()
+	return shapes
 
 
 func _paths_clear(stones: Array[Transform3D], room: Room, chamber := false) -> bool:

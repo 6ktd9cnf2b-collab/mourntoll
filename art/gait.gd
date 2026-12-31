@@ -8,6 +8,8 @@ const SETTLE := 0.09
 
 var stepped := false
 var drive := 0.0
+var roll := 0.0
+var twist := 0.0
 # Eine Einheit zwischen zwei aufeinanderfolgenden Bodenkontakten.
 var _steps := 0.0
 var _stop := 2.0
@@ -62,6 +64,8 @@ func reset() -> void:
 		support.reset()
 	stepped = false
 	drive = 0.0
+	roll = 0.0
+	twist = 0.0
 
 
 func move(f, delta: float, walking: bool, distance: float, lift: float, fatigue: float,
@@ -81,9 +85,18 @@ func move(f, delta: float, walking: bool, distance: float, lift: float, fatigue:
 	var length := _advance(f, delta, walking, distance, lift, fatigue)
 	var weight := smoothstep(0.0, 0.36, _steps) * (1.0 - smoothstep(0.0, 2.0, _stop))
 	drive = lerpf(drive, weight, _resume)
-	var hips := _balance(f, lift, fatigue, windup, recovery)
-	var left := _ankle(f, 0, length)
-	var right := _ankle(f, 1, length)
+	# In der Mitte der Stützphase trägt ein Bein das Gewicht. Beim
+	# Abstoßen kommt die andere Hüfte nach vorn, ehe der Fuß aufsetzt.
+	var support := minf(1.0, (0.4 + f._stance.step * 0.26 if f._stance else 0.55) / length)
+	var phase := (_steps - support * 0.5) * PI
+	var stride := -sin(phase) * drive * (0.2 if f.kind == "cantor" else 1.0)
+	var grounded: bool = f.kind not in ["mage", "cantor"]
+	roll = -0.062 * cos(phase) * drive if grounded else 0.0
+	twist = -0.077 * stride if grounded else 0.0
+	f._hips.rotation = Vector3(0, twist, roll)
+	var hips := _balance(f, phase, lift, fatigue, windup, recovery)
+	var left := _ankle(f, 0, length, support)
+	var right := _ankle(f, 1, length, support)
 	var spin := 0.0
 	var air := 0.0
 	if (f.follow_up or f.combo == 3) and f._stance and not f._peaceful and f._fall == 0.0:
@@ -133,9 +146,9 @@ func move(f, delta: float, walking: bool, distance: float, lift: float, fatigue:
 		hips = pivot + (hips - pivot).rotated(Vector3.UP, spin)
 	hips.y += air
 	f._hips.position = hips.lerp(Vector3.UP * fallen, f._fall)
-	f._hips.rotation = Vector3(f._fall * PI / 2.0, spin, 0.0)
-	# Die Waffenhand schwingt mit dem gegenüberliegenden Bein nach vorn.
-	return sin(PI * (0.24 - _steps)) * drive * (0.2 if f.kind == "cantor" else 1.0)
+	if f._fall > 0.0 or spin > 0.0:
+		f._hips.basis = Basis.from_euler(Vector3(f._fall * PI / 2.0, spin, 0.0)) * f._hips.basis
+	return stride
 
 
 func _plant_feet(f, left: Vector3, right: Vector3, delta: float) -> void:
@@ -197,7 +210,7 @@ func _blend(previous: Vector3, next: Vector3, travel: float) -> Vector3:
 	return ankle
 
 
-func _balance(f, lift: float, fatigue: float, windup: float, recovery: float) -> Vector3:
+func _balance(f, phase: float, lift: float, fatigue: float, windup: float, recovery: float) -> Vector3:
 	var hips := Vector3.UP * 0.861
 	if f.kind != "cantor" and (windup >= 0.0 or recovery >= 0.0):
 		hips += _transfer(f, windup, recovery) * (1.0 - f._relax)
@@ -205,8 +218,10 @@ func _balance(f, lift: float, fatigue: float, windup: float, recovery: float) ->
 		# Der schwebende Kantor folgt weiter dem Heben des Stabs.
 		hips += Vector3(0.035 * (lift - fatigue), -0.042 * lift - 0.052 * fatigue,
 			0.074 * lift - 0.035 * fatigue)
-	var run := Vector3(-0.027 * cos((_steps - 0.22) * PI),
-		0.818 - 0.03 * cos((_steps - 0.25) * TAU), 0.0)
+	var heavy: bool = f.kind in ["warden", "boss", "troll"]
+	var width := 0.054 if heavy else 0.042
+	var spring := 0.021 if heavy else 0.032
+	var run := Vector3(-width * cos(phase), 0.818 - spring * cos(2.0 * phase), 0.0)
 	return hips.lerp(run, drive)
 
 
@@ -263,7 +278,7 @@ func _swing(loaded: Vector3, impact: Vector3, release: float, spring: float,
 	return draw.lerp(impact, smoothstep(release, 1.0, windup)) + Vector3.UP * spring * 1.52 * push
 
 
-func _ankle(f, i: int, length: float) -> Vector3:
+func _ankle(f, i: int, length: float, support: float) -> Vector3:
 	var side := -1.0 if i == 0 else 1.0
 	var width := 0.2 if f._stance and f._stance.two_handed else 0.17
 	var guard := Vector3(side * width, SOLE, side * 0.145)
@@ -272,7 +287,6 @@ func _ankle(f, i: int, length: float) -> Vector3:
 	# Im Standabschnitt bleibt die Sohle in Weltkoordinaten fest. Beim Sprint
 	# ist dieser Abschnitt kürzer als ein Schritt, beide Füße lösen sich kurz.
 	var t := fmod(_steps + i, 2.0)
-	var support := minf(1.0, (0.4 + f._stance.step * 0.26 if f._stance else 0.55) / length)
 	var push := support * length
 	var foot := Vector3(0.13 * side, SOLE, f._legs[i].position.z + 0.035 - 0.5 * push)
 	# Beim Antritt stößt der vordere Fuß aus der bestehenden Stellung ab.
@@ -311,15 +325,19 @@ func _ankle(f, i: int, length: float) -> Vector3:
 func _limit(f, i: int, ankle: Vector3, hips: Vector3) -> float:
 	# Bei weitem Ausfallschritt das Becken senken, kein Gelenk strecken.
 	var reach: float = f._boots[i].position.length() + f._feet[i].position.length() - 0.004
-	var offset: Vector3 = ankle - hips - f._legs[i].position
-	return ankle.y + sqrt(maxf(0.0, reach * reach - offset.x ** 2 - offset.z ** 2))
+	var joint: Vector3 = f._hips.basis * f._legs[i].position
+	var offset := ankle - hips - joint
+	return ankle.y - joint.y + sqrt(maxf(0.0, reach * reach - offset.x ** 2 - offset.z ** 2))
 
 
 func _bend(f, i: int, ankle: Vector3, hips: Vector3) -> void:
 	var thigh: Node3D = f._legs[i]
 	var shin: Node3D = f._boots[i]
 	var foot: Node3D = f._feet[i]
-	var axis := ankle - hips - thigh.position
+	# Das Becken dreht die Beinansätze. Knie und Sohle weiter im
+	# Bezugssystem der Figur lösen, damit der Standfuß fest bleibt.
+	var pelvis: Basis = f._hips.basis
+	var axis := ankle - hips - pelvis * thigh.position
 	var direction := axis.normalized()
 	# Dreieck aus Hüfte, Knie und Knöchel. Das Knie weist immer nach vorn.
 	var along := (shin.position.length_squared() - foot.position.length_squared()
@@ -339,6 +357,6 @@ func _bend(f, i: int, ankle: Vector3, hips: Vector3) -> void:
 		upper = upper.slerp(Basis.IDENTITY, f._fall)
 		lower = lower.slerp(Basis.IDENTITY, f._fall)
 		toe = toe.slerp(Basis.IDENTITY, f._fall)
-	thigh.basis = upper
+	thigh.basis = pelvis.transposed() * upper
 	shin.basis = upper.transposed() * lower
 	foot.basis = lower.transposed() * toe

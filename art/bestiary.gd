@@ -74,6 +74,9 @@ static func _eyes(f, offset: Vector3, color: Color) -> void:
 static func _limbs(f, role: String) -> void:
 	if role in ["Gnome", "Vampire"]:
 		f._trousers()
+	if role == "Gnome":
+		f._sleeves()
+		return
 	for side: int in [-1, 1]:
 		if role == "Troll":
 			var thigh := Wardrobe.attach(f._hips, role + "Thigh", f._material)
@@ -85,14 +88,8 @@ static func _limbs(f, role: String) -> void:
 			f._legs.append(thigh)
 			f._boots.append(shin)
 			f._feet.append(foot)
-		var arm: MeshInstance3D
-		if role == "Gnome":
-			var hand := "Right" if side < 0 else "Left"
-			arm = f._part(f._chest, hand + "Sleeve")
-			f._forearms.append(f._part(f._chest, hand + "Gauntlet"))
-		else:
-			arm = Wardrobe.attach(f._chest, role + "Arm", f._material)
-			f._forearms.append(Wardrobe.attach(f._chest, role + "Hand", f._material))
+		var arm := Wardrobe.attach(f._chest, role + "Arm", f._material)
+		f._forearms.append(Wardrobe.attach(f._chest, role + "Hand", f._material))
 		arm.position = Vector3(0.26 * side, 0.545, 0)
 		if side < 0:
 			f._weapon_arm = arm

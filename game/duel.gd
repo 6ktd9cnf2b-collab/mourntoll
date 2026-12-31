@@ -634,6 +634,7 @@ func _add_figures() -> void:
 		if not foe.resonance.is_empty() and not foe.ground_breaks.is_connected(_ground_breaks):
 			foe.ground_breaks.connect(_ground_breaks)
 		var figure := Figure.new(true, foe.kind, game.horde)
+		figure.set_rest_slot(_figures.size())
 		figure.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_ON
 		if foe.emergence > 0.0:
 			bursts.breach(_world(foe.pos), descent.depth)

@@ -19,6 +19,7 @@ const Bestiary = preload("res://art/bestiary.gd")
 const Moth = preload("res://art/moth.gd")
 const Guardian = preload("res://art/guardian.gd")
 const Gait = preload("res://art/gait.gd")
+const Idle = preload("res://art/idle.gd")
 const Enemy = preload("res://game/enemy.gd")
 const Fighter = preload("res://game/fighter.gd")
 const WeaponTrail = preload("res://art/weapon_trail.gd")
@@ -74,6 +75,7 @@ var _next_stance: Stance
 var _lead := 0.0
 var _peaceful := false
 var _forearms: Array[Node3D] = []
+var _fists: Array[MeshInstance3D] = []
 var weapon_id := ""
 var weapon_grip := "base"
 var armor_id := ""
@@ -91,6 +93,7 @@ var _time := 0.0
 var _guardian: Guardian
 var _moth: Moth
 var _gait := Gait.new()
+var _idle := Idle.new()
 var _remaining_turn := 0.0
 var _bank := 0.0
 var target_distance := INF
@@ -143,6 +146,14 @@ func _gear(parent: Node3D, title: String, pivot := Vector3.ZERO) -> MeshInstance
 	return _part(parent, title, pivot, GUARD_GEAR)
 
 
+func _sleeves() -> void:
+	_weapon_arm = _part(_chest, "RightSleeve", Vector3(-0.26, 0.545, 0))
+	_off_arm = _part(_chest, "LeftSleeve", Vector3(0.26, 0.545, 0))
+	for side in ["Right", "Left"]:
+		_forearms.append(_part(_chest, side + "Gauntlet"))
+		_fists.append(_part(_chest, side + "Fist"))
+
+
 func _humanoid() -> void:
 	match kind:
 		"warden":
@@ -160,10 +171,7 @@ func _humanoid() -> void:
 	if kind in Wardrobe.SETS:
 		_wardrobe = Wardrobe.new(_chest, kind, _material)
 		_cloak = _wardrobe.cloak
-		_weapon_arm = _part(_chest, "RightSleeve", Vector3(-0.26, 0.545, 0))
-		_off_arm = _part(_chest, "LeftSleeve", Vector3(0.26, 0.545, 0))
-		for hand in ["RightGauntlet", "LeftGauntlet"]:
-			_forearms.append(_part(_chest, hand))
+		_sleeves()
 		if kind == "hero":
 			_hood = _wardrobe.hood
 			equip("", "")
@@ -308,6 +316,10 @@ func shatter(mode: int, seed_value: int, floor_height := Callable(), room: Colla
 	return _remains
 
 
+func set_rest_slot(index: int) -> void:
+	_idle.set_slot(index)
+
+
 func reset(peaceful := false) -> void:
 	if anatomy and anatomy.bones.is_empty():
 		# Während des Zerfalls schreibt der Knochenhaufen den Blitz selbst.
@@ -337,6 +349,7 @@ func reset(peaceful := false) -> void:
 		trail.reset()
 	_time = 0.0
 	_gait.reset()
+	_idle.reset()
 	_remaining_turn = 0.0
 	_bank = 0.0
 	_bound = 0.0
@@ -461,6 +474,7 @@ func pose(delta: float, walking: bool, windup: float, recovery: float, dead: boo
 		_gallop(delta, moving, distance, lift, fatigue)
 		return
 	var stride := _gait.move(self, delta, moving, distance, lift, fatigue, windup, recovery)
+	_idle.pose(self, delta, windup, recovery)
 	# Blick und Schultern führen die Kurve an. Der Saum schwingt außen nach.
 	var bend := clampf(_remaining_turn, -1.0, 1.0) if moving and windup < 0.0 else 0.0
 	_bank = move_toward(_bank, bend, delta * TURN_SPEED)
@@ -471,7 +485,8 @@ func pose(delta: float, walking: bool, windup: float, recovery: float, dead: boo
 		_cloak.rotation.z = 0.061 * stride + 0.032 * sin(_time * 2.3)
 	var lean := -0.08 - sprint * 0.24 + sin(_time * 2.5) * 0.024
 	lean -= _gait.drive * (0.156 if kind == "hero" else 0.09)
-	var run := Vector3(lean, -0.18 * stride, 0.038 * stride)
+	# Die Schultern drehen gegen das Becken und gleichen dessen Neigung aus.
+	var run := Vector3(lean, 0.21 * stride, -0.62 * _gait.roll)
 	var turn := Vector3(0.12 * lift - 0.22 * fatigue, 0.38 * lift - 0.3 * fatigue, 0.0)
 	if anatomy:
 		turn = Bestiary.SkeletonArms.turn(self, lift, fatigue)
@@ -484,9 +499,9 @@ func pose(delta: float, walking: bool, windup: float, recovery: float, dead: boo
 		turn = turn.lerp(Vector3(-0.15, 0.26, 0.12), guard)
 	turn += Vector3(0.0, 0.19, 0.13) * _bank
 	turn += Vector3(0.18, 0.25, -0.13) * deflection
-	_chest.rotation = (run + turn + _flinch()) * (1.0 - _fall)
+	_chest.rotation = (run + turn + _idle.torso + _flinch()) * (1.0 - _fall)
 	if _head:
-		_head.rotation = Vector3(-0.74 * _chest.rotation.x, -0.82 * _chest.rotation.y + 0.38 * _bank, 0.038 * stride)
+		_head.rotation = _gaze() + Vector3(-0.74 * _chest.rotation.x, -0.82 * _chest.rotation.y, 0.0)
 	if _stance:
 		_armed_pose(stride, windup, recovery)
 		if kind == "hero" and _gait.stepped:
@@ -503,9 +518,14 @@ func pose(delta: float, walking: bool, windup: float, recovery: float, dead: boo
 		_chest.rotation.x -= 0.04 * sink
 		_chest.rotation.z += -0.1 * lift + 0.055 * fatigue
 		Hammer.pose(self, stride, windup, recovery)
-		_wardrobe.follow(_chest, _weapon_arm, _off_arm, stride, _gait.drive, _recoil, _fall, _time, _bank)
+		_grasp(false)
+		_wardrobe.follow(_chest, _weapon_arm, _off_arm, stride, _gait.drive, _recoil, _fall, _time, _gaze())
 	else:
 		_enemy_pose(stride, lift, fatigue)
+
+
+func _gaze() -> Vector3:
+	return _idle.gaze + Vector3(0, 0.38 * _bank - 0.82 * _gait.twist, -0.38 * _gait.roll)
 
 
 func _enemy_pose(stride: float, lift: float, fatigue: float) -> void:
@@ -519,7 +539,7 @@ func _enemy_pose(stride: float, lift: float, fatigue: float) -> void:
 			# Die Spitze bleibt trotz Vorbeugen auf der angekündigten Stoßbahn.
 			var level := -_chest.rotation.x - _weapon_arm.rotation.x
 			_weapon.rotation.x = level * (lift + fatigue)
-			_chest.rotation.y = 0.12 * lift - 0.09 * fatigue
+			_chest.rotation.y = 0.12 * lift - 0.09 * fatigue + _idle.torso.y
 			_off_arm.rotation.x = 0.42 - 0.1 * stride + 0.37 * lift
 		"cantor", "mage":
 			_hips.position.y += (0.075 + 0.055 * sin(_time * 3.0) + lift * 0.21) * (1.0 - _fall)
@@ -536,6 +556,7 @@ func _armed_pose(stride: float, windup: float, recovery: float) -> void:
 	var carrying := _peaceful and windup < 0 and recovery < 0
 	var grip := _stance.carry(stride) if carrying else _stance.grip(
 		stride, windup, recovery, _fall, _next_stance, _lead)
+	grip.origin += _idle.hand
 	if _relax > 0.0:
 		grip = grip.interpolate_with(_stance.grip(stride, -1.0, -1.0, 0.0), _relax)
 	if guard > 0.0:
@@ -560,9 +581,27 @@ func _armed_pose(stride: float, windup: float, recovery: float) -> void:
 		hand += (Vector3(-0.027, 0.19, -0.145) * guard + Vector3(0.204, 0.06, 0.256) * open) * (1.0 - _relax)
 		hand = hand.lerp(Vector3(0.62, 0.1, 0), _fall)
 	Stance.reach(_off_arm, _forearms[1], hand)
+	if not _fists.is_empty():
+		_grasp(_stance.two_handed)
 	if _wardrobe:
-		_wardrobe.follow(_chest, _weapon_arm, _off_arm, stride, _gait.drive, _recoil, _fall, _time, _bank)
+		_wardrobe.follow(_chest, _weapon_arm, _off_arm, stride, _gait.drive, _recoil, _fall, _time, _gaze())
 	_wear(hand)
+
+
+func _grasp(two_handed: bool) -> void:
+	# Die Unterarme sind längs skaliert. Das Handgelenk übernimmt nur den
+	# Endpunkt. Die Fingerreihe liegt am Heft, der Daumen zeigt zur Klinge.
+	for i in 2:
+		var forearm := _forearms[i].transform
+		var wrist := forearm.basis.orthonormalized()
+		if i == 0 or two_handed:
+			var x := _weapon.basis.z * (-1.0 if i == 0 else 1.0)
+			var z := wrist.z.slide(x)
+			if z.is_zero_approx():
+				z = _weapon.basis.y
+			z = z.normalized()
+			wrist = Basis(x, z.cross(x), z)
+		_fists[i].transform = Transform3D(wrist, forearm * Vector3.FORWARD)
 
 
 func _wear(hand: Vector3) -> void:
@@ -582,7 +621,7 @@ func _wear(hand: Vector3) -> void:
 func _draw_bow(lift: float, fatigue: float, stride: float) -> void:
 	var aim := lift + fatigue
 	# Im Anschlag gleicht die Bogenhand das Vorbeugen des Oberkörpers aus.
-	_chest.rotation.y = -stride * 0.12 * (1.0 - aim)
+	_chest.rotation.y = -stride * 0.12 * (1.0 - aim) + _idle.torso.y
 	_weapon_arm.rotation.x = lerpf(-0.15 + stride * 0.08, -_chest.rotation.x, aim)
 	_weapon_arm.rotation.z = lerpf(-0.57, 0.12, aim)
 	_weapon_arm.rotation.y = PI / 2.0 * _fall
@@ -610,7 +649,7 @@ func _draw_arm(hand: Vector3) -> void:
 
 func _conjure(lift: float, fatigue: float, stride: float) -> void:
 	_chest.rotation.x -= (0.28 + absf(stride) * 0.13) * (1.0 - _fall)
-	_chest.rotation.y = stride * 0.29
+	_chest.rotation.y = stride * 0.29 + _idle.torso.y
 	_weapon_arm.rotation.x = 0.58 + lift * 1.03 - 0.4 * stride
 	_off_arm.rotation.x = 0.58 + lift * 1.03 + 0.4 * stride
 	_weapon_arm.rotation.z = -0.41 - fatigue * 1.15 - _fall

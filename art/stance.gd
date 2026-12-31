@@ -175,7 +175,8 @@ func carry(stride: float) -> Transform3D:
 	# Im Gespräch bleiben auch lange Spitzen vom Gegenüber abgewandt.
 	if two_handed:
 		return _hold(-0.19, 0.11, -0.37 + 0.04 * stride, 1.18, -PI / 2)
-	return _hold(-0.45, 0.06, -0.09 + 0.12 * stride, -0.96 + 0.06 * stride, 0.51)
+	# Die Spitze hängt seitlich nach hinten, der Knauf bleibt vor dem Ärmel.
+	return _hold(-0.45, 0.06, -0.09 + 0.12 * stride, -0.78 + 0.06 * stride, 2.56)
 
 
 func grip(stride: float, windup: float, recovery: float, fall: float,

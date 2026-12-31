@@ -8,6 +8,7 @@ static func pose(f, stride: float, windup: float, recovery: float) -> void:
 	# Die Bahn des Kopfes bleibt beim Verdrehen der Schultern auf das Ziel
 	# ausgerichtet. Erst für die Ellbogen in den Brustraum umrechnen.
 	var grip := _swing(f.kind, f.target_distance, stride, windup, recovery)
+	grip.origin += f._idle.hand
 	var hand := Vector3(0.44, 0.1, -0.32 - 0.2 * stride)
 	var rest := hand
 	var guard := Vector3(0.39, 0.55, -0.58)

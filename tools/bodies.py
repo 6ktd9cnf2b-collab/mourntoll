@@ -240,6 +240,27 @@ def glove(m, grip, s, depth):
     )
 
 
+def fist(s, title):
+    # X verläuft durch die Griffwicklung, +Z führt zurück zum Handgelenk.
+    # Der Raum zwischen Handballen und Fingerspitzen bleibt für den Schaft frei.
+    m = Part()
+    m.oval((0, 0, 0.065), (0.068, 0.059, 0.035), HIDE, "leather")
+    m.oval((0, 0.04, 0.045), (0.068, 0.033, 0.043), IRON, "iron")
+    for i in range(4):
+        x = (1.5 - i) * 0.032 * s
+        knuckle = (x, 0.057, 0.026)
+        middle = (x, 0.051, -0.037)
+        tip = (x, -0.027, -0.055)
+        m.tube([(x, 0.05, 0.052), knuckle, (x, 0.063, -0.011), middle],
+               [0.015, 0.019, 0.018, 0.016], SILVER, "iron")
+        m.tube([middle, (x, 0.017, -0.061), tip, (x, -0.053, -0.02 + i * 0.005)],
+               [0.016, 0.018, 0.015, 0.013], IRON, "iron")
+    m.tube([(-s * 0.04, 0, 0.065), (-s * 0.058, -0.048, 0.04),
+            (-s * 0.04, -0.065, -0.016), (-s * 0.005, -0.052, -0.05)],
+           [0.028, 0.026, 0.023, 0.018], IRON, "iron")
+    m.build(title + "Fist")
+
+
 def sleeve(s, title):
     # Der Abstand Schulter – Ellenbogen bzw. Ellenbogen – Griff ist jeweils eine Einheit.
     m = Part()
@@ -253,7 +274,7 @@ def sleeve(s, title):
     m.build(title + "Sleeve")
     m = Part()
     m.tube(
-        [(0, 0, z) for z in (0.17, -0.043, -0.198, -0.68, -0.99)],
+        [(0, 0, z) for z in (0.17, -0.043, -0.198, -0.68, -0.8)],
         [0.053, 0.078, 0.089, 0.057, 0.052],
         IRON,
         "iron",
@@ -268,8 +289,9 @@ def sleeve(s, title):
             "brass" if j == 1 else "leather",
             12,
         )
-    glove(m, (0, 0, -1), s, 0.167)
+    m.oval((0, 0, -0.785), (0.052, 0.052, 0.11), DARK, "leather")
     m.build(title + "Gauntlet")
+    fist(s, title)
 
 
 def arm(name, s, title, plate, trim):

@@ -95,6 +95,7 @@ static func _bow(f, stride: float, windup: float, recovery: float, aim: float) -
 # Die Waffen bleiben im unskalierten Beckenraum. Erst die Handgelenke in
 # den leicht vergrößerten Oberkörper umrechnen, dann beide Arme beugen.
 static func _hold_with_hands(f, frame: Transform3D, left: Vector3, right: Vector3, axis: Vector3) -> void:
+	frame.origin += f._idle.hand
 	var chest: Transform3D = f._chest.transform
 	var inverse := chest.affine_inverse()
 	var local := inverse * frame

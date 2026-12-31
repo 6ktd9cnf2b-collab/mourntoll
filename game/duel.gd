@@ -879,11 +879,12 @@ func _update_view(delta: float) -> void:
 			pieces.advance(delta)
 	if descent and not descent.guarded():
 		_follow_weight = move_toward(_follow_weight, 0.28, delta * 0.6)
-	if delta == 0.0:
-		hero.reset_physics_interpolation()
-		halo.reset_physics_interpolation()
 	var offset := _position_camera(delta == 0.0)
 	_update_marks()
+	if delta == 0.0:
+		# Erst jetzt steht auch der Bodenring am neuen Ort.
+		hero.reset_physics_interpolation()
+		halo.reset_physics_interpolation()
 	var points: Array[Vector3] = [hero.position]
 	for figure in _figures:
 		if figure.visible:

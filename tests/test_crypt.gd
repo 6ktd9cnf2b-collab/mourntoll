@@ -67,6 +67,7 @@ func run(check: Callable) -> void:
 	_architecture(crypt, check)
 	_layouts(crypt, check)
 	_landmarks(crypt, check)
+	_still_view(crypt, check)
 	_halls(crypt, check)
 	_chamber(crypt, check)
 	crypt.free()
@@ -229,6 +230,36 @@ func _landmarks(crypt: Probe, check: Callable) -> void:
 				check.call(not group.visible, "Bei flachem Blick gibt die Lore das Ziel frei")
 				crypt.reveal([foot], Duel.CAMERA_OFFSET, 1)
 				check.call(group.visible, "Freier Blick über die niedrige Lore lässt sie stehen")
+
+
+func _still_view(crypt: Probe, check: Callable) -> void:
+	var room := Room.new(0)
+	crypt.build(room, 13, Vector2.INF, false)
+	var p := room.pillars[0].get_center()
+	var points: Array[Vector3] = [Vector3(p.x - 2, 0, p.y - 2), Vector3(2, 0, 3)]
+	var pillar := crypt._obstacles[0]
+	crypt.reveal(points, Duel.VAULT_OFFSET, 1, crypt.FADE_OUT * 0.5)
+	check.call(pillar.visible and crypt._fades.get(pillar) == 0.5, "Die Säule blendet weich aus")
+	crypt.reveal(points, Duel.VAULT_OFFSET, 1, crypt.FADE_OUT * 0.5)
+	check.call(not pillar.visible, "Auch ohne Bewegung endet die Überblendung")
+	# Ein Kontrollwert macht erneute Schreibzugriffe im Headless-Test sichtbar.
+	crypt._masonry.set_shader_parameter("actor_count", 7)
+	crypt.reveal(points.duplicate(), Duel.VAULT_OFFSET, 1)
+	crypt.reveal(points, Vector3.UP, 1)
+	check.call(pillar.visible and crypt._masonry.get_shader_parameter("actor_count") == 7,
+		"Ein neuer Blickwinkel prüft die Sicht und lässt unveränderte Kontakte in Ruhe")
+	crypt.reveal(points, Vector3.UP, 2)
+	check.call(crypt._masonry.get_shader_parameter("actor_count") == 2,
+		"Ein zusätzlicher Gegner erhält auch am Ort eines Bodenfunds einen Schatten")
+	points[0] += Vector3.RIGHT
+	crypt.reveal(points, Vector3.UP, 2)
+	check.call(crypt._lantern.position == points[0] + crypt.LIGHT_OFFSET
+		and crypt._cover.get_shader_parameter("feet")[0] == points[0],
+		"Laterne und Kontaktschatten folgen der Bewegung in derselben Punktliste")
+	crypt.build(room, 13, Vector2.INF, false)
+	crypt.reveal(points, Vector3.UP, 2)
+	check.call(crypt._lantern.position == points[0] + crypt.LIGHT_OFFSET,
+		"Bei einem Neuaufbau am selben Ort erhält die neue Laterne ihre Position")
 
 
 func _halls(crypt: Probe, check: Callable) -> void:

@@ -54,6 +54,10 @@ var _colors: Array[Color] = []
 var _obstacles: Array[MultiMeshInstance3D] = []
 var _spans: Dictionary[MultiMeshInstance3D, Array] = {}
 var _fades: Dictionary[Node3D, float] = {}
+var _view_points: Array[Vector3] = []
+var _view_direction := Vector3.INF
+var _actor_count := -1
+var _fading := false
 var _bounds: Array[AABB] = []
 var _fires: Array[OmniLight3D] = []
 var braziers: Array[Vector3] = []
@@ -97,6 +101,7 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 	_obstacles.clear()
 	_spans.clear()
 	_fades.clear()
+	_actor_count = -1
 	_treads.clear()
 	_time = 0.0
 	_depth = depth
@@ -333,24 +338,14 @@ func pick_floor(ground: Vector2, direction: Vector3) -> Vector2:
 
 
 func reveal(points: Array[Vector3], camera_direction: Vector3, actors := 0, delta := 0.0) -> void:
-	_lantern.visible = actors > 0
-	if actors:
-		_lantern.position = points[0] + LIGHT_OFFSET
-	# Die nächsten Kontakte erhalten das begrenzte Schattenbudget.
-	# Die Reihenfolge für Sichtprüfung und Laufziele bleibt unberührt.
-	var nearby := points.slice(0, actors)
-	if actors > 13:
-		var hero := points[0]
-		nearby.sort_custom(func(a: Vector3, b: Vector3):
-			return a.distance_squared_to(hero) < b.distance_squared_to(hero))
-	var feet := PackedVector3Array(nearby)
-	feet.resize(13)
-	if _land:
-		_land.soil.set_shader_parameter("feet", feet.slice(0, 3))
-		_land.soil.set_shader_parameter("actors", mini(actors, 3))
-	for surface in [_masonry, _cover]:
-		surface.set_shader_parameter("feet", feet)
-		surface.set_shader_parameter("actor_count", mini(actors, feet.size()))
+	if actors != _actor_count or points != _view_points:
+		_contacts(points, actors)
+		_actor_count = actors
+		_view_points.assign(points)
+	elif not _fading and camera_direction == _view_direction:
+		return
+	_view_direction = camera_direction
+	_fading = false
 	# Die Sockel bleiben sichtbar. Ein Aufbau weicht nur dann, wenn er eine
 	# Figur oder deren Laufziel aus der Kameraperspektive verdeckt.
 	for i in _obstacles.size():
@@ -371,8 +366,34 @@ func reveal(points: Array[Vector3], camera_direction: Vector3, actors := 0, delt
 		# Beim Raumwechsel ist die neue Sicht im ersten Bild gültig.
 		var duration := FADE_OUT if target > current else FADE_IN
 		var amount := move_toward(current, target, delta / duration) if delta > 0 else target
+		if amount != target:
+			_fading = true
 		_fades[group] = amount
 		_fade(group, smoothstep(0.0, 1.0, amount))
+
+
+func _contacts(points: Array[Vector3], actors: int) -> void:
+	if actors != _actor_count:
+		_lantern.visible = actors > 0
+		if _land:
+			_land.soil.set_shader_parameter("actors", mini(actors, 3))
+		_masonry.set_shader_parameter("actor_count", mini(actors, 13))
+		_cover.set_shader_parameter("actor_count", mini(actors, 13))
+	if actors and (_actor_count <= 0 or points[0] != _view_points[0]):
+		_lantern.position = points[0] + LIGHT_OFFSET
+	# Die nächsten Kontakte erhalten das begrenzte Schattenbudget.
+	# Die Reihenfolge für Sichtprüfung und Laufziele bleibt unberührt.
+	var nearby := points.slice(0, actors)
+	if actors > 13:
+		var hero := points[0]
+		nearby.sort_custom(func(a: Vector3, b: Vector3):
+			return a.distance_squared_to(hero) < b.distance_squared_to(hero))
+	var feet := PackedVector3Array(nearby)
+	feet.resize(13)
+	if _land:
+		_land.soil.set_shader_parameter("feet", feet.slice(0, 3))
+	_masonry.set_shader_parameter("feet", feet)
+	_cover.set_shader_parameter("feet", feet)
 
 
 func _fade(group: MultiMeshInstance3D, amount: float) -> void:

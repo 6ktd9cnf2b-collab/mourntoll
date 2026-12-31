@@ -91,8 +91,9 @@ var _rang := 0
 var _shade := GradientTexture2D.new()
 var _miss := Vector2.ZERO
 var _until := 0
-var _village_position := Vector2.INF
-var _stairs_on_screen := Vector2.INF
+var _idle_position := Vector2.INF
+var _idle_projection := Vector2.INF
+var _idle_size := 0.0
 var _cursor := Vector2.INF
 
 
@@ -177,6 +178,7 @@ func _control(key: String, caption: String, dimensions: Vector2) -> ActionButton
 
 
 func reset(journey: Journey, game: Encounter, camera: Camera3D) -> void:
+	_idle_position = Vector2.INF
 	_journey = journey
 	_run = journey.active_run
 	_game = game
@@ -355,16 +357,28 @@ func reject(point: Vector2) -> void:
 
 
 func refresh_view() -> void:
-	# Die interpolierte Kamera kann am Steg einen Schritt nachlaufen.
-	if (_run or _village_position != _game.hero_pos or _cursor != get_local_mouse_position()
-			or _stairs_on_screen != _screen(Village.STAIRS)):
+	# Die interpolierte Kamera kann der letzten Bewegung um ein Bild folgen.
+	if (_idle_position != _game.hero_pos or _cursor != get_local_mouse_position()
+			or _idle_size != _camera.size or _idle_projection != _screen(Vector2.ZERO)
+			or (_run and not _waiting())):
 		queue_redraw()
+
+
+func _waiting() -> bool:
+	# Vor dem ersten Alarm bleiben die Wachen an ihren Posten. Während
+	# der Kampf-, Ziel- und Zeitanzeigen weiterhin jedes Bild zeichnen.
+	return (_run.guarded() and not _run.fighting() and not _run.finished()
+		and _game.route.is_empty() and _game.dash.cooldown == 0.0
+		and not _run.hazard and not _run.channel and _run.magic.active.is_empty()
+		and _run.skills.cooldown == 0.0 and _run.skills.energy == Skills.MAX_ENERGY
+		and _run.ground().is_empty() and aim_hint.is_empty())
 
 
 func _draw() -> void:
 	if not _journey:
 		return
 	var now := Time.get_ticks_msec()
+	_idle_position = Vector2.INF
 	draw_texture_rect(_shade, Rect2(Vector2.ZERO, size), false)
 	for slot in _spells:
 		if slot.id == "anchor":
@@ -413,13 +427,14 @@ func _draw() -> void:
 	if now < _until:
 		for d in [Vector2(9, 9), Vector2(-9, 9)]:
 			draw_line(_miss - d, _miss + d, PAPER, 3, true)
-	if not _run:
+	if not _run or _waiting():
 		# Erst das Bild nach der letzten Animation behalten, damit weder
 		# ein Fehlklick noch die letzte Glockenwelle stehen bleibt.
 		var changing := (not _game.route.is_empty() or now < _until or now < _notice_until
 			or now - _changed < 230 or (_rang > 0 and now - _rang < 1800))
-		_village_position = Vector2.INF if changing else _game.hero_pos
-		_stairs_on_screen = _screen(Village.STAIRS)
+		_idle_position = Vector2.INF if changing else _game.hero_pos
+		_idle_projection = _screen(Vector2.ZERO)
+		_idle_size = _camera.size
 		_cursor = get_local_mouse_position()
 
 

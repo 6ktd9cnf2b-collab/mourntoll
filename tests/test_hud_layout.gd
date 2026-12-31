@@ -54,6 +54,7 @@ func run(check: Callable) -> void:
 	var trip := Journey.new(42)
 	trip.depart()
 	trip.skills.learn("wall")
+	await _waiting(hud, viewport, camera, check)
 	await _horde(hud, trip, viewport, camera, check)
 	trip.run.game.setup(["hound"], Vector2(7.4, 6.3))
 	hud.reset(trip, trip.run.game, camera)
@@ -227,6 +228,39 @@ func _volley(hud: Probe, camera: Camera3D, check: Callable) -> void:
 		await hud.get_tree().process_frame
 		check.call(hud.lines.has("Pfeilsalve") == (step < 3) and hud.lines.has("F") == (step == 0),
 			"Salve und F bei Gefahr, Ausweichen, Parade und Kontakt im Schritt %d" % step)
+
+
+func _waiting(hud: Probe, viewport: SubViewport, camera: Camera3D, check: Callable) -> void:
+	var trip := Journey.new(1873)
+	trip.depart()
+	var game := trip.run.game
+	hud.reset(trip, game, camera)
+	hud._changed = Time.get_ticks_msec() - 1000
+	var frames := []
+	var record := func(): frames.append(true)
+	hud.draw.connect(record)
+	await viewport.get_tree().process_frame
+	await viewport.get_tree().process_frame
+	frames.clear()
+	hud.refresh_view()
+	await viewport.get_tree().process_frame
+	await viewport.get_tree().process_frame
+	check.call(frames.is_empty() and hud._enemy_bars.size() == 1,
+		"Wartende Wachen behalten Anzeige und Klickziele ohne erneuten Aufbau")
+	for change in ["Blick", "Spurt", "Kampf"]:
+		match change:
+			"Blick": camera.position.x += 0.1
+			"Spurt": game.dash.cooldown = 1.0
+			"Kampf":
+				game.dash.cooldown = 0.0
+				game.attack()
+		frames.clear()
+		hud.refresh_view()
+		await viewport.get_tree().process_frame
+		await viewport.get_tree().process_frame
+		check.call(not frames.is_empty(), "Neue Anzeige nach " + change)
+	hud.draw.disconnect(record)
+	camera.position.x -= 0.1
 
 
 func _horde(hud: Probe, trip: Journey, viewport: SubViewport, camera: Camera3D,

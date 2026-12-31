@@ -931,7 +931,8 @@ func _pose(figure: Figure, actor: Fighter, point: Vector2, rival: Vector2, delta
 	var distance := direction.length()
 	var preparing := actor.phase == Fighter.Phase.WINDUP
 	var defending := figure == hero and game.guarding
-	var repositioning := figure != hero and (circling or actor.phase == Fighter.Phase.RECOVERY) and distance > 0.00001
+	var repositioning := figure != hero and distance > 0.00001 \
+		and (circling or actor.phase == Fighter.Phase.RECOVERY)
 	var travel := direction
 	if figure == hero:
 		hero.sprint = game.dash.drive if actor.hp > 0 else 0.0

@@ -219,7 +219,8 @@ func advance(delta: float) -> void:
 	if holding and not attacking and warden.hp > 0:
 		_continue_chain()
 	if attacking and not guarding:
-		_approach_target((COUNTER_SPEED if hero.counter else HERO_SPEED * hero.pace) * delta)
+		var countering := hero.counter and hero.phase == Fighter.Phase.IDLE
+		_approach_target((COUNTER_SPEED if countering else HERO_SPEED * hero.pace) * delta)
 	elif not route.is_empty():
 		hero_pos = _follow(hero_pos, route, HERO_SPEED * hero.pace * delta)
 
@@ -320,8 +321,8 @@ func _counter_step(delta: float) -> Vector2:
 
 
 func _approach_target(step: float) -> void:
-	# Die Erholung begrenzt die Schlagfolge, der Weg zum nächsten Ziel ist schon frei.
-	if hero.phase == Fighter.Phase.WINDUP or (hero.phase == Fighter.Phase.RECOVERY and not holding):
+	# Die Erholung begrenzt die Schlagfolge. Die Verfolgung kann sofort weitergehen.
+	if hero.phase == Fighter.Phase.WINDUP:
 		return
 	if not _can_hit():
 		hero_pos = _follow(hero_pos, room.path(hero_pos, warden_pos), step)
@@ -379,12 +380,12 @@ func _prepare_enemies(delta: float) -> void:
 			can_attack = false
 			if horde:
 				_next_attacker = (index + 1) % enemies.size()
-		elif horde:
+		elif horde and enemy.kind not in Enemy.BOWS:
 			_circle(enemy, index, delta)
 
 
 func _circle(enemy: Enemy, index: int, delta: float) -> void:
-	# Während eine Wache zuschlägt, suchen die anderen seitlich Platz.
+	# Nahkämpfer suchen seitlich Platz. Schützen halten ihre freie Schussposition.
 	# Eine feste Seite pro Wache verhindert Pendeln bei blockiertem Weg.
 	var offset := enemy.pos - hero_pos
 	var side := 1.0 if index % 2 else -1.0
@@ -503,8 +504,9 @@ func _pursue(enemy: Enemy, delta: float) -> Vector2:
 		var next := enemy.pos + step.rotated(angle)
 		if _spaced(enemy, next) and room.walkable(next) and room.clear(enemy.pos, next):
 			return next
-	# Nach einem Ausweichschritt kann die alte Ecke hinter der Wache liegen.
-	enemy.waypoint = Vector2.INF
+	# Nur neu planen, wenn die blockierte Ecke vom Ziel wegführt.
+	if step.dot(hero_pos - enemy.pos) < 0:
+		enemy.waypoint = Vector2.INF
 	return enemy.pos
 
 

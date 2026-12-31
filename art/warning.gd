@@ -55,7 +55,7 @@ func _init() -> void:
 		_shader = Shader.new()
 		_shader.code = CODE
 	_material.shader = _shader
-	_material.set_shader_parameter("ink", Color("ff5424"))
+	_material.set_shader_parameter("ink", Color("c6aa76"))
 	_material.set_shader_parameter("light_edge", Color("ffe6a5"))
 	_plane.material = _material
 	var area := MeshInstance3D.new()

@@ -60,6 +60,7 @@ var _town := Encounter.new()
 var _target := Vector2.INF
 var _aiming := false
 var _wall_click := false
+var _held_cursor := Vector2.ZERO
 var wall_preview := WarningArea.new()
 var _resume: Journey
 var _safe := {}
@@ -1108,7 +1109,9 @@ func _input(event: InputEvent) -> void:
 				return
 	if _aiming and event is InputEventMouseMotion:
 		_preview_wall(event.position)
-	if descent and game.holding and event is InputEventMouseMotion:
+	if descent and game.steering and event is InputEventMouseMotion:
+		_held_cursor = event.position
+	elif descent and game.holding and event is InputEventMouseMotion:
 		var point := _floor_point(event.position)
 		if point.is_finite():
 			game.hold(point - game.hero_pos)
@@ -1267,7 +1270,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			$HUD.notice("Besiege zuerst die Wache.")
 	elif descent.plan.mill and game.room.hall.belfry.has_point(_floor_point(cursor)) and descent.use_mill():
 		return
-	elif not descent.move_to(_floor_point(cursor)):
+	elif descent.move_to(_floor_point(cursor)):
+		_held_cursor = cursor
+		game.steering = true
+	else:
 		$HUD.reject(cursor)
 
 
@@ -1313,6 +1319,8 @@ func _physics_process(delta: float) -> void:
 		# Beim Nachrücken kann dieselbe Begegnung eine neue Glocke erhalten.
 		var wave := game.wrath
 		var elapsed := wave.elapsed
+		if game.steering:
+			game.steer(_floor_point(_held_cursor), delta)
 		descent.advance(delta)
 		if descent and descent.plan.mill and descent.plan.mill.released:
 			$Crypt.turn_wheel(delta)

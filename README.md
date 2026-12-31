@@ -156,8 +156,10 @@ Ist bereits ein Menü offen, schließt **Esc** zuerst dieses Menü.
    linke Maustaste auf einem Gegner**, um nach jedem Sieg in Zeigerrichtung
    weiterzukämpfen. Bei der Zielwahl zählt auch der Laufweg um Hindernisse.
    Schon während der Erholung kannst du zum nächsten
-   Gegner laufen. Ein kurzer Klick bindet dich an ein Ziel. Erst das letzte
-   gibt den Weg und den Fund frei.
+   Gegner laufen. Halte alternativ auf freiem Boden gedrückt, um dem
+   Zeiger zu folgen und Gegner auf dem Weg anzugreifen. Zum Rückzug
+   lenke weg, zum Anhalten lass los. Ein kurzer Klick bindet dich an ein
+   Ziel. Erst das letzte gibt den Weg und den Fund frei.
    **Glockenzorn** lädt sich bei acht Siegen mit jeweils höchstens drei
    Sekunden Abstand auf. Drücke **G** oder klicke auf **Glockenzorn**, um
    die Schallwelle auszulösen. Die goldenen Rauten am Wappen zeigen den Stand.

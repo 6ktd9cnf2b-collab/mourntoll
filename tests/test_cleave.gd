@@ -6,6 +6,7 @@ const Loot = preload("res://game/loot.gd")
 
 
 func run(check: Callable) -> void:
+	_steering(check)
 	_chain(check)
 	_rhythm(check)
 	_steel(check)
@@ -146,3 +147,20 @@ func _steel(check: Callable) -> void:
 	run.advance(game.hero.windup)
 	check.call(not game.hits.is_empty() and game.hits[0] == 1 and run.skills.mana == 84
 		and run.magic.frost.targets.is_empty(), "Kalter Stahl gibt beim Haupttreffer acht Mana")
+
+
+func _steering(check: Callable) -> void:
+	var game := Encounter.new()
+	game.hero_pos = Vector2(-4, 2)
+	game.setup(["skeleton_sword", "skeleton_sword", "skeleton_sword"], Vector2.ZERO,
+		[Vector2(-3, 2), Vector2(-2, 2), Vector2(-5, 2)])
+	game.steering = true
+	for i in 100:
+		game.steer(Vector2(1, 2), 1.0 / 60)
+		game.advance(1.0 / 60)
+	check.call(game.enemies[0].fighter.hp == 0 and game.enemies[1].fighter.hp == 0
+		and game.enemies[2].fighter.hp > 0, "Nur die Wachen in Laufrichtung angreifen")
+	game.steer(Vector2(-7, 2), 0.2)
+	game.advance(0.01)
+	game.release()
+	check.call(not game.attacking and game.route.is_empty(), "Loslassen beendet die Bodenverfolgung")

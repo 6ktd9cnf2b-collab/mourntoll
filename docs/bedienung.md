@@ -232,3 +232,12 @@ für die Beobachtung verwenden. Keine Lösung vorab erklären.
 4. Bei jedem Stocken den sichtbaren Hinweis, unnötige Klicks, Irrwege und
    benötigte Hilfe festhalten. Die Ursache eingrenzen und nach einer
    Korrektur denselben Schritt erneut prüfen.
+
+## Mit der Maus durch die Horde steuern
+
+Klicke zum Laufen kurz auf den Boden. Hältst du die linke Taste dort
+0,18 Sekunden, folgt die Figur dem Zeiger und greift Wachen vor sich an.
+Steuere zum Ausweichen aus der Gruppe. Loslassen, ein neuer Klick, ein
+Menü und der Wechsel aus dem Fenster beenden die Führung. Du kannst an Funden
+und Türen vorbeilaufen, ohne sie zu aktivieren. Wartende Posten greifen erst bei Alarm an.
+Für ein bestimmtes Ziel kannst du weiterhin direkt auf den Gegner klicken.

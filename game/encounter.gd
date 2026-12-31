@@ -29,6 +29,9 @@ var wrath := Wrath.new()
 var dash := Dash.new()
 var combo := 0
 var holding := false
+var steering := false
+var _hold_time := 0.0
+const HOLD_DELAY := 0.18
 var _direction := Vector2.ZERO
 var _sequence := 0
 var target_index := 0
@@ -244,7 +247,40 @@ func hold(direction: Vector2) -> void:
 	_direction = direction.normalized()
 
 
+func steer(point: Vector2, delta: float) -> void:
+	if not steering or hero.hp == 0:
+		return
+	_hold_time += delta
+	if _hold_time < HOLD_DELAY or guarding or hero.counter:
+		return
+	var valid := point.is_finite() and room.walkable(point)
+	hold(point - hero_pos if valid else Vector2.ZERO)
+	if attacking and _on_course(warden_pos):
+		return
+	if attacking:
+		hero.cancel_attack()
+		attacking = false
+	if not valid:
+		route.clear()
+	elif route.is_empty() or route[-1].distance_to(point) > 0.08:
+		route = room.path(hero_pos, point)
+
+
+func _on_course(point: Vector2) -> bool:
+	var offset := point - hero_pos
+	return (offset.dot(_direction) >= 0.0 and _direction != Vector2.ZERO
+		and absf(offset.cross(_direction)) <= maxf(1.0, hero.reach * 0.75)
+		and offset.length() <= hero.reach + 1.0 and room.clear(hero_pos, point))
+
+
 func release() -> void:
+	if steering and holding:
+		route.clear()
+		if not guarding and not hero.counter:
+			hero.cancel_attack()
+			attacking = false
+	steering = false
+	_hold_time = 0.0
 	holding = false
 	_sequence = 0
 
@@ -255,6 +291,8 @@ func _continue_chain() -> void:
 	for i in enemies.size():
 		var foe := enemies[i]
 		if foe.fighter.hp == 0 or foe.waiting:
+			continue
+		if steering and not _on_course(foe.pos):
 			continue
 		var offset := foe.pos - hero_pos
 		var distance := offset.length()
@@ -392,6 +430,8 @@ func advance(delta: float) -> void:
 			guarding = false
 	if ringing and warden.hp > 0:
 		toll.advance(delta, hero, hero_pos)
+	if hero.hp == 0:
+		release()
 
 
 func _swing_at_container(delta: float, available: float) -> void:

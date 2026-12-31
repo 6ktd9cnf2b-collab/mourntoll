@@ -1,6 +1,8 @@
 extends MeshInstance3D
 
 # Ein gemeinsamer Zeichenaufruf für alle Splitter, Spuren und Nebelfahnen.
+const Models = preload("res://art/models.gd")
+const PARTICLES = preload("res://art/particles.glb")
 const SIDE := Vector3(0.7071, 0, -0.7071)
 const HIGH := Vector3(-0.354, 0.866, -0.354)
 const BLOOD := Color("a31423")
@@ -13,9 +15,11 @@ const Sigils = preload("res://art/sigils.gd")
 const Bell = preload("res://art/bell.gd")
 const Ashlar = preload("res://art/ashlar.gd")
 const Wrath = preload("res://game/wrath.gd")
+static var _forms := {}
 var active: Array[Dictionary] = []
 var bright := true
 var marks: Array[Dictionary] = []
+var _view := SIDE.cross(HIGH)
 var _batch := ImmediateMesh.new()
 var bell := Bell.new(Ashlar.grain())
 var _hatches := preload("res://art/hatches.gd").new()
@@ -24,6 +28,23 @@ var _origin := Vector3.ZERO
 var _fire := SpellEffects.new()
 var _magical := false
 var _gate_time := 0.0
+
+
+class Form:
+	var light := PackedVector3Array()
+	var shade := PackedVector3Array()
+
+	func _init(mesh: Mesh) -> void:
+		# Dye kennzeichnet die beiden Helligkeitsstufen der Blender-Facetten.
+		var arrays := mesh.surface_get_arrays(0)
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+		for i in indices:
+			if colors[i].r > 0.5:
+				light.append(points[i])
+			else:
+				shade.append(points[i])
 
 
 func _init() -> void:
@@ -164,6 +185,27 @@ func _resonate(t: float) -> void:
 		stroke(foot, foot + Vector3.UP * height, 0.016, Color(Sigils.GOLD, fade))
 
 
+func stamp(part: StringName, at: Vector3, basis: Basis, tint: Color, dark: Color) -> void:
+	# Beide Gruppen direkt im selben ImmediateMesh zeichnen, auch bei vielen gleichzeitigen Treffern.
+	if not _forms.has(part):
+		_forms[part] = Form.new(Models.mesh(PARTICLES, part))
+	var form: Form = _forms[part]
+	var frame := Transform3D(basis, at)
+	_batch.surface_set_color(tint)
+	for point in frame * form.light:
+		_batch.surface_add_vertex(point)
+	_batch.surface_set_color(dark)
+	for point in frame * form.shade:
+		_batch.surface_add_vertex(point)
+
+
+func spike(part: StringName, base: Vector3, tip: Vector3, side: Vector3, tint: Color, dark: Color) -> void:
+	# Eis und Dornen sind in Blender 1 m hoch und haben 16 cm Radius.
+	var edge := side / 0.16
+	var depth := edge.cross(tip - base).normalized() * edge.length()
+	stamp(part, base, Basis(edge, tip - base, depth), tint, dark)
+
+
 func _draw_event(event: Dictionary, t: float) -> void:
 	if event.has("points"):
 		Sigils.draw(self, event, t)
@@ -190,8 +232,9 @@ func _draw_event(event: Dictionary, t: float) -> void:
 				_soft(point, SIDE, HIGH, 0.14, Color(1.7, 0.36, 0.04, 1.0 - t))
 				stroke(point, point - HIGH * 0.13, 0.017, Color(OCHRE, 1.0 - t))
 			else:
-				var edge := SIDE.rotated(SIDE.cross(HIGH), i + 9 * t) * 0.082
-				_tri(point + edge, point - edge, point + HIGH * 0.136, Color(0.69, 0.6, 0.49, 1.0 - t))
+				var edge := SIDE.rotated(_view, i + 9 * t) * 0.082
+				var color := Color(0.69, 0.6, 0.49, 1.0 - t)
+				stamp(&"Chip", point, Basis(edge, edge.cross(_view) * 1.65, _view * 0.074), color, color.darkened(0.4))
 		return
 	if event.kind == "pollen":
 		_bloom(origin, t)
@@ -236,17 +279,18 @@ func _draw_event(event: Dictionary, t: float) -> void:
 		var drift := (ray * spread + direction * 0.85) * t
 		var point := origin + drift
 		point.y += maxf(0.065, 1.1 + (0.5 + spread) * t - (1.3 if spark else 4.0) * t * t)
-		var edge := SIDE.rotated(SIDE.cross(HIGH), i + 8.0 * t) * radius * (1.0 - t)
-		var tip := edge.cross(SIDE.cross(HIGH))
+		var edge := SIDE.rotated(_view, i + 8.0 * t) * radius * (1.0 - t)
+		var tip := edge.cross(_view)
+		if stone:
+			stamp(&"Chip", point, Basis(edge, tip * 1.8, _view * edge.length()), color, color.darkened(0.45))
+			continue
 		_tri(point + edge, point - edge, point + tip * 1.8, color)
 		_tri(point + edge, point - edge, point - tip, color.darkened(0.45))
 		if spark:
 			_tri(point + edge, point - edge, point - drift * 0.53, Color(OCHRE, 1.0 - t))
 		elif i == 0 and event.kind == "gnome":
-			var blade := tip.normalized() * 0.55
-			var hilt := edge.normalized() * 0.08
-			_tri(point - hilt, point + hilt, point - blade, Color("ded2b5"))
-			_tri(point - hilt, point + hilt, point + blade * 0.4, OCHRE)
+			var blade := Basis(edge.normalized(), -tip.normalized(), _view)
+			stamp(&"Dirk", point, blade, Color("ded2b5"), OCHRE)
 
 
 func _spike(base: Vector3, ray: Vector3, t: float, ice: bool) -> void:
@@ -256,31 +300,12 @@ func _spike(base: Vector3, ray: Vector3, t: float, ice: bool) -> void:
 	var h := (0.72 + (0.65 if ice else 0.49) * sin(angle) ** 2) * rise
 	var reach := ray * (0.25 if ice else 0.45) * rise
 	var tip := base + Vector3.UP * h + reach
-	var joint := base + Vector3.UP * h * 0.64 + reach * (0.62 if ice else 0.22)
 	var size := (0.172 if ice else 0.125) * rise
 	var pale := Color("82dcff" if ice else "b4d977").srgb_to_linear()
 	var dark := Color("284eac" if ice else "214e39").srgb_to_linear()
 	_soft(base + Vector3.UP * 0.035, Vector3.RIGHT, Vector3.BACK, size * 3.8, Color(pale, alpha * 0.56))
-	# Lichtkante und Bruchfläche bleiben an der Spitze, auch wenn sie
-	# schräg aus der Erde oder entlang einer Eisrinne wächst.
-	var a := Vector3.RIGHT.rotated(Vector3.UP, angle) * size
-	var taper := 0.81 if ice else 0.48
-	for i in 5:
-		var b := a.rotated(Vector3.UP, TAU / 5)
-		var light := 0.47 * (1.0 + sin(angle + TAU * i / 5))
-		var tint := Color(dark.lerp(pale, 0.38 * light), 0.91 * alpha)
-		var edge := joint + a * taper
-		var far := joint + b * taper
-		_tri(base + a, edge, far, tint)
-		_tri(base + a, far, base + b, tint)
-		_tri(edge, tip, far, Color(dark.lerp(pale, 0.39 + 0.6 * light), alpha))
-		if i == 2 or (ice and i == 4):
-			stroke(edge, tip, 0.014 * rise, Color(pale, alpha))
-		a = b
-	if not ice:
-		var thorn := joint - reach * 0.82 + Vector3.UP * 0.14 * rise
-		_tri(base.lerp(joint, 0.37), joint, thorn, Color(dark, alpha))
-		stroke(thorn, joint, 0.014 * rise, Color(pale, alpha))
+	var edge := Vector3.RIGHT.rotated(Vector3.UP, angle) * size
+	spike(&"Ice" if ice else &"Thorn", base, tip, edge, Color(pale, alpha), Color(dark, 0.91 * alpha))
 
 
 func _bloom(origin: Vector3, t: float) -> void:
@@ -289,15 +314,16 @@ func _bloom(origin: Vector3, t: float) -> void:
 		var ray := Vector3.RIGHT.rotated(Vector3.UP, angle + i * 2.4 + t)
 		var point := origin + ray * (0.12 + 0.66 * t)
 		point.y += 0.12 + t * (1.84 + 0.88 * sin(i + angle) - 0.67 * t)
-		var axis := SIDE.rotated(SIDE.cross(HIGH), i + t * 9.0) * 0.082
-		var petal := axis.cross(SIDE.cross(HIGH)) * 0.62
+		var axis := SIDE.rotated(_view, i + t * 9.0) * 0.082
+		var petal := axis.cross(_view) * 0.62
 		_soft(point, SIDE, HIGH, 0.24, Color(1.82, 0.36, 0.13, (1.0 - t) * 0.65))
-		_tri(point + axis, point - axis, point + petal, Color(1.78, 0.79, 0.21, 1.0 - t))
-		_tri(point + axis, point - axis, point - petal, Color(1.34, 0.35, 0.32, 1.0 - t))
+		stamp(&"Petal", point, Basis(petal, axis, _view * 0.04),
+			Color(1.78, 0.79, 0.21, 1.0 - t), Color(1.34, 0.35, 0.32, 1.0 - t))
 
 
 func _scatter(origin: Vector3, kind: String, t: float) -> void:
 	var frost := kind == "feathers"
+	var part := &"Feather" if frost else (&"Scale" if kind == "scales" else &"Leaf")
 	var tint := Color("acd9ff") if frost else Color("8dba51")
 	for i in 28:
 		if kind == "scales":
@@ -306,13 +332,10 @@ func _scatter(origin: Vector3, kind: String, t: float) -> void:
 		var ray := Vector3.RIGHT.rotated(Vector3.UP, angle)
 		var point := origin + ray * (0.25 + 2.1 * t + 0.61 * t * cos(i))
 		point.y += maxf(0.06, 1.25 + (2.9 + sin(i * 3.74)) * t - 5.3 * t * t)
-		var axis := SIDE.rotated(SIDE.cross(HIGH), i + 6 * t)
-		var edge := axis.cross(SIDE.cross(HIGH)) * (0.043 + 0.037 * cos(12 * t + i))
-		var tip := axis * (0.262 if frost else 0.146)
+		var axis := SIDE.rotated(_view, i + 6 * t)
+		var edge := axis.cross(_view) * (1.0 + 0.86 * cos(12 * t + i))
 		var color := Color(tint, 1.0 - smoothstep(0.61, 1.0, t))
-		_tri(point + edge, point + tip, point - tip, color)
-		_tri(point - edge, point + tip, point - tip, color.darkened(0.45))
-		stroke(point - tip * 1.4, point + tip, 0.009, color.lightened(0.24))
+		stamp(part, point, Basis(edge, axis, _view), color, color.darkened(0.45))
 
 
 func _bats(origin: Vector3, t: float) -> void:
@@ -320,13 +343,13 @@ func _bats(origin: Vector3, t: float) -> void:
 		var ray := Vector3.RIGHT.rotated(Vector3.UP, 2.4 * i)
 		var point := origin + ray * (t * 2.2) + Vector3.UP * (0.85 + t * (1.2 + i * 0.28))
 		_soft(point, SIDE, HIGH, 0.65 + t, Color(BLOOD, 0.43 * (1.0 - t)))
-		var wing := HIGH * (0.18 * sin(t * 38 + i))
+		var ink := Color(0.071, 0.016, 0.049, 1.0 - t * t)
+		var shade := ink.darkened(0.52)
+		var flap := 0.96 * sin(t * 38 + i)
+		stamp(&"Bat", point, Basis(SIDE, HIGH, _view), ink, shade)
 		for side: int in [-1, 1]:
-			var tip := point + SIDE * side * 0.31 + wing
-			var mid := point + SIDE * side * 0.14 - HIGH * 0.06
-			var ink := Color(0.045, 0.01, 0.035, 1.0 - t * t)
-			_tri(point + HIGH * 0.09, mid, tip, ink)
-			_tri(point + HIGH * 0.09, mid, point - HIGH * 0.14, ink)
+			var axis := SIDE * side * cos(flap) + (HIGH * 0.76 + _view * 0.65) * sin(flap)
+			stamp(&"Wing", point, Basis(axis, HIGH, axis.cross(HIGH)), ink, shade)
 
 
 func _soft(at: Vector3, x: Vector3, y: Vector3, radius: float, color: Color) -> void:
@@ -350,7 +373,7 @@ func _tri(a: Vector3, b: Vector3, c: Vector3, color: Color) -> void:
 
 
 func stroke(a: Vector3, b: Vector3, width: float, color: Color) -> void:
-	var edge := (b - a).cross(SIDE.cross(HIGH)).normalized() * width
+	var edge := (b - a).cross(_view).normalized() * width
 	_tri(a - edge, a + edge, b - edge, color)
 	_tri(a + edge, b + edge, b - edge, color)
 

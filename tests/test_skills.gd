@@ -17,6 +17,7 @@ func run(check: Callable) -> void:
 	_groups(check)
 	_radial(check)
 	_shapes(check)
+	_particles(check)
 	_menu(check)
 
 
@@ -164,6 +165,45 @@ func _shapes(check: Callable) -> void:
 			check.call(fx.mesh.get_aabb().size.x < 1.0, "Entzug zeigt einen Blutstropfen ohne Verbindungslinie")
 		fx.advance(0.7)
 		check.call(fx.mesh.get_surface_count() == 0, "Effekt endet für " + id)
+	fx.free()
+
+
+func _particles(check: Callable) -> void:
+	var fx := preload("res://art/battle_effects.gd").new()
+	for kind in ["vampire", "gnome", "ice", "thorn", "chips", "pollen", "scales", "leaves", "feathers"]:
+		fx.add(kind, Vector3.ZERO, Vector3.FORWARD, 1.0)
+	fx.advance(0.18)
+	var first: PackedVector3Array = fx.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	check.call(fx.mesh.get_surface_count() == 1 and fx.active.size() == 9,
+		"Geschosse, Schwarm und Splitter teilen sich eine Zeichenfläche")
+	for model in ["Bat", "Wing", "Dirk", "Ice", "Thorn", "Chip", "Petal", "Scale", "Leaf", "Feather"]:
+		var form = fx._forms.get(model)
+		check.call(form != null and form.light.size() >= 3 and form.shade.size() >= 3
+			and form.light.size() % 3 == 0 and form.shade.size() % 3 == 0,
+			"Licht- und Schattenfacetten für " + model)
+	fx.bright = false
+	fx.advance(0.0)
+	check.call(first == fx.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		and fx.material_override.albedo_color.a < 1.0,
+		"Gedämpftes Licht und Pause halten die Flugbahnen an")
+	fx.advance(0.06)
+	check.call(first != fx.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX],
+		"Nach der Pause bewegen sich die Modelle weiter")
+	fx.advance(0.77)
+	check.call(fx.active.is_empty() and fx.mesh.get_surface_count() == 0,
+		"Alle Geschosse verschwinden beim Ablauf ihrer Zeit")
+	for kind in ["ice", "thorn"]:
+		fx.add(kind, Vector3.ZERO, Vector3.RIGHT, 1.0)
+		fx.advance(0.5)
+		var tip := Vector3.ZERO
+		for point: Vector3 in fx.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			if point.y > tip.y:
+				tip = point
+		var rise := sin(PI * pow(0.5, 0.64))
+		var reach := 0.25 if kind == "ice" else 0.45
+		check.call(tip.distance_to(Vector3(reach, 0.72, 0) * rise) < 0.003,
+			"Modellspitze folgt der angekündigten Richtung für " + kind)
+		fx.reset()
 	fx.free()
 
 

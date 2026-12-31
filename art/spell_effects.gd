@@ -118,10 +118,7 @@ static func _anchor(fx, spell: Magic.Effect, at: Vector3) -> void:
 			fx.stroke(at + ray * 0.33, at + ray * 0.33 + fork, 0.017, WHITE)
 	# Auch hinter einem ausholenden Hammer bleibt die Eisspitze erkennbar.
 	var tip := at + Vector3.UP * (1.18 + 0.06 * sin(spell.age * 5.0))
-	for side: int in [-1, 1]:
-		var edge := tip + SIDE * side * 0.13
-		fx.stroke(tip - HIGH * 0.28, edge, 0.028, ICE)
-		fx.stroke(edge, tip + HIGH * 0.17, 0.023, WHITE)
+	fx.spike(&"Ice", tip - HIGH * 0.28, tip + HIGH * 0.17, SIDE * 0.13, WHITE, ICE)
 	var arc := TAU * (1.0 - spell.age / spell.duration)
 	fx.ring(at, 0.69, 0.035, ICE, Vector3.FORWARD.rotated(Vector3.UP, arc * 0.5), arc)
 
@@ -140,8 +137,7 @@ static func _frost(fx, spell: Magic.Effect, at: Vector3, world: Callable, fade: 
 			fx._soft(tip, SIDE, HIGH, 0.31, Color(ICE, power * 0.64))
 			if i % 3 == 0:
 				var peak := tip + (tip - prev) * 0.48 + Vector3.UP * (0.17 + 0.34 * power)
-				fx._tri(prev, tip, peak, Color(ICE, power * 0.62))
-				fx.stroke(tip, peak, 0.013, Color(WHITE, power))
+				fx.spike(&"Ice", tip, peak, SIDE * 0.095, Color(WHITE, power), Color(ICE, power * 0.62))
 			prev = tip
 
 

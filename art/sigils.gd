@@ -46,11 +46,12 @@ static func draw(fx, event: Dictionary, t: float) -> void:
 			var start := at + Vector3.UP * 0.95
 			for i in 3:
 				var pos: Vector3 = start + axis * event.reach * clampf(t * 1.55 - i * 0.24, 0.0, 1.0)
-				var blade := Vector3.RIGHT.rotated(Vector3.UP, t * 21.0 + i) * 0.52
-				fx.stroke(pos - blade, pos + blade, 0.061, Color(ICE, fade))
+				var blade := axis.rotated(Vector3.UP, t * 21.0 + i)
+				var frame := Basis(blade.cross(Vector3.UP) * 1.25, blade, Vector3.UP)
 				var tip := pos + axis * 0.22
-				fx.stroke(pos - axis * minf(pos.distance_to(start), 1.1), tip, 0.042, Color(ICE, 0.65 * fade))
-				fx._soft(tip, fx.SIDE, fx.HIGH, 0.25, Color(ICE, fade))
+				fx.stroke(pos - axis * minf(pos.distance_to(start), 1.1), tip, 0.024, Color(ICE, 0.48 * fade))
+				fx._soft(tip, fx.SIDE, fx.HIGH, 0.17, Color(ICE, 0.71 * fade))
+				fx.stamp(&"Dirk", pos, frame, Color(ICE, fade), Color(GOLD, fade))
 		"drain":
 			for point: Vector3 in event.points:
 				var drop := point.lerp(at, t) + Vector3.UP * (1.25 + 1.24 * sin(PI * t))
@@ -79,7 +80,7 @@ static func _thorns(fx, start: Vector3, end: Vector3, t: float) -> void:
 		var point := start.lerp(end, u) + side * sin(PI * u) * sin(16 * u + 4 * t) * 0.14
 		fx.stroke(tip, point, 0.033 * (1.0 - t), fade)
 		var spike := side * (0.25 if i % 2 == 0 else -0.25)
-		fx.stroke(point, tip + spike * sin(PI * u), 0.023, Color(GOLD, 1.0 - t))
+		fx.spike(&"Thorn", point, tip + spike * sin(PI * u), Vector3.UP * 0.042, Color(GOLD, 1.0 - t), fade)
 		tip = point
 	fx._soft(tip, fx.SIDE, fx.HIGH, 0.34, fade)
 

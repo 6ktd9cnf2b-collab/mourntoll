@@ -29,6 +29,7 @@ class ShopProbe extends ShopPanel:
 func run(check: Callable) -> void:
 	_test_merchants(check)
 	_test_grips(check)
+	await _grip_controls(check)
 	_test_limits(check)
 	_test_consumption(check)
 	_test_controls(check)
@@ -235,6 +236,72 @@ func _test_grips(check: Callable) -> void:
 	var pack := Inventory.new()
 	var item := Loot.make("cleaver")
 	pack.pickup(item)
-	check.call(smith.has_method("adjust"), "Raban kann gewöhnliche Einhandwaffen ausbalancieren")
-	if smith.has_method("adjust"):
-		check.call(not smith.call("adjust", pack, item, "long"), "Vor der ersten Heimkehr bleibt der Griff unverändert")
+	var twin := Loot.make("cleaver")
+	pack.pickup(twin)
+	check.call(not smith.adjust(pack, item, "long"), "Vor der ersten Heimkehr bleibt der Griff unverändert")
+	smith = Shop.new(Shop.SMITH, true)
+	check.call(not Shop.new(Shop.GROCER, true).adjust(pack, item, "long")
+		and not smith.adjust(pack, smith.stock[0], "long") and not smith.adjust(pack, item, "invalid"),
+		"Nur Raban bearbeitet vorhandene Waffen mit bekannten Griffen")
+	var bought := smith.stock[0]
+	check.call(smith.buy(pack, bought) and smith.adjust(pack, bought, "long")
+		and smith.stock[0].grip == "base", "Auch der gekaufte Grabdolch ist einzeln einstellbar")
+	for other in [Loot.make("dirk", "sharp", 3), Loot.make("pike"), Loot.make("tonic"), Loot.make("cap")]:
+		check.call(pack.pickup(other) and not smith.adjust(pack, other, "long"),
+			"Seltene Stücke, Zweihänder, Tränke und Rüstung bleiben unverändert")
+	pack.gold = 0
+	var cell := pack.bag[item]
+	check.call(smith.adjust(pack, item, "long") and not smith.adjust(pack, item, "long")
+		and is_equal_approx(item.reach(), 1.70) and is_equal_approx(item.attack_time(), 0.8825)
+		and item.size == twin.size and item.damage == twin.damage and item.price == twin.price
+		and twin.grip == "base" and pack.bag[item] == cell and pack.shortcuts[2] == item,
+		"Ein langer Griff ändert nur Reichweite und Erholung des ersten Spalters")
+	check.call(pack.equip(item) and not smith.adjust(pack, item, "short")
+		and is_equal_approx(pack.strike().windup, 0.25) and pack.unequip(item),
+		"Angelegte Waffen sind geschützt, das Ausholen bleibt gleich")
+	check.call(smith.adjust(pack, item, "short") and is_equal_approx(item.reach(), 1.25)
+		and is_equal_approx(item.attack_time(), 0.7175)
+		and smith.adjust(pack, item, "base") and is_equal_approx(item.reach(), 1.45)
+		and is_equal_approx(item.attack_time(), 0.80) and pack.gold == 0,
+		"Kurzer Griff und Rücksetzung rechnen kostenlos von der Vorlage aus")
+	check.call(smith.adjust(pack, item, "long") and smith.sell(pack, item)
+		and pack.gold == twin.resale and not pack.shortcuts.has(2) and pack.shortcuts[3] == twin,
+		"Beim Verkauf bleiben Preis und zweiter Spalter unverändert")
+
+
+func _grip_controls(check: Callable) -> void:
+	var tree: SceneTree = Engine.get_main_loop()
+	var panel := ShopProbe.new()
+	tree.root.add_child(panel)
+	var pack := Inventory.new()
+	for item in [Loot.make("tonic"), Loot.make("cleaver"), Loot.make("cleaver"), Loot.make("maul")]:
+		pack.pickup(item)
+	var changes := []
+	panel.changed.connect(func(): changes.append(true))
+	panel.open(pack, Shop.SMITH)
+	check.call(panel.get_node("Grips").disabled, "Vor der ersten Heimkehr bleiben die Griffe gesperrt")
+	panel.close()
+	panel.open(pack, Shop.GROCER, true)
+	check.call(not panel.get_node("Grips").visible, "Enna bietet keine Griffe an")
+	panel.close()
+	for confirm in [false, true]:
+		panel.open(pack, Shop.SMITH, true)
+		_click(panel.get_node("Grips"))
+		_click(panel.get_node("Offer1"))
+		_click(panel.get_node("Grip_long"))
+		panel.captions.clear()
+		await tree.process_frame
+		await tree.process_frame
+		check.call(not panel.get_node("Offer2").visible and panel.captions.has("1,45 m")
+			and panel.captions.has("1,70 m") and panel.captions.has("0,8000 s")
+			and panel.captions.has("0,8825 s") and pack.shortcuts[3].grip == "base",
+			"Vorschau zeigt beide Wertepaare vor der Bestätigung und überspringt ungeeignete Stücke")
+		if confirm:
+			_click(panel.get_node("Trade"))
+			_click(panel.get_node("Trade"))
+			check.call(changes.size() == 1 and pack.shortcuts[2].grip == "base"
+				and pack.shortcuts[3].grip == "long", "Doppelklick ändert genau den zweiten Spalter einmal")
+		_click(panel.get_node("Close"))
+		if not confirm:
+			check.call(changes.is_empty() and pack.shortcuts[3].grip == "base", "Abbruch ohne Umbau")
+	panel.free()

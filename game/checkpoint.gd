@@ -9,7 +9,7 @@ const Journey = preload("res://game/journey.gd")
 const Loot = preload("res://game/loot.gd")
 const Skills = preload("res://game/skills.gd")
 const Spells = preload("res://game/spells.gd")
-const VERSION := 13
+const VERSION := 14
 const MAX_GROUND := 64
 const ROOMS := ["entry", "junction", "shaft", "tomb", "chamber"]
 
@@ -70,6 +70,8 @@ static func _item(item: Loot, place: String, point: Vector2, quick := 0) -> Dict
 	# Die Taste gehört zum einzelnen Fund, auch bei zwei identischen Waffen.
 	if quick:
 		row.quick = quick
+	if item.grip != "base":
+		row.grip = item.grip
 	return row
 
 
@@ -146,9 +148,10 @@ static func decode(source: Variant) -> Journey:
 		if not data.get("frost_form") is String or not trip.skills.permits_frost(data.frost_form):
 			return null
 		trip.skills.frost_form = data.frost_form
-	if not _unpack(trip.inventory, data.get("items"), data.version < 9):
+	var grips: bool = data.version >= 14 and trip.returned
+	if not _unpack(trip.inventory, data.get("items"), data.version < 9, grips):
 		return null
-	if data.level != null and not _restore_level(trip, data.level, int(data.version)):
+	if data.level != null and not _restore_level(trip, data.level, int(data.version), grips):
 		return null
 	return trip
 
@@ -172,11 +175,11 @@ static func _restore_bar(skills: Skills, bar: Variant) -> bool:
 	return true
 
 
-static func _unpack(pack: Inventory, items: Variant, legacy: bool) -> bool:
+static func _unpack(pack: Inventory, items: Variant, legacy: bool, grips: bool) -> bool:
 	if not items is Array or items.size() > Inventory.GRID.x * Inventory.GRID.y + 2:
 		return false
 	for row in items:
-		var item := _read_item(row)
+		var item := _read_item(row, grips)
 		if not item:
 			return false
 		if row.place == "bag":
@@ -202,14 +205,18 @@ static func _unpack(pack: Inventory, items: Variant, legacy: bool) -> bool:
 	return true
 
 
-static func _read_item(row: Variant) -> Loot:
+static func _read_item(row: Variant, grips: bool) -> Loot:
 	if not row is Dictionary or not row.get("place") is String:
 		return null
 	if not row.get("id") is String or not row.get("affix") is String or not _int_in(row.get("bonus"), 0, 100):
 		return null
 	if not _number(row.get("x")) or not _number(row.get("y")):
 		return null
-	return Loot.make(row.id, row.affix, int(row.bonus))
+	var item := Loot.make(row.id, row.affix, int(row.bonus))
+	if row.has("grip"):
+		if not grips or not item or not row.grip is String or not item.fit_grip(row.grip):
+			return null
+	return item
 
 
 static func _restore_tomb(floor: FloorState, level: Dictionary, version: int) -> bool:
@@ -227,7 +234,7 @@ static func _restore_tomb(floor: FloorState, level: Dictionary, version: int) ->
 	return saved.solved == story.solved()
 
 
-static func _restore_level(trip: Journey, level: Variant, version: int) -> bool:
+static func _restore_level(trip: Journey, level: Variant, version: int, grips: bool) -> bool:
 	if not level is Dictionary or not _int_in(level.get("generator"), 1, Dungeon.VERSION):
 		return false
 	if not level.get("room") is String or not level.get("guarded") is bool:
@@ -264,7 +271,7 @@ static func _restore_level(trip: Journey, level: Variant, version: int) -> bool:
 	for i in floors.size():
 		var state := run.floors[i]
 		var has_chamber := version >= 4 and i == Descent.DEPTHS - 1
-		if not _restore_floor(state, floors[i], has_chamber):
+		if not _restore_floor(state, floors[i], has_chamber, grips):
 			return false
 		if not _books_valid(trip, i, version):
 			return false
@@ -316,7 +323,7 @@ static func _books_valid(trip: Journey, depth: int, version: int) -> bool:
 	return true
 
 
-static func _restore_floor(state: FloorState, data: Variant, has_chamber: bool) -> bool:
+static func _restore_floor(state: FloorState, data: Variant, has_chamber: bool, grips: bool) -> bool:
 	if not data is Dictionary or not data.get("visited") is Array or data.visited.size() > ROOMS.size():
 		return false
 	if not data.get("ground") is Array or data.ground.size() > MAX_GROUND:
@@ -335,12 +342,12 @@ static func _restore_floor(state: FloorState, data: Variant, has_chamber: bool) 
 	for items in state.items:
 		items.clear()
 	for row in data.ground:
-		var item := _read_item(row)
+		var item := _read_item(row, grips)
 		if not item or not row.place in ROOMS or row.has("quick"):
 			return false
 		var point := Vector2(row.x, row.y)
 		var room_index := ROOMS.find(row.place)
-		if room_index == Dungeon.CHAMBER and room_index not in state.visited:
+		if room_index not in state.visited and (room_index == Dungeon.CHAMBER or item.grip != "base"):
 			return false
 		if not point.is_finite() or not state.plan.room(room_index).walkable(point):
 			return false

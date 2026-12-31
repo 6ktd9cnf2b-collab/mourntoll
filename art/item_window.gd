@@ -78,15 +78,18 @@ func _comparison(y: int, action: String, after: Inventory, slot: String) -> int:
 
 func _row(y: int, label: String, current: float, after: float,
 		unit := "", lower_is_better := false) -> void:
-	var pattern := "%d" if unit.is_empty() else "%.2f " + unit
+	var fine := unit == "s" and (not is_equal_approx(current, snappedf(current, 0.01))
+		or not is_equal_approx(after, snappedf(after, 0.01)))
+	var pattern := "%d" if unit.is_empty() else ("%.4f " if fine else "%.2f ") + unit
+	var height := 17 if fine else 19
 	_text(578, y, label, 19, PAPER)
-	_text(756, y, (pattern % current).replace(".", ","), 19, MUTED)
-	_text(840, y, (pattern % after).replace(".", ","), 19, PAPER)
+	_text(750, y, (pattern % current).replace(".", ","), height, MUTED)
+	_text(840, y, (pattern % after).replace(".", ","), height, PAPER)
 	if not is_equal_approx(current, after):
 		var change := after - current
-		var delta := "%+d" % change if unit.is_empty() else ("%+.2f" % change).replace(".", ",")
+		var delta := "%+d" % change if unit.is_empty() else (("%+.4f" if fine else "%+.2f") % change).replace(".", ",")
 		var improved := change < 0 if lower_is_better else change > 0
-		_text(930, y, delta, 19, MINT if improved else Color("ffae91"))
+		_text(930, y, delta, height, MINT if improved else Color("ffae91"))
 
 
 func _icon(p: Vector2, item: Loot, height: float) -> void:

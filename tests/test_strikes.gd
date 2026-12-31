@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Encounter = preload("res://game/encounter.gd")
+const Inventory = preload("res://game/inventory.gd")
 const Figure = preload("res://art/figure.gd")
 const Loot = preload("res://game/loot.gd")
 const Fighter = preload("res://game/fighter.gd")
@@ -9,11 +11,17 @@ const DT := 1.0 / 60.0
 
 func run(check: Callable) -> void:
 	_trails(check)
+	_grips(check)
 	var hero := Figure.new(false)
 	for id: String in [""] + Loot.STRIKES.keys():
 		hero.reset()
 		hero.equip(id, "tower")
 		_strike(hero, id, check)
+	for id: String in Loot.ONE_HANDED:
+		for handle in ["long", "short"]:
+			hero.reset()
+			hero.equip(id, "tower", handle)
+			_strike(hero, id, check, handle)
 	for id: String in Weapon.POLES:
 		for distance: float in [1.55, 2.15]:
 			_short_grip(hero, id, distance, check)
@@ -37,9 +45,9 @@ func _trails(check: Callable) -> void:
 	trail.free()
 
 
-func _strike(f: Figure, id: String, check: Callable) -> void:
-	var stats: Dictionary = Fighter.HERO if not id else Loot.STRIKES[id]
-	var tip: Vector3 = Vector3.FORWARD * (stats.reach - Weapon.grip_distance(id))
+func _strike(f: Figure, id: String, check: Callable, handle := "base") -> void:
+	var stats: Dictionary = Fighter.HERO if not id else Loot.strike_for(id, handle)
+	var tip: Vector3 = Vector3.FORWARD * (stats.reach - Weapon.grip_distance(id, handle))
 	var jump := 0.0
 	var stretch := 0.0
 	var previous: Array[Vector3] = []
@@ -71,6 +79,10 @@ func _strike(f: Figure, id: String, check: Callable) -> void:
 			var grip := f._chest.transform * f._weapon.transform
 			check.call(grip.is_equal_approx(f._stance.grip(0, 1, -1, 0)),
 				"Kontakt im ersten Erholungsbild mit " + id)
+			var mesh_tip := 0.0
+			for vertex in f._weapon.mesh.get_faces():
+				mesh_tip = maxf(mesh_tip, -(upper * f._weapon.transform * vertex).z)
+			check.call(absf(mesh_tip - stats.reach) < 0.22, "Waffenmodell beim Treffer mit %s %s" % [id, handle])
 			travel_in = point - last
 		if i == impact + 1:
 			travel_out = point - last
@@ -79,7 +91,7 @@ func _strike(f: Figure, id: String, check: Callable) -> void:
 		var along := Geometry3D.get_closest_point_to_segment(face,
 			f._weapon.position, f._weapon.transform * tip)
 		near = minf(near, face.distance_to(along))
-	var label := id if id else "Startklinge"
+	var label := id + " " + handle if id else "Startklinge"
 	check.call(jump < 0.25, "%s ohne Ellenbogensprung (%.3f m)" % [label, jump])
 	check.call(stretch < 0.001, "%s behält beide Armlängen (%.3f m)" % [label, stretch])
 	check.call(near > 0.17, "%s bleibt vor dem Gesicht (%.3f m)" % [label, near])
@@ -173,3 +185,29 @@ func _interrupt(check: Callable) -> void:
 	archer.pose(0.16, false, -1, 0.1, false)
 	check.call(not archer._arrow.visible, "Kein erneutes Spannen des Bogens beim späten Abbruch")
 	archer.free()
+
+
+func _grips(check: Callable) -> void:
+	var item := Loot.make("cleaver")
+	var pack := Inventory.new()
+	for choice in ["base", "long", "short"]:
+		item.fit_grip(choice)
+		pack.pickup(item)
+		pack.equip(item)
+		var game := Encounter.new()
+		pack.apply_to(game.hero)
+		game.hero_pos = Vector2(-4, 1)
+		game.warden_pos = Vector2(0, 1)
+		game.warden.windup = 4.0
+		game.warden.begin_attack()
+		game.attack()
+		var start := game.warden.hp
+		for i in 120:
+			game.advance(DT)
+			if game.warden.hp < start:
+				break
+		var distance := game.hero_pos.distance_to(game.warden_pos)
+		check.call(start - game.warden.hp == pack.damage() and game.hero.in_reach(distance)
+			and distance > item.reach() - Encounter.HERO_SPEED * DT,
+			"Annäherung und erster Treffer mit Spalter: %s bei %.3f m" % [choice, distance])
+		pack.drop(item)

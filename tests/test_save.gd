@@ -135,7 +135,7 @@ func _tomb(check: Callable) -> void:
 	var trip := Journey.new(1873)
 	trip.depart()
 	var data := Checkpoint.encode(trip)
-	check.call(data.version == 13 and data.level.generator == 6 and data.level.has("tomb")
+	check.call(data.version == Checkpoint.VERSION and data.level.generator == 6 and data.level.has("tomb")
 		and data.get("keepsakes") == [], "Neue Hauptabstiege speichern Aufgabe und Andenken")
 	if not data.level.has("tomb"):
 		return
@@ -573,7 +573,7 @@ func _grips(check: Callable) -> void:
 	trip.inventory.pickup(Loot.make("cleaver"))
 	var data := Checkpoint.encode(trip)
 	var old := data.duplicate(true)
-	old.version = 12
+	old.version = 13
 	var loaded := Checkpoint.decode(old)
 	check.call(loaded and is_equal_approx(loaded.inventory.shortcuts[2].reach(), 1.45),
 		"Altprofile erhalten die ursprüngliche Balance")
@@ -582,7 +582,7 @@ func _grips(check: Callable) -> void:
 	check.call(loaded and is_equal_approx(loaded.inventory.shortcuts[2].reach(), 1.70)
 		and is_equal_approx(loaded.inventory.shortcuts[3].reach(), 1.45)
 		and Checkpoint.encode(loaded) == data, "Nur der erste der beiden Spalter trägt den langen Griff")
-	for grip in [1, null, [], "unknown", ""]:
+	for grip in [1, null, [], "unknown", "", "base"]:
 		var broken := data.duplicate(true)
 		broken.items[0].grip = grip
 		check.call(not Checkpoint.decode(broken), "Unbekannter oder ungültiger Griff wird abgewiesen")
@@ -592,3 +592,38 @@ func _grips(check: Callable) -> void:
 	check.call(not Checkpoint.decode(rare), "Kein Griff an seltenen Waffen")
 	data.returned = false
 	check.call(not Checkpoint.decode(data), "Kein Griff vor der ersten Heimkehr")
+	data.returned = true
+	data.version = 13
+	check.call(not Checkpoint.decode(data), "Alte Versionen dürfen keinen Griff einschleusen")
+	for id in ["pike", "cap", "tonic", "book_frost", "unknown"]:
+		var forged := Checkpoint.encode(trip)
+		forged.items[0].id = id
+		forged.items[0].grip = "short"
+		check.call(not Checkpoint.decode(forged), "Kein Griff an " + id)
+	trip = loaded
+	var first := trip.inventory.shortcuts[2]
+	trip.inventory.equip(first)
+	trip.depart()
+	trip = Checkpoint.decode(Checkpoint.encode(trip))
+	check.call(trip and is_equal_approx(trip.run.game.hero.reach, 1.70)
+		and trip.inventory.equipped[Loot.WEAPON] == trip.inventory.shortcuts[2],
+		"Nach dem Laden kämpft die Figur mit dem angelegten langen Spalter")
+	first = trip.inventory.shortcuts[2]
+	trip.inventory.unequip(first)
+	trip.inventory.drop(first)
+	trip.run.drop(first)
+	data = Checkpoint.encode(trip)
+	trip = Checkpoint.decode(JSON.parse_string(JSON.stringify(data)))
+	var ground: Array = data.level.floors[0].ground
+	var row: Dictionary = ground.filter(func(found): return found.has("grip")).front()
+	row.place = "junction"
+	check.call(not Checkpoint.decode(data), "Kein umgebauter Fund in einem unbesuchten Raum")
+	row.place = "entry"
+	row.grip = "other"
+	check.call(not Checkpoint.decode(data), "Auch Bodenfunde prüfen den Griff")
+	first = trip.run.ground().keys().back()
+	trip.run.collect(first)
+	for tick in 60:
+		trip.run.advance(1.0 / 60.0)
+	check.call(first.grip == "long" and trip.inventory.shortcuts.get(2) == first
+		and trip.inventory.shortcuts[3].grip == "base", "Abwurf, Laden und Wiederaufnahme behalten den Griff")

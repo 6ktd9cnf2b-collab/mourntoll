@@ -39,8 +39,11 @@ unten im Bild. Klicke im Spiel auf ein Feld oder drücke die passende Taste.
 | **P** | Tor ins Dorf öffnen oder zum Ausgangspunkt zurückkehren |
 
 Du startest mit **30 Gold**, **zwei Heiltränken** und **100 Mana**.
-Raban verkauft Ausrüstung. Bei Enna kosten Heiltränke 8 Gold und
-Manatränke 10 Gold. Die Fähigkeiten auf **Q** verbrauchen weiter Kraft.
+Raban verkauft Ausrüstung. Nach der ersten regulären Heimkehr passt er unter
+[Griffe](docs/beute.md#waffengriffe-bei-raban) gewöhnliche Einhandwaffen im
+Rucksack kostenlos an. Ein langer Griff bringt mehr Reichweite, ein kurzer
+eine schnellere Schlagfolge. Bei Enna kosten Heiltränke 8 Gold und Manatränke
+10 Gold. Die Fähigkeiten auf **Q** verbrauchen weiter Kraft.
 
 ## Magie und Zauberbücher
 

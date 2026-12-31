@@ -11,9 +11,11 @@ const STOCK := [
 ]
 
 var stock: Array[Loot] = []
+var grips_unlocked: bool
 
 
-func _init(merchant: int) -> void:
+func _init(merchant: int, returned := false) -> void:
+	grips_unlocked = merchant == SMITH and returned
 	for key in STOCK[merchant]:
 		stock.append(Loot.make(key))
 
@@ -34,3 +36,7 @@ func sell(pack: Inventory, item: Loot) -> bool:
 	pack.drop(item)
 	pack.gold += item.resale
 	return true
+
+
+func adjust(pack: Inventory, item: Loot, choice: String) -> bool:
+	return grips_unlocked and item != null and pack.bag.has(item) and item.fit_grip(choice)

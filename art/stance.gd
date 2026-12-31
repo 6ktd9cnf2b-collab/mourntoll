@@ -27,10 +27,10 @@ var _drive := Vector3(-0.2, -0.44, 0.09)
 var _pole_length := 0.0
 
 
-func _init(id: String, follow_up := false) -> void:
+func _init(id: String, follow_up := false, handle := "base") -> void:
 	two_handed = Weapon.two_handed(id)
 	technique = Loot.STRIKES[id].move if id else Move.SPIN
-	var reach := Weapon.grip_distance(id)
+	var reach := Weapon.grip_distance(id, handle)
 	var style: StringName = Loot.STRIKES[id].impact if id != "" else &"blade"
 	cadence = 14.0
 	step = 0.65

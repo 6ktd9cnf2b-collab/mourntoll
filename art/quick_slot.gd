@@ -45,7 +45,7 @@ func refresh(pack: Inventory) -> void:
 		_symbol = item.symbol
 		_worn = pack.equipped.get(item.slot) == item
 		var bonus := "+%d Schaden" % item.damage if item.damage else "+%d Leben" % item.life
-		description = item.title + " · " + bonus
+		description = item.description() + " · " + bonus
 	tooltip_text = "[%d]  %s" % [key, description] + (" · Angelegt" if _worn else "")
 	accessibility_name = tooltip_text
 	queue_redraw()

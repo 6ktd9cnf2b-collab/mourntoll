@@ -61,7 +61,7 @@ passende Spielfassung. **Ohne Speichern spielen** lässt die Dateien unberührt.
 
 ## Datenformat
 
-[Version 13](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
+[Version 14](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
 (`pilgrim`, `sentinel` oder `ranger`). Spielstände bis Version 4 führen
 den Pilger fort. Die Klassenfähigkeit und die maximale Lebenszahl müssen
 zur Klasse passen. `quest` bezeichnet den Auftrag (`find_bell`). `completed` hält den Sieg
@@ -80,6 +80,13 @@ Bei `rill` steht `progress` für den Keil (0 oder 1), bei `niche` für die
 beiden Spiegel (1 für den ersten, 2 für den zweiten, 3 für beide).
 Ohne Kammerbesuch ist nur 0 zulässig. `solved` muss genau dann wahr sein,
 wenn der Keil gelöst ist oder beide Spiegel ausgerichtet sind.
+
+Seit Version 14 trägt eine [umgebaute Waffe](beute.md#waffengriffe-bei-raban)
+das Feld `grip` mit `long` oder `short`. Ohne dieses Feld gilt die ursprüngliche
+Balance, auch bei älteren Spielständen. Der Griff bleibt beim Anlegen, Ablegen
+und Abwerfen erhalten. Das Laden weist andere Werte und Griffe in früheren
+Versionen, vor der ersten Heimkehr, an ungeeigneten Gegenständen oder in
+unbesuchten Räumen ab.
 
 Seit Version 12 hält `frost_form` die gewählte [Frostform](faehigkeiten.md#frostformen)
 fest. `base` ist die Grundform für neue und ältere Reisen. `steel` erfordert

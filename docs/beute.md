@@ -38,7 +38,7 @@ In der Pause sind die Plätze gesperrt. Die Belegung folgt
 denselben [Speicherpunkten](spielstand.md) wie die Ausrüstung.
 
 Das Inventar zeigt die Startklinge und alle zwölf Waffen aus dem Katalog
-mit ihren 3D-Modellen. Pro Waffentyp entsteht beim ersten Anzeigen eine
+mit ihren 3D-Modellen. Für jede Kombination aus Waffe und Griff entsteht eine
 [Aufnahme](../art/portrait.gd) mit 1.152 Pixeln Höhe. Raster, Waffenplatz
 und Großansicht teilen sie. Ohne Auswahl siehst du die aktuelle Waffe.
 
@@ -154,6 +154,47 @@ Heiltränke hast du von Anfang an, jeder weitere kostet bei Enna 8 Gold.
 Bei einer Verwundung wählst du im Inventar ein Heilmittel und klickst
 auf **Verwenden**. Die Vorschau zeigt die tatsächliche Heilung. Bei
 vollem Leben behältst du den Gegenstand.
+
+## Waffengriffe bei Raban
+
+Kehre einmal regulär ins Dorf zurück. Danach findest du bei Raban unter
+**Griffe** deine gewöhnlichen Einhandwaffen im Rucksack. Lege eine getragene
+Waffe zuerst ab. Raban bearbeitet gekaufte und gefundene Bronzeklingen,
+Grabdolche, Handbeile, Spalter, Schlägel und Streitkolben. Grundwaffen und
+seltene Stücke behalten ihre Werte.
+
+Bei zwei gleichen Waffen helfen dir Spalte, Reihe und die Taste der
+Schnellauswahl. Wähle ein Stück und einen Griff. Vergleiche Reichweite und
+Schlagabstand, dann klicke auf **Kostenlos bestätigen**. **Esc** verwirft
+die Vorschau. **Original** stellt die ursprüngliche Balance wieder her.
+Jeder Umbau geht von der Vorlage aus. Schaden, Ausholen, Preis und
+Platzbedarf bleiben gleich.
+
+| Griff | Reichweite | Erholung | Reichweite des Spalters | Schlagabstand des Spalters |
+| --- | ---: | ---: | ---: | ---: |
+| Original | unverändert | unverändert | 1,45 m | 0,80 s |
+| Langer Griff | +0,25 m | +15 % | 1,70 m | 0,8825 s |
+| Kurzer Griff | −0,20 m | −15 % | 1,25 m | 0,7175 s |
+
+### Spielprobe mit demselben Spalter
+
+Bei Seed 1873 griff der Pilger vom Eingang aus per Mausklick an. Im
+Salzstollen startete die Probe direkt bei der Gnomwelle. Für den
+Zeitvergleich hatten beide Seiten jeweils 1.000 Leben. Die Messung umfasst
+sieben Sekunden ab dem ersten Treffer einschließlich dieses Schlags. Der
+Pilger verfehlte den Gratspieß mehrmals. Der Grubengnom kam schon während
+des Ausholens bis auf 0,86 m heran.
+
+| Griff | Gratspieß im Frostchor, erster Treffer | Treffer / Schläge | Grubengnom im Salzstollen, erster Treffer | Treffer / Schläge |
+| --- | ---: | ---: | ---: | ---: |
+| Original | 1,38 m | 6 / 9 | 0,86 m | 9 / 9 |
+| Langer Griff | 1,64 m | 6 / 8 | 0,86 m | 8 / 8 |
+| Kurzer Griff | 1,21 m | 7 / 10 | 0,86 m | 10 / 10 |
+
+Godot 4.8 lief unter Metal mit 60 Physikschritten pro Sekunde, stumm bei
+720 × 480 Pixeln. Simulierte Eingaben prüften die Freischaltung nach der
+Heimkehr, Abbruch, Doppelklick, gespeicherten Griff und Waffenwechsel.
+Bei 1.280 × 800 Pixeln gelang die Rücksetzung mit **Tab** und **Eingabe**.
 
 ## Katalog und Würfe
 

@@ -21,7 +21,7 @@ var calling := Calling.PILGRIM
 
 
 func copy() -> Inventory:
-	# Funde werden nach dem Wurf nicht verändert. Nur ihre Plätze wechseln.
+	# Die Vorschau kopiert nur die Belegung und verändert kein einzelnes Stück.
 	var other := Inventory.new()
 	other.bag = bag.duplicate()
 	other.equipped = equipped.duplicate()
@@ -160,7 +160,15 @@ func weapon_id() -> String:
 	return weapon.id if weapon else Calling.PROFILES[calling].weapon
 
 
+func weapon_grip() -> String:
+	var weapon: Loot = equipped.get(Loot.WEAPON)
+	return weapon.grip if weapon else "base"
+
+
 func strike() -> Dictionary:
+	var weapon: Loot = equipped.get(Loot.WEAPON)
+	if weapon:
+		return Loot.strike_for(weapon.id, weapon.grip)
 	return Loot.STRIKES.get(weapon_id(), Fighter.HERO)
 
 

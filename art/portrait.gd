@@ -45,10 +45,10 @@ static func resident(host: Control, role: Resident.Role) -> SubViewport:
 	return view
 
 
-static func weapon(host: Control, id: String) -> SubViewport:
+static func weapon(host: Control, id: String, grip := "base") -> SubViewport:
 	# Die Aufnahme verwendet dasselbe Netz und Material wie der Pilger.
 	var actor := Figure.new(false)
-	actor.equip(id, "")
+	actor.equip(id, "", grip)
 	var model := actor._weapon
 	model.get_parent().remove_child(model)
 	actor.free()
@@ -61,7 +61,7 @@ static func weapon(host: Control, id: String) -> SubViewport:
 	var height := bounds.size.y * 1.04
 	var pixels := Vector2i(ceili(1152 * bounds.size.x * 1.08 / height), 1152)
 	var view := render(host, model, pixels, Color("a6ddff"), height, 0.0, 0.0)
-	view.name = "Weapon_" + id
+	view.name = "Weapon_" + id + ("" if grip == "base" else "_" + grip)
 	return view
 
 

@@ -49,10 +49,10 @@ func open(inventory: Inventory, selected_item: Loot = null, hero: Fighter = null
 	_skills = skills
 	_allow_drop = allow_drop
 	_prepare_weapon(Inventory.Calling.PROFILES[_pack.calling].weapon)
-	_prepare_weapon(_pack.weapon_id())
+	_prepare_weapon(_pack.weapon_id(), _pack.weapon_grip())
 	for item in _pack.bag:
 		if item.slot == Loot.WEAPON:
-			_prepare_weapon(item.id)
+			_prepare_weapon(item.id, item.grip)
 	_present()
 	_select(selected_item)
 	if _equip.visible and not _equip.disabled:
@@ -61,9 +61,10 @@ func open(inventory: Inventory, selected_item: Loot = null, hero: Fighter = null
 		_back.grab_focus()
 
 
-func _prepare_weapon(id: String) -> void:
-	if not _weapons.has(id):
-		_weapons[id] = Portrait.weapon(self, id)
+func _prepare_weapon(id: String, grip := "base") -> void:
+	var key := id + ":" + grip
+	if not _weapons.has(key):
+		_weapons[key] = Portrait.weapon(self, id, grip)
 
 
 func close() -> void:
@@ -97,13 +98,13 @@ func _describe_items() -> void:
 		for col in Inventory.GRID.x:
 			var button := get_node("Cell%d%d" % [col, row]) as Button
 			var item := _at(Vector2i(col, row))
-			var label := item.title if item else "Frei"
+			var label := item.description() if item else "Frei"
 			button.accessibility_name = "%s, Spalte %d, Reihe %d" % [label, col + 1, row + 1]
-			button.tooltip_text = item.title if item else ""
+			button.tooltip_text = item.description() if item else ""
 	for slot in SLOTS:
 		var item: Loot = _pack.equipped.get(slot)
 		var label := "Grundwaffe" if slot == Loot.WEAPON else "Frei"
-		get_node(slot).accessibility_name = SLOTS[slot] + ", " + (item.title if item else label)
+		get_node(slot).accessibility_name = SLOTS[slot] + ", " + (item.description() if item else label)
 
 
 func _at(cell: Vector2i) -> Loot:
@@ -196,8 +197,8 @@ func _draw() -> void:
 	_text(size.x * 0.5 - 240, size.y - 24, "Schnellauswahl", 18, GOLD, _serif)
 
 
-func _weapon(id: String, center: Vector2, area: Vector2) -> void:
-	var texture := _weapons[id].get_texture()
+func _weapon(id: String, grip: String, center: Vector2, area: Vector2) -> void:
+	var texture := _weapons[id + ":" + grip].get_texture()
 	var extent := texture.get_size()
 	extent *= minf(area.x / extent.x, area.y / extent.y)
 	var rect := Rect2(center - extent * 0.5, extent)
@@ -222,7 +223,8 @@ func _showcase() -> void:
 		_icon(center, _selected, 156)
 	else:
 		var id := _selected.id if _selected else _pack.weapon_id()
-		_weapon(id, center, Vector2(178, 432))
+		var grip := _selected.grip if _selected else _pack.weapon_grip()
+		_weapon(id, grip, center, Vector2(178, 432))
 
 
 func _draw_pack() -> void:
@@ -236,7 +238,7 @@ func _draw_pack() -> void:
 		var area := Rect2(p, Vector2(item.size) * CELL).grow(-3)
 		_frame(area, item)
 		if item.slot == Loot.WEAPON:
-			_weapon(item.id, area.get_center(), area.size * 0.9)
+			_weapon(item.id, item.grip, area.get_center(), area.size * 0.9)
 		else:
 			_icon(area.get_center(), item, minf(area.size.y * 0.76, area.size.x * 1.1))
 	var free := _pack.free_cells()
@@ -247,7 +249,7 @@ func _draw_pack() -> void:
 		var item: Loot = _pack.equipped.get(slot)
 		_frame(Rect2(p, Vector2(222, 82)), item)
 		if slot == Loot.WEAPON:
-			_weapon(_pack.weapon_id(), p + Vector2(33, 41), Vector2(46, 68))
+			_weapon(_pack.weapon_id(), _pack.weapon_grip(), p + Vector2(33, 41), Vector2(46, 68))
 		elif item:
 			_icon(p + Vector2(33, 41), item, 54)
 		if slot == Loot.WEAPON and not item:
@@ -276,7 +278,8 @@ func _draw_details() -> void:
 	if not _selected:
 		var id := _pack.weapon_id()
 		_text(578, 172, Loot.NAMES[id] if id else "Startklinge", 33, GOLD, _serif)
-		_text(578, 209, "Angelegt", 18, MUTED)
+		var grip := _pack.weapon_grip()
+		_text(578, 209, "Angelegt" if grip == "base" else "Angelegt · " + Loot.GRIPS[grip].name, 18, MUTED)
 		_text(578, 265, "Schaden", 19, MUTED)
 		_text(836, 265, str(_pack.damage()), 20, PAPER)
 		_text(578, 304, "Max. Leben", 19, MUTED)
@@ -294,7 +297,9 @@ func _draw_details() -> void:
 	var in_bag := _pack.bag.has(_selected)
 	var worn: Loot = _pack.equipped.get(_selected.slot)
 	var quality := "Gewöhnlich"
-	if _selected.rare:
+	if _selected.grip != "base":
+		quality += " · " + Loot.GRIPS[_selected.grip].name
+	elif _selected.rare:
 		var trait_name := "Scharf" if _selected.slot == Loot.WEAPON else "Gefüttert"
 		quality = "Selten  ·  %s +%d" % [trait_name, _selected.bonus]
 	_text(578, 172, _selected.title, 33, GOLD, _serif)
@@ -317,7 +322,7 @@ func _draw_details() -> void:
 		return
 	var comparison := "Angelegt"
 	if in_bag:
-		comparison = "Ersetzt " + worn.title if worn else SLOTS[_selected.slot] + "  ·  Platz frei"
+		comparison = "Ersetzt " + worn.description() if worn else SLOTS[_selected.slot] + "  ·  Platz frei"
 	_text(578, 247, comparison, 18, MUTED)
 	var action := "Beim Anlegen" if in_bag else "Beim Ablegen"
 	_text(578, 642, "Schnellauswahl belegen   [2]   [3]   [4]", 17, GOLD)

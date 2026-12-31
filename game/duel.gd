@@ -275,7 +275,7 @@ func _town_step(delta: float) -> void:
 				Dungeon.Expedition.GROVE in journey.freed)
 			_save()
 		Village.SMITH, Village.MERCHANT:
-			shop.open(journey.inventory, 0 if destination == Village.SMITH else 1)
+			shop.open(journey.inventory, 0 if destination == Village.SMITH else 1, journey.returned)
 
 
 func _resize() -> void:
@@ -554,7 +554,7 @@ func _dress() -> void:
 	var weapon: Loot = journey.inventory.equipped.get(Loot.WEAPON)
 	var armor: Loot = journey.inventory.equipped.get(Loot.ARMOR)
 	hero.set_calling(journey.inventory.calling)
-	hero.equip(journey.inventory.weapon_id(), armor.id if armor else "")
+	hero.equip(journey.inventory.weapon_id(), armor.id if armor else "", journey.inventory.weapon_grip())
 	hero.rare_weapon = weapon != null and weapon.rare
 
 

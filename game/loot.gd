@@ -57,6 +57,12 @@ const STRIKES := {
 	"fork": {"reach": 2.45, "windup": 0.30, "recovery": 0.60, "impact": &"thrust", "move": Move.THRUST},
 	"halberd": {"reach": 2.35, "windup": 0.35, "recovery": 0.70, "impact": &"thrust", "move": Move.THRUST},
 }
+const ONE_HANDED := ["bronze", "dirk", "hatchet", "cleaver", "mallet", "mace"]
+const GRIPS := {
+	"base": {"name": "Original", "reach": 0.0, "recovery": 1.0},
+	"long": {"name": "Langer Griff", "reach": 0.25, "recovery": 1.15},
+	"short": {"name": "Kurzer Griff", "reach": -0.20, "recovery": 0.85},
+}
 const AFFIXES := {
 	"sharp": {"slot": WEAPON, "min": 2, "max": 4},
 	"lined": {"slot": ARMOR, "min": 6, "max": 12},
@@ -83,6 +89,7 @@ var price: int
 var resale: int:
 	get: return floori(price * 0.5)
 var affix: String
+var grip := "base"
 var damage := 0
 var life := 0
 var healing := 0
@@ -93,12 +100,38 @@ var rare: bool:
 	get: return bonus > 0
 
 
+func adjustable() -> bool:
+	return slot == WEAPON and id in ONE_HANDED and not rare and affix.is_empty()
+
+
+func fit_grip(choice: String) -> bool:
+	if not adjustable() or choice not in GRIPS or choice == grip:
+		return false
+	grip = choice
+	return true
+
+
+func description() -> String:
+	return title if grip == "base" else title + " · " + GRIPS[grip].name
+
+
+static func strike_for(weapon: String, choice: String) -> Dictionary:
+	# Auch beim erneuten Umbau ist die unveränderte Vorlage der Ausgangspunkt.
+	var strike: Dictionary = STRIKES[weapon]
+	if choice == "base":
+		return strike
+	var result := strike.duplicate()
+	result.reach += GRIPS[choice].reach
+	result.recovery *= GRIPS[choice].recovery
+	return result
+
+
 func reach() -> float:
-	return STRIKES[id].reach
+	return strike_for(id, grip).reach
 
 
 func attack_time() -> float:
-	var strike: Dictionary = STRIKES[id]
+	var strike := strike_for(id, grip)
 	return strike.windup + strike.recovery
 
 

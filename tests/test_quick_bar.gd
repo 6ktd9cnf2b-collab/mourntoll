@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Checkpoint = preload("res://game/checkpoint.gd")
+const Fighter = preload("res://game/fighter.gd")
 const Inventory = preload("res://game/inventory.gd")
 const Journey = preload("res://game/journey.gd")
 const Loot = preload("res://game/loot.gd")
@@ -12,6 +13,7 @@ func run(check: Callable) -> void:
 	_save(check)
 	await _weapons(check)
 	await _play(check)
+	await _grip_switch(check)
 
 
 func _spells(check: Callable) -> void:
@@ -239,3 +241,50 @@ func _key(root: Window, key: Key, echo := false) -> void:
 	root.push_input(event)
 	event.pressed = false
 	root.push_input(event)
+
+
+func _grip_switch(check: Callable) -> void:
+	var tree: SceneTree = Engine.get_main_loop()
+	var scene := preload("res://game/duel.tscn").instantiate()
+	var path := "user://test-grips-%d.json" % Time.get_ticks_usec()
+	scene.store.path = path
+	scene.sound.levels.path = path + ".audio"
+	tree.root.add_child(scene)
+	scene.set_physics_process(false)
+	scene.sound.muted = true
+	scene._new_game()
+	scene.journey.returned = true
+	var pack: Inventory = scene.journey.inventory
+	for i in 3:
+		pack.pickup(Loot.make("cleaver"))
+	var smith := Shop.new(Shop.SMITH, true)
+	smith.adjust(pack, pack.shortcuts[2], "long")
+	smith.adjust(pack, pack.shortcuts[3], "short")
+	_key(tree.root, KEY_I)
+	check.call(scene.panel.has_node("Weapon_cleaver_long") and scene.panel.has_node("Weapon_cleaver_short")
+		and scene.panel.has_node("Weapon_cleaver"), "Drei verschiedene Aufnahmen für drei gleichartige Spalter")
+	_key(tree.root, KEY_I)
+	scene.journey.depart()
+	scene._start()
+	_key(tree.root, KEY_2)
+	var hero: Fighter = scene.game.hero
+	check.call(scene.hero.weapon_grip == "long" and is_equal_approx(hero.reach, 1.70)
+		and hero.begin_attack(), "Taste 2 legt den langen Spalter an")
+	hero.advance_attack(0.25, scene.game.warden, false)
+	_key(tree.root, KEY_3)
+	hero.advance_attack(0.55, scene.game.warden, false)
+	check.call(scene.hero.weapon_grip == "short" and is_equal_approx(hero.recovery, 0.4675)
+		and hero.phase == Fighter.Phase.RECOVERY, "Der schnelle Spalter kürzt keine laufende Erholung")
+	_key(tree.root, KEY_4)
+	hero.advance_attack(0.0825, scene.game.warden, false)
+	check.call(scene.hero.weapon_grip == "base" and is_equal_approx(hero.reach, 1.45)
+		and hero.phase == Fighter.Phase.IDLE, "Mit Taste 4 endet die Erholung weiterhin nach 0,6325 Sekunden")
+	_key(tree.root, KEY_1)
+	check.call(scene.hero.weapon_id == "" and is_equal_approx(hero.reach, Fighter.HERO.reach),
+		"Die Grundwaffe behält ihre eigene Reichweite")
+	scene.sound.stop()
+	scene.free()
+	await tree.process_frame
+	for suffix in ["", ".bak"]:
+		if FileAccess.file_exists(path + suffix):
+			DirAccess.remove_absolute(path + suffix)

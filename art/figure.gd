@@ -81,6 +81,7 @@ var _stance: Stance:
 var _peaceful := false
 var _forearms: Array[Node3D] = []
 var weapon_id := ""
+var weapon_grip := "base"
 var armor_id := ""
 var _legs: Array[Node3D] = []
 var _boots: Array[Node3D] = []
@@ -257,23 +258,24 @@ func _class_crest(id: String) -> void:
 			_span(bend, bend + Vector3(side * 0.08, 0.077, 0.038), 0.016, 0.002, GOLD)
 
 
-func equip(weapon: String, armor: String) -> void:
-	if kind != "hero" or (_weapon and weapon == weapon_id and armor == armor_id):
+func equip(weapon: String, armor: String, grip := "base") -> void:
+	var new_weapon := not _weapon or weapon != weapon_id or grip != weapon_grip
+	if kind != "hero" or (not new_weapon and armor == armor_id):
 		return
-	var new_weapon := not _weapon or weapon != weapon_id
 	if new_weapon:
 		if _weapon:
 			_weapon.free()
 		_windup = -1.0
 		_relax = 0.0
 		weapon_id = weapon
+		weapon_grip = grip
 		follow_up = false
 		guard = 0.0
 		if trail:
 			trail.reset()
-		_stance = Stance.new(weapon)
-		_second = Stance.new(weapon, true)
-		_weapon = _joint(_chest, Vector3.ZERO, Weapon.build.bind(self, weapon))
+		_stance = Stance.new(weapon, false, grip)
+		_second = Stance.new(weapon, true, grip)
+		_weapon = _joint(_chest, Vector3.ZERO, Weapon.build.bind(self, weapon, grip))
 	if armor != armor_id:
 		if _worn:
 			_worn.free()
@@ -1110,7 +1112,9 @@ func _joint(parent: Node3D, pivot: Vector3, build: Callable) -> MeshInstance3D:
 	joint.position = pivot
 	var args := build.get_bound_arguments()
 	# Waffen und Rüstungen binden die Figur zur Konstruktion. Keine Nodes speichern.
-	var key := [kind, build.get_method(), args.back() if not args.is_empty() else null]
+	if not args.is_empty() and args[0] is Node:
+		args.pop_front()
+	var key := [kind, build.get_method(), args]
 	if not _meshes.has(key):
 		_sculpture.begin()
 		build.call()

@@ -1,6 +1,5 @@
 extends "res://art/item_window.gd"
 
-const Portrait = preload("res://art/portrait.gd")
 const Shop := preload("res://game/shop.gd")
 const NAMES := ["Schmied Raban", "Krämerin Enna"]
 const ROWS := 6
@@ -96,6 +95,7 @@ func _refresh() -> void:
 		_offers[row].visible = index < _items.size()
 		if _offers[row].visible:
 			var item := _items[index]
+			_prepare_item(item.id, item.grip)
 			_offers[row].accessibility_name = item.description()
 			if _mode == Mode.GRIPS:
 				_offers[row].accessibility_name += " · " + _location(item)
@@ -198,11 +198,9 @@ func _draw() -> void:
 			break
 		var item := _items[_page * ROWS + row]
 		var area := Rect2(Vector2(48, 196 + row * 66), Vector2(456, 61))
-		draw_rect(area, Color("18413e") if item == _selected else Color("17242a"))
-		if item == _selected:
-			draw_rect(area, MINT, false, 2)
+		inset(self, area, item == _selected)
 		var y := area.get_center().y
-		_icon(Vector2(86, y), item, 48)
+		_item_image(item.id, Vector2(86, y), Vector2(60, 49), item.grip)
 		if _mode == Mode.GRIPS:
 			_text(128, y - 4, item.title, 19, PAPER)
 			_text(128, y + 19, _location(item), 16, MUTED)
@@ -222,7 +220,7 @@ func _draw() -> void:
 
 
 func _grip_details() -> void:
-	_text(578, 165, "Waffengriff ändern", 23, GOLD, _serif)
+	_text(578, 165, "Waffengriff ändern", 30, GOLD, _heading)
 	if not _selected:
 		_text(578, 224, _receipt, 18, MINT)
 		_text(578, 300, "Wähle eine gewöhnliche Einhandwaffe", 19, PAPER)
@@ -246,7 +244,7 @@ func _grip_details() -> void:
 
 func _details() -> void:
 	var section := "Waffen und Rüstung" if _merchant == Shop.SMITH else "Tränke und Heilmittel"
-	_text(578, 165, "Dein Rucksack" if _mode == Mode.SELL else section, 23, GOLD, _serif)
+	_text(578, 165, "Dein Rucksack" if _mode == Mode.SELL else section, 30, GOLD, _heading)
 	if not _selected:
 		_text(578, 263, _receipt, 18, MINT)
 		if not _items.is_empty():
@@ -257,8 +255,8 @@ func _details() -> void:
 			_text(578, 386, "Dein Kauf liegt im Rucksack. Öffne ihn mit I.", 17, MUTED)
 		return
 	var item := _selected
-	_icon(Vector2(633, 237), item, 96)
-	_text(708, 225, item.title, 28, PAPER, _serif)
+	_item_image(item.id, Vector2(633, 237), Vector2(110, 96), item.grip)
+	_text(708, 225, item.title, 31, PAPER, _heading)
 	if item.slot == Loot.WEAPON:
 		_text(708, 265, _footprint(item) + "  ·  +%d Schaden" % item.damage, 18, MUTED)
 		_comparison(314, "Beim Anlegen", _weapon_values(item), item.slot)

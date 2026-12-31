@@ -4,14 +4,12 @@ signal dropped(item: Loot)
 
 const Fighter := preload("res://game/fighter.gd")
 const Skills := preload("res://game/skills.gd")
-const Portrait := preload("res://art/portrait.gd")
 const GRID := Vector2(48, 173)
 const CELL := 76
 const SLOTS := {Loot.WEAPON: "Waffe", Loot.ARMOR: "Rüstung"}
 
 var _hero: Fighter
 var _skills: Skills
-var _weapons: Dictionary[String, SubViewport] = {}
 var _allow_drop := true
 var _selected: Loot
 var _preview: Inventory
@@ -22,6 +20,7 @@ var _drop: Button
 
 
 func _ready() -> void:
+	_resolution = 1152
 	_detail_offset = Vector2(160, 0)
 	super()
 	_back = _button("Close", "Zurück   [I]", _detail_offset + Vector2(840, 41), Vector2(172, 48), close)
@@ -49,23 +48,19 @@ func open(inventory: Inventory, selected_item: Loot = null, hero: Fighter = null
 	_hero = hero
 	_skills = skills
 	_allow_drop = allow_drop
-	_prepare_weapon(Inventory.Calling.PROFILES[_pack.calling].weapon)
-	_prepare_weapon(_pack.weapon_id(), _pack.weapon_grip())
+	_prepare_item(Inventory.Calling.PROFILES[_pack.calling].weapon)
+	_prepare_item("tonic")
+	_prepare_item("mana")
+	for item: Loot in _pack.equipped.values():
+		_prepare_item(item.id, item.grip)
 	for item in _pack.bag:
-		if item.slot == Loot.WEAPON:
-			_prepare_weapon(item.id, item.grip)
+		_prepare_item(item.id, item.grip)
 	_present()
 	_select(selected_item)
 	if _equip.visible and not _equip.disabled:
 		_equip.grab_focus()
 	else:
 		_back.grab_focus()
-
-
-func _prepare_weapon(id: String, grip := "base") -> void:
-	var key := id + ":" + grip
-	if not _weapons.has(key):
-		_weapons[key] = Portrait.weapon(self, id, grip)
 
 
 func close() -> void:
@@ -205,64 +200,60 @@ func _draw() -> void:
 	if not _pack:
 		return
 	_window("Inventar")
-	_text(228, 76, "SPIEL PAUSIERT", 15, MUTED)
-	_text(432, 73, "Heiltrank  × %d" % _pack.tonics().size(), 18, PAPER)
-	_text(628, 73, "Mana  %d / %d" % [_skills.mana, Skills.MAX_MANA], 18, Color("abceff"))
+	_text(222, 73, "Spiel pausiert", 18, MUTED, _serif)
+	_item_image("tonic", Vector2(388, 66), Vector2(34, 36))
+	_item_image("mana", Vector2(574, 66), Vector2(34, 36))
+	_text(411, 73, "Heiltrank  × %d" % _pack.tonics().size(), 20, PAPER, _serif)
+	_text(598, 73, "Mana  %d / %d" % [_skills.mana, Skills.MAX_MANA], 20, Color("b2d7ff"), _serif)
 	_draw_pack()
 	_showcase()
 	draw_set_transform(_origin() + _detail_offset)
 	_draw_details()
 	draw_set_transform(Vector2.ZERO)
 	draw_rect(Rect2(0, size.y - 59, size.x, 59), BASE)
-	_text(size.x * 0.5 - 240, size.y - 24, "Schnellauswahl", 18, GOLD, _serif)
-
-
-func _weapon(id: String, grip: String, center: Vector2, area: Vector2) -> void:
-	var texture := _weapons[id + ":" + grip].get_texture()
-	var extent := texture.get_size()
-	extent *= minf(area.x / extent.x, area.y / extent.y)
-	var rect := Rect2(center - extent * 0.5, extent)
-	draw_texture_rect(texture, Rect2(rect.position + Vector2(2, 3), extent), false, Color("00000080"))
-	draw_texture_rect(texture, rect, false)
+	var rail := Vector2(size.x * 0.5 - 264, size.y - 59)
+	Tracery.bevel(self, Rect2(rail, Vector2(888, 58)), 9, HEADER, BASE, EDGE)
+	_text(rail.x + 19, rail.y + 37, "Schnellauswahl", 24, GOLD, _heading)
 
 
 func _showcase() -> void:
 	var center := Vector2(616, 398)
 	Tracery.window(self, Rect2(525, 127, 182, 504), Color("4a8684"))
 	Tracery.divider(self, Vector2(616, 641), 91)
-	if _selected and _selected.slot != Loot.WEAPON:
-		_icon(center, _selected, 156)
-	else:
-		var id := _selected.id if _selected else _pack.weapon_id()
-		var grip := _selected.grip if _selected else _pack.weapon_grip()
-		_weapon(id, grip, center, Vector2(174, 424))
+	var id := _selected.id if _selected else _pack.weapon_id()
+	var grip := _selected.grip if _selected else _pack.weapon_grip()
+	_item_image(id, center, Vector2(174, 424), grip)
 
 
 func _draw_pack() -> void:
-	_text(48, 155, "Rucksack", 24, PAPER, _serif)
+	_text(48, 155, "Rucksack", 31, GOLD, _heading)
+	Tracery.divider(self, Vector2(270, 147), 74)
+	var pack := Rect2(GRID, Vector2(Inventory.GRID) * CELL)
+	draw_rect(pack.grow(3), BASE)
+	Tracery.bevel(self, pack.grow(5), 6, Color.TRANSPARENT, Color.TRANSPARENT, EDGE)
 	for y in Inventory.GRID.y:
 		for x in Inventory.GRID.x:
 			var p := GRID + Vector2(x, y) * CELL
-			draw_rect(Rect2(p, Vector2.ONE * CELL).grow(-1), Color("27343b"), false)
+			var socket := Rect2(p, Vector2.ONE * CELL).grow(-2)
+			Tracery.bevel(self, socket, 6, Color("0d0c0f"), Color("211e22"), Color("483c32"))
+			Tracery.gem(self, socket.get_center(), 3, Color("4c4034"))
 	for item in _pack.bag:
 		var p := GRID + Vector2(_pack.bag[item]) * CELL
 		var area := Rect2(p, Vector2(item.size) * CELL).grow(-3)
 		_frame(area, item)
-		if item.slot == Loot.WEAPON:
-			_weapon(item.id, item.grip, area.get_center(), area.size * 0.9)
-		else:
-			_icon(area.get_center(), item, minf(area.size.y * 0.76, area.size.x * 1.1))
+		_item_image(item.id, area.get_center(), area.size * 0.9, item.grip)
 	var free := _pack.free_cells()
 	_text(356, 155, "1 Feld frei" if free == 1 else "%d Felder frei" % free, 18, MUTED)
-	_text(48, 525, "Angelegt", 24, PAPER, _serif)
+	_text(48, 525, "Angelegt", 31, GOLD, _heading)
+	Tracery.divider(self, Vector2(347, 517), 157)
 	for slot in SLOTS:
 		var p := _slot_pos(slot)
 		var item: Loot = _pack.equipped.get(slot)
 		_frame(Rect2(p, Vector2(222, 82)), item)
 		if slot == Loot.WEAPON:
-			_weapon(_pack.weapon_id(), _pack.weapon_grip(), p + Vector2(33, 41), Vector2(46, 68))
+			_item_image(_pack.weapon_id(), p + Vector2(33, 41), Vector2(46, 68), _pack.weapon_grip())
 		elif item:
-			_icon(p + Vector2(33, 41), item, 54)
+			_item_image(item.id, p + Vector2(33, 41), Vector2(54, 68))
 		if slot == Loot.WEAPON and not item:
 			var id := _pack.weapon_id()
 			var title: String = Loot.NAMES[id] if id else "Startklinge"
@@ -275,9 +266,14 @@ func _draw_pack() -> void:
 
 func _frame(area: Rect2, item: Loot) -> void:
 	var active := item and item == _selected
-	draw_rect(area, Color("18413e") if active else Color("17242a"))
-	draw_rect(area, MINT if active else EDGE, false, 3 if active else 1)
-	if item and item.rare:
+	var rare := item and item.rare
+	var rim := MINT if active else (GOLD if rare else BRASS)
+	var tint := Color("244f4c") if active else (Tracery.WINE if rare else Color("38302c"))
+	draw_rect(area, BASE)
+	Tracery.bevel(self, area, 7, tint, BASE, rim, 3 if active else 1)
+	if active:
+		Tracery.bevel(self, area.grow(-5), 5, Color.TRANSPARENT, Color.TRANSPARENT, rim)
+	if rare:
 		_icons.crown(area.position + Vector2(15, 15))
 	if item and _pack.quick_key(item):
 		var at := area.end - Vector2(23, 23)
@@ -288,19 +284,20 @@ func _frame(area: Rect2, item: Loot) -> void:
 func _draw_details() -> void:
 	if not _selected:
 		var id := _pack.weapon_id()
-		_text(578, 172, Loot.NAMES[id] if id else "Startklinge", 33, GOLD, _serif)
+		_text(578, 172, Loot.NAMES[id] if id else "Startklinge", 40, GOLD, _heading)
 		var grip := _pack.weapon_grip()
 		_text(578, 209, "Angelegt" if grip == "base" else "Angelegt · " + Loot.GRIPS[grip].name, 18, MUTED)
+		inset(self, Rect2(565, 230, 451, 94))
 		_text(578, 265, "Schaden", 19, MUTED)
 		_text(836, 265, str(_pack.damage()), 20, PAPER)
 		_text(578, 304, "Max. Leben", 19, MUTED)
 		_text(836, 304, str(_pack.max_hp()), 20, PAPER)
-		draw_line(Vector2(578, 335), Vector2(1000, 335), EDGE)
-		_text(578, 385, "Ausrüstung wechseln", 24, GOLD, _serif)
-		_text(578, 423, "Ein Klick vergleicht die Werte.", 18, PAPER)
-		_text(578, 455, "Doppelklick legt Waffen und Rüstung an.", 18, PAPER)
-		_text(578, 510, "Wähle ein Teil und drücke 2, 3 oder 4,", 18, PAPER)
-		_text(578, 542, "um es in die Schnellauswahl zu legen.", 18, PAPER)
+		_text(578, 385, "Ausrüstung wechseln", 30, GOLD, _heading)
+		_text(578, 423, "Ein Klick vergleicht die Werte.", 20, PAPER, _serif)
+		_text(578, 455, "Doppelklick legt Waffen und Rüstung an.", 20, PAPER, _serif)
+		Tracery.divider(self, Vector2(789, 481), 208)
+		_text(578, 520, "Wähle ein Teil und drücke 2, 3 oder 4,", 20, PAPER, _serif)
+		_text(578, 549, "um es in die Schnellauswahl zu legen.", 20, PAPER, _serif)
 		_text(578, 585, "[1] Grundwaffe    [5] Heiltrank    [6] Manatrank", 16, MINT)
 		_text(578, 628, _notice, 17, MINT)
 		return
@@ -316,7 +313,7 @@ func _draw_details() -> void:
 	elif _selected.rare:
 		var trait_name := "Scharf" if _selected.slot == Loot.WEAPON else "Gefüttert"
 		quality = "Selten  ·  %s +%d" % [trait_name, _selected.bonus]
-	_text(578, 172, _selected.title, 33, GOLD, _serif)
+	_text(578, 172, _selected.title, 40, GOLD, _heading)
 	_text(578, 209, quality + "  ·  " + _footprint(_selected), 18, PAPER)
 	if _selected.mana:
 		_text(578, 247, "Füllt bis zu %d Mana auf" % _selected.mana, 19, MINT)

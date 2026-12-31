@@ -2,6 +2,9 @@ extends RefCounted
 
 const Resident = preload("res://art/resident.gd")
 const Figure = preload("res://art/figure.gd")
+const Loot = preload("res://game/loot.gd")
+const Models = preload("res://art/models.gd")
+const DROPS = preload("res://art/drops.glb")
 const RIM := [Color("ff9454"), Color("8ed6ab"), Color("9abdef"), Color("9ee8bf"), Color("cdb8ff")]
 
 
@@ -45,23 +48,38 @@ static func resident(host: Control, role: Resident.Role) -> SubViewport:
 	return view
 
 
-static func weapon(host: Control, id: String, grip := "base") -> SubViewport:
-	# Die Aufnahme verwendet dasselbe Netz und Material wie der Pilger.
+static func _equipment(id: String, grip: String, weapon: bool) -> MeshInstance3D:
 	var actor := Figure.new(false)
-	actor.equip(id, "", grip)
-	var model := actor._weapon
+	actor.equip(id if weapon else "", "" if weapon else id, grip)
+	var model := actor._weapon if weapon else actor._worn
 	model.get_parent().remove_child(model)
 	actor.free()
-	# Die Schneide einer Axt steht quer zur Parierstange eines Schwerts.
-	var sideways := id in ["hatchet", "greataxe", "cleaver", "maul", "mallet", "pike", "halberd"]
-	var yaw := -1.26 if sideways else 0.26
-	model.basis = Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, PI / 2)
+	if weapon:
+		# Die Schneide einer Axt steht quer zur Parierstange eines Schwerts.
+		var sideways := id in ["hatchet", "greataxe", "cleaver", "maul", "mallet", "pike", "halberd"]
+		model.basis = Basis(Vector3.UP, -1.26 if sideways else 0.26) * Basis(Vector3.RIGHT, PI / 2)
+	else:
+		model.basis = Basis(Vector3.UP, 0.23 if id in Figure.Armor.CLOAKS else PI + 0.35)
+	return model
+
+
+static func item(host: Control, id: String, grip: String, resolution: int) -> SubViewport:
+	var weapon := id.is_empty() or id in Loot.STRIKES
+	var model: MeshInstance3D
+	if id in ["tonic", "mana"]:
+		model = MeshInstance3D.new()
+		model.mesh = Models.mesh(DROPS, "Mana" if id == "mana" else "Healing")
+		model.material_override = Models.Sculpture.raiment()
+	else:
+		model = _equipment(id, grip, weapon)
 	var bounds := Transform3D(model.basis, Vector3.ZERO) * model.get_aabb()
 	model.position = -bounds.get_center()
 	var height := bounds.size.y * 1.04
-	var pixels := Vector2i(ceili(1152 * bounds.size.x * 1.08 / height), 1152)
+	# Nur die langen Waffen füllen die ganze Höhe des Spitzbogens aus.
+	var rows := resolution if weapon else mini(resolution, 512)
+	var pixels := Vector2i(ceili(rows * bounds.size.x * 1.08 / height), rows)
 	var view := render(host, model, pixels, Color("a6ddff"), height, 0.0, 0.0)
-	view.name = "Weapon_" + id + ("" if grip == "base" else "_" + grip)
+	view.name = ("Weapon_" if weapon else "Item_") + id + ("" if grip == "base" else "_" + grip)
 	return view
 
 

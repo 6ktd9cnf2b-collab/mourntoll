@@ -4,12 +4,15 @@ signal closed
 signal changed
 
 const ItemIcon := preload("res://art/item_icon.gd")
+const Portrait := preload("res://art/portrait.gd")
 const Inventory := preload("res://game/inventory.gd")
 const Loot := preload("res://game/loot.gd")
 const FRAME := Vector2(1060, 680)
 
 var _pack: Inventory
 var _icons := ItemIcon.new(self)
+var _pictures: Dictionary[String, SubViewport] = {}
+var _resolution := 256
 var _back: Button
 var _positions: Dictionary[Button, Vector2] = {}
 var _detail_offset := Vector2.ZERO
@@ -45,7 +48,11 @@ func _origin() -> Vector2:
 
 func _window(title: String, title_x := 46) -> void:
 	_draw_dialog(Rect2(_origin(), FRAME + _detail_offset), title, false, SHADE, title_x)
-	_text(658 + _detail_offset.x, 73, "%d Gold" % _pack.gold, 21, GOLD)
+	var coin := Vector2(640 + _detail_offset.x, 66)
+	draw_circle(coin, 10, GOLD, true, -1, true)
+	draw_circle(coin, 8, EDGE, true, -1, true)
+	Tracery.gem(self, coin, 6, GOLD)
+	_text(658 + _detail_offset.x, 73, "%d Gold" % _pack.gold, 21, GOLD, _serif)
 
 
 func _text(x: float, y: float, text: String, height: int, color: Color,
@@ -77,7 +84,7 @@ func _effects(y: int, weapon: Loot) -> void:
 
 
 func _comparison(y: int, action: String, after: Inventory, slot: String) -> int:
-	_text(578, y, action, 19, GOLD)
+	_text(578, y, action, 21, GOLD, _serif)
 	_text(756, y, "Jetzt", 16, MUTED)
 	_text(840, y, "Dann", 16, MUTED)
 	draw_line(Vector2(578, y + 12), Vector2(1000, y + 12), EDGE)
@@ -110,9 +117,27 @@ func _row(y: int, label: String, current: float, after: float,
 		_text(930, y, delta, height, ink)
 
 
-func _icon(p: Vector2, item: Loot, height: float) -> void:
-	_icons.draw(item.symbol, _origin() + p, height)
-	draw_set_transform(_origin())
+func _prepare_item(id: String, grip := "base") -> void:
+	if id and Loot.TEMPLATES[id].slot == Loot.CONSUMABLE and id not in ["tonic", "mana"]:
+		return
+	var key := id + ":" + grip
+	if not _pictures.has(key):
+		_pictures[key] = Portrait.item(self, id, grip, _resolution)
+
+
+func _item_image(id: String, center: Vector2, area: Vector2, grip := "base") -> void:
+	var view := _pictures.get(id + ":" + grip) as SubViewport
+	if not view:
+		# Salben und Elixiere haben je ein eigenes Zeichen, aber kein eigenes Bodenmodell.
+		_icons.draw(Loot.TEMPLATES[id].symbol, _origin() + center, minf(area.x, area.y))
+		draw_set_transform(_origin())
+		return
+	var texture := view.get_texture()
+	var extent := texture.get_size()
+	extent *= minf(area.x / extent.x, area.y / extent.y)
+	var rect := Rect2(center - extent * 0.5, extent)
+	draw_texture_rect(texture, Rect2(rect.position + Vector2(2, 3), extent), false, Color("00000080"))
+	draw_texture_rect(texture, rect, false)
 
 
 func _footprint(item: Loot) -> String:

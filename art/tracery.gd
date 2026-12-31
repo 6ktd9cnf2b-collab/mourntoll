@@ -84,7 +84,8 @@ static func rose(canvas: CanvasItem, center: Vector2, radius: float, tint: Color
 		var transform := Transform2D(i * TAU / 8, Vector2.ONE * radius, 0, center)
 		var points := transform * petal
 		var light := tint if i % 2 == 0 else tint.darkened(0.45)
-		canvas.draw_colored_polygon(points, light)
+		canvas.draw_polygon(points, PackedColorArray([light, light.darkened(0.35), light,
+			light.lightened(0.12), light, light.darkened(0.35)]))
 		points.append(points[0])
 		canvas.draw_polyline(points, EDGE, 1, true)
 	gem(canvas, center, radius * 0.21, BRASS)
@@ -120,15 +121,18 @@ static func window(canvas: CanvasItem, box: Rect2, tint: Color) -> void:
 	var lancet := Rect2(inner.position.x + 5, y, inner.size.x * 0.5 - 8, inner.end.y - y)
 	for side in 2:
 		var pane := _arch(lancet)
-		canvas.draw_colored_polygon(pane.slice(0, -1), tint.darkened(0.58))
+		canvas.draw_colored_polygon(pane.slice(0, -1), tint.darkened(0.68))
 		canvas.draw_polyline(pane, EDGE, 1.5, true)
 		var step := lancet.size.x * 0.55
 		var at := Vector2(lancet.get_center().x, lancet.position.y + lancet.size.x * 0.8)
 		while at.y + step < lancet.end.y:
 			var x := Vector2.RIGHT * lancet.size.x * 0.5
 			var h := Vector2.DOWN * step
-			canvas.draw_polyline(PackedVector2Array([at - x, at + h, at + x, at - h, at - x]),
-				Color(BASE, 0.65), 2, true)
+			var diamond := PackedVector2Array([at - x, at + h, at + x, at - h])
+			var light := tint.darkened(0.46)
+			canvas.draw_polygon(diamond, PackedColorArray([light, tint.darkened(0.78), light, tint.darkened(0.63)]))
+			diamond.append(diamond[0])
+			canvas.draw_polyline(diamond, BASE, 2, true)
 			at.y += step * 2
 		lancet.position.x += lancet.size.x + 6
 	rose(canvas, Vector2(inner.get_center().x, y - radius * 0.75), radius, tint.darkened(0.3))

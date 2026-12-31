@@ -25,6 +25,18 @@ func run(check: Callable) -> void:
 	var mail := Figure.new(true, "warden")
 	check.call(mail._chest.mesh != hero._chest.mesh and mail._weapon_arm.mesh != mail._off_arm.mesh,
 		"Geteilte Netze unterscheiden Figur und Waffenhand")
+	var gnome := Figure.new(true, "gnome")
+	var vampire := Figure.new(true, "vampire")
+	for i in 2:
+		check.call(gnome._forearms[i].mesh == hero._forearms[i].mesh
+			and gnome._forearms[i].material_override != hero._forearms[i].material_override,
+			"Panzerhandschuhe teilen ihre Form und blitzen getrennt")
+		check.call(vampire._legs[i].mesh == hero._legs[i].mesh
+			and vampire._boots[i].mesh == hero._boots[i].mesh
+			and gnome._feet[i].mesh == hero._feet[i].mesh,
+			"Hüfte, Knie und Knöchel greifen auf gemeinsame Beinmodelle zu")
+	gnome.free()
+	vampire.free()
 	mail.free()
 	hero.free()
 	second.free()

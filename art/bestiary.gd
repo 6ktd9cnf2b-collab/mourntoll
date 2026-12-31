@@ -88,8 +88,9 @@ static func _limbs(f, role: String) -> void:
 			f._feet.append(foot)
 		var arm: MeshInstance3D
 		if role == "Gnome":
-			arm = f._joint(f._chest, Vector3.ZERO, f._sleeve.bind(side))
-			f._forearms.append(f._joint(f._chest, Vector3.ZERO, f._gauntlet.bind(side)))
+			var hand := "Right" if side < 0 else "Left"
+			arm = f._part(f._chest, hand + "Sleeve")
+			f._forearms.append(f._part(f._chest, hand + "Gauntlet"))
 		else:
 			arm = Wardrobe.attach(f._chest, role + "Arm", f._material)
 			f._forearms.append(Wardrobe.attach(f._chest, role + "Hand", f._material))

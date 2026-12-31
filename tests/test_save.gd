@@ -32,6 +32,7 @@ func run(check: Callable) -> void:
 	_files(data, check)
 	_old_levels(data, check)
 	_old_generator(check)
+	_old_junction(check)
 	_bad_levels(check)
 	_finale(check)
 	_journey(trip, check)
@@ -106,6 +107,20 @@ func _old_generator(check: Callable) -> void:
 		"Generator 1 behält Trennwand, Bodenfund und Versionsnummer beim erneuten Speichern")
 	data.level.generator = 2
 	check.call(Checkpoint.decode(data) == null, "Generator 2 weist den Fund im Fels zurück")
+
+
+func _old_junction(check: Callable) -> void:
+	for version in [3, 4]:
+		var trip := Journey.new(1873)
+		trip.depart(version)
+		trip.run.restore(Dungeon.HUB, [Dungeon.ENTRY], false, 100)
+		trip.run.ground()[Loot.make("tonic")] = Vector2(18, 0)
+		var saved := Checkpoint.encode(trip)
+		var restored := Checkpoint.decode(saved)
+		check.call(restored and restored.run.game.room.bounds.size == Vector2(40, 32)
+			and Checkpoint.encode(restored) == saved, "Alte Wegscheide mit Randfund in Generator %d" % version)
+		saved.level.generator = Dungeon.VERSION
+		check.call(not Checkpoint.decode(saved), "Auf der kürzeren Wegscheide liegt der Fund außerhalb")
 
 
 func _return_trip(trip: Journey, check: Callable) -> void:

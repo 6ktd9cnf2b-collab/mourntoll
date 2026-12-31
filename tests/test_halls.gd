@@ -19,7 +19,7 @@ func run(check: Callable) -> void:
 				var point := run.threshold(destination)
 				check.call(not room.path(spawn, point).is_empty() and point.length() > 8,
 					"Ebene %d, Raum %d führt bis zur entfernten Schwelle %d" % [depth, index, destination])
-			var reach := 18.0 if index == Dungeon.HUB else (10.0 if index == Dungeon.CACHE else 14.0)
+			var reach := room.bounds.end.x - 2.0
 			check.call(not room.path(spawn, Vector2(reach, 0)).is_empty()
 				and not room.path(spawn, Vector2(-reach, 0)).is_empty(),
 				"Beide Seitenschiffe in Raum %d auf Ebene %d sind begehbar" % [index, depth])
@@ -27,7 +27,27 @@ func run(check: Callable) -> void:
 				check.call(room.bounds.encloses(block) and not room.walkable(block.get_center()),
 					"Der Aufbau bei %s liegt in der Halle und sperrt den Weg" % block.get_center())
 		_entrance(run.plan, depth, check)
+	_crossings(check)
 	await _camera(check)
+
+
+func _crossings(check: Callable) -> void:
+	for value in range(1873, 1905):
+		var run := Descent.new(value)
+		for depth in Descent.DEPTHS:
+			run.depth = depth
+			run.restore(Dungeon.HUB, [Dungeon.ENTRY], false, 100)
+			var connected := run.connections().size() == 3 and run.game.room.hall.wells.size() == 2
+			for index in run.connections():
+				connected = connected and not run.game.room.path(run.game.hero_pos, run.threshold(index)).is_empty()
+			check.call(connected, "Alle drei Abzweige und beide Brunnen bei Seed %d, Ebene %d" % [value, depth])
+			var moving := run.travel(Dungeon.EXIT)
+			for tick in 306:
+				if run.current == Dungeon.EXIT:
+					break
+				run.advance(1.0 / 60.0)
+			check.call(moving and run.current == Dungeon.EXIT,
+				"In höchstens 5,1 Sekunden durch die Wegscheide bei Seed %d, Ebene %d" % [value, depth])
 
 
 func _entrance(plan: Dungeon, depth: int, check: Callable) -> void:

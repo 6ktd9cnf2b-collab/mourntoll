@@ -6,7 +6,7 @@ const Effects = preload("res://audio/effects.gd")
 func run(check: Callable) -> void:
 	var sounds := []
 	var brightness := {}
-	for place in range(-1, 4):
+	for place in range(-1, 7):
 		var clip := Effects.ambience(place)
 		var data := clip.data
 		check.call(clip == Effects.ambience(place), "Ort %d verwendet denselben Audiostream erneut" % place)
@@ -21,6 +21,52 @@ func run(check: Callable) -> void:
 	check.call(Effects.ambience(99) == Effects.ambience(0), "Unbekannte Orte verwenden die Krypta")
 	check.call(brightness[3] < brightness[0] and brightness[2] > brightness[0],
 		"Die Glockenkammer klingt dunkler, die Gießerei heller als die Krypta")
+	await _expeditions(check)
+
+
+func _expeditions(check: Callable) -> void:
+	var scene := preload("res://game/duel.tscn").instantiate()
+	var tree: SceneTree = Engine.get_main_loop()
+	scene.sound.levels.path = "user://test-wilderness-%d.audio" % Time.get_ticks_usec()
+	scene.store.path = scene.sound.levels.path + ".json"
+	tree.root.add_child(scene)
+	scene.set_physics_process(false)
+	var room := scene.sound.get_node("room") as AudioStreamPlayer3D
+	var trap := scene.sound.get_node_or_null("trap") as AudioStreamPlayer3D
+	var places := {"fen": 4, "frost": 5, "grove": 6}
+	for id: String in places:
+		var trip := preload("res://game/journey.gd").new(1873)
+		trip.returned = true
+		trip.freed.assign(["fen", "frost"])
+		trip.explore(id)
+		scene.journey = trip
+		scene._begin()
+		check.call(room.playing and room.stream == Effects.ambience(places[id])
+			and room.stream != Effects.ambience(0), "Eigene Kulisse beim Betreten von " + id)
+		if not trap:
+			check.call(false, "Getrenntes Signal beim ersten Aufleuchten der Falle")
+			continue
+		var game := trip.run.game
+		game.alert = true
+		var hazard := trip.run.hazard
+		hazard.advance(1.3, game, false)
+		var center := Vector3(game.hero_pos.x, 0, game.hero_pos.y)
+		check.call(trap.playing and trap.position == center, "Vorwarnung am Ort der Falle")
+		scene.sound.play(&"warn", game.hero_pos)
+		check.call(trap.playing and scene.sound.get_node("warn").playing, "Gegnersignal bleibt hörbar")
+		trap.stop()
+		hazard.advance(0.35, game, false)
+		check.call(not trap.playing, "Keine Wiederholung während einer Warnung")
+		hazard.advance(1.4, game, true)
+		hazard.advance(hazard.RESET, game, true)
+		check.call(hazard.warning and not trap.playing, "Mit Schutz bleibt das Signal aus")
+		scene.sound.muted = true
+		hazard.advance(1.7, game, false)
+		hazard.advance(hazard.RESET, game, false)
+		check.call(hazard.warning and not trap.playing, "Stumm bleiben die Hinweise am Boden")
+		scene.sound.muted = false
+	scene.free()
+	await tree.process_frame
 
 
 func _measure(data: PackedByteArray, place: int, check: Callable) -> float:

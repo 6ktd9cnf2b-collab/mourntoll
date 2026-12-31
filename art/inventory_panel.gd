@@ -145,6 +145,14 @@ func _draw_pack() -> void:
 		_frame(Rect2(p, Vector2(222, 82)), item)
 		if item:
 			_icon(p + Vector2(33, 41), item, 54)
+		if slot == Loot.WEAPON and not item:
+			var id := _pack.weapon_id()
+			var title: String = Loot.NAMES[id] if id else "Startklinge"
+			_icons.draw(Loot.TEMPLATES[id].symbol if id else 0, _origin() + p + Vector2(33, 41), 54)
+			draw_set_transform(_origin())
+			_text(p.x + 65, p.y + 32, "Grundwaffe", 16, GOLD)
+			_text(p.x + 65, p.y + 59, title, 17, PAPER)
+			continue
 		_text(p.x + 65, p.y + 32, SLOTS[slot], 16, GOLD)
 		_text(p.x + 65, p.y + 59, item.title if item else "Frei", 17, PAPER)
 

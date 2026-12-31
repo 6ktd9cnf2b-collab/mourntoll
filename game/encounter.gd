@@ -201,9 +201,9 @@ func advance(delta: float) -> void:
 	if holding and not attacking and warden.hp > 0:
 		_continue_chain()
 	if attacking and not guarding:
-		_approach_target((COUNTER_SPEED if hero.counter else HERO_SPEED) * delta)
+		_approach_target((COUNTER_SPEED if hero.counter else HERO_SPEED * hero.pace) * delta)
 	elif not route.is_empty():
-		hero_pos = _follow(hero_pos, route, HERO_SPEED * delta)
+		hero_pos = _follow(hero_pos, route, HERO_SPEED * hero.pace * delta)
 
 	if warden.hp == 0:
 		hero.advance(delta, warden, INF, false)

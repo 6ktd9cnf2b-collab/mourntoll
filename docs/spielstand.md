@@ -9,7 +9,7 @@ neue Reise im Dorf den bisherigen Fortschritt ersetzt.
 | Zeitpunkt | Sicherer Stand |
 | --- | --- |
 | Neues Spiel | Dorfplatz mit Startausrüstung, Wuchtstoß und 30 Münzen |
-| Im Dorf | Nach Gespräch, Handel und Änderungen im Inventar oder an der Fähigkeit |
+| Im Dorf | Nach Klassenwechsel, Gespräch, Handel und Änderungen im Inventar oder an der Fähigkeit |
 | Raum- oder Ebenenwechsel | Am sicheren Eintrittspunkt des jeweiligen Raums |
 | Während eines laufenden Kampfes | Stand vor dem Kampf, einschließlich der damals vorhandenen Heilmittel |
 | Sieg über die letzte Gruppe im Raum | Geräumter Raum, Erfahrung, Münzen und gegebenenfalls ein Fund am Boden |
@@ -58,8 +58,10 @@ passende Spielfassung. **Ohne Speichern spielen** lässt die Dateien unberührt.
 
 ## Datenformat
 
-[Version 4](../game/checkpoint.gd) ist JSON. `hero` bezeichnet den Pilger
-(`pilgrim`), `quest` den Auftrag (`find_bell`). `completed` hält den Sieg
+[Version 5](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
+(`pilgrim`, `sentinel` oder `ranger`). Spielstände bis Version 4 führen
+den Pilger fort. Die Klassenfähigkeit und die maximale Lebenszahl müssen
+zur Klasse passen. `quest` bezeichnet den Auftrag (`find_bell`). `completed` hält den Sieg
 über den Erzgießer fest. `returned` und `spoke` beschreiben Rückkehr und
 Gespräch. `xp` bestimmt die freigeschalteten Fähigkeiten. `active` ist die
 ID der gewählten Fähigkeit. `gold` enthält die Münzen. Jeder Gegenstand
@@ -83,7 +85,7 @@ Säulen und Trennwände. **v2** verwendet versetzte Felsinseln im Salzstollen
 und einen freien Mittelgang zwischen den Öfen der Glutgießerei. In beiden
 Fällen bleiben die 16 × 14 Meter großen Räume und alle Bodenfunde bis zur
 Rückkehr ins Dorf erhalten. Beim nächsten Aufbruch gilt **v3** mit den
-[großen Hallen](raumteile.md). Die Datei bleibt im Speicherformat 4.
+[großen Hallen](raumteile.md). Der nächste Speichervorgang verwendet Format 5.
 
 Spielstände der Versionen 1 und 2 setzen den bisherigen Abstieg auf Ebene
 eins fort. Besuchte Räume und Funde bleiben erhalten. Die beiden tieferen
@@ -91,4 +93,4 @@ Ebenen entstehen mit ihren eigenen Funden. Bei Version 1 fehlen Angaben
 zur aktiven Fähigkeit und zum Gespräch. Dann gelten Wuchtstoß und ein
 ausstehendes Gespräch. Version 3 behält alle drei Ebenen und den aktuellen
 Raum. Bei allen drei älteren Versionen ist der Auftrag noch offen.
-Erst beim nächsten Speichern entsteht Version 4.
+Ab Version 4 bleibt ein bereits abgeschlossener Auftrag erhalten.

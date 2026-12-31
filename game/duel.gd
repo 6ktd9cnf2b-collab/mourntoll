@@ -44,6 +44,7 @@ var panel := InventoryPanel.new()
 var menu := EntryPanel.new()
 var shop := ShopPanel.new()
 var skills := SkillsPanel.new()
+var callings := preload("res://art/calling_panel.gd").new()
 var village := Village.new()
 var _town := Encounter.new()
 var _target := Vector2.INF
@@ -73,6 +74,10 @@ func _ready() -> void:
 	warden.name = "Warden"
 	for node in [village, hero, warden, sound, menu, threat, volley, bursts, props]:
 		add_child(node)
+	$HUD.add_child(callings)
+	callings.visibility_changed.connect(_pause)
+	callings.chosen.connect(_choose_calling)
+	$HUD.calling_requested.connect(_toggle_callings)
 	$HUD.add_child(pause_menu)
 	pause_menu.visibility_changed.connect(_pause)
 	pause_menu.sound_requested.connect(_open_mixer)
@@ -376,12 +381,14 @@ func _change() -> void:
 func _dress() -> void:
 	var weapon: Loot = journey.inventory.equipped.get(Loot.WEAPON)
 	var armor: Loot = journey.inventory.equipped.get(Loot.ARMOR)
-	hero.equip(weapon.id if weapon else "", armor.id if armor else "")
+	hero.set_calling(journey.inventory.calling)
+	hero.equip(journey.inventory.weapon_id(), armor.id if armor else "")
 	hero.rare_weapon = weapon != null and weapon.rare
 
 
 func _paused() -> bool:
-	return pause_menu.visible or mixer.visible or menu.visible or shop.visible or skills.visible or panel.visible
+	return (pause_menu.visible or mixer.visible or menu.visible or shop.visible
+		or skills.visible or panel.visible or callings.visible)
 
 
 func _pause() -> void:
@@ -389,6 +396,21 @@ func _pause() -> void:
 		game.release()
 	sound.suspend(_paused() and not mixer.visible)
 	$HUD.block_controls(_paused())
+
+
+func _toggle_callings() -> void:
+	if callings.visible:
+		callings.close()
+	elif in_village() and not _paused():
+		callings.open(journey.inventory.calling)
+
+
+func _choose_calling(id: String) -> void:
+	if not journey.choose_calling(id):
+		return
+	_change()
+	$HUD.reset(journey, game, camera)
+	$HUD.notice("%s   ·   %s   [Q]" % [Journey.Calling.NAMES[id], journey.skills.title()])
 
 
 func _toggle_bag() -> void:
@@ -476,14 +498,14 @@ func _cast() -> void:
 	var targets: Array[Vector3] = []
 	for i in game.hits:
 		targets.append(_figures[i].position)
-		if id == "banish":
+		if id in ["banish", "bastion"]:
 			_figures[i].interrupt()
 		_hit(i, &"hit", i == selected)
 		if id == "smash" and game.enemies[i].fighter.hp == 0:
 			_figures[i].death_mode = Collapse.Mode.HURL
 	if not targets.is_empty():
 		effect.position = _figures[selected].position + Vector3.UP * 0.1
-	if id in ["smash", "judgment"]:
+	if id in ["smash", "judgment", "bastion"]:
 		_impact(effect.position)
 		props.strike(game.hero_pos, journey.skills.ACTIONS[id].reach)
 	var reach: float = journey.skills.ACTIONS[id].reach
@@ -545,10 +567,12 @@ func _input(event: InputEvent) -> void:
 		if not _paused():
 			_open_pause()
 		else:
-			for window in [panel, skills, menu, shop, pause_menu]:
+			for window in [panel, skills, menu, shop, pause_menu, callings]:
 				if window.visible:
 					window.close()
 					break
+	elif event.keycode == KEY_C:
+		_toggle_callings()
 	elif event.keycode == KEY_I:
 		_toggle_bag()
 	elif event.keycode == KEY_K:
@@ -688,10 +712,10 @@ func _physics_process(delta: float) -> void:
 				bursts.impact(figure.kind, figure.position, Vector3.ZERO, true)
 		game.wrath.hits.clear()
 	if descent and not game.hits.is_empty():
-		var weapon: Loot = journey.inventory.equipped.get(Loot.WEAPON)
+		var cue: StringName = journey.inventory.strike().get("impact", &"blade")
 		var source := hero.position
 		for i in game.hits:
-			_hit(i, Loot.STRIKES[weapon.id].impact if weapon else &"blade", i == game.hits[0])
+			_hit(i, cue, i == game.hits[0])
 			if hero.trail.element == "storm":
 				var target := _figures[i].position
 				bursts.add("arc", source + Vector3.UP, target - source, 0.32 if hero.rare_weapon else 0.21)

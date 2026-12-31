@@ -58,7 +58,7 @@ func _old_levels(data: Dictionary, check: Callable) -> void:
 			and trip.skills.active == ("smash" if version == 1 else "banish") and trip.spoke == (version == 2),
 			"Version %d erhält Raum, Lebenspunkte, Gespräch und Fortschritt" % version)
 		var saved := Checkpoint.encode(trip)
-		check.call(saved.version == 4 and not saved.completed
+		check.call(saved.version == Checkpoint.VERSION and not saved.completed
 			and saved.level.depth == 0 and saved.level.floors.size() == 3,
 			"Version %d wird auf der ersten von drei Ebenen fortgesetzt" % version)
 		check.call(saved.level.floors[0].ground == old.level.ground
@@ -167,7 +167,7 @@ func _finale(check: Callable) -> void:
 		state.visited = ["entry", "junction", "shaft"]
 	trip = Checkpoint.decode(old)
 	var gate := Checkpoint.encode(trip)
-	check.call(gate.version == 4 and not gate.completed and gate.level == old.level,
+	check.call(gate.version == Checkpoint.VERSION and not gate.completed and gate.level == old.level,
 		"Version 3 bleibt am geöffneten Glockentor mit allen Funden und offenem Auftrag")
 	check.call(Pilgrim.visit(trip.run, Dungeon.CHAMBER), "Der alte Spielstand führt in die Glockenkammer")
 	var chamber := Checkpoint.encode(trip)

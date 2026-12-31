@@ -2,6 +2,7 @@ extends Node3D
 
 signal footfall
 
+const Calling = preload("res://game/calling.gd")
 const Weapon = preload("res://art/weapon.gd")
 const Armor = preload("res://art/armor.gd")
 const Hammer = preload("res://art/hammer.gd")
@@ -39,6 +40,8 @@ const HEIGHTS := {
 const ELBOW := Vector3(0.06, -0.15, -0.31)
 const GRIP := Vector3(0, -0.39, -0.27)
 
+var crest: MeshInstance3D
+var _calling := Calling.PILGRIM
 var anatomy: Anatomy
 var _remains: Collapse
 var kind: String
@@ -201,6 +204,42 @@ func _glow_eyes() -> void:
 				Vector3(0.028, 0.012, 0.019), eyes[kind])
 
 
+func set_calling(id: String) -> void:
+	if kind != "hero" or id == _calling:
+		return
+	_calling = id
+	if crest:
+		crest.free()
+		crest = null
+	var livery := Color.TRANSPARENT
+	if id != Calling.PILGRIM:
+		livery = Color("99332b") if id == Calling.SENTINEL else Color("4c8c59")
+		crest = _joint(_wardrobe.neck, Vector3.ZERO, _class_crest.bind(id))
+		crest.visible = armor_id not in Armor.HELMETS
+	_material.set_shader_parameter("livery", livery)
+
+
+func _class_crest(id: String) -> void:
+	# Geschmiedete Schwingen und das kurze, gegabelte Geweih folgen der Kopfdrehung.
+	for side: int in [-1, 1]:
+		var root := Vector3(0.124 * side, 0.17, 0.024)
+		if id == Calling.SENTINEL:
+			_span(root, root + Vector3.RIGHT * side * 0.052, 0.092, 0.063, GOLD)
+			for i in 4:
+				var base := root + Vector3(side * 0.019, 0, (i - 1) * 0.048)
+				var feather := base + Vector3(side * 0.099, 0.15 - i * 0.03, 0.078)
+				_span(base, feather, 0.036, 0.048, STEEL, 0.56, 6)
+				_span(feather, feather + Vector3(side * 0.036, 0.119, 0.064), 0.048, 0.002, SILVER, 0.56, 6)
+		else:
+			var fork := root + Vector3(side * 0.115, 0.089, 0.041)
+			var bend := fork + Vector3(side * 0.093, 0.14, 0.053)
+			_span(root, fork, 0.043, 0.03, BRONZE)
+			_span(fork, bend, 0.03, 0.019, GOLD)
+			_span(bend, bend + Vector3(-side * 0.034, 0.146, -0.035), 0.019, 0.002, IVORY)
+			_span(fork, fork + Vector3(-side * 0.009, 0.166, -0.071), 0.023, 0.002, IVORY)
+			_span(bend, bend + Vector3(side * 0.08, 0.077, 0.038), 0.016, 0.002, GOLD)
+
+
 func equip(weapon: String, armor: String) -> void:
 	if kind != "hero" or (_weapon and weapon == weapon_id and armor == armor_id):
 		return
@@ -224,6 +263,8 @@ func equip(weapon: String, armor: String) -> void:
 			_worn = null
 		armor_id = armor
 		_hood.visible = armor not in Armor.HELMETS
+		if crest:
+			crest.visible = _hood.visible
 		_cloak.visible = armor not in Armor.CLOAKS
 		_wardrobe.dress(armor)
 		if armor in Armor.HELMETS:
@@ -642,13 +683,13 @@ func _crest() -> void:
 		var rivet := pivot + Vector3(sin(0.345 * i) * 0.193, 0.881, -cos(0.345 * i) * 0.188)
 		_sculpture.oval(rivet, Vector3.ONE * 0.009, BRONZE, Sculpture.TRIM, 8)
 	for feather in range(-2, 3):
-		var crest := Vector3(0.018 * feather, 1.117, 0)
+		var quill := Vector3(0.018 * feather, 1.117, 0)
 		for i in range(1, 10):
 			var angle := i * 0.281
 			var plume := Vector3(0.026 * feather, 1.12 + 0.234 * sin(angle * 1.8), 0.369 * (1.0 - cos(angle)))
 			var r := 0.046 - 0.004 * i
-			_span(crest, plume, r + 0.005, r, RUST, 1.6)
-			crest = plume
+			_span(quill, plume, r + 0.005, r, RUST, 1.6)
+			quill = plume
 
 
 func _vestments() -> void:

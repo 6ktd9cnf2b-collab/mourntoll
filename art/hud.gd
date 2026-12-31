@@ -6,6 +6,7 @@ signal sound_requested
 signal skills_requested
 signal cast_requested
 signal wrath_requested
+signal calling_requested
 signal pause_requested
 
 const Dialog = preload("res://art/dialog.gd")
@@ -36,6 +37,7 @@ var _bag: Button
 var _skills: Button
 var _cast: Button
 var _wrath: Button
+var _calling: Button
 var _pause: Button
 var _journey: Journey
 var save_failed := false
@@ -77,6 +79,8 @@ func _ready() -> void:
 	_cast.pressed.connect(func(): cast_requested.emit())
 	_wrath = _control("Wrath", "[G]   Glockenzorn", Vector2(231, 44))
 	_wrath.pressed.connect(func(): wrath_requested.emit())
+	_calling = _control("Calling", "", Vector2(260, 44))
+	_calling.pressed.connect(func(): calling_requested.emit())
 	_wrath.hide()
 	set_muted(false)
 	resized.connect(_layout)
@@ -90,6 +94,7 @@ func _layout() -> void:
 		button.position = Vector2(left, size.y - 63)
 		left += button.size.x + 7
 	_cast.position = _bag.position - Vector2(0, 51)
+	_calling.position = _bag.position - Vector2(0, 51)
 	_wrath.position = Vector2(109, size.y - 176)
 
 
@@ -127,6 +132,8 @@ func reset(journey: Journey, game: Encounter, camera: Camera3D) -> void:
 	_bag.show()
 	_skills.show()
 	_cast.visible = _run != null and _run.guarded()
+	_calling.visible = _run == null
+	_calling.text = "Klasse   ·   %s   [C]" % Journey.Calling.NAMES[journey.inventory.calling]
 	_until = 0
 	_rang = 0
 	_notice_until = 0
@@ -139,7 +146,7 @@ func set_muted(muted: bool) -> void:
 
 
 func block_controls(blocked: bool) -> void:
-	for button in [_bag, _skills, _cast, _wrath, _sound, _pause]:
+	for button in [_bag, _skills, _cast, _wrath, _sound, _pause, _calling]:
 		button.focus_mode = FOCUS_NONE if blocked else FOCUS_ALL
 
 

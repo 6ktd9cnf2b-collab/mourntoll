@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Calling = preload("res://game/calling.gd")
 const Inventory := preload("res://game/inventory.gd")
 const Loot := preload("res://game/loot.gd")
 const Fighter := preload("res://game/fighter.gd")
@@ -10,6 +11,7 @@ const MAX_GOLD := 9999
 var bag: Dictionary[Loot, Vector2i] = {}
 var equipped: Dictionary[String, Loot] = {}
 var gold := 30
+var calling := Calling.PILGRIM
 
 
 func copy() -> Inventory:
@@ -18,6 +20,7 @@ func copy() -> Inventory:
 	other.bag = bag.duplicate()
 	other.equipped = equipped.duplicate()
 	other.gold = gold
+	other.calling = calling
 	return other
 
 
@@ -96,27 +99,35 @@ func consume(item: Loot, hero: Fighter) -> bool:
 
 func damage() -> int:
 	var weapon: Loot = equipped.get(Loot.WEAPON)
-	return Fighter.HERO.damage + (weapon.damage if weapon else 0)
+	return Calling.PROFILES[calling].damage + (weapon.damage if weapon else 0)
+
+
+func weapon_id() -> String:
+	var weapon: Loot = equipped.get(Loot.WEAPON)
+	return weapon.id if weapon else Calling.PROFILES[calling].weapon
+
+
+func strike() -> Dictionary:
+	return Loot.STRIKES.get(weapon_id(), Fighter.HERO)
 
 
 func reach() -> float:
-	var weapon: Loot = equipped.get(Loot.WEAPON)
-	return weapon.reach() if weapon else Fighter.HERO.reach
+	return strike().reach
 
 
 func attack_time() -> float:
-	var weapon: Loot = equipped.get(Loot.WEAPON)
-	return weapon.attack_time() if weapon else Fighter.HERO.windup + Fighter.HERO.recovery
+	var attack := strike()
+	return attack.windup + attack.recovery
 
 
 func max_hp() -> int:
 	var armor: Loot = equipped.get(Loot.ARMOR)
-	return Fighter.HERO.max_hp + (armor.life if armor else 0)
+	return Calling.PROFILES[calling].life + (armor.life if armor else 0)
 
 
 func apply_to(hero: Fighter) -> void:
-	var weapon: Loot = equipped.get(Loot.WEAPON)
-	hero.set_attack(damage(), Loot.STRIKES[weapon.id] if weapon else Fighter.HERO)
+	hero.set_attack(damage(), strike())
+	hero.pace = Calling.PROFILES[calling].pace
 	hero.max_hp = max_hp()
 	hero.hp = mini(hero.hp, hero.max_hp)
 

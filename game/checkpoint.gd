@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Calling = preload("res://game/calling.gd")
 const Descent = preload("res://game/descent.gd")
 const Dungeon = preload("res://game/dungeon.gd")
 const FloorState = preload("res://game/floor_state.gd")
@@ -7,7 +8,7 @@ const Inventory = preload("res://game/inventory.gd")
 const Journey = preload("res://game/journey.gd")
 const Loot = preload("res://game/loot.gd")
 const Skills = preload("res://game/skills.gd")
-const VERSION := 4
+const VERSION := 5
 const MAX_GROUND := 64
 const ROOMS := ["entry", "junction", "shaft", "tomb", "chamber"]
 
@@ -20,7 +21,7 @@ static func encode(trip: Journey) -> Dictionary:
 	for item in bag.bag:
 		items.append(_item(item, "bag", Vector2(bag.bag[item])))
 	var result := {
-		"version": VERSION, "hero": "pilgrim", "quest": "find_bell", "completed": trip.completed,
+		"version": VERSION, "hero": bag.calling, "quest": "find_bell", "completed": trip.completed,
 		"returned": trip.returned, "spoke": trip.spoke, "seed": trip.seed_value,
 		"xp": trip.skills.xp, "active": trip.skills.active, "gold": bag.gold,
 		"items": items, "level": null,
@@ -65,7 +66,9 @@ static func decode(source: Variant) -> Journey:
 		data.completed = false
 	if not data.get("hero") is String or not data.get("quest") is String:
 		return null
-	if data.hero != "pilgrim" or data.quest != "find_bell" or not data.has("level"):
+	if data.version < 5 and data.hero != Calling.PILGRIM:
+		return null
+	if data.quest != "find_bell" or not data.has("level"):
 		return null
 	if not data.get("returned") is bool or not data.get("spoke") is bool or not data.get("completed") is bool:
 		return null
@@ -73,9 +76,9 @@ static func decode(source: Variant) -> Journey:
 		return null
 	if not _int_in(data.get("xp"), 0, Skills.MAX_XP) or not data.get("active") is String:
 		return null
-	if not Skills.valid_selection(int(data.xp), data.active):
-		return null
 	var trip := Journey.new(int(data.seed))
+	if not trip.choose_calling(data.hero) or not Skills.valid_selection(int(data.xp), data.active, data.hero):
+		return null
 	trip.completed = data.completed
 	trip.returned = data.returned
 	trip.spoke = data.spoke

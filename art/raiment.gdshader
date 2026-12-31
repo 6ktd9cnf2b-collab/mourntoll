@@ -5,6 +5,7 @@ uniform vec3 glow : source_color = vec3(1., 0.675, 0.45);
 uniform float radiance = 0.0;
 uniform float flash = 0.0;
 uniform bool weathered = false;
+uniform vec4 livery : source_color = vec4(0.0);
 
 varying vec3 local;
 varying vec3 axis;
@@ -26,6 +27,9 @@ void fragment() {
 	float metal = UV.y;
 	float cloth = smoothstep(0.75, 0.86, UV.x);
 	vec3 dye = pow(COLOR.rgb, vec3(2.2));
+	// Die Falten und Nähte der Blender-Modelle bleiben unter der Klassenfarbe sichtbar.
+	float value = max(dye.r, max(dye.g, dye.b));
+	dye = mix(dye, livery.rgb * (0.32 + value * 4.5), cloth * livery.a);
 	// Die Rauheit unterscheidet in beiden Modellquellen Haut, Haar und Stoff.
 	float skin = 1.0 - smoothstep(0.005, 0.024, abs(UV.x - 0.67));
 	float eye = 1.0 - smoothstep(0.005, 0.024, abs(UV.x - 0.29));

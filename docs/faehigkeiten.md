@@ -1,4 +1,34 @@
-# Der Pilger
+# Klassen und Fähigkeiten
+
+Mit **C** oder **Klasse** wechselst du im Dorf die Spielweise. Deine
+Erfahrung und alle Gegenstände bleiben erhalten. Legst du die gefundene
+Waffe ab, greift die Figur wieder zur Grundwaffe. Diese kannst du weder
+verlieren noch verkaufen.
+
+| Klasse | Leben | Grundwaffe | Tempo | Taktik |
+| --- | ---: | --- | --- | --- |
+| Pilger | 100 | Schwert | normal | Dränge Gegner zurück, bevor sie dich einkreisen. |
+| Eisenwacht | 130 | Hammer | 10 % langsamer | Warte auf das Ausholen und unterbrich mehrere Gegner auf einmal. |
+| Dornläufer | 84 | Pike | 20 % schneller | Lock Gegner zusammen. Schieße aus der Entfernung durch die Gruppe. |
+
+Ein Klassenwechsel wählt die zugehörige Fähigkeit der ersten Stufe.
+Der **Eisenchor** kostet 45 Kraft und trifft rundum bis 2,6 m für je
+20 Schaden. Er bricht laufende Angriffe ab und heilt einmalig bis zu
+12 Leben. Der **Dornenfächer** kostet 40 Kraft und trifft in einem
+60°-Kegel bis 6,5 m für je 24 Schaden. Deckung schützt. Ab Stufe 2
+lernen alle dieselben weiteren Fähigkeiten.
+
+Der [Klassentest](../tests/test_callings.gd) meldete zunächst die fehlende
+Auswahl im Dorf. Er prüft im [lokalen Testlauf](../README.md) die Wahl,
+Klassenwerte, Sichtlinien, Unterbrechung, Laden und den erneuten Versuch
+nach einer Niederlage. Beide Klassen schaffen die erste Horde auch ohne
+Käufe oder Spezialfähigkeiten. Eine zusätzliche lokale Stichprobe mit
+[dem Testpilger](../tests/pilgrim.gd) führte jede Klasse mit 15 Seeds
+bis zum Erzgießer und zurück. Alle 45 Wege gelangen ohne Kauf, Waffenwechsel
+oder aktive Fähigkeiten. Nach jedem Raum wurde eine Kopie des Spielstands
+als JSON geladen und die Klasse geprüft.
+
+## Die Fähigkeiten des Pilgers
 
 Der Pilger beginnt mit dem normalen Angriff und **Wuchtstoß**. Klicke ein
 Skelett an, um es anzugreifen. Sobald es in Reichweite ist, kannst

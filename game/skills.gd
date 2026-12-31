@@ -2,6 +2,7 @@ extends RefCounted
 
 signal leveled(level: int, explanation: String)
 
+const Calling = preload("res://game/calling.gd")
 const Skills = preload("res://game/skills.gd")
 const Encounter = preload("res://game/encounter.gd")
 const Fighter = preload("res://game/fighter.gd")
@@ -12,6 +13,8 @@ const REGEN := 8
 const WAIT := 3
 const ACTIONS := {
 	"smash": {"level": 1, "cost": 35, "reach": 2.2, "power": 28},
+	"bastion": {"level": 1, "cost": 45, "reach": 2.6, "power": 20, "heal": 12},
+	"briar": {"level": 1, "cost": 40, "reach": 6.5, "power": 24},
 	"banish": {"level": 2, "cost": 30, "reach": 3.2, "power": 14},
 	"mend": {"level": 3, "cost": 55, "reach": 0.0, "power": 40},
 	"throw": {"level": 4, "cost": 35, "reach": 5.2, "power": 20},
@@ -20,10 +23,13 @@ const ACTIONS := {
 }
 const NAMES := {
 	"smash": "Wuchtstoß", "banish": "Bannschlag", "mend": "Wundsegen",
+	"bastion": "Eisenchor", "briar": "Dornenfächer",
 	"throw": "Klingenwurf", "drain": "Entzug", "judgment": "Urteil",
 }
 const EFFECTS := {
 	"smash": "Drängt Gegner vor dir zurück und verursacht je %d Schaden.",
+	"bastion": "Stoppt Angriffe ringsum. Je %d Schaden, heilt dich um %d.",
+	"briar": "Trifft alle im schmalen Fächer für je %d Schaden.",
 	"banish": "Unterbricht alle Ausholenden für je %d Schaden.",
 	"mend": "Stellt bis zu %d Leben wieder her.",
 	"throw": "Durchschlägt eine Reihe für je %d Schaden.",
@@ -31,6 +37,7 @@ const EFFECTS := {
 	"judgment": "Trifft erschöpfte Gegner ringsum für je %d Schaden.",
 }
 
+var calling := Calling.PILGRIM
 var xp := 0
 var active := "smash"
 var energy := float(MAX_ENERGY)
@@ -40,6 +47,7 @@ var cooldown := 0.0
 func copy() -> Skills:
 	var other := Skills.new()
 	other.xp = xp
+	other.calling = calling
 	other.active = active
 	other.energy = energy
 	other.cooldown = cooldown
@@ -64,13 +72,18 @@ func gain(amount: int) -> String:
 	return " ".join(messages)
 
 
-static func valid_selection(points: int, id: String) -> bool:
-	return (points >= 0 and points <= MAX_XP and ACTIONS.has(id)
+static func available(id: String, role: String) -> bool:
+	return role in Calling.PROFILES and id in ACTIONS and (
+		ACTIONS[id].level > 1 or id == Calling.PROFILES[role].skill)
+
+
+static func valid_selection(points: int, id: String, role := Calling.PILGRIM) -> bool:
+	return (points >= 0 and points <= MAX_XP and available(id, role)
 		and points >= (ACTIONS[id].level - 1) * XP_STEP)
 
 
 func select(id: String) -> bool:
-	if not valid_selection(xp, id):
+	if not valid_selection(xp, id, calling):
 		return false
 	active = id
 	return true
@@ -81,6 +94,8 @@ func title() -> String:
 
 
 static func effect(id: String) -> String:
+	if id == "bastion":
+		return EFFECTS[id] % [ACTIONS[id].power, ACTIONS[id].heal]
 	return EFFECTS[id] % ACTIONS[id].power
 
 
@@ -109,7 +124,7 @@ func advance(delta: float) -> void:
 func use(game: Encounter) -> String:
 	if game.finished():
 		return "Diese Fähigkeit ist nur im Kampf verfügbar."
-	if not valid_selection(xp, active):
+	if not valid_selection(xp, active, calling):
 		return "Diese Fähigkeit ist noch gesperrt."
 	if cooldown > 0:
 		return "Noch %d s warten." % ceili(cooldown)
@@ -154,11 +169,13 @@ func _apply(game: Encounter, power: int) -> void:
 	var stolen := 0
 	for i in game.hits:
 		var foe := game.enemies[i]
-		if active == "banish":
+		if active in ["banish", "bastion"]:
 			foe.fighter.interrupt()
 		stolen += mini(power, foe.fighter.hp)
 		foe.fighter.take_damage(power)
-	if active == "drain":
+	if active == "bastion":
+		game.hero.hp = mini(game.hero.max_hp, game.hero.hp + ACTIONS.bastion.heal)
+	elif active == "drain":
 		game.hero.hp = mini(game.hero.max_hp, game.hero.hp + mini(power, stolen))
 
 
@@ -169,5 +186,6 @@ func _covers(foe: Fighter, axis: Vector2, offset: Vector2) -> bool:
 		"banish": return foe.phase == Fighter.Phase.WINDUP
 		"judgment": return foe.phase == Fighter.Phase.RECOVERY
 		"throw": return axis.dot(offset) > 0 and absf(axis.cross(offset)) <= 0.55
+		"briar": return axis.dot(offset.normalized()) >= cos(PI / 6)
 		"smash": return axis.dot(offset.normalized()) >= 0.5
 	return true

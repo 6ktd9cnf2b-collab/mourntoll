@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Calling = preload("res://game/calling.gd")
 const Descent = preload("res://game/descent.gd")
 const Dungeon = preload("res://game/dungeon.gd")
 const Inventory = preload("res://game/inventory.gd")
@@ -21,6 +22,17 @@ var completed := false:
 
 func _init(value: int) -> void:
 	seed_value = value
+
+
+func choose_calling(id: String) -> bool:
+	if run or id not in Calling.PROFILES:
+		return false
+	if id != inventory.calling:
+		inventory.calling = id
+		skills.calling = id
+		skills.active = Calling.PROFILES[id].skill
+		skills.reset()
+	return true
 
 
 func depart(generator := Dungeon.VERSION) -> void:

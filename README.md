@@ -10,6 +10,9 @@ und die Entwicklung der Spielfigur durch Ausrüstung und Fähigkeiten.
 ## Den ersten Abstieg spielen
 
 Wähle **Neues Spiel**. Auf dem Dorfplatz hörst du den ersten Glockenschlag.
+Öffne **Klasse** mit **C** oder per Klick. Du kannst im Dorf jederzeit
+zwischen [Pilger, Eisenwacht und Dornläufer](docs/faehigkeiten.md) wechseln.
+Die Vorschau zeigt dir die Grundwaffe und die besondere Fähigkeit für **Q**.
 Klicke beim aufgebrochenen Brunnen auf **Ins Gewölbe**. Die Treppe ist
 auch stumm sichtbar. Wenn du möchtest, sprich vorher mit Odo oder besuche
 Schmied Raban und Krämerin Enna.
@@ -35,7 +38,7 @@ Ist bereits ein Menü offen, schließt **Esc** zuerst dieses Menü.
    Bahn auszuweichen. Greife danach erneut an. Erscheint **F** über dem
    Pilger, kannst du auch mit **F** oder **Rechtsklick** [parieren und
    kontern](docs/faehigkeiten.md#parade-und-konter). So lenkst du sogar
-   Pfeile zum Schützen zurück. **Q** löst den Wuchtstoß aus. **Halte die
+   Pfeile zum Schützen zurück. **Q** löst die gewählte Fähigkeit aus. **Halte die
    linke Maustaste auf einem Gegner**, um nach jedem Sieg in Zeigerrichtung
    weiterzukämpfen. Ein kurzer Klick bindet dich an ein Ziel. Erst das letzte
    gibt den Weg und den Fund frei.

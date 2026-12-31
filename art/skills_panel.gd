@@ -59,7 +59,10 @@ func _refresh() -> void:
 	var last := _back
 	for id in _choices:
 		var button := _choices[id]
-		button.disabled = not Skills.valid_selection(_skills.xp, id)
+		button.visible = Skills.available(id, _skills.calling)
+		if not button.visible:
+			continue
+		button.disabled = not Skills.valid_selection(_skills.xp, id, _skills.calling)
 		button.mouse_default_cursor_shape = CURSOR_ARROW if button.disabled else CURSOR_POINTING_HAND
 		if button.disabled:
 			button.text = "Ab Stufe %d" % Skills.ACTIONS[id].level
@@ -82,10 +85,11 @@ func _draw() -> void:
 	var rank := _skills.level()
 	var progress := "Höchste Stufe" if _skills.xp == Skills.MAX_XP else (
 		"%d / %d EP" % [_skills.xp, rank * Skills.XP_STEP])
-	_text(320, 70, "Pilger   ·   Stufe %d   ·   %s" % [rank, progress], 22, PAPER)
+	_text(320, 70, "%s   ·   Stufe %d   ·   %s" % [Skills.Calling.NAMES[_skills.calling], rank, progress], 21, PAPER)
 	_text(44, 136, "Wähle eine Fähigkeit für Q. Dein normaler Angriff bleibt verfügbar.", 18, PAPER)
 	for id in _choices:
-		_draw_skill(id)
+		if _choices[id].visible:
+			_draw_skill(id)
 	_text(44, 646, "Du gewinnst %d Kraft pro Sekunde. Alle Fähigkeiten teilen die Wartezeit."
 		% Skills.REGEN, 17, MUTED)
 

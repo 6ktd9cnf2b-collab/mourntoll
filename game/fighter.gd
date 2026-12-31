@@ -20,6 +20,7 @@ var reach: float
 var windup: float
 var recovery: float
 var hp: int
+var pace := 1.0
 var phase := Phase.IDLE
 var technique := Loot.Move.SPIN
 var circle := false

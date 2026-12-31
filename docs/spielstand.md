@@ -14,6 +14,7 @@ neue Reise im Dorf den bisherigen Fortschritt ersetzt.
 | Während eines laufenden Kampfes | Stand vor dem Kampf, einschließlich der damals vorhandenen Heilmittel |
 | Sieg über die letzte Gruppe im Raum | Geräumter Raum, Erfahrung, Gold und gegebenenfalls ein Fund am Boden |
 | Sieg in der Glockenkammer | Abgeschlossener Auftrag und einmalige Goldprämie |
+| Aufträge nach dem Sieg | Nach der Wahl, der Bergung oder der letzten Welle. Erst die reguläre Heimkehr zahlt den Lohn aus. |
 | Spur der Vermissten | Nach dem Lesen jeder Platte, auch bei erneutem Besuch |
 | Grabkammer der Vorkrypta | Nach jedem Spiegeldreh und beim Lösen des Keils |
 | Nach einem Kampf | Auch Änderungen an Beute, Ausrüstung, Rucksack, Schnellauswahl, Fähigkeiten, Zaubern und Mana |
@@ -62,7 +63,7 @@ passende Spielfassung. **Ohne Speichern spielen** lässt die Dateien unberührt.
 
 ## Datenformat
 
-[Version 19](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
+[Version 20](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
 (`pilgrim`, `sentinel` oder `ranger`). Spielstände bis Version 4 führen
 den Pilger fort. Die Klassenfähigkeit und die maximale Lebenszahl müssen
 zur Klasse passen. `quest` bezeichnet den Auftrag (`find_bell`). `completed` hält den Sieg
@@ -71,6 +72,16 @@ Gespräch. `xp` bestimmt die freigeschalteten Fähigkeiten. `active` ist die
 Fähigkeit auf **Q**. `gold` enthält den Goldbestand. Jeder Gegenstand
 speichert Vorlage, Zusatz und Bonus sowie
 Ausrüstungsplatz oder Rasterposition. Kampfwerte werden daraus berechnet.
+
+Seit Version 20 speichert `level.contract` einen freiwilligen
+[Auftrag](dorf.md#aufträge-nach-dem-sieg) nach dem Sieg im Hauptabstieg
+ab Generator 10. Die `id` ist `recover` oder `defend`. Nur bei der
+Verteidigung darf `risk` wahr sein. Für `done` muss die Figur die
+Gussform in der Grabkammer der letzten Ebene erreicht oder die letzte
+Welle am Glockentor besiegt haben. Die Pausen sind keine Speicherpunkte.
+Bei Platzmangel vermerkt `pending` die Auftrags-ID des ausstehenden
+Einzelstücks. Ein freier Abstieg oder Torbesuch lässt es dort. Erst
+die Abholung entfernt den Eintrag. Ältere Stände haben beide Felder nicht.
 
 Seit Version 16 speichert `secondary` die Fähigkeit auf **W**. Das Feld
 bleibt nur auf Stufe 1 leer. Beide Plätze müssen zur Klasse und zum

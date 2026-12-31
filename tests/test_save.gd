@@ -63,6 +63,7 @@ func _contract(check: Callable) -> void:
 	old.version = 15
 	old.erase("secondary")
 	old.erase("specialization")
+	old.erase("inscriptions")
 	trip = Checkpoint.decode(old)
 	check.call(trip and trip.accept("defend", true), "Abgeschlossenes Altprofil kann das Risiko wählen")
 	var data := Checkpoint.encode(trip)
@@ -78,10 +79,19 @@ func _contract(check: Callable) -> void:
 		broken[pair[0]] = pair[1]
 		check.call(not Checkpoint.decode(broken), "Widersprüchliche Auszahlung abgewiesen · " + pair[0])
 	var broken := data.duplicate(true)
+	broken.level.generator = 9
+	check.call(not Checkpoint.decode(broken), "Ein alter Abstieg erhält keinen Auftrag")
+	broken.level.generator = data.level.generator
 	broken.level.contract = {"id": "recover", "risk": false, "done": true}
 	check.call(not Checkpoint.decode(broken), "Keine geborgene Form vor dem Kammerbesuch")
 	broken.level.contract = null
 	check.call(not Checkpoint.decode(broken), "Fehlende Auftragsdaten abgewiesen")
+	broken.level = null
+	broken.pending = "defend"
+	for pair in [["pending", "wrong"], ["version", 19], ["returned", false], ["completed", false]]:
+		var invalid := broken.duplicate(true)
+		invalid[pair[0]] = pair[1]
+		check.call(not Checkpoint.decode(invalid), "Ungültiger Fund an der Treppe · " + pair[0])
 
 
 func _named_weapon(check: Callable) -> void:

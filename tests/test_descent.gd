@@ -180,6 +180,14 @@ func _contracts(check: Callable) -> void:
 	check.call(loaded.inventory.gold == gold + Descent.Contract.GOLD and loaded.pending == "recover"
 		and not loaded.claim() and not loaded.accept("defend"), "Ein Lohn, der Fund wartet bei voller Tasche")
 	loaded = Checkpoint.decode(Checkpoint.encode(loaded))
+	loaded.depart()
+	loaded = Checkpoint.decode(Checkpoint.encode(loaded))
+	check.call(loaded.run and not loaded.run.contract and not loaded.claim(),
+		"Während eines freien Abstiegs wartet der Fund im Dorf")
+	loaded.run.returned = true
+	loaded.return_home()
+	check.call(loaded.pending == "recover" and loaded.inventory.gold == gold + Descent.Contract.GOLD,
+		"Die zweite Heimkehr bewahrt den Fund ohne doppelte Goldprämie")
 	for potion in loaded.inventory.bag.keys():
 		loaded.inventory.drop(potion)
 	check.call(loaded.claim() and not loaded.claim() and loaded.inventory.bag.size() == 1

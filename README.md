@@ -213,10 +213,12 @@ Ist bereits ein Menü offen, schließt **Esc** zuerst dieses Menü.
    Weiche beim Doppelangriff beiden Bahnen aus. Nach Abschluss des Hauptauftrags warnt bei neuen
    Abstiegen ein Punkt oder Doppelring vor dem [Nachschlag der ersten
    Skelettwache](docs/gegner.md#der-nachschlag-am-glockentor).
-6. **Betritt die Glockenkammer.** Wenn die Glocke ausschlägt, verlasse
-   den Kreis oder weiche der geraden Schlagbahn seitlich aus. Klicke in
-   der Erholung wieder auf den Erzgießer. Nach dem Sieg erhältst du
-   die Namenstafel. Die Treppe in der Kammer führt direkt ins Dorf.
+6. **Betritt die Glockenkammer.** Verlasse den Kreis oder weiche der
+   geraden Schlagbahn seitlich aus. Beim Doppelschlag der Glocke
+   geh hinter eine Gussform oder aus der markierten Fläche. Klicke
+   nach dem [Nachhall](docs/ebenen.md#die-glockenkammer) wieder auf
+   den Erzgießer. Nach dem Sieg erhältst du die Namenstafel. Die
+   Treppe in der Kammer führt direkt ins Dorf.
 7. **Kehre über die Ebenen zurück.** Gehe über die Wegscheide zum Eingang jeder
    Ebene. Die Treppe mit dem Pfeil nach oben führt zurück. Erst im Dorf
    endet der Abstieg. Mitgebrachte Ausrüstung bleibt dir erhalten.
@@ -224,7 +226,7 @@ Ist bereits ein Menü offen, schließt **Esc** zuerst dieses Menü.
 ## Die Reise fortsetzen
 
 Nach dem ersten Sieg bietet die Dorftreppe [zwei Aufträge](docs/dorf.md#aufträge-nach-dem-sieg).
-Berge eine Gussform am Umweg der Glutgießerei oder halte das Glockentor
+Berge eine Gussform auf dem Umweg in der Glutgießerei oder halte das Glockentor
 gegen drei Gruppen. Bei der Verteidigung erhöht das freiwillige Risiko die
 Fundchance und halbiert die Erholung zwischen den Wellen. Mit **Frei
 absteigen** gehst du ohne Auftrag. Die Namen am Brunnen bleiben erhalten.

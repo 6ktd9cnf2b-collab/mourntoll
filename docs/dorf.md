@@ -94,6 +94,26 @@ regulär heimkehrt, gibt ihn auf und behält die normalen Funde. **R** nach
 einer Niederlage startet die Begegnung erneut mit der ersten Gruppe.
 Der Erzgießer bleibt besiegt und die Glocke schweigt.
 
+### Lokale Prüfung der Aufträge
+
+Mit vier abgeschlossenen Profilen aus Version 15 lief der Testpilger
+jeweils durch Bergung, normale Verteidigung, Verteidigung mit Risiko und
+freien Abstieg. Die 16 Rückreisen brachten einschließlich der Raumprämien
+jeweils 80, 96, 96 und 72 Gold. Zwischen den Abstiegen wurde neu geladen.
+
+Bei 128 Seeds war die Form stets erreichbar. Jede der drei Klassen
+gewann mit ihrer Startwaffe alle 128 Verteidigungen je Risikostufe
+und Zugang. Auf dem direkten Weg griff der Testpilger die erste Wache
+zuerst an. Über die Bogenhalle lud er den Stand am Tor und griff die
+letzte Wache zuerst an. Die [Wellenprobe](../tests/test_waves.gd)
+prüft auch die Erholung und den Neustart.
+
+Im stummen Metal-Fenster ließen sich Treppe, Auftrag und Gussform bei
+960 × 540, 720 × 1080 und 1280 × 800 per simuliertem Mausklick auswählen.
+Bei der Verteidigung mit Risiko und Seed 14 stieg das Leben in den beiden
+Pausen von 91 auf 95 und von 95 auf 97. Erst im Dorf gab es 24 Gold
+und Stollenecho. Der folgende Vergleich mit Testpersonen steht noch aus.
+
 ### Vergleich mit der bisherigen Demo
 
 Für den Spieltest dieselben Personen in beiden Fassungen beobachten.

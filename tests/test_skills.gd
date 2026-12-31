@@ -11,6 +11,7 @@ func run(check: Callable) -> void:
 	_limits(check)
 	_effects(check)
 	_groups(check)
+	_radial(check)
 	_shapes(check)
 	_menu(check)
 
@@ -122,6 +123,31 @@ func _groups(check: Callable) -> void:
 			check.call(game.enemies[1].pos.x > -2.2, "Druckwelle bewegt die zweite Reihe")
 		if id == "drain":
 			check.call(game.hero.hp == 26, "Heilung ist pro Einsatz begrenzt")
+
+
+func _radial(check: Callable) -> void:
+	for id in ["bastion", "drain"]:
+		var game := Encounter.new()
+		var skills := Skills.new()
+		skills.calling = "sentinel"
+		skills.gain(500)
+		skills.select(id)
+		game.hero_pos = Vector2(2.7, -3)
+		game.hero.hp = 50
+		game.setup(["gnome", "gnome", "gnome", "gnome"], Vector2.ZERO, [
+			Vector2(2.7, -6.5), Vector2(4.3, -3), Vector2(2.7, -1.2), Vector2(2.7, -4.2)])
+		for selected in [0, 1]:
+			game.attack(selected)
+			check.call(skills.readiness(game) == Skills.State.READY and game.hits.is_empty(),
+				id + " ist bei fernem oder verdecktem Ziel einsatzbereit")
+		check.call(skills.use(game).is_empty() and game.hits == [2, 3] and game.target_index == 1
+			and game.hero.hp == (62 if id == "bastion" else 71)
+			and skills.energy == 100 - Skills.ACTIONS[id].cost, id + " trifft nur die beiden freien Wachen")
+		skills.reset()
+		check.call(skills.readiness(game) == Skills.State.COVER and not skills.use(game).is_empty()
+			and skills.energy == 100 and skills.cooldown == 0, id + " ignoriert tote Wachen und wahrt Deckung")
+		game.enemies[1].fighter.take_damage(100)
+		check.call(skills.readiness(game) == Skills.State.RANGE, id + " erkennt fehlende Ziele im Radius")
 
 
 func _shapes(check: Callable) -> void:

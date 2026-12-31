@@ -12,6 +12,7 @@ func run(check: Callable) -> void:
 	_collision(check)
 	_boundaries(check)
 	_cancel(check)
+	_resume_chain(check)
 	_danger(check)
 	_anchor(check)
 	await _controls(check)
@@ -201,3 +202,30 @@ func _anchor(check: Callable) -> void:
 	var cooldown := game.dash.cooldown
 	check.call(run.cast_spell("anchor").is_empty() and game.hero_pos == origin
 		and game.dash.cooldown == cooldown and cooldown > 0.0, "Rückkehr erhält die Spurtwartezeit")
+
+
+func _resume_chain(check: Callable) -> void:
+	for ground in [false, true]:
+		for release in [false, true]:
+			var game := Encounter.new()
+			game.hero_pos = Vector2(-4, 2)
+			game.setup(["gnome", "gnome"], Vector2.ZERO, [Vector2(-4, 3), Vector2(-0.2, 2)])
+			game.attack(0)
+			game.hold(Vector2.DOWN)
+			game.steering = ground
+			game.hero.sequence = 2
+			game.hero.begin_attack()
+			game.dodge(Vector2(1, 2))
+			game.advance(0.1)
+			check.call(not game.attacking and game.enemies[0].fighter.hp == 12,
+				"Beim Spurt trifft kein abgebrochener Hieb")
+			if release:
+				game.release()
+			game.advance(0.16)
+			if release:
+				check.call(not game.attacking and game.hero.sequence == 0, "Loslassen verwirft den Folgeangriff")
+			else:
+				check.call(game.attacking and game.target_index == 1 and game.combo == 3,
+					"An der Landung mit dem dritten Schlag in Spurtrichtung weiterkämpfen")
+			game.advance(0.1)
+			check.call(game.enemies[1].fighter.hp == 12, "Das Ausholen beginnt erst bei Landung")

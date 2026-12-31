@@ -3,6 +3,7 @@ extends RefCounted
 const Encounter = preload("res://game/encounter.gd")
 const Enemy = preload("res://game/enemy.gd")
 const Fighter = preload("res://game/fighter.gd")
+const Magic = preload("res://game/magic.gd")
 const Room = preload("res://game/room.gd")
 const Skills = preload("res://game/skills.gd")
 const STEP := 1.0 / 60
@@ -16,6 +17,9 @@ func run(check: Callable) -> void:
 	_cover(check)
 	_spawn(check)
 	_pair(check)
+	_chant(check)
+	_chant_strikes(check)
+	_chant_magic(check)
 
 
 func _duel(kind: String) -> Encounter:
@@ -202,3 +206,132 @@ func _pair(check: Callable) -> void:
 	game.setup(["lancer", "cantor"], Vector2(5, 0))
 	game.advance(STEP)
 	check.call(game.hero_pos.y < 0 and not game.attacking, "Laufen bleibt beim Wellenwechsel möglich")
+
+
+func _duet() -> Encounter:
+	var game := Encounter.new()
+	game.setup(["cantor", "gnome"], Vector2(4, 1))
+	game.hero_pos = Vector2(0, 1)
+	game.enemies[0].pos = Vector2(1, 1)
+	game.enemies[1].pos = Vector2(1, 2)
+	return game
+
+
+func _chant(check: Callable) -> void:
+	for amount: int in [1, 5, 20]:
+		var game := _duet()
+		var gnome := game.enemies[1].fighter
+		gnome.take_damage(amount)
+		check.call(gnome.hp == 12 - ceili(amount * 0.5), "Geschützter Treffer mit %d Schaden" % amount)
+	var game := _duet()
+	var cantor := game.enemies[0]
+	var gnome := game.enemies[1]
+	gnome.pos = cantor.pos + Vector2.LEFT * 6
+	gnome.fighter.take_damage(2)
+	check.call(gnome.fighter.hp == 11, "Bis einschließlich sechs Meter gilt der Schutz")
+	gnome.pos.x -= 0.001
+	gnome.fighter.take_damage(2)
+	check.call(gnome.fighter.hp == 9, "Hinter sechs Metern fällt der Schutz sofort weg")
+	cantor.pos = Vector2(-3, -1)
+	gnome.pos = Vector2(1, -1)
+	gnome.fighter.take_damage(2)
+	check.call(gnome.fighter.hp == 7, "Der Pfeiler unterbricht den Gesang")
+	cantor.pos = Vector2(1, 1)
+	gnome.fighter.take_damage(2)
+	check.call(gnome.fighter.hp == 6, "Bei neuer Sicht schützt der Kantor sofort")
+	cantor.fighter.take_damage(68)
+	gnome.fighter.take_damage(5)
+	check.call(game.warden.hp == 1 and game.target_index == 1, "Nach dem Tod des Kantors voller Schaden")
+	game = _duet()
+	game.enemies[1].fighter.take_damage(23)
+	game.advance(2.0)
+	check.call(game.warden.hp == 68 and game.enemies[1].fighter.hp == 0,
+		"Auch unter Schutz kann der Gnom zuerst sterben und bleibt tot")
+	game = _duet()
+	cantor = game.enemies[0]
+	gnome = game.enemies[1]
+	gnome.pos = game.hero_pos + Vector2.LEFT
+	var overlap := false
+	for tick in 240:
+		game.advance(STEP)
+		if cantor.fighter.phase == Fighter.Phase.WINDUP and gnome.fighter.phase == Fighter.Phase.WINDUP:
+			overlap = true
+	check.call(not overlap, "Im Duett holt höchstens einer aus")
+
+
+func _chant_strikes(check: Callable) -> void:
+	var game := _duet()
+	var cantor := game.warden
+	var gnome := game.enemies[1].fighter
+	var skills := Skills.new()
+	skills.gain(500)
+	skills.select("banish")
+	cantor.begin_attack()
+	check.call(skills.use(game).is_empty() and cantor.phase == Fighter.Phase.RECOVERY,
+		"Der Bannschlag unterbricht den Kantor")
+	cantor.advance_attack(cantor.recovery - STEP, game.hero, false)
+	gnome.take_damage(2)
+	check.call(gnome.hp == 10, "Bis zum Ende der Erholung bleibt der Schutz aus")
+	cantor.advance_attack(STEP, game.hero, false)
+	gnome.take_damage(2)
+	check.call(gnome.hp == 9, "Der Gesang setzt nach der Erholung wieder ein")
+	cantor.begin_attack()
+	cantor.advance_attack(cantor.windup, game.hero, false)
+	gnome.take_damage(2)
+	check.call(gnome.hp == 8, "Normale Erholung unterbricht den Gesang nicht")
+	for primary in [0, 1]:
+		game = _duet()
+		game.warden.hp = 1
+		game.attack(primary)
+		game.hero.begin_attack()
+		game._advance_strike(game.hero.windup)
+		check.call(game.enemies[0].fighter.hp == 0 and game.enemies[1].fighter.hp == 4,
+			"Der gesamte Hieb zählt vor dem Tod des Kantors, Hauptziel %d" % primary)
+	game = _duet()
+	game.hero.hp = 40
+	game.warden.hp = 2
+	skills.reset()
+	skills.select("drain")
+	check.call(skills.use(game).is_empty() and game.enemies[1].fighter.hp == 1 and game.hero.hp == 53,
+		"Entzug heilt nur die zwei verlorenen Leben des Kantors und elf des geschützten Gnoms")
+	game = _duet()
+	game.hero.hp = 40
+	skills.reset()
+	check.call(skills.use(game).is_empty() and game.hero.hp == 61, "Auch mit Schutz bleibt Entzug gedeckelt")
+	game = _duet()
+	skills = Skills.new()
+	skills.calling = "sentinel"
+	skills.select("bastion")
+	game.warden.begin_attack()
+	check.call(skills.use(game).is_empty() and game.enemies[1].fighter.hp == 2,
+		"Der Eisenchor trifft beide vor der Unterbrechung")
+	game.enemies[1].fighter.take_damage(2)
+	check.call(game.enemies[1].fighter.hp == 0, "Beim nächsten Treffer ist der Schutz weg")
+
+
+func _chant_magic(check: Callable) -> void:
+	for id in ["ring", "wall", "fireball", "frost", "wrath"]:
+		var game := _duet()
+		var gnome := game.enemies[1]
+		game.warden.hp = 1
+		# Für große Treffer den Lebensvorrat erhöhen, damit die Halbierung messbar ist.
+		gnome.fighter.hp = 100
+		if id == "wrath":
+			game.wrath.charge = game.wrath.REQUIRED
+			game.ring()
+			game.advance(0.2)
+		else:
+			var skills := Skills.new()
+			skills.learn(id)
+			var magic := Magic.new(51)
+			check.call(magic.cast(id, game, skills).is_empty(), "Zauber gegen das Paar · " + id)
+			if id == "frost":
+				var path := PackedVector2Array([game.hero_pos, game.hero_pos + Vector2.RIGHT * 0.4])
+				magic.active[0].paths = [path]
+				gnome.pos = game.hero_pos + Vector2.RIGHT * 0.5
+			magic.advance(0.08, game)
+			if id == "ring":
+				magic.advance(0.5, game)
+		var damage: int = {"ring": 5 + 9, "wall": 6, "fireball": 17, "frost": 16, "wrath": 30}[id]
+		check.call(game.enemies[0].fighter.hp == 0 and gnome.fighter.hp == 100 - damage,
+			"Schutz vor dem ersten Flächentreffer zählt, danach voller Schaden · " + id)

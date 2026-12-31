@@ -36,7 +36,46 @@ func run(check: Callable) -> void:
 		"Beim Wechsel zum Nahkampf bleibt ein voller Kreis")
 	ring.free()
 	shot.free()
+	await _chant_scene(check)
 	await _lever_scene(check)
+
+
+func _chant_scene(check: Callable) -> void:
+	var tree: SceneTree = Engine.get_main_loop()
+	var scene := preload("res://game/duel.tscn").instantiate()
+	scene.store.path = "user://test-chant-%d.json" % Time.get_ticks_usec()
+	scene.sound.levels.path = scene.store.path + ".audio"
+	tree.root.add_child(scene)
+	scene.set_physics_process(false)
+	scene.sound.muted = true
+	scene.journey.depart()
+	var run: Descent = scene.descent
+	run.depth = 1
+	run.restore(run.Dungeon.EXIT, [], true, 100)
+	scene._begin()
+	var game := run.game
+	var hud := scene.get_node("HUD")
+	check.call(game.enemies.size() == 2, "Das Duett erscheint am Schacht")
+	if game.enemies.size() == 2:
+		var gnome := game.enemies[1]
+		game.hero_pos = game.warden_pos.move_toward(game.hero_pos, 2.5)
+		scene._physics_process(0.1)
+		await tree.process_frame
+		await tree.process_frame
+		check.call(scene.threat.visible and scene.threat._material.get_shader_parameter("inner_radius") == 1.75
+			and hud._chant_thread().size() > 2 and hud._enemy_score(gnome).contains("Geschützt"),
+			"Stumm bleiben Ringkontur, Faden und das geschützte Ziel erkennbar")
+		game.warden.interrupt()
+		scene._physics_process(0.1)
+		check.call(not scene.threat.visible and hud._chant_thread().is_empty()
+			and not hud._enemy_score(gnome).contains("Geschützt"), "Unterbrechung beendet Ring und Faden")
+		game.warden.advance_attack(game.warden.recovery, game.hero, false)
+		check.call(not hud._chant_thread().is_empty(), "Nach der Erholung ist der Faden zurück")
+		gnome.fighter.take_damage(99)
+		check.call(hud._chant_thread().is_empty(), "Kein verwaister Faden nach dem Tod des Gnoms")
+	scene.sound.stop()
+	scene.queue_free()
+	await tree.process_frame
 
 
 func _lever_scene(check: Callable) -> void:

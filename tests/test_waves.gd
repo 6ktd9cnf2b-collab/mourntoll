@@ -15,7 +15,7 @@ const WAVES := [
 		"skeleton_axe", "skeleton_axe",
 	]], Dungeon.EXIT: [["skeleton_pike"], ["mage"]]},
 	{Dungeon.ENTRY: [["archer", "lancer"], ["mage"], ["gnome"]],
-		Dungeon.EXIT: [["cantor"], ["mage"], ["troll"]]},
+		Dungeon.EXIT: [["cantor", "gnome"], ["mage"], ["troll"]]},
 	{Dungeon.ENTRY: [["stalker"], ["hound"], ["mage"], ["vampire"]],
 		Dungeon.EXIT: [["skeleton_axe", "gnome"], ["skeleton_sword", "vampire"]]},
 ]
@@ -37,6 +37,7 @@ func run(check: Callable) -> void:
 			if depth + 1 < WAVES.size():
 				check.call(Pilgrim.visit(trip.run, Descent.DOWN), "Abstieg nach dem letzten Sieg")
 	_intermission(check)
+	_choir(check)
 	_pour(check)
 	_pour_timing(check)
 	_attempts(check)
@@ -207,6 +208,53 @@ func _second_entry(trip: Journey) -> bool:
 	var run := trip.run
 	return (Pilgrim.fight(run) and Pilgrim.visit(run, Dungeon.HUB) and Pilgrim.visit(run, Dungeon.EXIT)
 		and Pilgrim.fight(run) and Pilgrim.visit(run, Descent.DOWN))
+
+
+func _choir(check: Callable) -> void:
+	for version in range(1, Dungeon.VERSION + 1):
+		var run := Descent.new(42, Inventory.new(), Skills.new(), version)
+		run.depth = 1
+		run.restore(Dungeon.EXIT, [], true, 100)
+		var lead := ["cantor", "gnome"] if version >= 3 else ["cantor"]
+		check.call(run._roster() == [lead, ["mage"], ["troll"]], "Das Paar erscheint nur im großen Schacht")
+	var frost := Descent.new(42, Inventory.new(), Skills.new(), Dungeon.VERSION, "frost")
+	check.call(frost._roster() == [["lancer"], ["cantor"]], "Im Frostchor singt der Kantor allein")
+	var trip := Journey.new(1873)
+	check.call(_second_entry(trip) and Pilgrim.fight(trip.run) and Pilgrim.visit(trip.run, Dungeon.HUB)
+		and Pilgrim.visit(trip.run, Dungeon.EXIT), "Reise zum zweiten Glockenschacht")
+	var run := trip.run
+	var game := run.game
+	if game.enemies.size() != 2:
+		check.call(false, "Dem Kantor steht ein Grubengnom bei")
+		return
+	var safe := Checkpoint.encode(trip)
+	check.call(not game.horde and game.warden.hp == 68 and game.warden.damage == 28
+		and game.enemies[1].fighter.max_hp == 12 and game.enemies[1].fighter.damage == 21,
+		"Der Kantor behält sein Profil, der Gnom das der Trollreserve")
+	game.enemies[1].fighter.take_damage(99)
+	game.hero.take_damage(99)
+	run.advance(Pilgrim.STEP)
+	check.call(run.guarded() and game.hero.hp == 1 and game.warden.hp == 68,
+		"Kein Wellenwechsel oder Heilen nach dem ersten Sieg")
+	game.hero.take_damage(1)
+	var restart := Checkpoint.decode(safe)
+	run = restart.run
+	game = run.game
+	game.enemies[1].fighter.take_damage(5)
+	check.call(game.warden.hp == 68 and game.enemies[1].fighter.hp == 9,
+		"Nach einem Neustart singen beide wieder zusammen")
+	run._wave = 1
+	run._setup_wave()
+	game.warden.take_damage(99)
+	check.call(game.enemies.size() == 1 and game.enemies[0].kind == "mage"
+		and run.ground().keys()[0].id == "book_wall", "Der Magier behält das Buch der Flammenwand")
+	run._wave = 2
+	run._setup_wave()
+	check.call(game.reserve == 9, "Die Trollreserve ist um genau einen Gnom kleiner")
+	game._reinforce(2.0)
+	var kinds := game.enemies.map(func(foe): return foe.kind)
+	check.call(kinds.count("archer") == 1 and kinds.count("gnome") == 8 and game.enemies.size() + 3 == 13,
+		"Ein Schütze und acht Gnome bleiben beim Troll, zusammen dreizehn Gegner im Raum")
 
 
 func _intermission(check: Callable) -> void:

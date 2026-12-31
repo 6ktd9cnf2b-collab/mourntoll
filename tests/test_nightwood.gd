@@ -167,6 +167,13 @@ func _trip(check: Callable) -> void:
 			foe.begin_attack(target, target, descent.game.room)
 			scene._update_view(0.0)
 			check.call(scene.threat.visible and scene.volley.visible, "Zwei sichtbare Augenflecken")
+			for eye in [scene.threat, scene.volley]:
+				var ink: ShaderMaterial = eye.get_child(0).mesh.material
+				var trap: ShaderMaterial = scene.eruption.get_child(0).mesh.material
+				check.call(ink.get_shader_parameter("attacker") == foe.pos
+					and ink.render_priority > trap.render_priority
+					and trap.get_shader_parameter("warded") == true,
+					"Beide Augen prüfen Sicht vom Falter und bleiben vor dem gedämpften Sporenkreuz")
 			foe.advance_attack(foe.fighter.windup, descent.game.hero, foe.pos + Vector2.DOWN * 3,
 				descent.game.room)
 			scene._update_view(0.0)

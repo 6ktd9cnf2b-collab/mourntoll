@@ -76,6 +76,12 @@ func _crossing(district: Vector2, check: Callable) -> void:
 		scene._update_view(0)
 		var area := scene.get_node_or_null("Eruption") as Node3D
 		check.call(area and area.visible, "Falle hat eine sichtbare Vorwarnung")
+		var ink: ShaderMaterial = area.get_child(0).mesh.material
+		var blocks: Variant = ink.get_shader_parameter("blocks")
+		var gap := run.game.room.hall.gaps[0]
+		check.call(blocks is PackedVector4Array and Vector4(gap.position.x, gap.position.y,
+			gap.end.x, gap.end.y) in blocks and ink.get_shader_parameter("trap") == true,
+			"Die Falle spart Lücken aus, ohne eine Sichtlinie zum Angreifer zu verlangen")
 		scene._open_pause()
 		var progress := run.hazard.progress
 		scene._physics_process(2.0)
@@ -95,6 +101,12 @@ func _crossing(district: Vector2, check: Callable) -> void:
 				"Irrlichter oder Schnee in " + place)
 			if ground:
 				_water(ground, run.game.room, run.plan.seed_value + index, mill, check)
+			if not mill and index == 2:
+				var warning: ShaderMaterial = scene.threat.get_child(0).mesh.material
+				var cuts: Variant = warning.get_shader_parameter("blocks")
+				check.call(cuts is PackedVector4Array and Vector4(-6, -8, -4, 5) in cuts
+					and warning.get_shader_parameter("block_count") == run.game.room.hall.blocks().size(),
+					"Der Ring des Eisuhus kennt die Spalten und Deckungen des Blauen Doms")
 			if run.guarded() and not Pilgrim.fight(run):
 				check.call(false, "Kampf " + place)
 				break

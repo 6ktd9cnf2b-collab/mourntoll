@@ -87,6 +87,10 @@ zeitversetzt. Die Augenflecken, Flügeladern und gekämmten Fühler sind
 Teil des [Modells](../art/nightwood.glb). Es enthält auch den Pilz mit
 gewelltem Hut und Lamellen, der in Gruppen am Waldrand wächst.
 
+Beim Ausholen der drei Hüter wird das Licht an Geweih und Flügelrändern
+stärker. Im Dorf und bei gedämpftem Kampflicht bleibt der Lichtsaum ruhig.
+Die Bodenmarkierungen zeigen weiter, wohin du ausweichen kannst.
+
 [Gesichter und Schädelmasken](../tools/faces.py), [Platten und Wams](../tools/harness.py),
 [Helme, Kapuze und Mäntel](../tools/headgear.py) sowie die
 [Köpfe der Kreaturen](../tools/creature_heads.py) lassen sich mit Blender

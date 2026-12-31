@@ -3,6 +3,7 @@ shader_type spatial;
 uniform sampler2D weave : repeat_enable, filter_linear_mipmap;
 uniform vec3 glow : source_color = vec3(1., 0.675, 0.45);
 uniform float radiance = 0.0;
+uniform float backlight = 0.0;
 uniform float flash = 0.0;
 uniform bool weathered = false;
 uniform vec4 livery : source_color = vec4(0.0);
@@ -57,5 +58,7 @@ void fragment() {
 	vec3 rim = metal * vec3(0.13, 0.16, 0.21) + cloth * dye * 0.24;
 	// Der Treffer bleibt auch im Dunkeln lesbar, ohne die Modellierung zu überstrahlen.
 	vec3 impact = glow * flash * (0.09 + 0.56 * dye + 0.62 * grazing);
-	EMISSION = glow * radiance + impact + grazing * (rim + skin * dye * vec3(0.28, 0.14, 0.09));
+	// Ein schmaler Lichtsaum betont auch die hellen Geweihspitzen und Flügeladern.
+	rim += glow * backlight * (0.65 + dye);
+	EMISSION = glow * (radiance + backlight * 0.28 * dye) + impact + grazing * (rim + skin * dye * vec3(0.28, 0.14, 0.09));
 }

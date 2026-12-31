@@ -408,6 +408,12 @@ func pose(delta: float, walking: bool, windup: float, recovery: float, dead: boo
 	var fatigue := (1.0 - smoothstep(0.16, 0.92, recovery)) if recovery >= 0.0 else strike
 	lift *= 1.0 - _relax
 	fatigue *= 1.0 - _relax
+	if _guardian or _moth:
+		# Das dunkle Fell braucht im Schilf mehr Gegenlicht als Gefieder und Flügel.
+		var strength := 0.21 if kind == "stag" else 0.095
+		if bright and not _peaceful and not dead:
+			strength += lift * 0.46
+		_material.set_shader_parameter("backlight", strength)
 	if _moth:
 		_moth.pose(self, delta, moving, lift, fatigue)
 		return

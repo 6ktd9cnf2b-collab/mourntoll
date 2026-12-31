@@ -240,30 +240,9 @@ func set_calling(id: String) -> void:
 	var livery := Color.TRANSPARENT
 	if id != Calling.PILGRIM:
 		livery = Color("99332b") if id == Calling.SENTINEL else Color("4c8c59")
-		crest = _joint(_wardrobe.neck, Vector3.ZERO, _class_crest.bind(id))
+		crest = Armor.attach(self, _wardrobe.neck, id)
 		crest.visible = armor_id not in Armor.HELMETS
 	_material.set_shader_parameter("livery", livery)
-
-
-func _class_crest(id: String) -> void:
-	# Geschmiedete Schwingen und das kurze, gegabelte Geweih folgen der Kopfdrehung.
-	for side: int in [-1, 1]:
-		var root := Vector3(0.124 * side, 0.17, 0.024)
-		if id == Calling.SENTINEL:
-			_span(root, root + Vector3.RIGHT * side * 0.052, 0.092, 0.063, GOLD)
-			for i in 4:
-				var base := root + Vector3(side * 0.019, 0, (i - 1) * 0.048)
-				var feather := base + Vector3(side * 0.099, 0.15 - i * 0.03, 0.078)
-				_span(base, feather, 0.036, 0.048, STEEL, 0.56, 6)
-				_span(feather, feather + Vector3(side * 0.036, 0.119, 0.064), 0.048, 0.002, SILVER, 0.56, 6)
-		else:
-			var fork := root + Vector3(side * 0.115, 0.089, 0.041)
-			var bend := fork + Vector3(side * 0.093, 0.14, 0.053)
-			_span(root, fork, 0.043, 0.03, BRONZE)
-			_span(fork, bend, 0.03, 0.019, GOLD)
-			_span(bend, bend + Vector3(-side * 0.034, 0.146, -0.035), 0.019, 0.002, IVORY)
-			_span(fork, fork + Vector3(-side * 0.009, 0.166, -0.071), 0.023, 0.002, IVORY)
-			_span(bend, bend + Vector3(side * 0.08, 0.077, 0.038), 0.016, 0.002, GOLD)
 
 
 func equip(weapon: String, armor: String, grip := "base") -> void:
@@ -300,7 +279,7 @@ func equip(weapon: String, armor: String, grip := "base") -> void:
 		elif armor in Wardrobe.SUITS:
 			_worn = Wardrobe.attach(_chest, Wardrobe.SUITS[armor], _material)
 		elif armor != "":
-			_worn = _joint(_chest, Vector3.ZERO, Armor.build.bind(self, armor))
+			_worn = Armor.attach(self, _chest, armor)
 	# Im offenen Inventar steht die Simulation still.
 	if new_weapon:
 		_armed_pose(0.0, -1.0, -1.0)

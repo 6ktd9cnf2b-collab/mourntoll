@@ -184,6 +184,9 @@ func _equipment(check: Callable) -> void:
 				_contact(hero, id, check)
 			Loot.ARMOR:
 				hero.equip("", id)
+				if id in Figure.Armor.SHIELDS or id in Figure.Armor.CLOAKS:
+					check.call(hero._worn.name == id.capitalize() and hero._worn.layers == Figure.SHADOW_LAYER,
+						"Blender-Teil samt Schattenschicht für " + id)
 				var shape := hero._worn.mesh.get_faces()
 				check.call(not shape.is_empty() and shape not in armors, "Eigenes Rüstungsteil für " + id)
 				armors.append(shape)

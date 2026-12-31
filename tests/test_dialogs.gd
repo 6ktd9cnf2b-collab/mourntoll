@@ -1,0 +1,55 @@
+extends RefCounted
+
+
+func run(check: Callable) -> void:
+	var tree: SceneTree = Engine.get_main_loop()
+	var scene := preload("res://game/duel.tscn").instantiate()
+	scene.store.path = "user://test-dialog-%d.json" % Time.get_ticks_usec()
+	scene.sound.levels.path = scene.store.path + ".audio"
+	tree.root.add_child(scene)
+	scene.set_physics_process(false)
+	var reference: Button = scene.pause_menu.get_node("Resume")
+	for button: Button in [scene.menu.get_node("New"), scene.menu.get_node("Back"),
+			scene.panel.get_node("Close"), scene.shop.get_node("Trade"), scene.skills.get_node("Close"),
+			scene.mixer.get_node("Mute"), scene.get_node("HUD/Restart")]:
+		_same_style(check, reference, button)
+	scene.menu.show_title("Dorf", "", false)
+	scene.menu.get_node("New").pressed.emit()
+	var back: Button = scene.menu.get_node("Back")
+	check.call(back.has_focus() and back.find_next_valid_focus() == scene.menu.get_node("New"),
+		"Beim Ersetzen beginnt der Fokus auf Zurück und bleibt in der Frage")
+	scene.menu.close()
+	scene._begin()
+	var trigger: Button = scene.get_node("HUD/Bag")
+	for window: Control in [scene.panel, scene.skills, scene.shop, scene.menu]:
+		trigger.grab_focus()
+		match window:
+			scene.panel: scene._toggle_bag()
+			scene.skills: scene._toggle_skills()
+			scene.shop: scene.shop.open(scene.journey.inventory, 0)
+			scene.menu: scene.menu.talk(false)
+		check.call(window.is_visible_in_tree() and window.is_ancestor_of(tree.root.gui_get_focus_owner()),
+			"Der Dialog erhält den Fokus")
+		window.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		for extent: Vector2 in [Vector2(1280, 800), Vector2(1920, 800), Vector2(1280, 1480)]:
+			window.size = extent
+			for child in window.get_children():
+				if child is Button and child.visible:
+					check.call(Rect2(Vector2.ZERO, extent).encloses(child.get_rect())
+						and child.size.y >= 44, "%s ist erreichbar bei %s" % [child.name, extent])
+		window.close()
+		check.call(trigger.has_focus(), "Zurück stellt den vorherigen Fokus wieder her")
+	scene.free()
+	await tree.process_frame
+
+
+func _same_style(check: Callable, reference: Button, button: Button) -> void:
+	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var panel := button.get_theme_stylebox(state) as StyleBoxFlat
+		var sample := reference.get_theme_stylebox(state) as StyleBoxFlat
+		check.call(panel != null and sample != null and panel.bg_color == sample.bg_color
+			and panel.border_color == sample.border_color and panel.border_width_left == sample.border_width_left,
+			"%s hat den gleichen Rahmen wie die Pause bei %s" % [button.name, state])
+	var focus := button.get_theme_stylebox("focus") as StyleBoxFlat
+	check.call(focus and focus.border_width_top >= 2 and focus.bg_color.a == 0,
+		"Tastaturfokus bleibt deutlich sichtbar und lässt die Beschriftung frei")

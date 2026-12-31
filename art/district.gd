@@ -12,6 +12,7 @@ const COPPER := Color("af7448")
 const AMBER := Color("ffbf64")
 const LEAF := Color("416451")
 
+const WATERFRONT = preload("res://art/waterfront.glb")
 const PIER := Vector2(12.28, 20.44)
 const FERRY_X := 15.34
 const BOAT_LAMP := 1.95
@@ -120,23 +121,9 @@ func _water(at: Vector3, size: Vector2, speed: float) -> ShaderMaterial:
 
 
 func _walkway(side: int) -> void:
-	# Sorgfältig versetzte Bohlen mit geschmiedeten Nägeln.
-	for i in 26:
-		var x := side * (4.72 + i * 0.3)
-		_box(Vector3(x, -0.047, 1.06), Vector3(0.288, 0.12, 2.65),
-			WOOD.darkened(_rng.randf_range(0.02, 0.29)))
-		for z in [0.11, 2.02]:
-			_post(Vector3(x, 0.015, z), 0.024, 0.021, 0.012, ROOF, 6)
-	for z in [-0.29, 2.42]:
-		_box(Vector3(8.65 * side, -0.13, z), Vector3(6.2, 0.34, 0.22), OAK)
-		for i in 5:
-			var base := Vector3((5.98 + i * 1.31) * side, -0.54, z)
-			_post(base, 0.12, 0.11, 1.29, OAK)
-			_post(base + Vector3.UP * 1.22, 0.135, 0.136, 0.07, COPPER)
-			if i != 4:
-				_box(base + Vector3(0.655 * side, 1.11, 0), Vector3(1.34, 0.14, 0.13), WOOD)
-			if z < 0 and i in [1, 3]:
-				_lamp(base + Vector3.UP * 1.59, AMBER)
+	Models.place(self, WATERFRONT, "Bridge", Vector3(8.6 * side, 0, 1.06))
+	for x in [7.29, 9.91]:
+		_lamp(Vector3(x * side, 1.05, -0.29), AMBER)
 
 
 func _lamp(at: Vector3, tint: Color) -> void:
@@ -153,21 +140,18 @@ func _lamp(at: Vector3, tint: Color) -> void:
 func _shore(side: int) -> void:
 	_box(Vector3(21.3 * side, -0.46, -5.3), Vector3(20.6, 0.76, 19.2), LEAF)
 	_box(Vector3(16 * side, -0.15, 0.25), Vector3(10, 0.24, 7.6), ROCK.darkened(0.35))
+	var stones := Architecture.Parts.new()
 	for i in 15:
 		for j in 17:
 			var at := Vector3((11.34 + 0.67 * i) * side, -0.064, 0.46 * j - 3.32)
 			var color := ROCK if side < 0 else Color("666c75")
 			if (i + j) % 7 == 0:
 				color = color.lerp(LEAF, 0.44)
-			_box(at, Vector3(0.655, 0.115, 0.45), color.darkened(_rng.randf() * 0.28))
-	for i in 21:
-		var x := (11.26 + 0.51 * i) * side
-		_box(Vector3(x, -0.14, 4.2), Vector3(0.49, 0.73, 0.49), ROCK)
-		if i % 4 == 2:
-			_post(Vector3(x, -0.65, 4.53), 0.18, 0.17, 1.43, OAK)
-			_post(Vector3(x, 0.61, 4.53), 0.19, 0.19, 0.09, COPPER)
-		if i % 4 == 0:
-			_box(Vector3(x, 0.008, 3.75), Vector3(0.18, 0.022, 0.18), COPPER, Basis(Vector3.UP, PI / 4))
+			var size := Basis.from_scale(Vector3(0.655, 0.115, 0.45))
+			stones.add(Transform3D(size, at), color.darkened(_rng.randf() * 0.28).linear_to_srgb())
+	var square := preload("res://art/square.glb")
+	stones.build(self, Models.mesh(square, "Cobble"), Models.Sculpture.raiment())
+	Models.place(self, WATERFRONT, "Quay", Vector3(16.36 * side, 0, 4.2))
 	for i in 36:
 		var at := Vector3(_rng.randf_range(7.84, 9.02) * side, -0.39, _rng.randf_range(2.67, 8.44))
 		_post(at, 0.54, _rng.randf_range(0.13, 0.34), _rng.randf_range(0.26, 0.61), ROCK, 6)
@@ -194,64 +178,40 @@ func _boat(side: int) -> void:
 	_ferry.name = "Ferry"
 	_ferry.position = Vector3(FERRY_X * side, -0.17, 5.37)
 	add_child(_ferry)
-	var hull := preload("res://art/village_parts.gd").new()
-	_ferry.add_child(hull)
-	# Die Spanten werden am Bug enger und die Bordwand steigt an.
-	for i in range(-10, 11):
-		var raised := (i * 0.1) ** 2
-		var half := 0.71 - 0.58 * raised
-		var base := Vector3(i * 0.201, raised * 0.29, 0)
-		hull._box(base, Vector3(0.2, 0.14, 2 * half), OAK)
-		for edge in [-1, 1]:
-			var rail := base + Vector3(0, 0.15, edge * half)
-			hull._box(rail, Vector3(0.21, 0.39, 0.14), WOOD, Basis(Vector3.UP, edge * i * 0.05))
-			hull._box(rail + Vector3.UP * 0.21, Vector3(0.22, 0.052, 0.17), COPPER)
-		if i in [-5, 0, 5]:
-			hull._box(base + Vector3.UP * 0.27, Vector3(0.27, 0.098, half * 2), WOOD)
-	for i in 7:
-		var step := Vector3(FERRY_X * side, 0.094 + i * 0.014, 4.12 + i * 0.139)
-		_box(step, Vector3(1.09, 0.094, 0.13), WOOD)
+	Models.place(_ferry, WATERFRONT, "Hull", Vector3.ZERO)
+	var lamps := _luminous(1.24)
+	lamps.albedo_color *= tint
+	Models.place(_ferry, WATERFRONT, "CabinLights", Vector3.ZERO, Basis.IDENTITY, lamps)
 	for end in [-1, 1]:
-		var root := Vector3(end * BOAT_LAMP, 0.35, 0)
-		hull._post(root, 0.095, 0.067, 0.68, OAK)
-		hull._post(root + Vector3.UP * 0.68, 0.126, 0.154, 0.33, tint, 6, true)
-		hull._post(root + Vector3.UP * 1.01, 0.18, 0.011, 0.23, ROOF)
-	hull._light(Vector3(0, 1.33, 0), tint, 2.5, 4.0)
-	hull._finish(1.24)
+		var light := OmniLight3D.new()
+		light.position = Vector3(end * BOAT_LAMP, 1.21, 0)
+		light.light_color = tint
+		light.light_energy = 1.25
+		light.omni_range = 3.7
+		_ferry.add_child(light)
+	Models.place(self, WATERFRONT, "Gangway", Vector3(FERRY_X * side, 0, 3.95))
 
 
 func _quay(side: int) -> void:
 	var mill := side < 0
 	var tint := _shore_light(mill)
-	# Seile zwischen den Pollern hängen zur Mitte hin durch.
-	for x in [PIER.x, 16.36, 18.4]:
-		var root := Vector3(x * side, 0.47, 4.55)
-		for j in 8:
-			var a := j * PI / 8.0
-			var b := (j + 1) * PI / 8.0
-			var start := root + Vector3(j * 0.255 * side, -sin(a) * 0.31, 0)
-			var end := root + Vector3((j + 1) * 0.255 * side, -sin(b) * 0.31, 0)
-			_beam(start, end, 0.042, WOOD)
+	# Die Lücke zwischen dem zweiten und dritten Poller ist der Einstieg.
+	for x: float in [PIER.x, 16.36, 18.4]:
+		var start := x if side > 0 else -x - 2.04
+		Models.place(self, WATERFRONT, "Hawser", Vector3(start, 0.47, 4.53))
 	for x in [PIER.x, PIER.y]:
 		_lamp(Vector3(x * side, 0.99, 4.53), tint)
+	var scraps := Architecture.Parts.new()
 	for i in (38 if mill else 68):
 		var theta := _rng.randf_range(0, TAU)
 		var dist := _rng.randf_range(2.2, 4.4)
 		var point := Vector3((16.21 + cos(theta) * dist) * side, 0.003, sin(theta) * dist * 0.84 + 0.2)
-		if mill:
-			_box(point, Vector3(0.26, 0.011, 0.016), WOOD, Basis(Vector3.UP, theta))
-		else:
-			var leaf := Color("b76b3d") if i % 3 else Color("e9b752")
-			_box(point, Vector3(0.124, 0.015, 0.064), leaf, Basis(Vector3.UP, 5 * theta))
+		var dye := WOOD if mill else (Color("b76b3d") if i % 3 else Color("e9b752"))
+		var turn := Basis(Vector3.UP, theta if mill else 5 * theta)
+		scraps.add(Transform3D(turn, point), dye.linear_to_srgb())
+	scraps.build(self, Models.mesh(WATERFRONT, "Shaving" if mill else "Leaf"), Models.Sculpture.raiment())
 	var center := Vector3(16.21 * side, -0.003, 0.21)
-	# Die Pflasterintarsie zeigt Schaufeln oder eine Fensterrose.
-	for i in 24:
-		var turn := Basis(Vector3.UP, i * TAU / 24)
-		_box(center + turn.x * 2.34, Vector3(0.148, 0.012, 0.59), COPPER, turn)
-		if i % 2:
-			var radius := 1.75 if mill else 1.63 + 0.42 * cos(i * PI / 3)
-			_box(center + turn.x * radius, Vector3(0.35, 0.015, 0.35), ROCK.lightened(0.21),
-				turn.rotated(Vector3.UP, 0.24 if mill else PI / 4))
+	Models.place(self, WATERFRONT, "Paddles" if mill else "Rosette", center)
 	if mill:
 		# Offene Schütze leitet den Mühlbach bis unter das Rad.
 		for x in [-14.45, -12.38]:

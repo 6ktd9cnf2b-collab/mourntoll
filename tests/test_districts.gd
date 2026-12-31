@@ -38,6 +38,7 @@ func _waterfront(village: Node3D, check: Callable) -> void:
 			amber = amber or (color.r > 0.6 and color.b < 0.25)
 			cobalt = cobalt or (color.b > 0.6 and color.r < 0.25)
 		check.call(amber and cobalt, "Buntglas mit getrennten warmen und kalten Scheiben")
+	var hulls: Array[Mesh] = []
 	for district in ["Mill", "Churchyard"]:
 		var bank := village.get_node(district)
 		var water := bank.get_node_or_null("River") as MeshInstance3D
@@ -46,9 +47,27 @@ func _waterfront(village: Node3D, check: Callable) -> void:
 			var surface := water.get_active_material(0) as ShaderMaterial
 			var lamps: Vector4 = surface.get_shader_parameter("reflections")
 			var ferry := bank.get_node("Ferry") as Node3D
+			var hull := ferry.get_node_or_null("Hull") as MeshInstance3D
+			check.call(hull and bank.has_node("Bridge") and bank.has_node("Quay")
+				and bank.has_node("Gangway"), "Blender-Steg mit fester Einstiegshilfe in " + district)
+			if hull:
+				hulls.append(hull.mesh)
+				var bounds := hull.get_aabb()
+				check.call(bounds.position.x < -1.95 and bounds.end.x > 1.95
+					and bounds.position.y + ferry.position.y < water.position.y,
+					"Der Rumpf taucht ein und reicht unter beide Bootslichter")
+				var still := ferry.transform
+				bank.call("_process", 0.18)
+				check.call(ferry.transform != still, "Boot und Laternen schaukeln gemeinsam")
+				still = ferry.transform
+				village.hide()
+				bank.call("_process", 0.18)
+				check.call(ferry.transform == still, "Im Gewölbe ruht die Fähre")
+				village.show()
 			var middle := water.position.x + (lamps.y + lamps.z) / 2.0
 			check.call(is_equal_approx(middle, ferry.position.x) and lamps.x < lamps.y
 				and lamps.y < lamps.z and lamps.z < lamps.w, "Zwei Bootslichter zwischen den Uferlichtern")
+	check.call(hulls.size() == 2 and hulls[0] == hulls[1], "Beide Fähren teilen sich ein Bootsmodell")
 	var spray := village.get_node_or_null("Mill/Spray") as MultiMeshInstance3D
 	check.call(spray and spray.multimesh.instance_count > 0
 		and spray.multimesh.instance_count <= 128, "Ein gemeinsames Netz für die Gischt")

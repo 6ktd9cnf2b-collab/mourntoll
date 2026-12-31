@@ -53,6 +53,18 @@ func _crossing(district: Vector2, check: Callable) -> void:
 	var hud := scene.get_node("HUD")
 	await tree.process_frame
 	await tree.process_frame
+	var boat := scene.village.get_node("Mill/Ferry" if mill else "Churchyard/Ferry") as Node3D
+	scene._open_pause()
+	await tree.process_frame
+	await tree.process_frame
+	var rest := boat.transform
+	await tree.process_frame
+	await tree.process_frame
+	check.call(rest == boat.transform and not boat.can_process(), "Die Pause hält die Fähre nach " + place + " an")
+	scene.pause_menu.close()
+	await tree.process_frame
+	await tree.process_frame
+	check.call(rest != boat.transform, "Nach der Pause schaukelt die Fähre weiter")
 	var targets: Dictionary = hud.get("_targets")
 	check.call(targets.size() == 3, "Dorfplatz, Gespräch und Fähre nach " + place)
 	for point in targets:
@@ -62,8 +74,12 @@ func _crossing(district: Vector2, check: Callable) -> void:
 		check.call(hud.target_at(rect.get_center()) == point, "Fähre separat anklickbar")
 		var click := InputEventMouseButton.new()
 		click.button_index = MOUSE_BUTTON_LEFT
-		click.position = rect.get_center()
+		click.position = targets[Vector2.ZERO].get_center()
 		click.pressed = true
+		scene._unhandled_input(click)
+		scene._physics_process(Pilgrim.STEP)
+		check.call(not scene.game.route.is_empty(), "Zuerst führt der Weg zum Platz")
+		click.position = rect.get_center()
 		scene._unhandled_input(click)
 		break
 	for i in 180:

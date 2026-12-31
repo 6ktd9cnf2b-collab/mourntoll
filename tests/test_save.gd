@@ -31,6 +31,7 @@ func run(check: Callable) -> void:
 	check.call(restored.inventory.bag.values() == [Vector2i(3, 1)]
 		and restored.inventory.bag.keys()[0].id == "tonic", "Gegenstand und Rasterposition bleiben erhalten")
 	_bad_records(data, check)
+	_arena_save(check)
 	_auto_pickup(check)
 	_powder(check)
 	_second_skill(check)
@@ -1034,3 +1035,33 @@ func _powder(check: Callable) -> void:
 	run.restore(Dungeon.ENTRY, [Dungeon.ENTRY], false, 100)
 	var cleared := Checkpoint.decode(Checkpoint.encode(trip))
 	check.call(cleared != null and cleared.run.game.powder == null, "Kein Feuer in der geräumten Halle")
+
+
+func _arena_save(check: Callable) -> void:
+	var trip := Journey.new(2828)
+	if not trip.has_method("enter_arena"):
+		return
+	var old := Checkpoint.encode(trip)
+	old.version = 22
+	check.call(Checkpoint.decode(old) != null, "Dorf vor Einführung des Ansturms")
+	trip.enter_arena(10)
+	var before := Checkpoint.encode(trip)
+	var replay := Checkpoint.decode(before)
+	check.call(replay and replay.run.arena.wave == 10 and not replay.run.arena.resting
+		and replay.run.guarded() and replay.run.game.warden.hp == trip.run.game.warden.hp,
+		"Neuladen vor dem zweiten Boss")
+	trip.run.game.hero.take_damage(999)
+	trip.run.game.warden.take_damage(9999)
+	trip.run.advance(1.0)
+	check.call(trip.inventory.gold == before.gold and trip.run.ground().is_empty(),
+		"Kein Fund bei gleichzeitigem Tod")
+	var path := "user://test-arena-%d.json" % Time.get_ticks_usec()
+	var store := SaveStore.new(path)
+	check.call(store.write(before), "Gültiger Arena-Startpunkt gespeichert")
+	for field in [{"wave": 0}, {"wave": 2.5}, {"wave": -1}, {"resting": 1}, {"hp": 9999},
+			{"ground": [false]}, {"ground": [{"id": "book_ring"}]}]:
+		var bad := before.duplicate(true)
+		bad.arena.merge(field, true)
+		check.call(not Checkpoint.decode(bad) and not store.write(bad) and store.read().run.arena.wave == 10,
+			"Ungültige Arena beschädigt den letzten Stand nicht · " + str(field.keys()))
+	DirAccess.remove_absolute(path)

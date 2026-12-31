@@ -7,6 +7,7 @@ const Tomb = preload("res://game/tomb_story.gd")
 
 
 func run(check: Callable) -> void:
+	await _arena(check)
 	_light_groups(check)
 	var targets := [Village.SMITH, Village.MERCHANT, Village.RESIDENT, Village.STAIRS]
 	var stops := targets + [Village.START, Village.RETURN]
@@ -273,3 +274,44 @@ func _paths_clear(stops: Array) -> bool:
 				if not Village.walkable(start.lerp(finish, i / 20.0)):
 					return false
 	return true
+
+
+func _arena(check: Callable) -> void:
+	var tree: SceneTree = Engine.get_main_loop()
+	var scene: Duel = preload("res://game/duel.tscn").instantiate()
+	scene.store.path = "user://test-arena-village-%d.json" % Time.get_ticks_usec()
+	scene.sound.levels.path = scene.store.path + ".audio"
+	tree.root.add_child(scene)
+	scene.set_physics_process(false)
+	scene.sound.muted = true
+	scene._begin()
+	var before := Duel.Checkpoint.encode(scene.journey)
+	var key := InputEventKey.new()
+	key.pressed = true
+	key.keycode = KEY_A
+	tree.root.push_input(key)
+	var chooser = scene.get("arena_panel")
+	check.call(chooser and chooser.visible, "A öffnet die Wahl am Brunnen")
+	if chooser:
+		chooser.close()
+		check.call(Duel.Checkpoint.encode(scene.journey) == before, "Abbrechen lässt den Dorfstand unverändert")
+		tree.root.push_input(key)
+		chooser.get_node("Confirm").pressed.emit()
+		check.call(scene.descent.arena.wave == 1 and not scene.journey.portal().is_empty(), "Start ohne Zaubertor")
+		scene.game.hero.take_damage(9999)
+		scene._physics_process(0.1)
+		key.keycode = KEY_R
+		tree.root.push_input(key)
+		check.call(scene.game.hero.hp == scene.game.hero.max_hp and scene.descent.arena.wave == 1,
+			"R wiederholt nur die verlorene Welle")
+		scene.game.hero.take_damage(9999)
+		key.keycode = KEY_D
+		tree.root.push_input(key)
+		check.call(scene.in_village() and scene.journey.seed_value == before.seed, "D kehrt nach Niederlage heim")
+		scene.journey.depart()
+		scene.journey.portal()
+		check.call(scene.journey.visiting and not scene.journey.enter_arena()
+			and scene.journey.portal().is_empty(), "Offenes Tor schließt zweiten Lauf aus")
+	scene.sound.stop()
+	scene.free()
+	await tree.process_frame

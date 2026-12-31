@@ -22,6 +22,7 @@ const WAVES := [
 
 
 func run(check: Callable) -> void:
+	_arena(check)
 	_formations(check)
 	_last_blast(check)
 	_horde(check)
@@ -762,3 +763,65 @@ func _last_blast(check: Callable) -> void:
 	run.advance(0.01)
 	check.call(run.finished() and run.game.warden.hp == 0 and run.inventory.gold == gold,
 		"Gleichzeitiger Tod durch Pulver beendet den Lauf ohne Siegprämie")
+
+
+func _arena(check: Callable) -> void:
+	var trip := Journey.new(1873)
+	if not trip.has_method("enter_arena"):
+		check.call(false, "Monsteransturm fehlt")
+		return
+	var before := Checkpoint.encode(trip)
+	check.call(trip.enter_arena() and not trip.enter_arena(), "Nur ein Ansturm zur selben Zeit")
+	var run := trip.run
+	var bosses := 0
+	var largest := 0
+	var active := 0
+	for wave in range(1, 101):
+		var game := run.game
+		var arena = run.get("arena")
+		var boss := wave % 5 == 0
+		if boss:
+			bosses += 1
+		var gold := trip.inventory.gold
+		var valid: bool = arena.wave == wave and arena.boss() == boss and run.connections().is_empty()
+		var count: int = arena.total()
+		if wave <= 4:
+			valid = valid and count == 4 + 2 * wave
+		var seen := 0
+		for group in 40:
+			if arena.resting:
+				break
+			var living := 0
+			for enemy in game.enemies:
+				if enemy.fighter.hp > 0:
+					living += 1
+					valid = valid and not game.room.path(game.hero_pos, enemy.pos).is_empty()
+					valid = valid and enemy.kind == arena.kind(seen)
+					seen += 1
+					enemy.fighter.take_damage(99999)
+			active = maxi(active, living)
+			if game.reserve > 0:
+				valid = valid and run.guarded()
+			run.advance(0.95)
+		valid = valid and seen == count and arena.resting and not run.guarded() and trip.inventory.gold > gold
+		check.call(valid, "Alle Gruppen erreichbar und einmal bezahlt · Welle %d" % wave)
+		if not valid:
+			return
+		var paid := trip.inventory.gold
+		run.advance(2.0)
+		var data := Checkpoint.encode(trip)
+		largest = maxi(largest, JSON.stringify(data).length())
+		var again := Checkpoint.decode(data)
+		check.call(again and again.run.arena.resting and again.inventory.gold == paid
+			and again.run.ground().size() == (1 if boss else 0), "Laden nach der Auszahlung · %d" % wave)
+		if wave < 100:
+			trip.skills.mana = 70
+			game.hero.hp = 1
+			check.call(run.next_wave(true) and not run.next_wave(true) and trip.skills.mana == 85
+				and run.game.hero.hp == run.game.hero.max_hp and trip.skills.energy == Skills.MAX_ENERGY,
+				"Einmalige Erholung für Welle %d" % (wave + 1))
+	check.call(bosses == 20 and active <= 18 and largest < 4096,
+		"100 Wellen, 20 Bosse, höchstens 18 aktive Gegner, kompakter Spielstand")
+	check.call(trip.leave_arena(true) and trip.run == null, "Freiwilliger Ausstieg")
+	before.gold = trip.inventory.gold
+	check.call(Checkpoint.encode(trip) == before, "Dorf und nächster Abstieg bleiben unverändert")

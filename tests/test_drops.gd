@@ -9,6 +9,7 @@ const Dungeon = preload("res://game/dungeon.gd")
 
 
 func run(check: Callable) -> void:
+	_arena_reward(check)
 	_distribution(check)
 	var tree: SceneTree = Engine.get_main_loop()
 	var camera := Camera3D.new()
@@ -130,3 +131,35 @@ func _corner_clicks(tree: SceneTree, check: Callable) -> void:
 	for suffix in ["", ".bak"]:
 		if FileAccess.file_exists(path + suffix):
 			DirAccess.remove_absolute(path + suffix)
+
+
+func _arena_reward(check: Callable) -> void:
+	var trip := Journey.new(13)
+	if not trip.has_method("enter_arena"):
+		return
+	while trip.inventory.free_cells() > 0:
+		trip.inventory.pickup(Loot.make("tonic"))
+	trip.enter_arena(5)
+	var run := trip.run
+	var arena = run.get("arena")
+	var expected: Loot = arena.reward()
+	run.auto_gear = true
+	run.game.warden.take_damage(9999)
+	run.advance(0.01)
+	check.call(run.ground().size() == 1 and not run.next_wave() and not trip.leave_arena(),
+		"Voller Rucksack lässt den Bossfund bis zur ausdrücklichen Entscheidung liegen")
+	var item: Loot = run.ground().keys()[0]
+	check.call(item.title == expected.title and item.rare == expected.rare and arena.chance() == 25,
+		"Der fünfte Sieg liefert die vorherbestimmte Ausrüstung")
+	for bottle in trip.inventory.bag.keys():
+		trip.inventory.drop(bottle)
+	run.move_to(run.ground()[item])
+	for i in 300:
+		run.advance(1.0 / 60)
+	check.call(item in trip.inventory.bag and run.next_wave() and run.arena.wave == 6,
+		"Nach dem Aufräumen lässt sich das Stück ohne neues Fenster mitnehmen")
+	for wave in [10, 15, 30, 35]:
+		var other := Journey.new(13)
+		other.enter_arena(wave)
+		check.call(other.run.arena.chance() == mini(75, 15 + wave * 2),
+			"Seltene Bossbeute bis 75 Prozent · %d" % wave)

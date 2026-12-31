@@ -920,6 +920,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.keycode == KEY_E and event.pressed and not event.echo:
 		if descent and descent.pull_lever():
+			_cancel_aim()
 			get_viewport().set_input_as_handled()
 		return
 	# Fokussierte Schaltflächen haben Vorrang bei der Leertaste.

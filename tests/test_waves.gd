@@ -38,6 +38,7 @@ func run(check: Callable) -> void:
 				check.call(Pilgrim.visit(trip.run, Descent.DOWN), "Abstieg nach dem letzten Sieg")
 	_intermission(check)
 	_pour(check)
+	_pour_timing(check)
 	_attempts(check)
 	await _scene(check)
 
@@ -357,6 +358,56 @@ func _pour(check: Callable) -> void:
 		run.advance(Pilgrim.STEP)
 	check.call(game.hero.pace == 0.9 and not channel.contains(game.hero_pos) and channel.warning,
 		"Die Eisenwacht verlässt den Streifen zu Fuß vor der Schmelze")
+
+
+func _pour_timing(check: Callable) -> void:
+	var trip := Journey.new(1873)
+	trip.depart()
+	var run := trip.run
+	run.depth = 2
+	run.restore(Dungeon.ENTRY, [], true, 100)
+	_vampire(trip)
+	var game := run.game
+	game.hero_pos = Vector2.ZERO
+	game.warden_pos = Vector2.UP
+	game.reserve = 0
+	game.warden.windup = 4.0
+	run.channel.pull()
+	run.channel.remaining = 0.01
+	run.move_to(Vector2.RIGHT * 2)
+	run.advance(0.5)
+	check.call(game.hero.hp == 91 and game.hero_pos == Vector2.RIGHT * 2 and game.hits == [0],
+		"Ein langer Schritt wertet den Standort beim Guss aus und läuft danach weiter")
+
+	run.restore(Dungeon.ENTRY, [], true, 100)
+	_vampire(trip)
+	game = run.game
+	game.reserve = 0
+	game.hero_pos = Vector2(1.6, 0)
+	game.warden_pos = Vector2(2.6, 0)
+	game._add_enemy("vampire", Vector2(0.7, 0))
+	run.channel.pull()
+	run.channel.remaining = 0.01
+	run.attack(0)
+	run.advance(game.hero.windup + 0.05)
+	check.call(game.hits == [1, 0], "Erst den Gusstreffer anzeigen, dann den späteren Waffentreffer")
+
+	for early in [true, false]:
+		run.restore(Dungeon.ENTRY, [], true, 100)
+		_vampire(trip)
+		game = run.game
+		game.hero_pos = Vector2.ZERO
+		game.warden_pos = Vector2.UP
+		game.reserve = 0
+		game.hero.hp = 9
+		game.warden.hp = 1
+		run.channel.pull()
+		run.attack(0)
+		run.advance(game.hero.windup - 0.06)
+		run.channel.remaining = 0.1 if early else 0.01
+		run.advance(0.2)
+		check.call(not run.channel.warning and game.warden.hp == 0 and run.finished() != early,
+			"Früherer Sieg löscht die Warnung, früherer Guss entscheidet die Niederlage")
 
 
 func _attempts(check: Callable) -> void:

@@ -368,15 +368,14 @@ func advance(delta: float) -> void:
 	skills.advance(delta)
 	var fighting := guarded()
 	var before := game.hero.hp
-	game.advance(delta)
-	if game.hero.hp > 0:
-		magic.advance(delta, game)
-	if hazard and hazard.advance(delta, game, warded):
-		eruption.emit(hazard)
-	if channel:
-		channel.advance(delta, game)
-		if game.hero.hp == 0:
-			channel.quench()
+	if channel and channel.warning and delta > channel.remaining:
+		# Für den Guss zählt die Position am Ende der Warnung, nicht am Ende des Frames.
+		var rest := delta - channel.remaining
+		_combat_step(channel.remaining)
+		if not finished() and guarded() and not is_zero_approx(rest):
+			_after_pour(rest)
+	else:
+		_combat_step(delta)
 	# Treffer durch Hüter und Falle zählen auch nach einer späteren Heilung.
 	if game.hero.hp < before:
 		guardian_bonus = 0
@@ -391,6 +390,37 @@ func advance(delta: float) -> void:
 		channel.pull()
 	elif game.route.is_empty():
 		_arrive()
+
+
+func _combat_step(delta: float) -> void:
+	game.advance(delta)
+	if game.hero.hp > 0:
+		magic.advance(delta, game)
+	if hazard and hazard.advance(delta, game, warded):
+		eruption.emit(hazard)
+	if channel:
+		if game.hero.hp > 0 and guarded():
+			channel.advance(delta, game)
+		if game.hero.hp == 0:
+			channel.quench()
+
+
+func _after_pour(rest: float) -> void:
+	# Die Szene verarbeitet Treffer beider Teilschritte erst am Frame-Ende.
+	var strikes := game.hits.duplicate()
+	var spells := magic.hits.duplicate()
+	var bell := game.wrath.hits.duplicate()
+	_combat_step(rest)
+	_keep_hits(game.hits, strikes)
+	_keep_hits(magic.hits, spells)
+	_keep_hits(game.wrath.hits, bell)
+
+
+func _keep_hits(hits: Array[int], earlier: Array[int]) -> void:
+	for index in hits:
+		if index not in earlier:
+			earlier.append(index)
+	hits.assign(earlier)
 
 
 func cast_spell(id: String, point := Vector2.INF) -> String:

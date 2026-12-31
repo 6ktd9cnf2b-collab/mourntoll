@@ -60,19 +60,26 @@ func _lever_scene(check: Callable) -> void:
 	var channel := run.channel
 	check.call(channel != null and hud._targets.has(channel), "Stumm ist der Zughebel beschriftet und anklickbar")
 	if channel and hud._targets.has(channel):
-		var key := InputEventKey.new()
-		key.keycode = KEY_E
-		key.pressed = true
-		scene._unhandled_input(key)
-		check.call(not run.game.route.is_empty() and run.game.route[-1] == channel.LEVER,
-			"Auch die Taste E führt zum Hebel")
-		run.move_to(run.game.hero_pos)
 		var event := InputEventMouseButton.new()
 		event.button_index = MOUSE_BUTTON_LEFT
 		event.pressed = true
 		event.position = hud._targets[channel].get_center()
+		run.skills.learn("wall")
+		scene._aim_wall()
 		scene._unhandled_input(event)
-		check.call(not run.game.route.is_empty() and run.game.route[-1] == channel.LEVER and not channel.warning, "Der Klick wirkt erst in Reichweite")
+		check.call(not scene._aiming and run.game.route.is_empty() and run.magic.active.is_empty()
+			and channel.ready, "Klick auf die Hebelbeschriftung beim Zielen löst weder Wand noch Hebel aus")
+		scene._aim_wall()
+		var key := InputEventKey.new()
+		key.keycode = KEY_E
+		key.pressed = true
+		scene._unhandled_input(key)
+		check.call(not scene._aiming and not run.game.route.is_empty() and run.game.route[-1] == channel.LEVER,
+			"Die Taste E beendet das Zielen und führt zum Hebel")
+		run.move_to(run.game.hero_pos)
+		scene._unhandled_input(event)
+		check.call(not run.game.route.is_empty() and run.game.route[-1] == channel.LEVER
+			and not channel.warning, "Der Klick wirkt erst in Reichweite")
 		for tick in 90:
 			scene._physics_process(1.0 / 60)
 			if channel.warning:
@@ -98,6 +105,11 @@ func _lever_scene(check: Callable) -> void:
 		var mark: Vector2 = hud._screen(vampire.pos, 2.3) + Vector2.UP * 24
 		check.call(not hud._targets[book].grow(13).has_point(mark),
 			"Der Buchname lässt das Ausrufezeichen des Vampirs frei")
+		hud._targets["occupied"] = Rect2(Vector2.ZERO, hud.size)
+		var crowded: Rect2 = hud._label_rect(mark + Vector2.DOWN * 77, 220)
+		hud._targets.erase("occupied")
+		check.call(not crowded.grow(13).has_point(mark),
+			"Auch bei vollständig belegter Spalte hat das Warnzeichen Vorrang vor den Fundnamen")
 		check.call(scene.threat.visible and scene.sluice.surface.get_shader_parameter("charge") > 0
 			and scene.sluice.surface.render_priority < scene.threat._material.render_priority,
 			"Blutkreis und Schraffur warnen gleichzeitig, der Kreis bleibt im Vordergrund")

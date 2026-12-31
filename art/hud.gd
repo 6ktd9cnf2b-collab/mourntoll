@@ -227,6 +227,10 @@ func ring() -> void:
 func over_hud(cursor: Vector2) -> bool:
 	if cursor.y >= size.y - 110 or (cursor.y < 158 and (cursor.x <= 320 or cursor.x >= size.x - 280)):
 		return true
+	if _run and _run.channel and cursor.x <= 320 and cursor.y < 174:
+		return true
+	if _alerts.any(func(r: Rect2): return r.has_point(cursor)):
+		return true
 	if _wrath.visible and _wrath.get_rect().has_point(cursor):
 		return true
 	if cursor.y >= size.y - 230 and (cursor.x <= 350 or cursor.x >= size.x - 360):
@@ -611,6 +615,7 @@ func _label_rect(foot: Vector2, width: float) -> Rect2:
 	if _run and _run.warded and x + width > size.x - 267:
 		top = 184
 	var y := clampf(foot.y - (96 if _run else 165), top, bottom - 38)
+	var fallback := Rect2()
 	# Zuerst über dem Ziel, dann in benachbarten Zeilen. Die Figur und
 	# bereits platzierte Namen bleiben frei, auch bei mehreren abgelegten Funden.
 	for i in 28:
@@ -622,9 +627,12 @@ func _label_rect(foot: Vector2, width: float) -> Rect2:
 			continue
 		if _alerts.any(func(r: Rect2): return r.intersects(rect)):
 			continue
+		# Bei voller Spalte lieber zwei Fundnamen überlagern als die Angriffswarnung.
+		if not fallback.has_area():
+			fallback = rect
 		if not _targets.values().any(func(r: Rect2): return r.grow(3).intersects(rect)):
 			return rect
-	return Rect2(Vector2(x, y), Vector2(width, 38))
+	return fallback if fallback.has_area() else Rect2(Vector2(x, y), Vector2(width, 38))
 
 
 

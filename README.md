@@ -34,6 +34,7 @@ unten im Bild. Klicke im Spiel auf ein Feld oder drücke die passende Taste.
 | **6** | Einen Manatrank trinken und bis zu 45 Mana zurückgewinnen |
 | **7–0** | Feuerball, Flammenring, Flammenwand oder Frostschuss einsetzen |
 | **Umschalt + 9** | Flammenwand zielen, mit Linksklick setzen oder mit **Esc** abbrechen |
+| **E** | In der Glutgießerei während des Vampirangriffs zum Zughebel gehen und die Gussrinne auslösen |
 | **H** | Heilung wirken |
 | **P** | Tor ins Dorf öffnen oder zum Ausgangspunkt zurückkehren |
 

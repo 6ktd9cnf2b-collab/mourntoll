@@ -30,6 +30,7 @@ func run(check: Callable) -> void:
 	_wall(check)
 	_victory(check)
 	_frost(check)
+	_anchor(check)
 	_portal(check)
 	_save(check)
 
@@ -387,3 +388,44 @@ func _save(check: Callable) -> void:
 		"Bestehende Reise erhält die Startzauber und behält ihr Mana")
 	check.call(not legacy.inventory.pickup(Loot.make("book_frost")) and not Loot.make("book_unknown"),
 		"Bücher sind keine Ausrüstung und müssen bekannte Zauber enthalten")
+
+
+func _anchor(check: Callable) -> void:
+	var run := Descent.new(1873)
+	run.game = Encounter.new()
+	var game := run.game
+	var origin := Vector2(-6, 1)
+	game.hero_pos = origin
+	run.skills.spells.append("anchor")
+	run.skills.mana = 20
+	check.call(not run.cast_spell("anchor").is_empty() and run.skills.mana == 20,
+		"Kein Reifanker außerhalb des Kampfes")
+	game.alert = true
+	run.skills.mana = 19
+	check.call(not run.cast_spell("anchor").is_empty() and run.skills.mana == 19,
+		"Zu wenig Mana für den ersten Einsatz")
+	run.skills.mana = 20
+	check.call(run.cast_spell("anchor").is_empty() and run.skills.mana == 0,
+		"Reifanker kostet beim Setzen 20 Mana")
+	game.hero_pos = Vector2(1.01, 1)
+	run.attack()
+	game.hold(Vector2.RIGHT)
+	check.call(not run.cast_spell("anchor").is_empty() and game.attacking and game.holding,
+		"Bei 7,01 m bleiben Angriff und Reifanker bestehen")
+	game.hero_pos = Vector2(1, 1)
+	game.warden_pos = Vector2(-3, 1)
+	check.call(not run.cast_spell("anchor").is_empty(), "Eine Wache versperrt die Mitte des Rückwegs")
+	game.warden_pos = origin
+	check.call(not run.cast_spell("anchor").is_empty(), "Kein Landen auf der Wache")
+	game.warden_pos = Vector2(2, 1)
+	game.hero.begin_attack()
+	game.hero.take_damage(8)
+	run.skills.cooldown = 1.0
+	run.inventory.gold += 12
+	var gold := run.inventory.gold
+	check.call(run.cast_spell("anchor").is_empty() and game.hero_pos == origin
+		and run.skills.mana == 0 and not game.attacking and not game.holding
+		and game.hero.phase == game.hero.Phase.IDLE, "Bei genau 7 m kostenlos zurück, Angriff endet")
+	check.call(game.hero.hp == 92 and run.inventory.gold == gold and run.skills.cooldown == 1.0,
+		"Reifanker erhält Schaden, Beute und Wartezeit")
+	check.call(not run.cast_spell("anchor").is_empty(), "Nur eine kostenlose Rückkehr")

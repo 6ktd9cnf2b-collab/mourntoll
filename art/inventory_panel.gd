@@ -42,7 +42,7 @@ func open(inventory: Inventory, selected_item: Loot = null, hero: Fighter = null
 	_pack = inventory
 	_hero = hero
 	_allow_drop = allow_drop
-	show()
+	_present()
 	_select(selected_item)
 	if _equip.visible and not _equip.disabled:
 		_equip.grab_focus()
@@ -51,7 +51,7 @@ func open(inventory: Inventory, selected_item: Loot = null, hero: Fighter = null
 
 
 func close() -> void:
-	hide()
+	_dismiss()
 	_selected = null
 	_preview = null
 	_pack = null

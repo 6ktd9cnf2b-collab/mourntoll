@@ -1,37 +1,27 @@
-extends Control
+extends "res://art/dialog.gd"
 
 signal changed
 signal closed
 
 const Levels = preload("res://audio/levels.gd")
 const FRAME := Vector2(684, 456)
-const GOLD := Color("e6c084")
-const PAPER := Color("fff3dc")
-const MINT := Color("74dfc9")
-const EDGE := Color("544936")
 const CHANNELS := {"master": "Gesamt", "music": "Musik", "effects": "Geräusche"}
 
 var _levels: Levels
-var _serif := SystemFont.new()
 var _sliders: Dictionary[String, HSlider] = {}
 var _mute: Button
 var _back: Button
-var _previous: Control
 
 
 func _ready() -> void:
-	hide()
-	process_mode = PROCESS_MODE_ALWAYS
-	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	_serif.font_names = PackedStringArray(["Palatino", "Georgia", "DejaVu Serif"])
+	super()
 	var controls: Array[Control] = []
 	for id: String in CHANNELS:
 		var slider := _slider(id)
 		_sliders[id] = slider
 		controls.append(slider)
-	_mute = _button("Mute", toggle_mute)
-	_back = _button("Close", close)
-	_back.text = "Zurück   [Esc]"
+	_mute = _action("Mute", "", Vector2(196, 50), toggle_mute)
+	_back = _action("Close", "Zurück   [Esc]", Vector2(196, 50), close)
 	controls.append(_mute)
 	controls.append(_back)
 	_mute.focus_neighbor_left = _mute.get_path_to(_back)
@@ -72,47 +62,20 @@ func _slider(id: String) -> HSlider:
 	return slider
 
 
-func _button(key: String, action: Callable) -> Button:
-	var button := Button.new()
-	button.name = key
-	button.size = Vector2(196, 50)
-	button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-	button.add_theme_font_size_override("font_size", 18)
-	button.add_theme_color_override("font_color", PAPER)
-	for state in ["normal", "hover", "pressed", "focus"]:
-		var style := StyleBoxFlat.new()
-		style.bg_color = Color("37281c") if state == "normal" else Color("59402a")
-		style.border_color = GOLD
-		style.set_border_width_all(1)
-		if state == "focus":
-			style.bg_color = Color.TRANSPARENT
-			style.border_color = PAPER
-			style.set_border_width_all(2)
-		button.add_theme_stylebox_override(state, style)
-	button.pressed.connect(action)
-	add_child(button)
-	return button
-
-
 func open(levels: Levels) -> void:
-	if not visible:
-		_previous = get_viewport().gui_get_focus_owner()
 	_levels = levels
 	for id in _sliders:
 		_sliders[id].set_value_no_signal(levels.get(id))
 	_refresh()
-	show()
+	_present()
 	_sliders.master.grab_focus()
 
 
 func close() -> void:
 	if not visible:
 		return
-	hide()
+	_dismiss()
 	_levels = null
-	if is_instance_valid(_previous) and _previous.is_visible_in_tree():
-		_previous.grab_focus()
-	_previous = null
 	closed.emit()
 
 
@@ -155,7 +118,7 @@ func _origin() -> Vector2:
 
 func _layout() -> void:
 	var origin := _origin()
-	var y := 115
+	var y := 123
 	for slider in _sliders.values():
 		slider.position = origin + Vector2(196, y)
 		y += 68
@@ -167,13 +130,7 @@ func _layout() -> void:
 func _draw() -> void:
 	if not _levels:
 		return
-	draw_rect(Rect2(Vector2.ZERO, size), Color("03070bd9"))
-	draw_set_transform(_origin())
-	var bounds := Rect2(Vector2.ZERO, FRAME)
-	draw_rect(bounds, Color("0d141a"))
-	draw_rect(bounds, GOLD, false)
-	draw_rect(bounds.grow(-8), EDGE, false)
-	draw_string(_serif, Vector2(44, 72), "Lautstärke", HORIZONTAL_ALIGNMENT_LEFT, -1, 38, GOLD)
+	_draw_dialog(Rect2(_origin(), FRAME), "Lautstärke")
 	var state := "Stumm" if _levels.muted else "Ton an"
 	var color := GOLD if _levels.muted else MINT
 	_text(Vector2(478, 66), state, color, 90)
@@ -181,7 +138,6 @@ func _draw() -> void:
 	for i in bars.size():
 		var h: int = 3 if _levels.muted else bars[i]
 		draw_rect(Rect2(585 + i * 10, 59 - h * 0.5, 5, h), color)
-	draw_line(Vector2(44, 94), Vector2(640, 94), EDGE)
 	for id in _sliders:
 		var slider := _sliders[id]
 		var y := slider.position.y - _origin().y

@@ -1,5 +1,19 @@
 # Bedienung der Demo
 
+## Fenster und Fokus
+
+Das [Glockensiegel](../art/dialog.gd) kennzeichnet die Dialoge von der
+Spielauswahl bis zur Niederlage. Messing rahmt Aktionen ein, ein heller
+Doppelstrich zeigt den Tastaturfokus. **Tab** wechselt zwischen Aktionen,
+**Esc** kehrt zurück. Vor dem Überschreiben liegt der Fokus auf „Zurück“.
+
+Im [Dialogtest](../tests/test_dialogs.gd) zeigten sich zunächst zehn
+abweichende Schaltflächenzustände und vier verlorene Tastaturfokusse.
+Mit dem gemeinsamen Rahmen bestanden alle 187 Prüfungen des Dialogtests.
+Zum Wiederholen den Testlauf aus der [README](../README.md) verwenden.
+Die Ansichten wurden mit Godot 4.8 und Metal bei 1280 × 800 und
+960 × 540 verglichen. Der lokale Testläufer misst keine Zeilenabdeckung.
+
 ## Geprüfte Hürden
 
 | Beobachtung und Ursache | Änderung und Nachprüfung |

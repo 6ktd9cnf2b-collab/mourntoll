@@ -33,14 +33,14 @@ func open(inventory: Inventory, merchant: int) -> void:
 	_pack = inventory
 	_merchant = merchant
 	_shop = Shop.new(merchant)
-	show()
+	_present()
 	_browse(false)
 	_choose(0)
 	_back.grab_focus()
 
 
 func close() -> void:
-	hide()
+	_dismiss()
 	_selected = null
 	_pack = null
 	_items.clear()

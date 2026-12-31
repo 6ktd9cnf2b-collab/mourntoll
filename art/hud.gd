@@ -8,6 +8,7 @@ signal cast_requested
 signal wrath_requested
 signal pause_requested
 
+const Dialog = preload("res://art/dialog.gd")
 const Village = preload("res://art/village.gd")
 const Journey = preload("res://game/journey.gd")
 const Descent = preload("res://game/descent.gd")
@@ -62,6 +63,7 @@ func _ready() -> void:
 	_shade.width = 512
 	_shade.height = 512
 	_button = _control("Restart", "Erneut versuchen   [R]", Vector2(268, 52))
+	Dialog.style_button(_button)
 	_button.pressed.connect(func(): restart.emit())
 	_bag = _control("Bag", "Inventar  [I]", Vector2(126, 44))
 	_bag.pressed.connect(func(): bag_requested.emit())
@@ -684,9 +686,10 @@ func defeat() -> void:
 
 
 func _outcome() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color("04070b99"))
+	draw_rect(Rect2(Vector2.ZERO, size), Dialog.SHADE)
 	var center := size * 0.5
-	_text(center + Vector2(0, -64), "Niederlage", 50, GOLD, _serif)
+	Dialog.frame(self, Rect2(center - Vector2(304, 171), Vector2(608, 342)))
+	_text(center + Vector2(0, -64), "Niederlage", 36, GOLD, _serif)
 	_rule(center + Vector2(0, -39), 220)
 	_text(center, "Du startest wieder vor diesem Kampf.", 22, PAPER)
 	_text(center + Vector2(0, 38), "Seed %d    ·    %d Schaden    ·    %d Leben" % [

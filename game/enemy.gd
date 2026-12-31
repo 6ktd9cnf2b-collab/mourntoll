@@ -53,6 +53,7 @@ var fighter: Fighter
 var cantor: Enemy
 var pos: Vector2
 var waiting := false
+var from_corner := false
 var emergence := 0.0
 var waypoint := Vector2.INF
 var deceived := false
@@ -130,11 +131,11 @@ func _in_chant(room: Room) -> bool:
 		and pos.distance_to(cantor.pos) <= CHANT_REACH and room.clear(cantor.pos, pos))
 
 
-static func chant_target(pair: Array[Enemy]) -> Enemy:
-	if pair.size() == 2:
-		for foe in pair:
-			if foe.fighter.is_protected():
-				return foe
+static func chant_target(group: Array[Enemy]) -> Enemy:
+	# Die Verstärkung ändert den Schutz des ursprünglichen Paars nicht.
+	for i in mini(2, group.size()):
+		if group[i].fighter.is_protected():
+			return group[i]
 	return null
 
 

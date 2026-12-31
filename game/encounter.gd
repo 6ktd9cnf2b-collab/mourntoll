@@ -31,7 +31,9 @@ var _sequence := 0
 var target_index := 0
 var horde := false
 var sentries := false
+var ambushed := false
 var squad: Squad
+var squad_members: Array[Enemy] = []
 var reserve := 0
 var _arrival := 0.3
 var warden: Fighter:
@@ -60,6 +62,7 @@ func _init(layout := Room.new(), player := Fighter.new(Fighter.HERO)) -> void:
 
 func setup(kinds: Array, spawn: Vector2, formation: Array = [], posted := false) -> void:
 	sentries = posted
+	ambushed = false
 	horde = not formation.is_empty() and not sentries
 	reserve = 0
 	_arrival = 0.3
@@ -89,6 +92,9 @@ func setup(kinds: Array, spawn: Vector2, formation: Array = [], posted := false)
 	if duet:
 		enemies[1].receive_chant(enemies[0], room)
 	squad = Squad.new(enemies[1].pos) if coordinated else null
+	squad_members.clear()
+	if squad:
+		squad_members.assign(enemies)
 	toll = null
 	if room.hall and room.hall.final_arena and kinds == ["boss"]:
 		toll = Toll.new(room)
@@ -97,7 +103,8 @@ func setup(kinds: Array, spawn: Vector2, formation: Array = [], posted := false)
 
 
 func _boss_hit() -> void:
-	toll.damaged(warden)
+	# Ein Flächentreffer kann den Erzgießer als Nebenziel treffen.
+	toll.damaged(enemies[0].fighter)
 
 
 func chant_target() -> Enemy:
@@ -128,6 +135,51 @@ func _add_enemy(kind: String, spawn: Vector2, from_reserve := false) -> void:
 	enemies.append(enemy)
 
 
+func ambush(kinds: Array, origin: Vector2, standalone: bool) -> bool:
+	var points := _ambush_points(origin, kinds.size())
+	if points.is_empty():
+		return false
+	if standalone:
+		var movement := dash
+		setup(kinds.slice(0, points.size()), Vector2.ZERO, points)
+		dash = movement
+	else:
+		# Behalte Ziel, Angriffsphase und die Indizes bereits fliegender Zauber.
+		var first := enemies.size()
+		for i in points.size():
+			_add_enemy(kinds[i], points[i], true)
+		if warden.hp == 0 or (not attacking and enemies[target_index].waiting):
+			target_index = first
+	for i in points.size():
+		var foe := enemies[-1 - i]
+		foe.from_corner = true
+		foe.emergence = 0.32
+	ambushed = true
+	alert = true
+	return true
+
+
+func _ambush_points(origin: Vector2, count: int) -> Array[Vector2]:
+	# Zuerst weiter in die Ecke, dann abwechselnd auf beiden Flanken
+	# suchen. Eine freie Laufbahn schließt auch Wasser und Säulen aus.
+	var center := room.bounds.get_center()
+	var corner := center + (origin - center).sign() * room.bounds.size * 0.5
+	var axis := origin.direction_to(corner)
+	var points: Array[Vector2] = []
+	for radius: float in [3.2, 2.6, 4.1]:
+		for i in 16:
+			var angle := ceili(i * 0.5) * TAU / 16 * (1 if i % 2 else -1)
+			var point := origin + axis.rotated(angle) * radius
+			if point.distance_to(hero_pos) < 2.5 or not room.can_step(origin, point) or not _spaced(null, point):
+				continue
+			if points.any(func(other: Vector2): return other.distance_to(point) < HORDE_SPACING):
+				continue
+			points.append(point)
+			if points.size() == count:
+				return points
+	return points
+
+
 func _spawn_position(spawn: Vector2) -> Vector2:
 	# Zuerst quer zur Blickrichtung suchen, damit beide Ziele anklickbar bleiben.
 	var side := hero_pos.direction_to(spawn).orthogonal() if spawn != hero_pos else Vector2.RIGHT
@@ -146,6 +198,8 @@ func _spawn_position(spawn: Vector2) -> Vector2:
 
 func _enemy_defeated() -> void:
 	wrath.record()
+	if ambushed:
+		ambushed = enemies.any(func(foe: Enemy): return foe.from_corner and foe.fighter.hp > 0)
 	if warden.hp > 0:
 		return
 	hero.cancel_attack()
@@ -477,8 +531,8 @@ func _prepare_enemies(delta: float) -> void:
 			enemy.begin_attack(hero_pos, goal, room)
 			if horde and enemy.kind in Enemy.BOWS:
 				_volley(enemy)
-			elif squad:
-				squad.support(enemy, enemies, hero_pos, room)
+			elif squad and not enemy.from_corner:
+				squad.support(enemy, squad_members, hero_pos, room)
 			can_attack = false
 			# Die Erholung der Knochenwache endet knapp vor dem Nachschlag.
 			# Danach darf der Gnom zuerst angreifen, wenn er nah genug ist.
@@ -596,8 +650,8 @@ func _follow_echo(enemy: Enemy, delta: float) -> void:
 func _pursue(enemy: Enemy, delta: float) -> Vector2:
 	var speed: float = Enemy.SPEED[enemy.kind]
 	var goal := enemy.echo if enemy.echo.is_finite() else hero_pos
-	if squad and not enemy.echo.is_finite():
-		goal = squad.goal(enemy, enemies, hero_pos, room)
+	if squad and not enemy.from_corner and not enemy.echo.is_finite():
+		goal = squad.goal(enemy, squad_members, hero_pos, room)
 		if enemy.pos.is_equal_approx(goal):
 			return enemy.pos
 	# Bei freier Bahn direkt laufen. Eine Ecke bleibt gültig, solange sie
@@ -616,7 +670,7 @@ func _pursue(enemy: Enemy, delta: float) -> Vector2:
 			return enemy.pos
 		enemy.waypoint = path[0]
 	var point := enemy.pos.move_toward(enemy.waypoint, speed * delta)
-	if (not horde and not squad) or _spaced(enemy, point):
+	if (not horde and not squad and not ambushed) or _spaced(enemy, point):
 		return point
 	# Nur schräg nach vorn ausweichen. Reine Seitenschritte führen im
 	# Gedränge zu einem ständigen Richtungswechsel auf der Stelle.

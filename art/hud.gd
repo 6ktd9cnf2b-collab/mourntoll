@@ -1236,7 +1236,7 @@ func _bar_positions() -> Array[Vector2]:
 		var p := _screen(foe.pos, height) + Vector2.UP * 14
 		p.y = _bar_y(p, head, feet, 110)
 		points.append(p)
-	var pair := points.size() == 2 and _game.enemies.all(func(e): return e.fighter.hp > 0)
+	var pair := points.size() >= 2 and _game.enemies[0].fighter.hp > 0 and _game.enemies[1].fighter.hp > 0
 	var left := 0 if pair and points[0].x < points[1].x else 1
 	# Erst Platz für Titel und Karte lassen, dann den verbleibenden Abstand prüfen.
 	for i in points.size():
@@ -1327,6 +1327,8 @@ func _horde() -> void:
 		draw_rect(panel, INK)
 		_arrow(panel, body, GOLD)
 	var title := "Skeletthorde" if _game.enemies[0].kind.begins_with("skeleton") else "Ansturm"
+	if _game.ambushed:
+		title = "Hinterhalt"
 	_text(center + Vector2.UP * 12, "%s   ·   %d übrig" % [title, count], 22, GOLD, _serif)
 	_health(center + Vector2.DOWN * 5, 248, 9, target.fighter, BLOOD)
 	_text(center + Vector2(-60, 33), Enemy.NAMES[target.kind], 17, PAPER)
@@ -1335,7 +1337,7 @@ func _horde() -> void:
 
 func _squad() -> void:
 	# Behalte auch bei einem Ausfall die Nummern und Klickziele der übrigen Wachen.
-	var count := _game.enemies.size()
+	var count := _game.squad_members.size()
 	var marks: Array[Vector2] = [_screen(_game.hero_pos, PARRY_HEIGHT)]
 	for i in count:
 		var foe := _game.enemies[i]
@@ -1383,7 +1385,8 @@ func _enemy() -> void:
 		return
 	if _game.squad:
 		_squad()
-		return
+		if not _game.ambushed:
+			return
 	if _game.horde:
 		_horde()
 		return
@@ -1398,7 +1401,7 @@ func _enemy() -> void:
 	for i in _game.enemies.size():
 		var foe := _game.enemies[i]
 		var enemy := foe.fighter
-		if enemy.hp == 0:
+		if enemy.hp == 0 or (_game.squad and not foe.from_corner):
 			continue
 		var p := points[i]
 		_enemy_bars.append(Rect2(p - Vector2(110, 63), Vector2(220, 91)))

@@ -197,7 +197,9 @@ func _room(run: Descent, waves: Array, check: Callable) -> void:
 		if wave in [["gnome"], ["vampire"]]:
 			check.call(run.guarded() and run.fighting() and run.inventory.gold == gold
 				and not run.travel(Dungeon.HUB), "Ein früher Sieg über die Wache lässt die Reserve nachrücken")
-			check.call(Pilgrim.fight(run) and game.enemies.size() == 31 and game.reserve == 0,
+			var won := Pilgrim.fight(run)
+			var regular := game.enemies.filter(func(foe): return not foe.from_corner)
+			check.call(won and regular.size() == 31 and game.reserve == 0,
 				"Auch nach tödlichem Q erscheinen und kämpfen alle 30 Begleiter")
 		if run.guarded():
 			check.call(run.inventory.gold == gold and not run.travel(Dungeon.HUB),

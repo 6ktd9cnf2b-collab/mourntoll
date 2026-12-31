@@ -345,6 +345,8 @@ func _start() -> void:
 	descent.recovered.connect(_recovered)
 	descent.reinforcements.connect(_spawn)
 	descent.reinforcements.connect(_announce_defense)
+	descent.ambush_started.connect(_ambush)
+	descent.ambush_cleared.connect(_save)
 	descent.eruption.connect(_erupt)
 	descent.ground_changed.connect(_refresh_loot)
 	descent.picked_up.connect(_inspect)
@@ -584,6 +586,14 @@ func _announce_defense() -> void:
 		$HUD.notice("Glockentor · Welle %d von 3 · %s" % [descent._wave + 1, recovery])
 
 
+func _ambush(standalone: bool) -> void:
+	if standalone:
+		_spawn()
+	else:
+		_add_figures()
+	$HUD.notice("Hinterhalt! Gegner brechen aus der Ecke hervor.", 1700)
+
+
 func _spawn() -> void:
 	_cancel_aim()
 	bursts.silence()
@@ -595,6 +605,8 @@ func _spawn() -> void:
 	_falls.clear()
 	_warning = null
 	_add_figures()
+	if game.ambushed:
+		return
 	if warden.visible and not warden.position.is_equal_approx(hero.position):
 		hero.look_at(warden.position)
 	elif not hero.position.is_zero_approx():

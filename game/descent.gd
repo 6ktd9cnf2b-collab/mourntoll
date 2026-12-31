@@ -50,6 +50,8 @@ const HORDE := {
 
 signal entered
 signal reinforcements
+signal ambush_started(standalone: bool)
+signal ambush_cleared
 signal eruption(hazard: Hazard)
 signal ground_changed
 signal weir_requested
@@ -93,6 +95,8 @@ var _target: Loot
 var _waves: Array = []
 var _wave := 0
 var _delay := 0.0
+var _pending_corner := Vector2.INF
+var _ambush_only := false
 
 
 func _init(value: int, carried := Inventory.new(), learned := Skills.new(),
@@ -124,6 +128,8 @@ func _enter(index: int, spawn: Vector2, hero: Fighter, previous := NONE) -> void
 	game.hero_pos = spawn
 	_wave = 0
 	_delay = 0.0
+	_pending_corner = Vector2.INF
+	_ambush_only = false
 	_waves = []
 	apply_gear()
 	var cleared := index in visited or (index == Dungeon.CHAMBER and completed)
@@ -531,6 +537,56 @@ func _has_space(point: Vector2, occupied: Array) -> bool:
 	return game.room.walkable(point) and occupied.all(func(p: Vector2): return p.distance_to(point) >= 1.0)
 
 
+func _discover_corner(wait_for_wave := false) -> void:
+	var found := floors[depth].corners
+	var known: int = found.get(current, 0)
+	if known == FloorState.ALL_CORNERS:
+		return
+	var origin := _pending_corner if _pending_corner.is_finite() else game.hero_pos
+	var corner := game.room.corner_at(origin)
+	if not corner or known & corner:
+		return
+	if not _pending_corner.is_finite():
+		var stairs := plan.stairs(current)
+		if not game.room.walkable(origin) or (stairs.is_finite() and origin.distance_to(stairs) <= 2.0):
+			return
+	# Die nächste Welle ersetzt die Figuren. Ein beim Warten entdecktes
+	# Versteck öffnet sich erst mit ihr, damit seine Gegner erhalten bleiben.
+	if wait_for_wave or _delay > 0.0:
+		_pending_corner = origin
+		return
+	_pending_corner = Vector2.INF
+	var standalone := not guarded()
+	if not game.ambush(_ambushers(), origin, standalone):
+		return
+	found[current] = known | corner
+	if _destination != NONE or _target:
+		_destination = NONE
+		_target = null
+		game.route.clear()
+	if standalone:
+		_ambush_only = true
+		guardian_bonus = 0
+		magic.end_wave()
+		magic.active.clear()
+		magic.hits.clear()
+		skills.reset()
+		game.hero.hp = game.hero.max_hp
+	ambush_started.emit(standalone)
+
+
+func _ambushers() -> Array:
+	match plan.expedition:
+		Expedition.FEN: return ["hound", "gnome"]
+		Expedition.FROST: return ["gnome", "skeleton_pike"]
+		Expedition.GROVE: return ["hound", "hound"]
+		Dungeon.Mill.ID: return ["gnome", "gnome"]
+	match depth:
+		1: return ["gnome", "skeleton_pike"]
+		2: return ["hound", "skeleton_sword"]
+	return ["skeleton_sword", "skeleton_pike"]
+
+
 func advance(delta: float) -> void:
 	if finished():
 		magic.end_wave()
@@ -550,6 +606,7 @@ func advance(delta: float) -> void:
 				game.hero.hp = game.hero.max_hp
 			skills.reset()
 			reinforcements.emit()
+		_discover_corner()
 		return
 	skills.advance(delta)
 	var fighting := guarded()
@@ -571,9 +628,14 @@ func advance(delta: float) -> void:
 	if game.hero.hp == 0:
 		magic.end_wave()
 		ended.emit()
-	elif fighting and not guarded():
+		return
+	if fighting and not guarded():
+		# Die Szene verarbeitet zuerst noch die Treffer der bisherigen Gruppe.
+		_discover_corner(true)
 		_finish_wave()
-	elif _destination == LEVER and game.hero_pos.distance_to(Channel.LEVER) <= Channel.REACH:
+		return
+	_discover_corner()
+	if _destination == LEVER and game.hero_pos.distance_to(Channel.LEVER) <= Channel.REACH:
 		_destination = NONE
 		game.route.clear()
 		game.alert = true
@@ -648,6 +710,10 @@ func _finish_wave() -> void:
 	skills.clear_mark()
 	magic.end_wave()
 	hazard = null
+	if _ambush_only:
+		_ambush_only = false
+		ambush_cleared.emit()
+		return
 	if channel:
 		channel.quench()
 		if _destination == LEVER:

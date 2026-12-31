@@ -34,6 +34,23 @@ an, um ihn anzugreifen. Erst nach beiden Siegen erholst du dich vor dem
 Magier. Ab dem ersten Alarm bleibt das Tor bis zum Ende des Raumkampfs
 gesperrt. Mit **R** nach einer Niederlage stehen beide wieder am Eingang.
 
+## Hinterhalte in den Ecken
+
+Wenn du zum ersten Mal eine begehbare Ecke betrittst, brechen dort bis zu
+zwei Gegner aus dem Boden. Du erkennst sie am aufwirbelnden Staub und
+am Hinweis **Hinterhalt**. Der Blick mit der Kamera oder ein Klick aus der
+Ferne löst den Angriff noch nicht aus. Die Treppenabsätze bleiben frei.
+
+Auch in einem bereits geräumten Raum kann hinter dem nächsten Pfeiler noch
+eine Gruppe lauern. Jede Ecke löst pro Abstieg nur einmal aus. Das gilt auch
+für die Nebenpfade und die Mühle. Nach dem Sieg bleibt die Ecke beim
+[Laden und bei der Rückkehr](spielstand.md) frei.
+
+Läuft schon ein Kampf, kommen die Gegner zur Wache hinzu. In der kurzen
+Pause zwischen zwei Wellen erscheinen sie mit der nächsten Welle. Die
+reguläre Raumprämie gibt es weiterhin einmal. Du kannst einen freien
+Ausgang benutzen, ohne zuvor alle Ecken zu erkunden.
+
 ## Der Schutzgesang des Kantors
 
 Im großen Glockenschacht des Salzstollens verbindet ein heller Faden

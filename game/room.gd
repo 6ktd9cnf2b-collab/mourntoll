@@ -101,6 +101,15 @@ func arrival(direction: Vector2i) -> Vector2:
 	return door_point(direction) - Vector2(direction) * 1.2
 
 
+# Je Achse gehört das äußere Sechstel zu den Ecken. Die mittigen
+# Türschwellen bleiben damit auch in kleinen Räumen frei.
+func corner_at(point: Vector2) -> int:
+	var offset := point - bounds.get_center()
+	if absf(offset.x) < bounds.size.x / 3.0 or absf(offset.y) < bounds.size.y / 3.0:
+		return 0
+	return 1 << (int(offset.x > 0) + 2 * int(offset.y > 0))
+
+
 func walkable(point: Vector2) -> bool:
 	return can_step(point, point)
 

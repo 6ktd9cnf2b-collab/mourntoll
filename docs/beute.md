@@ -48,12 +48,16 @@ solange du den jeweiligen Zauber noch nicht beherrschst. Klicke auf
 sofort, auch bei vollem Rucksack. Ein Schloss auf der Leiste kennzeichnet
 noch fehlende Bücher.
 
-| Fundort | Buch | Taste |
+| Fundort | Buch | Stammplatz |
 | --- | --- | --- |
 | Vorkrypta, Glockenschacht | Feuerball | **7** |
 | Salzstollen, Eingang | Flammenring | **8** |
 | Salzstollen, Glockenschacht | Flammenwand | **9** |
 | Glutgießerei, Eingang | Frostschuss | **0** |
+
+Ist der Stammplatz belegt, landet der Zauber auf dem ersten freien Platz
+in der Reihenfolge **7, 8, 9, 0**. Bei voller Leiste bleibt der Zauber
+gelernt. Wechsle im Dorf unter **Fähigkeiten [K] → Kampfzauber**.
 
 Du kannst das Buch gleich nach dem Tod des Magiers oder nach dem
 Raumkampf lesen. Bei einer Niederlage gilt der Stand vor dem Kampf.

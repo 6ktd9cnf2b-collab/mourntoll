@@ -1,0 +1,134 @@
+extends "res://art/dialog.gd"
+
+signal changed
+signal closed
+
+const Journey = preload("res://game/journey.gd")
+const Spells = preload("res://game/spells.gd")
+const FRAME := Vector2(1080, 682)
+
+var _trip: Journey
+var _choices: Dictionary[String, Button] = {}
+var _keys: Dictionary[int, Button] = {}
+var _back: Button
+var _selected := ""
+var _message := ""
+
+
+func _ready() -> void:
+	super()
+	_back = _action("Back", "Zurück   [Esc]", Vector2(172, 46), close)
+	for id: String in Spells.BOOKS:
+		_choices[id] = _action(id, "", Vector2(166, 46), _select.bind(id))
+	for key: int in Spells.SLOTS:
+		_keys[key] = _action("Place%d" % key, "", Vector2(240, 58), assign.bind(key))
+	resized.connect(_layout)
+	_layout()
+
+
+func _origin() -> Vector2:
+	return ((size - FRAME) * 0.5).round()
+
+
+func _layout() -> void:
+	var start := _origin()
+	_back.position = start + Vector2(864, 38)
+	var y := 161
+	for id in _choices:
+		_choices[id].position = start + Vector2(862, y)
+		y += 62
+	for key in _keys:
+		_keys[key].position = start + Vector2(42 + Spells.SLOTS.find(key) * 252, 554)
+	queue_redraw()
+
+
+func open(trip: Journey, selected := "") -> void:
+	_trip = trip
+	_selected = ""
+	_message = "Wähle einen gelernten Zauber und dann einen Platz mit der Maus oder den Tasten 7, 8, 9 und 0."
+	if trip.run:
+		_message = "Die Belegung lässt sich nach der Heimkehr im Dorf ohne offenes Tor ändern."
+	elif trip.skills.spells == Spells.INITIAL:
+		_message = "Besiege die Magier im Gewölbe und lies ihre Bücher, um die ersten Kampfzauber zu lernen."
+	_present()
+	_refresh()
+	if trip.run or trip.skills.spells == Spells.INITIAL:
+		_back.grab_focus()
+	elif selected:
+		_select(selected)
+	else:
+		_back.find_next_valid_focus().grab_focus()
+
+
+func close() -> void:
+	_dismiss()
+	_trip = null
+	closed.emit()
+
+
+func _select(id: String) -> void:
+	if _trip.run or id not in _trip.skills.spells:
+		return
+	_selected = id
+	_message = "Wohin mit %s? Wähle einen Platz oder drücke die passende Ziffer." % Spells.NAMES[id]
+	_refresh()
+	_keys[7].grab_focus()
+
+
+func assign(key: int) -> void:
+	if not _selected or not _trip.assign_spell(key, _selected):
+		return
+	var id := _selected
+	_message = "%s liegt jetzt auf [%d]." % [Spells.NAMES[id], key]
+	_selected = ""
+	_refresh()
+	_choices[id].grab_focus()
+	changed.emit()
+
+
+func _refresh() -> void:
+	var skills := _trip.skills
+	var focus: Array[Button] = [_back]
+	for id in _choices:
+		var button := _choices[id]
+		var key := skills.spell_key(id)
+		var known := id in skills.spells
+		button.disabled = not known or _trip.run != null
+		button.text = "Buch fehlt" if not known else ("Gelernt" if key < 0 else "Platz [%d]" % key)
+		if id == _selected:
+			button.text = "Ausgewählt"
+		button.accessibility_name = "%s · %d Mana · %s · %s" % [
+			Spells.NAMES[id], Spells.COST[id], button.text, Spells.HINTS[id]]
+		if not button.disabled:
+			focus.append(button)
+	for key in _keys:
+		var id := skills.spell_at(key)
+		var button := _keys[key]
+		button.text = "[%d]   %s" % [key, Spells.NAMES.get(id, "Frei")]
+		button.disabled = _selected.is_empty()
+		if not button.disabled:
+			focus.append(button)
+	for i in focus.size():
+		var button := focus[i]
+		button.focus_next = button.get_path_to(focus[(i + 1) % focus.size()])
+		button.focus_previous = button.get_path_to(focus[i - 1])
+	queue_redraw()
+
+
+func _draw() -> void:
+	if not _trip:
+		return
+	_draw_dialog(Rect2(_origin(), FRAME), "Kampfzauber")
+	var font := ThemeDB.fallback_font
+	draw_string(font, Vector2(44, 137), _message, HORIZONTAL_ALIGNMENT_LEFT, 992, 18, PAPER)
+	var y := 155
+	for id in _choices:
+		var chosen := id == _selected
+		var tint := MINT if chosen else (GOLD if id in _trip.skills.spells else MUTED)
+		draw_rect(Rect2(36, y, 1008, 58), Color("18413e") if chosen else Color("131e26"))
+		draw_string(_serif, Vector2(54, y + 36), Spells.NAMES[id], HORIZONTAL_ALIGNMENT_LEFT, 193, 22, tint)
+		draw_string(font, Vector2(252, y + 24), "%d Mana" % Spells.COST[id], HORIZONTAL_ALIGNMENT_LEFT, 580, 16, tint)
+		draw_string(font, Vector2(252, y + 46), Spells.HINTS[id], HORIZONTAL_ALIGNMENT_LEFT, 592, 16, PAPER)
+		y += 62
+	draw_string(font, Vector2(44, 650), "Heilung [H] und Tor [P] behalten ihre Tasten. Beim Tauschen bleiben alle Zauber gelernt.",
+		HORIZONTAL_ALIGNMENT_LEFT, 992, 17, MUTED)

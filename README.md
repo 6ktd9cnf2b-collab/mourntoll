@@ -32,8 +32,8 @@ unten im Bild. Klicke im Spiel auf ein Feld oder drücke die passende Taste.
 | **2–4** | Waffe oder Rüstung anlegen. Zum Belegen im Inventar ein Teil auswählen und die Taste drücken. |
 | **5** | Einen Heiltrank trinken und bis zu 24 Leben zurückgewinnen |
 | **6** | Einen Manatrank trinken und bis zu 45 Mana zurückgewinnen |
-| **7–0** | Feuerball, Flammenring, Flammenwand oder Frostschuss einsetzen |
-| **Umschalt + 9** | Flammenwand zielen, mit Linksklick setzen oder mit **Esc** abbrechen |
+| **7, 8, 9, 0** | Belegten Kampfzauber einsetzen |
+| **Umschalt + Zaubertaste** | Flammenwand zielen, mit Linksklick setzen oder mit **Esc** abbrechen |
 | **E** | In der Glutgießerei während des Vampirangriffs zum Zughebel gehen und die Gussrinne auslösen |
 | **H** | Heilung wirken |
 | **P** | Tor ins Dorf öffnen oder zum Ausgangspunkt zurückkehren |
@@ -52,7 +52,14 @@ Feuerball auf Platz **7** bereit. Die weiteren
 [Zauberbücher](docs/beute.md#zauberbücher) findest du im Salzstollen und
 in der Glutgießerei.
 
-| Taste | Zauber | Mana | Wirkung |
+Öffne im Dorf **Fähigkeiten [K] → Kampfzauber**. Wähle einen gelernten
+Zauber und klicke auf seinen neuen Platz oder drücke die Ziffer. Zwei
+bereits belegte Zauber tauschen die Plätze. Mit **Tab** und **Eingabe**
+kannst du die Auswahl auch ohne Maus bedienen. **Esc** führt zurück.
+Während eines Abstiegs und bei offenem Tor kannst du die Belegung ansehen
+und nach der regulären Heimkehr wieder ändern.
+
+| Standardtaste | Zauber | Mana | Wirkung |
 | --- | --- | ---: | --- |
 | **7** | Feuerball | 12 | Explodiert am ersten Gegner auf seiner Bahn und trifft auch Gegner im Umkreis von 1,85 m. |
 | **8** | Flammenring | 20 | Brennt 3 Sekunden lang im Umkreis von 2,65 m und bewegt sich mit dir. |
@@ -67,7 +74,7 @@ Entfernung. Die blaue Zahl am Zauber zeigt seine Kosten. Ein **!** bedeutet,
 dass Mana fehlt. Pro gewonnenem Raumkampf erhältst du bis zu 15 Mana zurück.
 Am Ende eines Abstiegs füllt sich der Vorrat wieder auf 100.
 
-Mit **Zielen** über der Flammenwand oder **Umschalt + 9** kannst du sie
+Mit **Zielen** über der Flammenwand oder **Umschalt + Zaubertaste** (anfangs **9**) kannst du sie
 quer über einen Laufweg legen. Der Kampf läuft weiter und ein Rechtsklick
 pariert. Klicke bis zu 12 m entfernt auf freien, sichtbaren Boden. Eine
 gestrichelte Umrandung mit Kreuz zeigt ein ungültiges Ziel. Erst das Setzen

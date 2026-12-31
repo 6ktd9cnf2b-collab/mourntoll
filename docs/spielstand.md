@@ -60,7 +60,7 @@ passende Spielfassung. **Ohne Speichern spielen** lässt die Dateien unberührt.
 
 ## Datenformat
 
-[Version 10](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
+[Version 11](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
 (`pilgrim`, `sentinel` oder `ranger`). Spielstände bis Version 4 führen
 den Pilger fort. Die Klassenfähigkeit und die maximale Lebenszahl müssen
 zur Klasse passen. `quest` bezeichnet den Auftrag (`find_bell`). `completed` hält den Sieg
@@ -70,7 +70,12 @@ ID der gewählten Fähigkeit. `gold` enthält den Goldbestand. Jeder Gegenstand
 speichert Vorlage, Zusatz und Bonus sowie
 Ausrüstungsplatz oder Rasterposition. Kampfwerte werden daraus berechnet.
 
-Version 10 speichert in `spells` zuerst `heal` und `portal`, dann die
+Seit Version 11 enthält `spell_bar` genau vier Zeichenketten für die Tasten
+7, 8, 9 und 0. Ein leerer Eintrag steht für einen freien Platz. Nur gelernte
+Kampfzauber sind zulässig, jede ID höchstens einmal. Die Zuordnung von
+Version 10 ergibt sich beim Laden aus den bisherigen Stammplätzen.
+
+Ab Version 10 stehen in `spells` zuerst `heal` und `portal`, dann die
 gelernten Zauber in der Reihenfolge des Lesens. Jede ID darf nur einmal
 vorkommen. Frühere Spielstände erhalten die beiden Startzauber. Ein
 ungelesenes Buch liegt als `book_<Zauber-ID>` am Boden des zugehörigen

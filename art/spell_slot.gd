@@ -29,7 +29,16 @@ func _init(number: int) -> void:
 
 
 func refresh(skills: Skills, visiting: bool) -> void:
+	id = skills.spell_at(key)
+	if not id and Spells.KEYS[key] not in skills.spells:
+		id = Spells.KEYS[key]
+	name = "Spell_" + (id if id else str(key))
 	_known = id in skills.spells
+	if not id:
+		tooltip_text = "[%d]  Freier Platz · Im Dorf unter Fähigkeiten [K] belegen." % key
+		accessibility_name = tooltip_text
+		queue_redraw()
+		return
 	var returning := id == "portal" and visiting
 	_cost = 0 if returning else Spells.COST[id]
 	_enough = skills.mana >= _cost
@@ -39,6 +48,8 @@ func refresh(skills: Skills, visiting: bool) -> void:
 		effect = "Zurück an den Ausgangspunkt."
 	elif id == "heal":
 		effect = effect % Spells.HEAL
+	elif id == "wall":
+		effect = effect.replace("Zaubertaste", str(key))
 	if not _known:
 		effect = "Gesperrt · Finde das Buch eines teuflischen Magiers."
 	elif not _enough:
@@ -51,6 +62,9 @@ func refresh(skills: Skills, visiting: bool) -> void:
 func _draw() -> void:
 	var font := ThemeDB.fallback_font
 	draw_string(font, Vector2(4, 17), Spells.key_name(key), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Dialog.GOLD)
+	if not id:
+		draw_line(CENTER - Vector2.RIGHT * 8, CENTER + Vector2.RIGHT * 8, Dialog.MUTED, 2)
+		return
 	if not _known:
 		_book()
 		return

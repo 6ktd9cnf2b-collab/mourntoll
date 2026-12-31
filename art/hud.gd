@@ -105,8 +105,6 @@ func _ready() -> void:
 	_cast.pressed.connect(func(): cast_requested.emit())
 	_aim = _control("AimWall", "Zielen", Vector2(94, 40))
 	_aim.add_theme_font_size_override("font_size", 17)
-	_aim.tooltip_text = "Flammenwand zielen · Umschalt + 9 · Linksklick setzt die Wand · Esc bricht ab"
-	_aim.accessibility_name = _aim.tooltip_text
 	_aim.pressed.connect(func(): aim_requested.emit())
 	_aim.hide()
 	_wrath = _control("Wrath", "[G]   Glockenzorn", Vector2(231, 44))
@@ -138,6 +136,9 @@ func _layout() -> void:
 		slot.position = start + Vector2.RIGHT * 5
 		if slot.id == "wall":
 			_aim.position = slot.position + Vector2(roundf((slot.size.x - _aim.size.x) / 2), -48)
+			_aim.position.x = maxf(_aim.position.x, _pause.get_rect().end.x + 7)
+			_aim.tooltip_text = "Flammenwand zielen · Umschalt + %d · Linksklick setzt die Wand · Esc bricht ab" % slot.key
+			_aim.accessibility_name = _aim.tooltip_text
 		start = slot.position + Vector2.RIGHT * slot.size.x
 
 
@@ -197,8 +198,13 @@ func set_muted(muted: bool) -> void:
 func refresh_quick() -> void:
 	for slot in _quick:
 		slot.refresh(_journey.inventory)
+	# Vor einem Tausch die Knotennamen beider Zauber freigeben.
+	for slot in _spells:
+		if slot.id != _journey.skills.spell_at(slot.key):
+			slot.name = "Key%d" % slot.key
 	for slot in _spells:
 		slot.refresh(_journey.skills, _journey.visiting)
+	_layout()
 	queue_redraw()
 
 
@@ -301,7 +307,7 @@ func _draw() -> void:
 	if not _journey:
 		return
 	draw_texture_rect(_shade, Rect2(Vector2.ZERO, size), false)
-	_aim.visible = _run != null and not _game.finished() and "wall" in _journey.skills.spells
+	_aim.visible = _run != null and not _game.finished() and "wall" in _journey.skills.spell_bar
 	if rejected_wall.is_finite():
 		_invalid_wall()
 	if _run and _game.wrath.elapsed < _game.wrath.DURATION and _game.hero.hp > 0:

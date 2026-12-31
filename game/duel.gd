@@ -556,7 +556,11 @@ func _quick(key: int, keyboard := false) -> void:
 			_cancel_aim()
 			if not keyboard:
 				return
-		_spell(Spells.KEYS[key])
+		var id := journey.skills.spell_at(key)
+		if id.is_empty():
+			$HUD.notice("Freier Platz · Zauberbuch finden oder im Dorf unter Fähigkeiten [K] belegen.")
+		else:
+			_spell(id)
 		return
 	if key in [Inventory.TONIC_KEY, Inventory.MANA_KEY]:
 		var mana := key == Inventory.MANA_KEY
@@ -596,8 +600,11 @@ func _quick(key: int, keyboard := false) -> void:
 func _learned(id: String) -> void:
 	sound.play(&"loot", game.hero_pos)
 	$HUD.refresh_quick()
-	var key := Spells.key_name(Spells.KEYS.find_key(id))
-	$HUD.notice("Gelernt   ·   %s   [%s]   ·   %d Mana" % [Spells.NAMES[id], key, Spells.COST[id]], 4200)
+	var key := journey.skills.spell_key(id)
+	if key < 0:
+		$HUD.notice("%s gelernt · Leiste voll · Im Dorf unter Fähigkeiten [K] wechseln." % Spells.NAMES[id], 5400)
+	else:
+		$HUD.notice("Gelernt   ·   %s   [%d]   ·   %d Mana" % [Spells.NAMES[id], key, Spells.COST[id]], 4200)
 	_save()
 
 
@@ -704,7 +711,7 @@ func _toggle_skills() -> void:
 	if skills.visible:
 		skills.close()
 	elif not _paused() and (in_village() or not descent.finished()):
-		skills.open(journey.skills)
+		skills.open(journey.skills, journey)
 
 
 func _open_pause() -> void:
@@ -865,7 +872,9 @@ func _input(event: InputEvent) -> void:
 		_toggle_bag()
 	elif event.keycode >= KEY_0 and event.keycode <= KEY_9:
 		var number: int = event.keycode - KEY_0
-		if event.shift_pressed and Spells.KEYS.get(number) == "wall":
+		if skills.book.visible:
+			skills.book.assign(number)
+		elif event.shift_pressed and journey.skills.spell_at(number) == "wall":
 			_aim_wall()
 		else:
 			_quick(number, true)

@@ -10,6 +10,7 @@ const Village = preload("res://art/village.gd")
 
 func run(check: Callable) -> void:
 	var tree: SceneTree = Engine.get_main_loop()
+	await _bindings(tree, check)
 	var path := "user://test-magic-%d.json" % Time.get_ticks_usec()
 	var scene := _launch(tree, path)
 	scene._new_game()
@@ -17,6 +18,12 @@ func run(check: Callable) -> void:
 	var heal := hud.get_node("Spell_heal") as Button
 	var portal := hud.get_node("Spell_portal") as Button
 	var ball := hud.get_node("Spell_fireball") as Button
+	_press(tree.root, KEY_K)
+	var book := scene.skills.get_node("SpellPanel")
+	_click(scene.skills.get_node("Spells"))
+	check.call(book.get_node("Back").has_focus(), "Ohne Buch bleibt Zurück erreichbar")
+	_press(tree.root, KEY_ESCAPE)
+	_press(tree.root, KEY_ESCAPE)
 	check.call(heal.visible and "18 Mana" in heal.accessibility_name and "Gesperrt" in ball.tooltip_text,
 		"Heilung und Tor stehen neben gesperrten Büchern")
 	scene.journey.depart()
@@ -42,6 +49,11 @@ func run(check: Callable) -> void:
 	check.call("Zu wenig Mana" in heal.accessibility_name and "40 Leben" in heal.tooltip_text
 		and "Zu wenig Mana" not in portal.accessibility_name,
 		"Heilung erklärt fehlendes Mana, das kostenlose Tor bleibt nutzbar")
+	_press(tree.root, KEY_K)
+	_click(scene.skills.get_node("Spells"))
+	check.call(book.visible and book.get_node("Back").has_focus(), "Beim Torbesuch bleibt die Leiste gesperrt")
+	_press(tree.root, KEY_ESCAPE)
+	_press(tree.root, KEY_ESCAPE)
 	scene.shop.open(scene.journey.inventory, Shop.GROCER)
 	_click(scene.shop.get_node("Offer1"))
 	check.call("10 Gold" in scene.shop.get_node("Trade").text, "Preis des Manatranks")
@@ -71,6 +83,60 @@ func run(check: Callable) -> void:
 		_cast(scene, check)
 		await _wall(scene, check)
 		await _wall_limits(scene, check)
+	scene.sound.stop()
+	scene.free()
+	await tree.process_frame
+	for suffix in ["", ".bak", ".audio"]:
+		if FileAccess.file_exists(path + suffix):
+			DirAccess.remove_absolute(path + suffix)
+
+
+func _bindings(tree: SceneTree, check: Callable) -> void:
+	var path := "user://test-bindings-%d.json" % Time.get_ticks_usec()
+	var scene := _launch(tree, path)
+	scene._new_game()
+	var hud := scene.get_node("HUD")
+	var root := tree.root
+	var skills := scene.journey.skills
+	skills.learn("fireball")
+	skills.learn("wall")
+	_click(hud.get_node("Skills"))
+	var toggle: Button = scene.skills.get_node("Spells")
+	_click(toggle)
+	var book := scene.skills.get_node("SpellPanel")
+	check.call(book.visible and book.get_node("ring").disabled, "Nur gelernte Zauber sind auswählbar")
+	_click(book.get_node("wall"))
+	_click(book.get_node("Place7"))
+	check.call(skills.spell_at(7) == "wall" and scene.store.read().skills.spell_at(9) == "fireball",
+		"Maus tauscht beide Plätze und speichert sie")
+	_press(root, KEY_ESCAPE)
+	check.call(toggle.has_focus() and not book.visible, "Esc kehrt zu Kampfzauber zurück")
+	_press(root, KEY_ENTER)
+	check.call(book.visible and book.get_node("fireball").has_focus(), "Per Eingabetaste zum ersten Buch")
+	_press(root, KEY_ENTER)
+	_press(root, KEY_0)
+	_press(root, KEY_ESCAPE)
+	_press(root, KEY_ESCAPE)
+	check.call(skills.spell_at(0) == "fireball" and not scene.skills.visible,
+		"Tastatur verschiebt den Feuerball auf 0")
+	scene.journey.depart()
+	scene._start()
+	scene._save()
+	await _draw(tree, hud)
+	var aim := hud.get_node("AimWall") as Button
+	var wall := hud.get_node("Spell_wall") as Button
+	check.call(wall.key == 7 and "30 Mana" in wall.accessibility_name and "Umschalt + 7" in aim.accessibility_name
+		and not aim.get_rect().intersects(hud.get_node("Pause").get_rect()), "Anzeige und Zielaktion wandern auf 7")
+	_press(root, KEY_7, true)
+	check.call(scene._aiming, "Umschalt + neue Taste zielt")
+	_press(root, KEY_ESCAPE)
+	scene.game.warden_pos = scene.game.hero_pos + Vector2.UP
+	_press(root, KEY_0)
+	_click(wall)
+	check.call(skills.mana == 58 and scene.descent.magic.active.size() == 2, "Tasten und Klick wirken zum neuen Preis")
+	scene.game.hero.take_damage(999)
+	_press(root, KEY_R)
+	check.call(scene.journey.skills.spell_bar == ["wall", "", "", "fireball"], "Neustart behält die Wahl")
 	scene.sound.stop()
 	scene.free()
 	await tree.process_frame

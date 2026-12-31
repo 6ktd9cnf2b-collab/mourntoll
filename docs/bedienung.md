@@ -32,7 +32,10 @@ Pause hält Bewegung und Abklingzeit an.
 Der [Layouttest](../tests/test_hud_layout.gd) prüft unter anderem die
 Reichweitengrenze, fehlende Kraft, den letzten Augenblick der Abklingzeit
 und das passende Zeitfenster für Bannschlag und Urteil. Die Anzeige darf
-weder Kraft verbrauchen noch das Ziel verletzen.
+weder Kraft verbrauchen noch das Ziel verletzen. Im Nahkampf rücken die
+Lebensbalken nach oben, damit du deinen Kopf und das **F** zum Parieren
+auch zwischen zwei Gegnern sehen kannst. Der Test stellt die zuvor
+verdeckte Stelle in drei Fensterformaten bei jeweils zwei Zoomstufen nach.
 
 ## Bewegung auf schnellen Bildschirmen
 

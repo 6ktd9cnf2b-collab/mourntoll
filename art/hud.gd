@@ -38,6 +38,7 @@ const PAPER := Dialog.PAPER
 const INK := Color("080b12e8")
 const BLOOD := Color("c23e34")
 const MINT := Dialog.MINT
+const PARRY_HEIGHT := 2.22
 
 var _game: Encounter
 var _camera: Camera3D
@@ -656,7 +657,7 @@ func _parry_hint(right: Vector2, foe: Enemy) -> void:
 	_diamond(cursor, 7, PAPER)
 	if foe.parry_attempted or not foe.parry_open():
 		return
-	var mark := _screen(_game.hero_pos, 2.22)
+	var mark := _screen(_game.hero_pos, PARRY_HEIGHT)
 	draw_circle(mark, 17, INK)
 	draw_circle(mark, 15, MINT, false, 2.0, true)
 	_text(mark + Vector2.DOWN * 7, "F", 20, PAPER)
@@ -670,14 +671,25 @@ func _bar_height(kind: String) -> float:
 	return 3.8 if kind in ["boss", "troll"] else 3.1
 
 
+# Reserviere die Fläche bis zum F über dem Kopf. Der Balken endet
+# 28 Pixel unter seinem Anker, der Kreis beginnt 17 über der Marke.
+func _bar_y(p: Vector2, head: Vector2, feet: float, half_width: float) -> float:
+	var gap := absf(p.x - head.x) - half_width
+	var lift := (1.0 - smoothstep(30, 130, gap)) * (1.0 - smoothstep(68, 168, p.y - feet))
+	var y := lerpf(p.y, minf(p.y, head.y - 48), lift)
+	return clampf(y, 116.0 if save_failed else 76.0, _playfield_bottom() - 28)
+
+
 func _bar_positions() -> Array[Vector2]:
 	var points: Array[Vector2] = []
+	var head := _screen(_game.hero_pos, PARRY_HEIGHT)
+	var feet := _screen(_game.hero_pos).y
 	for foe in _game.enemies:
 		var height := _bar_height(foe.kind)
 		if foe.kind == "troll" and foe.fighter.phase == Fighter.Phase.WINDUP:
 			height += 1.0
-		var p := _screen(foe.pos, height)
-		p.y = clampf(p.y - 14, 116.0 if save_failed else 76.0, _playfield_bottom() - 28)
+		var p := _screen(foe.pos, height) + Vector2.UP * 14
+		p.y = _bar_y(p, head, feet, 110)
 		points.append(p)
 	var pair := points.size() == 2 and _game.enemies.all(func(e): return e.fighter.hp > 0)
 	var left := 0 if pair and points[0].x < points[1].x else 1
@@ -688,6 +700,7 @@ func _bar_positions() -> Array[Vector2]:
 	if pair and absf(points[0].x - points[1].x) < 225 and absf(points[0].y - points[1].y) < 230:
 		var y := minf(points[0].y, points[1].y)
 		var center := (points[0].x + points[1].x) * 0.5
+		y = _bar_y(Vector2(center, y), head, feet, 223)
 		center = clampf(center, _bar_left(y) + 113, _bar_right(y) - 113)
 		points[left] = Vector2(center - 113, y)
 		points[1 - left] = Vector2(center + 113, y)

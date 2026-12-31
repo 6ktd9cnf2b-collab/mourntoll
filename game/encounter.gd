@@ -152,8 +152,22 @@ func _continue_chain() -> void:
 		if foe.fighter.hp == 0:
 			continue
 		var offset := foe.pos - hero_pos
-		var score := offset.length() - offset.normalized().dot(_direction) * 1.5
-		if score < best and not room.path(hero_pos, foe.pos).is_empty():
+		var distance := offset.length()
+		var preference := offset.normalized().dot(_direction) * 1.5
+		# Nur Kandidaten mit günstiger Luftlinie brauchen die teurere Wegsuche.
+		if distance - preference >= best:
+			continue
+		if not (hero.in_reach(distance) and room.clear(hero_pos, foe.pos)):
+			var path := room.path(hero_pos, foe.pos)
+			if path.is_empty():
+				continue
+			distance = 0.0
+			var previous := hero_pos
+			for point in path:
+				distance += previous.distance_to(point)
+				previous = point
+		var score := distance - preference
+		if score < best:
 			best = score
 			next = i
 	if next >= 0:

@@ -67,7 +67,8 @@ Ist bereits ein Menü offen, schließt **Esc** zuerst dieses Menü.
    kontern](docs/faehigkeiten.md#parade-und-konter). So lenkst du sogar
    Pfeile zum Schützen zurück. **Q** löst die gewählte Fähigkeit aus. **Halte die
    linke Maustaste auf einem Gegner**, um nach jedem Sieg in Zeigerrichtung
-   weiterzukämpfen. Schon während der Erholung kannst du zum nächsten
+   weiterzukämpfen. Bei der Zielwahl zählt auch der Laufweg um Hindernisse.
+   Schon während der Erholung kannst du zum nächsten
    Gegner laufen. Ein kurzer Klick bindet dich an ein Ziel. Erst das letzte
    gibt den Weg und den Fund frei.
    **Glockenzorn** lädt sich bei acht Siegen mit jeweils höchstens drei

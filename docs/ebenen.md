@@ -85,6 +85,11 @@ Metern vor. Die [Landschaft](../art/wilderness.gd) spart diese Flächen
 aus dem Netz aus. Die Wegsuche sperrt dieselben Ausschnitte. Der Seed
 bestimmt die Ausrichtung der Wege, die Spiegelung und den Bewuchs.
 Die Schlehdorne verwenden das [Blender-Modell aus dem Dorf](dorf.md).
+Vor den Felsen bricht sich das Mondlicht auf kurzen [Wellen](../art/current.gdshader).
+Der [Schaum an den Felsen](../art/reef.gdshader) folgt dem Wasserspiegel.
+Im Moor liegen Seerosen zwischen dem Schilf. In den Klüften treiben
+Eisschollen. Alle [Seerosen oder Schollen](../art/waterline.gd) eines Raums
+teilen sich ein Netz. Sie liegen ausschließlich in den Lücken oder vor dem Ufer.
 Für die [Quarze](../art/quartz.gd) teilen sich die Kristallgruppen ein Netz.
 Im [Nachtwald](../art/nightwood.gd) leuchten die Ränder der Pilzhüte
 über dunklen Gruben. Alle Pilze teilen sich ein Netz. Schneefall,
@@ -93,9 +98,9 @@ Irrlichter und Sporen brauchen je einen Zeichenaufruf pro Feld.
 Die [Wege- und Speichertests](../tests/test_expeditions.gd) prüfen sieben
 Seeds, die Vorwarnung, den Schutz und die Rückkehr mit allen drei Klassen.
 Der [Szenentest](../tests/test_landscapes.gd) klickt beide Fähren an,
-prüft den Kampfneustart und besucht die acht Orte. Beim lokalen Abgleich
-unter Godot 4.8 mit Metal bei 1280 × 800 wurden die fernen Ufer abgedunkelt
-und die Rüstung am Schrein erscheint jetzt erst nach dem Sieg.
+prüft den Kampfneustart, die Platzierung auf dem Wasser und die acht Orte.
+Der Bildvergleich unter Godot 4.8 mit Metal bei 1280 × 800 umfasste auch
+die herausgezoomten Übersichten und die Lesbarkeit der Wegweiser.
 Der [Test des Nachtwalds](../tests/test_nightwood.gd) prüft den Zugang
 bei Odo, die vier Waldorte, die Richtung der Sporen und die Augenflecken.
 In der Übersicht bei 960 × 540 haben die fernen Pilze nun dunklere Hüte,

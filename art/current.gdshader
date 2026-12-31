@@ -45,18 +45,28 @@ void fragment() {
 		ALBEDO += vec3(0.28, 0.59, 0.59) * foam * smoothstep(0.34, 0.75, light + 0.17 * swell);
 	}
 	if (shore.x > 0.0) {
-		// In der Ferne verschwimmen die Umrisse im Nebel, bis über den
-		// Rand der Übersichtskamera hinaus. Im Eis glimmt die Kluft.
-		vec2 beyond = max(abs(p) - shore, vec2(0.0));
-		float distance_out = length(beyond);
-		float fog = texture(grain, p * vec2(0.023, 0.057) + vec2(t * 0.007, 0.0)).r;
-		float fade = smoothstep(0.0, 10.0, distance_out + fog * 3.0);
-		vec3 mist = frozen ? vec3(0.063, 0.087, 0.187) : vec3(0.044, 0.098, 0.082);
+		// In der Ferne ziehen breite Nebelbänke über das Wasser. Die kurze
+		// Dünung bricht das Mondlicht quer zur Blickrichtung der Kamera.
+		float distance_out = length(max(abs(p) - shore, vec2(0.0)));
+		vec2 view = vec2(p.x - p.y, p.x + p.y) * 0.707107;
+		float fog = textureLod(grain, p * vec2(0.005, 0.013) + vec2(t * 0.004, 0.0), 3.0).r;
+		float haze = smoothstep(0.32, 0.74, fog);
+		vec2 waves = view * vec2(0.034, 0.21) + vec2(0.01, 0.054) * t;
+		float crest = texture(grain, waves + vec2(0.0, swell * 0.073)).r;
+		float glint = smoothstep(0.48, 0.86, crest) * (0.32 + light * light);
+		float beam = (view.x + shore.x * 0.81 + 3.2 * (swell - 0.5)) / 3.9;
+		float moon = exp(-beam * beam) * smoothstep(0.0, 3.5, distance_out);
+		vec3 mist = vec3(0.021, 0.088, 0.079);
 		if (frozen) {
 			float gleam = pow(max(0.0, 1.0 - abs(refraction - 0.45) * 2.0), 5.0);
 			ALBEDO = ALBEDO * 0.28 + vec3(0.021, 0.09, 0.24) * gleam * (0.25 + 0.52 * swell);
+			mist = vec3(0.033, 0.065, 0.149);
 		}
-		vec3 veil = mist * pow(fog, 2.0) * (1.0 - smoothstep(9.0, 21.0, distance_out));
-		ALBEDO = mix(ALBEDO, vec3(0.002, 0.004, 0.009) + veil, fade);
+		vec3 sky = frozen ? vec3(0.22, 0.55, 1.0) : vec3(0.56, 0.88, 0.67);
+		float veil = smoothstep(0.0, 7.0, distance_out + haze * 1.1);
+		vec3 reflection = mist * (0.087 + 0.58 * haze + 0.72 * glint);
+		reflection += sky * (0.043 + 1.53 * glint * glint) * moon;
+		vec3 water = mix(ALBEDO, reflection, veil);
+		ALBEDO = mix(water, vec3(0.002, 0.004, 0.009), smoothstep(8.0, 21.0, distance_out + fog * 6.0));
 	}
 }

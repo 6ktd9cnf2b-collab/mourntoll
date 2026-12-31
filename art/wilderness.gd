@@ -2,6 +2,7 @@ extends "res://art/village_parts.gd"
 
 const Blackthorn = preload("res://art/blackthorn.gd")
 const Quartz = preload("res://art/quartz.gd")
+const Waterline = preload("res://art/waterline.gd")
 const Gallery = preload("res://art/gallery.gd")
 const Dungeon = preload("res://game/dungeon.gd")
 const Room = preload("res://game/room.gd")
@@ -14,6 +15,7 @@ const FOG := preload("res://art/mist.gdshader")
 const CURRENT := preload("res://art/current.gdshader")
 
 var soil := ShaderMaterial.new()
+var _tide: float
 var _frost := false
 var _grove := false
 var _tint: Color
@@ -32,7 +34,7 @@ func build(crypt, room: Room, value: int, is_exit: bool) -> void:
 		_tint = Color("ffbf76")
 	_half = room.bounds.end
 	_ground(room)
-	_water(room.bounds.size)
+	_water(room)
 	for gap in room.hall.gaps:
 		_bank(gap)
 	_border(room)
@@ -88,10 +90,12 @@ func _ground(room: Room) -> void:
 	add_child(land)
 
 
-func _water(size: Vector2) -> void:
-	var water := Gallery._sheet(self, "Water", size + Vector2(110, 110), CURRENT)
-	water.position.y = -0.73 if _frost else -0.21
+func _water(room: Room) -> void:
+	var water := Gallery._sheet(self, "Water", room.bounds.size + Vector2(110, 110), CURRENT)
+	_tide = -0.73 if _frost else -0.21
+	water.position.y = _tide
 	var shader := water.material_override as ShaderMaterial
+	Waterline.scatter(water, room, _frost, _rng.seed)
 	shader.set_shader_parameter("shore", _half)
 	shader.set_shader_parameter("frozen", _frost)
 	shader.set_shader_parameter("deep", Color("160f39") if _frost else Color("041b19"))
@@ -121,14 +125,6 @@ func _bank(gap: Rect2) -> void:
 					Quartz.cluster(self, at, _rng.randf_range(0.38, 0.87), i)
 			else:
 				_reeds(at, i % 3 == 1)
-	if not _frost:
-		for i in ceili(gap.get_area() * 0.37):
-			var p := gap.position + gap.size * Vector2(_rng.randf(), _rng.randf())
-			var pad := Vector3(p.x, -0.24, p.y)
-			_post(pad, 0.27, 0.25, 0.046, FERN, 9)
-			if i % 3 == 1:
-				_post(pad + Vector3.UP * 0.05, 0.042, 0.095, 0.097, Color("c09c7c"), 6)
-				_post(pad + Vector3.UP * 0.14, 0.047, 0.021, 0.025, Color("da973c"), 6, true)
 	var c := gap.get_center()
 	_light(Vector3(c.x, 0.58, c.y), _tint, 2.92, 4.85)
 
@@ -230,6 +226,7 @@ func _route(room: Room) -> void:
 
 func _dress(room: Room) -> void:
 	# Zwei weitere Uferstaffeln lösen die scharfe Spielfeldkante im Nebel auf.
+	var rocks := Architecture.Parts.new()
 	for direction: Vector2i in Dungeon.DIRECTIONS:
 		var axis := Vector2(direction)
 		var along := axis.orthogonal()
@@ -242,12 +239,20 @@ func _dress(room: Room) -> void:
 			var width := _rng.randf_range(0.35, 1.96)
 			var at := Vector3(pos.x, -1.35, pos.y)
 			var height := _rng.randf_range(1.45, 3.63) if far else _rng.randf_range(0.65, 1.61)
-			var rock := Color("394365") if _frost else Color("273e36")
-			_post(at, 1.42 * width, width, height, rock.darkened(dist * 0.052), 6)
+			var rock := Color("5970ac") if _frost else Color("41605c")
+			var diameter := minf(2.42 * width, dist * 1.72)
+			var span := Vector3(diameter, height, diameter * 0.83)
+			var frame := Basis(Vector3.UP, 2.4 * i) * Basis.from_scale(span)
+			rocks.add(Transform3D(frame, at + Vector3.UP * height * 0.5), rock.darkened(dist * 0.047))
 			if _frost and i % 4 == 2:
 				Quartz.cluster(self, at, height + 0.81, i * 0.72)
 			if not _frost and height > 1.24:
 				_reeds(at + Vector3.UP * (height - 0.09), far)
+	var wet := ShaderMaterial.new()
+	wet.shader = preload("res://art/reef.gdshader")
+	wet.set_shader_parameter("tide", _tide)
+	wet.set_shader_parameter("grain", Ashlar.grain())
+	rocks.build(self, Architecture.Outcrop.mesh(), wet).name = "Reef"
 	for i in (84 if _frost else 185):
 		var pos := _half * Vector2(_rng.randf_range(-0.96, 0.96), _rng.randf_range(-0.96, 0.96))
 		if pos.distance_to(Dungeon.START) < 0.97 or minf(absf(pos.x), absf(pos.y)) < 1.7:

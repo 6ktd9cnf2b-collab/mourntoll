@@ -8,8 +8,8 @@ const WINE := Color("863351")
 var _caps := Architecture.Parts.new()
 
 
-func _water(size: Vector2) -> void:
-	var pits := Gallery._sheet(self, "Hollows", size + Vector2(110, 110),
+func _water(room: Room) -> void:
+	var pits := Gallery._sheet(self, "Hollows", room.bounds.size + Vector2(110, 110),
 		preload("res://art/hollows.gdshader"))
 	pits.position.y = -0.62
 	pits.material_override.set_shader_parameter("shore", _half)

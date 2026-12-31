@@ -74,7 +74,7 @@ func _crossing(district: Vector2, check: Callable) -> void:
 			check.call(ground and ground.has_node("Fireflies" if mill else "Snow"),
 				"Irrlichter oder Schnee in " + place)
 			if ground:
-				_water(ground, run.game.room, mill, check)
+				_water(ground, run.game.room, run.plan.seed_value + index, mill, check)
 			if run.guarded() and not Pilgrim.fight(run):
 				check.call(false, "Kampf " + place)
 				break
@@ -110,7 +110,12 @@ func _crossing(district: Vector2, check: Callable) -> void:
 	await tree.process_frame
 
 
-func _water(ground: Node3D, room: Room, mill: bool, check: Callable) -> void:
+func _water(ground: Node3D, room: Room, value: int, mill: bool, check: Callable) -> void:
+	var rocks := ground.get_node_or_null("Reef") as MultiMeshInstance3D
+	var water := ground.get_node("Water") as MeshInstance3D
+	check.call(rocks and rocks.multimesh.mesh == preload("res://art/outcrop.gd").mesh()
+		and is_equal_approx(rocks.material_override.get_shader_parameter("tide"), water.position.y),
+		"Die Felskante hat dieselbe Wasserhöhe wie der Raum")
 	var batch := ground.get_node_or_null("Water/Lilies" if mill else "Water/Floes") as MultiMeshInstance3D
 	check.call(batch and batch.multimesh.instance_count >= 24,
 		"Seerosen und Eisschollen als Instanzen auf dem Wasser")
@@ -119,9 +124,11 @@ func _water(ground: Node3D, room: Room, mill: bool, check: Callable) -> void:
 	var afloat := true
 	var inside := false
 	var outside := false
-	for i in batch.multimesh.instance_count:
-		var root := batch.multimesh.get_instance_transform(i).origin
-		var point := Vector2(root.x, root.z)
+	# Der Headless-Renderer gibt für jede Instanz die Identität zurück.
+	var parts := preload("res://art/waterline.gd").layout(room, value)
+	check.call(parts.transforms.size() == batch.multimesh.instance_count, "Vollständiger Instanzsatz")
+	for placement in parts.transforms:
+		var point := Vector2(placement.origin.x, placement.origin.z)
 		afloat = afloat and not room.walkable(point)
 		if room.bounds.has_point(point):
 			inside = true

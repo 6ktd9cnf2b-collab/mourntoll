@@ -6,6 +6,7 @@ const Descent = preload("res://game/descent.gd")
 
 
 func run(check: Callable) -> void:
+	_wells(check)
 	_bells(check)
 	_fixtures(check)
 	_gates(check)
@@ -130,3 +131,26 @@ func _bells(check: Callable) -> void:
 			bright = bright or point.x > 0.9
 		check.call(dark and bright, "Patina und erhabene Ringe glühen unterschiedlich")
 		bell.free()
+
+
+func _wells(check: Callable) -> void:
+	var source := _library("wells", ["Rim", "Shaft", "Memorial", "Cross", "Hoist", "SaltShelf",
+		"Rig", "Flue", "Mould"], check)
+	if not source:
+		return
+	var crypt := Crypt.new()
+	for depth in 3:
+		var plan := Descent.new(42).floors[depth].plan
+		crypt.build(plan.room(Descent.Dungeon.HUB), plan.seed_value+1, Vector2.INF, false, depth)
+		var count := 0
+		for group in crypt._obstacles:
+			if not group.get_node_or_null("Water"):
+				continue
+			var crown := Models.mesh(source, ["Memorial", "Hoist", "Rig"][depth])
+			for part in group.get_children():
+				if part is MultiMeshInstance3D and part.multimesh.mesh == crown:
+					check.call(part.get_instance_shader_parameter("wellhead") == true,
+						"Die Oberfläche des Aufbaus erhält die Gebrauchsspuren des Brunnens")
+					count += 1
+		check.call(count == 2, "Beide Brunnen an der Wegscheide haben den Aufbau für Ebene %d" % depth)
+	crypt.free()

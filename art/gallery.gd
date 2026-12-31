@@ -26,7 +26,10 @@ static func floor_details(f, room: Room) -> void:
 	for well in hall.wells:
 		var p := well.get_center()
 		f._box(Vector3(p.x, 0.075, p.y), Vector3(well.size.x, 0.15, well.size.y), SHALE)
-		_course(f, Vector3(p.x, 0.21, p.y), 1.24, 0.34, 0.14, 0, STONE)
+		# Die Farbwahl der zwanzig Sockelsteine steckt jetzt im Modell.
+		for i in 20:
+			f._rng.randf()
+		f._model(Wellhead.WELLS, "Foot", Vector3(p.x, 0, p.y))
 		_fragments(f, p)
 	if hall.belfry.has_area():
 		f._wall_base(hall.belfry)
@@ -193,20 +196,14 @@ static func _standard(f, cap: Vector3, frame: Basis) -> void:
 	f._model(f.FIXTURES, ["RedBanner", "BlueBanner", "RustBanner"][f._depth], bar, frame)
 
 
-static func _course(f, at: Vector3, radius: float, width: float, height: float, offset: float, tint: Color) -> void:
-	for i in 20:
-		var frame := Basis(Vector3.UP, (i + offset) * TAU / 20)
-		var size := Vector3(0.315 * (radius + width * 0.48), height, width)
-		f._stone(at + frame.z * radius, size, tint.darkened(f._rng.randf_range(0, 0.16)), frame)
-
-
 static func _well(f, rect: Rect2) -> void:
 	var p := rect.get_center()
 	var base := Vector3(p.x, 0, p.y)
-	for row in 3:
-		_course(f, base + Vector3.UP * (0.37 + row * 0.19), 1.14, 0.27, 0.183, 0.5 * (row % 2), STONE)
-	_course(f, base + Vector3.UP * 0.84, 1.19, 0.32, 0.06, 0, TARNISH)
-	_course(f, base + Vector3.UP * 0.96, 1.18, 0.46, 0.18, 0.5, PALE)
+	# Drei Steinlagen, Fassung und Rand hatten jeweils zwanzig Farbwerte.
+	for i in 100:
+		f._rng.randf()
+	f._model(Wellhead.WELLS, "Shaft", base)
+	f._model(Wellhead.WELLS, "Rim", base)
 	var head := Wellhead.new(f, base)
 	match f._depth:
 		0: head.memorial()
@@ -215,6 +212,9 @@ static func _well(f, rect: Rect2) -> void:
 	var group: MultiMeshInstance3D = f._obstacle(rect)
 	group.name = "DarkWell"
 	group.set_instance_shader_parameter("wellhead", true)
+	for part in group.get_children():
+		if part is MultiMeshInstance3D:
+			part.set_instance_shader_parameter("wellhead", true)
 	f._obstacles.append(group)
 	var water := _sheet(group, "Water", Vector2.ONE * 2.18, WATER)
 	water.position = base + Vector3.UP * 0.72

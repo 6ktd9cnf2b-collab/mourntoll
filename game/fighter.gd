@@ -1,5 +1,6 @@
 extends RefCounted
 
+signal damaged
 signal died
 
 enum Phase { IDLE, WINDUP, RECOVERY }
@@ -129,6 +130,7 @@ func take_damage(amount: int) -> void:
 	if hp == 0 or amount <= 0:
 		return
 	hp = maxi(0, hp - amount)
+	damaged.emit()
 	if hp == 0:
 		phase = Phase.IDLE
 		reset_chain()

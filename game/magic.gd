@@ -112,7 +112,7 @@ func cast(id: String, game: Encounter, skills: Skills, point := Vector2.INF) -> 
 		else:
 			spell.duration = FROST_TIME + 0.4
 			_branch(spell, game)
-		game.alert = true
+		game.alert_group()
 	skills.mana -= Spells.COST[id]
 	active.append(spell)
 	return ""

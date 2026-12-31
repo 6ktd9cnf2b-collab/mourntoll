@@ -785,6 +785,14 @@ func _combat_tip(right: Vector2) -> void:
 		var factor := ("%.1f" % Fighter.COUNTER_FACTOR).replace(".", ",")
 		_text(right + Vector2(0, 26), reply + "   ·   " + factor + "× Schaden", 17, PAPER)
 		return
+	if _game.sentries and _game.enemies[_game.target_index].waiting:
+		if _game.alert:
+			_text(right, Enemy.NAMES[_game.enemies[_game.target_index].kind] + " wartet", 18, GOLD)
+			_text(right + Vector2(0, 26), "Zum Angriff anklicken", 17, PAPER)
+		else:
+			_text(right, "Zwei Wachposten", 18, GOLD)
+			_text(right + Vector2(0, 26), "Nutze die Felsen als Deckung.", 17, PAPER)
+		return
 	_text(right, "Gegner zum Angriff anklicken", 18, PAPER)
 	_text(right + Vector2(0, 26), "Boden zum Ausweichen · [F] Parade", 17, PAPER)
 
@@ -937,7 +945,10 @@ func _enemy() -> void:
 			_diamond(p + Vector2(0, 18), 6, GOLD)
 		_text(p + Vector2(0, -35), message, 22, color, _serif)
 		_health(p, 154, 9, enemy, BLOOD)
-		_text(p + Vector2(0, -12), _score(enemy), 15, PAPER)
+		var score := _score(enemy)
+		if _game.sentries:
+			score = ("Wartet" if foe.waiting else "Alarm") + "   ·   " + score
+		_text(p + Vector2(0, -12), score, 15, PAPER)
 
 
 func _score(actor: Fighter) -> String:

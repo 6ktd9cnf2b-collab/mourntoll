@@ -114,7 +114,12 @@ func _enter(index: int, spawn: Vector2, hero: Fighter) -> void:
 func _setup_wave(formation: Array = []) -> void:
 	magic.active.clear()
 	magic.hits.clear()
-	game.setup(_waves[_wave], plan.enemy(current), formation)
+	var spawn := plan.enemy(current)
+	var sentries := _wave == 0 and _salt_hall()
+	if sentries:
+		# Der Gratspieß überblickt den Engpass links der festen mittleren Felsinsel.
+		formation = [spawn, Vector2(-1.3, -4.5)]
+	game.setup(_waves[_wave], spawn, formation, sentries)
 	if game.enemies[0].kind == "mage":
 		game.warden.died.connect(_drop_book, CONNECT_ONE_SHOT)
 	if not plan.expedition.is_empty():
@@ -128,6 +133,10 @@ func _setup_wave(formation: Array = []) -> void:
 	match game.enemies[0].kind:
 		"gnome", "vampire": game.reserve = 30
 		"troll": game.reserve = 10
+
+
+func _salt_hall() -> bool:
+	return depth == 1 and current == Dungeon.ENTRY and game.room.hall != null
 
 
 func _roster() -> Array:
@@ -153,6 +162,8 @@ func _roster() -> Array:
 	if depth == 0:
 		return [HORDE.values()] if current == Dungeon.ENTRY else [[SKELETONS[first]], ["mage"]]
 	if depth == 1:
+		if _salt_hall():
+			return [["archer", "lancer"], ["mage"], ["gnome"]]
 		if current == Dungeon.ENTRY:
 			return [["archer"], ["lancer"], ["mage"], ["gnome"]]
 		return [["cantor"], ["mage"], ["troll"]]

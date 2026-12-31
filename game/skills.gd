@@ -207,7 +207,7 @@ func _apply(game: Encounter, power: int) -> void:
 	if active == "mend":
 		game.hero.hp = mini(game.hero.max_hp, game.hero.hp + power)
 		return
-	game.alert = true
+	game.alert_group()
 	if active in ["bastion", "drain"]:
 		_radial_targets(game, game.hits)
 	else:

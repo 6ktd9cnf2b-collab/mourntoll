@@ -27,6 +27,7 @@ var _direction := Vector2.ZERO
 var _sequence := 0
 var target_index := 0
 var horde := false
+var sentries := false
 var reserve := 0
 var _arrival := 0.3
 var warden: Fighter:
@@ -52,11 +53,12 @@ func _init(layout := Room.new(), player := Fighter.new(Fighter.HERO)) -> void:
 	_add_enemy("warden", Vector2(1.25, -3.4))
 
 
-func setup(kinds: Array, spawn: Vector2, formation: Array = []) -> void:
-	horde = not formation.is_empty()
+func setup(kinds: Array, spawn: Vector2, formation: Array = [], posted := false) -> void:
+	sentries = posted
+	horde = not formation.is_empty() and not sentries
 	reserve = 0
 	_arrival = 0.3
-	assert(kinds.size() == formation.size() if horde else kinds.size() in [1, 2])
+	assert(kinds.size() == formation.size() if horde or sentries else kinds.size() in [1, 2])
 	_next_attacker = 0
 	enemies.clear()
 	wrath = Wrath.new()
@@ -71,7 +73,26 @@ func setup(kinds: Array, spawn: Vector2, formation: Array = []) -> void:
 	alert = false
 	hero.reset_chain()
 	for i in kinds.size():
-		_add_enemy(kinds[i], formation[i] if horde else _spawn_position(spawn))
+		_add_enemy(kinds[i], formation[i] if horde or sentries else _spawn_position(spawn))
+		if sentries:
+			enemies[i].waiting = true
+			enemies[i].fighter.damaged.connect(_wake.bind(i), CONNECT_ONE_SHOT)
+
+
+func alert_group() -> void:
+	# Einzelne Posten reagieren auf Treffer, nicht schon auf den Beginn eines Zaubers.
+	if not sentries:
+		alert = true
+
+
+func _wake(index: int) -> void:
+	var foe := enemies[index]
+	if not foe.waiting:
+		return
+	foe.waiting = false
+	alert = true
+	if not attacking and enemies[target_index].waiting and foe.fighter.hp > 0:
+		target_index = index
 
 
 func _add_enemy(kind: String, spawn: Vector2) -> void:
@@ -154,7 +175,7 @@ func _continue_chain() -> void:
 	var next := -1
 	for i in enemies.size():
 		var foe := enemies[i]
-		if foe.fighter.hp == 0:
+		if foe.fighter.hp == 0 or foe.waiting:
 			continue
 		var offset := foe.pos - hero_pos
 		var distance := offset.length()
@@ -367,8 +388,15 @@ func _approach_target(step: float) -> void:
 func _prepare_enemies(delta: float) -> void:
 	# Nur ein Angriff oder eine gemeinsame Salve zur selben Zeit.
 	var can_attack := true
-	for enemy in enemies:
-		if enemy.fighter.hp > 0 and hero_pos.distance_to(enemy.pos) <= ALERT_DISTANCE:
+	for i in enemies.size():
+		var enemy := enemies[i]
+		if enemy.fighter.hp == 0:
+			continue
+		var distance := hero_pos.distance_to(enemy.pos)
+		if enemy.waiting:
+			if (distance <= ALERT_DISTANCE or is_equal_approx(distance, ALERT_DISTANCE)) and room.clear(hero_pos, enemy.pos):
+				_wake(i)
+		elif distance <= ALERT_DISTANCE:
 			alert = true
 		if enemy.fighter.phase == Fighter.Phase.WINDUP:
 			can_attack = false
@@ -384,6 +412,8 @@ func _prepare_enemies(delta: float) -> void:
 	for offset in enemies.size():
 		var index := (first + offset) % enemies.size()
 		var enemy := enemies[index]
+		if enemy.waiting:
+			continue
 		enemy.circling = false
 		enemy.leap = maxf(0.0, enemy.leap - delta)
 		if enemy.emergence > 0.0:

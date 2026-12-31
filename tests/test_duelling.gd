@@ -330,10 +330,13 @@ func _scene(check: Callable) -> void:
 	tree.root.push_input(key)
 	scene.pause_menu.close()
 	tree.root.push_input(key)
+	var target: Vector3 = scene.warden.position
 	for tick in 27:
 		scene._physics_process(DT)
 	check.call(scene.game.hero.hp == 100 and scene.game.enemies[0].fighter.hp == 0,
 		"F greift erst nach der Pause und kontert auch ohne Ton")
+	var aim: Vector3 = (target - scene.hero.position).slide(Vector3.UP).normalized()
+	check.call(aim.dot(-scene.hero.basis.z) > 0.99, "Der Konterschritt hält den Blick bis zum Treffer am Ziel")
 	check.call(scene.hero.trail.visible, "Die Waffe zieht eine Lichtspur")
 	scene.game.setup(["skeleton_axe"], Vector2(4, 0))
 	scene.game.warden_pos = scene.game.hero_pos + Vector2.RIGHT * 3.2

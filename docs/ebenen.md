@@ -9,7 +9,7 @@ unten. Hinter dem letzten Tor liegt die Glockenkammer.
 | --- | --- | --- | --- | ---: |
 | 1 · Vorkrypta | Steinplatten und goldene Intarsien | Je zwei Knochenwachen, Speerwachen und Hornschützen | Skelettwache, danach teuflischer Magier | 8 |
 | 2 · Salzstollen | Felsinseln, Holzstützen und Schienen | Ascheschütze und Gratspieß als Paar, danach Magier und Grubengnom | Kantor mit Grubengnom, danach Magier und Steintroll | 12 |
-| 3 · Glutgießerei | Offene Mittelachse, seitliche Öfen und Gussrinnen | Wegschneider, Hetzer, Magier, Vampir | Skelett mit Grubengnom, danach Skelett mit Vampir | 16 |
+| 3 · Glutgießerei | Offene Mittelachse, seitliche Öfen und Gussrinnen | Wegschneider, Hetzer, Magier, Vampir | Skelett mit Grubengnom, danach Skelett mit ein oder zwei Begleitern | 16 |
 
 Jeder Magier bewacht ein anderes [Zauberbuch](beute.md#zauberbücher).
 Vor dem Boss triffst du auf zwölf Gegnertypen. In den großen Hallen kommen
@@ -23,8 +23,9 @@ Der Seed bestimmt, welches Skelett
 am ersten Glockenschacht Wache hält. Bei Seed 1873 ist es die
 Knochenwache mit dem Zweihänder. Am Glockentor folgen
 die Speerwache und der Hornschütze mit dem Langbogen. Die Reihenfolge
-bleibt beim Laden erhalten. Auch in älteren
-Spielständen gilt die neue Besetzung für noch bewachte Räume.
+bleibt beim Laden erhalten. Ab Generator 7 bestimmt der Seed auch
+die [Begleitung der zweiten Wache](gegner.md#die-zweite-gruppe-am-glockentor).
+In älteren Abstiegen begleitet sie weiterhin der Vampir.
 
 Die [Wachen](gegner.md) reagieren auf Annäherung und Angriffe. Im
 Salzstollen kannst du den Gratspieß einzeln anlocken. Auf alten Karten

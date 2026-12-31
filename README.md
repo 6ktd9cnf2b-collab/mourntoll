@@ -200,9 +200,10 @@ Ist bereits ein Menü offen, schließt **Esc** zuerst dieses Menü.
    Eingang kannst du die [Gussrinne](docs/ebenen.md#die-gussrinne)
    einmal mit dem Zughebel oder **E** auslösen. Locke die Verfolger auf
    den Rost und geh seitlich aus dem schraffierten Streifen.
-   Am Glockentor kämpfen zwei Paare nacheinander. Die
-   [Übersicht der Wachen](docs/gegner.md) zeigt dir, wie du ihren
-   Angriffen ausweichst. Nach Abschluss des Hauptauftrags warnt bei neuen
+   Am Glockentor folgt auf das erste Paar eine [wechselnde
+   Gruppe](docs/gegner.md#die-zweite-gruppe-am-glockentor). Klicke auf
+   eine Wache oder ihren nummerierten Balken, um das Ziel zu wechseln.
+   Weiche beim Doppelangriff beiden Bahnen aus. Nach Abschluss des Hauptauftrags warnt bei neuen
    Abstiegen ein Punkt oder Doppelring vor dem [Nachschlag der ersten
    Skelettwache](docs/gegner.md#der-nachschlag-am-glockentor).
 6. **Betritt die Glockenkammer.** Wenn die Glocke ausschlägt, verlasse

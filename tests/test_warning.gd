@@ -53,8 +53,11 @@ func _crossfire(check: Callable) -> void:
 	scene.journey.seed_value = 2
 	scene.journey.depart()
 	var run: Descent = scene.descent
+	for state in run.floors:
+		state.visited.assign([run.Dungeon.ENTRY, run.Dungeon.HUB, run.Dungeon.EXIT])
 	run.depth = 2
-	run.restore(run.Dungeon.EXIT, [], true, 100)
+	run.restore(run.Dungeon.EXIT, run.visited, true, 100)
+	scene._safe = scene.Checkpoint.encode(scene.journey)
 	run._wave = 1
 	run._setup_wave()
 	scene._begin()
@@ -85,6 +88,21 @@ func _crossfire(check: Callable) -> void:
 		game.enemies[1].fighter.interrupt()
 		scene._update_view(0.0)
 		check.call(scene.threat.visible and not scene.volley.visible, "Die verbleibende Warnung bleibt lesbar")
+		var bow: Rect2 = hud._enemy_bars[2]
+		game.enemies[0].fighter.take_damage(999)
+		scene._update_view(0.0)
+		await tree.process_frame
+		await tree.process_frame
+		check.call(hud._enemy_bars.size() == 2 and scene._enemy_at(bow.get_center()) == 2,
+			"Beim Tod einer Wache bleibt der Klick auf den Ascheschützen stabil")
+		game.hero.take_damage(999)
+		var restart := InputEventKey.new()
+		restart.pressed = true
+		restart.keycode = KEY_R
+		scene._input(restart)
+		check.call(scene.descent._wave == 0 and scene.descent._waves == run._waves
+			and not scene.game.squad and not scene.threat.visible and not scene.volley.visible,
+			"R nach dem Tod im Trio stellt das erste Paar ohne alte Warnungen wieder her")
 	scene.sound.stop()
 	scene.queue_free()
 	await tree.process_frame

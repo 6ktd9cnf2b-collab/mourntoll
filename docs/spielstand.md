@@ -162,10 +162,13 @@ Fällen bleiben die 16 × 14 Meter großen Räume und alle Bodenfunde bis zur
 Rückkehr ins Dorf erhalten. **v3** behält die festen Säulenreihen und Brunnen
 der [großen Hallen](raumteile.md). **v4** variiert die Deckung und behält
 die 40 × 32 Meter große Wegscheide. **v5** verkleinert die Wegscheide
-auf 28 × 24 Meter. Neue Hauptabstiege verwenden **v6** mit einer
+auf 28 × 24 Meter. Ab **v6** gibt es eine
 [Spur in der Grabkammer](ebenen.md#spuren-in-der-grabkammer) und nach dem
-ersten Sieg mit einer [besonderen Wache](gegner.md#der-nachschlag-am-glockentor).
-Ältere Abstiege behalten ihren Grundriss bis zur Heimkehr.
+ersten Sieg eine [besondere Wache](gegner.md#der-nachschlag-am-glockentor).
+Neue Hauptabstiege verwenden **v7**. Der Startseed bestimmt die
+[zweite Gruppe am Glockentor](gegner.md#die-zweite-gruppe-am-glockentor).
+Der Beutewurf bleibt gleich. Ältere Abstiege behalten ihren Grundriss
+und den Vampir am Tor bis zur Heimkehr.
 Die Nebenpfade bleiben bei **v3**.
 
 Spielstände der Versionen 1 und 2 setzen den bisherigen Abstieg auf Ebene

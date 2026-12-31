@@ -76,8 +76,30 @@ unterbrich das Ausholen oder besiege die Wache, um ihn ganz zu verhindern.
 Der Grubengnom greift erst wieder an, wenn die Warnung vorbei ist.
 
 **R** und das Laden behalten Eigenschaft, Waffenfolge und Beutewurf bei.
-Für die beiden Paare gibt es zusammen eine Raumprämie. Der Erzgießer
+Für beide Gruppen gibt es zusammen eine Raumprämie. Der Erzgießer
 bleibt besiegt und die Glocke schweigt.
+
+## Die zweite Gruppe am Glockentor
+
+Ab Generator 7 zeigt dir die Nummer über jeder Wache, welcher Balken am
+oberen Bildrand zu ihr gehört. Klicke zum Zielwechsel auf die Figur oder
+ihren Balken. Die Raute kennzeichnet das gewählte Ziel. Die übrigen
+Nummern bleiben im Kreis. Auch wenn eine Wache fällt, behalten die
+anderen ihre Plätze am Bildrand.
+
+| Seed | Zweite Gruppe | So kannst du sie trennen |
+| --- | --- | --- |
+| 13 | Hornschütze und Hetzer | Der Hetzer läuft dir in die Flanke. Weiche vom Schützen weg, um zuerst den Hetzer zu stellen. |
+| 1873 | Hornschütze und Gratspieß | Der Spieß hält zunächst den Zugang. Kommst du dem Schützen nahe, verlässt der Spieß seinen Posten. |
+| 2828 | Knochenwache, Gratspieß und Ascheschütze | Laufe hinter eine Säule. Der Ascheschütze muss sich eine freie Schussbahn suchen. Greifst du ihn zuerst an, kannst du den Doppelangriff früh beenden. |
+
+Beim Trio ist der enge Stand zwischen Spieß und Schütze besonders
+gefährlich. Ein Angriff zielt auf dich, der zweite versperrt dir eine
+Seite. Beide Bahnen liegen beim Ausholen fest. Lauf quer über den
+einzelnen Rand auf der freien Seite. Hast du keinen Platz für einen
+gemeinsamen Ausweg, holt nur eine Wache aus. Nach einer Niederlage
+beginnt der Kampf wieder beim ersten Paar. Erst nach dem Sieg über
+die zweite Gruppe gibt es einmalig Gold, Erfahrung und die Chance auf Beute.
 
 ## Angriffe und Ausweichwege
 
@@ -111,8 +133,9 @@ Hinter Deckung und über Abgründen bleibt die Fläche frei. Fallen wirken
 auf beiden Seiten einer Kluft. Mit Schreinschutz erscheinen ihre Markierungen
 schwächer, damit du den Angriff des Hüters klar erkennen kannst.
 Sobald der innere Lichtsaum den Rand erreicht, trifft der Angriff.
-Bei Schüssen und geraden Stößen bleibt der Boden frei. Achte auf die
-Waffe und den Ausweichhinweis rechts unten. Bei einer Salve holt ein
+Bei Schüssen und geraden Stößen bleibt der Boden außerhalb der zweiten
+Gruppe am Glockentor frei. Achte auf die Waffe und den Ausweichhinweis
+rechts unten. Bei einer Salve holt ein
 zweiter Schütze gleichzeitig aus und zielt neben dich.
 
 In den großen Hallen kommen Knochenwachen von den Flanken.
@@ -160,6 +183,23 @@ Reiseseeds 0 bis 127, beide Eigenschaften mit allen drei Skelettwaffen
 und den Ausweichweg der Eisenwacht ohne Spurt. Die [Gegnertests](../tests/test_enemies.gd)
 decken Radien, Trefferzeit und Abbruch ab. Der [Szenentest](../tests/test_warning.gd)
 prüft die zweite Warnung, Pause und Neustart.
+
+Die [Gruppentests](../tests/test_waves.gd) stellen die Eisenwacht in
+die Hallenmitte. Der Spieß steht 2,35 m nördlich, der Schütze 1,7 m
+östlich und 3,2 m nördlich. Nach 0,35 s läuft sie **1,8 m nach Westen**
+und entkommt beiden Angriffen noch vor dem ersten Treffer bei 0,85 s.
+Eine zusätzliche Simulation der zweiten Gruppe mit drei Berufungen,
+beiden Zielreihenfolgen und den Seeds 0 bis 127, 1873 und 2828 endete
+mit 780 Siegen. Bei allen 354 Doppelangriffen blieb ein gemeinsamer
+Ausweg zu Fuß frei.
+
+In Godot 4.8 mit Metal bei 1280 × 800 und 960 × 540 gewann die Eisenwacht mit
+simulierten Mausklicks gegen jede der drei Gruppen in der Tabelle,
+einmal mit der Skelettwache als erstem Ziel und einmal nach sofortigem
+Wechsel zur letzten Wache. Von 24 Durchläufen waren zwölf stumm.
+Bei den übrigen zwölf lief die Warnstimme über den Dummy-Audiotreiber.
+Die Probe prüfte den Start der Stimme ohne Lautsprecherausgabe. In Graustufen
+blieben Zielraute, Nummern und beide Angriffsbahnen erkennbar.
 
 In einer stummen Metal-Probe unter Godot 4.8 besiegte die Eisenwacht bei
 1280 × 800 und 960 × 540 mit Startwaffe und simulierten Mausklicks beide

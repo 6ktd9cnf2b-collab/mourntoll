@@ -73,6 +73,20 @@ func _roles(check: Callable) -> void:
 		foe.begin_attack(game.hero_pos, game.hero_pos, game.room)
 		foe.advance_attack(foe.fighter.windup, game.hero, game.hero_pos, game.room)
 	check.call(game.hero.hp == game.hero.max_hp, "Die Wand schützt auch gegen Spieß und Pfeil zusammen")
+	# Im engen Durchlass passt nur ein gerader Weg entlang der Stoßbahn.
+	var narrow := Room.new(1)
+	narrow.bounds = Rect2(-1.49, -2.08, 2.98, 3.61)
+	var spear := game.enemies[1]
+	spear.pos = Vector2(0, -1.62)
+	bow = game.enemies[2]
+	bow.pos = Vector2(1.04, -1.28)
+	for foe in [spear, bow]:
+		foe.fighter.advance_attack(2.0, game.hero, false)
+	spear.begin_attack(Vector2.ZERO, Vector2.ZERO, narrow)
+	game.squad.support(spear, game.enemies, Vector2.ZERO, narrow)
+	check.call(spear.threatens(Vector2.ZERO, narrow) and bow.fighter.phase == Fighter.Phase.IDLE
+		and narrow.clear(bow.pos, bow.aim) and not bow.contains(Vector2.ZERO),
+		"Ohne ausreichenden Ausweg entfällt der zweite Angriff trotz freier Schussbahn")
 
 
 func _duel(kind: String) -> Encounter:

@@ -32,12 +32,14 @@ func _run() -> void:
 	if not ok or hud.save_failed:
 		_fail("Durchlauf oder Speichern fehlgeschlagen.")
 		return
-	print("RELEASE OK ", args, "  Gold ", duel.journey.inventory.gold, "  EP ", duel.journey.skills.xp)
+	var gold := duel.journey.inventory.gold
+	var xp := duel.journey.skills.xp
 	# Bei beschleunigtem Testlauf den Audiotreiber in Echtzeit auslaufen lassen.
 	get_tree().current_scene.queue_free()
 	var end := Time.get_ticks_msec() + 550
 	while Time.get_ticks_msec() < end:
 		await get_tree().process_frame
+	print("RELEASE OK ", args, "  Gold ", gold, "  EP ", xp)
 	get_tree().quit(0)
 
 

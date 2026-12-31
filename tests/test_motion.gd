@@ -160,6 +160,7 @@ func _change_target(scene: Duel, check: Callable) -> void:
 	hero.position = scene._world(game.hero_pos)
 	scene._spawn()
 	scene._update_view(0.0)
+	_waiting_guards(scene, check)
 	var ready := hero._chest.transform * hero._weapon.transform
 	game.attack()
 	game.hold(Vector2.RIGHT)
@@ -182,3 +183,22 @@ func _change_target(scene: Duel, check: Callable) -> void:
 	check.call(connected, "Nach dem ersten Treffer führt der Griff direkt zur Rückhand am nächsten Ziel")
 	check.call(second.fighter.hp < hp and turn < 0.5 and -hero.basis.z.dot(Vector3(aim.x, 0, aim.y)) > 0.99,
 		"Beim Zielwechsel dreht der Pilger stetig und trifft die Wache hinter sich")
+
+
+func _waiting_guards(scene: Duel, check: Callable) -> void:
+	var first := scene._figures[0]
+	var other := scene._figures[1]
+	var difference := 0.0
+	for tick in 180:
+		for figure in [first, other]:
+			figure.pose(DT, false, -1.0, -1.0, false)
+		difference = maxf(difference, absf(first._head.rotation.y - other._head.rotation.y))
+	check.call(difference > 0.12, "Zwei Knochenwachen schauen sich zu unterschiedlichen Zeiten um")
+	for figure in [first, other]:
+		figure.pose(DT, false, 1.0, -1.0, false)
+	check.call(first._head.transform.is_equal_approx(other._head.transform)
+		and first._weapon.transform.is_equal_approx(other._weapon.transform),
+		"Beim Treffer gilt für beide Wachen wieder dieselbe Kampfpose")
+	for figure in [first, other]:
+		figure.reset()
+		figure.pose(0.0, false, -1.0, -1.0, false)

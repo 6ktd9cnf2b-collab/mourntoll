@@ -16,6 +16,7 @@ class Probe extends "res://art/gait.gd":
 
 func run(check: Callable) -> void:
 	_rest(check)
+	_idle(check)
 	var tree: SceneTree = Engine.get_main_loop()
 	for kind: String in ["hero", "warden", "archer", "lancer", "stalker", "boss",
 			"skeleton_sword", "skeleton_axe", "skeleton_pike", "gnome", "troll", "vampire"]:
@@ -36,6 +37,7 @@ func run(check: Callable) -> void:
 		else:
 			_transfer(figure, kind, check)
 		if kind in ["hero", "warden", "troll"]:
+			_balance(figure, speed * DT, check)
 			_turn(figure, speed * DT, check)
 		figure.free()
 
@@ -57,6 +59,60 @@ func _rest(check: Callable) -> void:
 	hero.pose(DT, true, -1.0, -1.0, false)
 	check.call(gait.bends == 8, "Neustart und erster Schritt berechnen die Beine wieder")
 	hero.free()
+
+
+func _idle(check: Callable) -> void:
+	var hero := Figure.new(false)
+	var troll := Figure.new(true, "troll")
+	var tree: SceneTree = Engine.get_main_loop()
+	tree.root.add_child(hero)
+	var feet := [hero._feet[0].global_transform, hero._feet[1].global_transform]
+	var glance := 0.0
+	var difference := 0.0
+	var still := true
+	var previous := hero._wardrobe.neck.rotation.y
+	var jump := 0.0
+	for tick in 360:
+		hero.pose(DT, false, -1.0, -1.0, false)
+		troll.pose(DT, false, -1.0, -1.0, false)
+		difference = maxf(difference, absf(hero._chest.rotation.x - troll._chest.rotation.x))
+		var yaw := hero._wardrobe.neck.rotation.y
+		glance = maxf(glance, absf(yaw))
+		jump = maxf(jump, absf(yaw - previous))
+		previous = yaw
+		for i in 2:
+			still = still and hero._feet[i].global_transform == feet[i]
+	check.call(still and glance > 0.12 and jump < 0.04, "Der Pilger schaut sich ohne Ruck und mit festem Stand um")
+	check.call(difference > 0.04, "Der Steintroll atmet in einem eigenen Rhythmus")
+	var rest := hero._wardrobe.neck.transform
+	hero.reset()
+	hero.pose(6.0, false, -1.0, -1.0, false)
+	check.call(rest.is_equal_approx(hero._wardrobe.neck.transform),
+		"Die Ruhebewegung ist nach einem Neustart auch bei anderer Bildrate reproduzierbar")
+	hero.free()
+	troll.free()
+
+
+func _balance(f: Figure, distance: float, check: Callable) -> void:
+	f.reset()
+	f.position = Vector3.ZERO
+	var loaded := [0, 0]
+	var compensates := true
+	for tick in 120:
+		f.position.z -= distance
+		f.pose(DT, true, -1.0, -1.0, false, distance)
+		for i in 2:
+			var side := signf(f._legs[i].position.x)
+			if f._feet[i].global_position.y > 0.071 * f.scale.y or f._hips.position.x * side < 0.035:
+				continue
+			loaded[i] += 1
+			var roll := f._hips.rotation.z
+			var shoulders := (f._hips.basis * f._chest.basis).get_euler().z
+			compensates = compensates and roll * side > 0.025 and absf(shoulders) < absf(roll)
+	check.call(loaded.min() >= 10 and compensates,
+		f.kind + " belastet abwechselnd beide Standbeine und gleicht mit den Schultern aus")
+	f.pose(0.2, false, -1.0, -1.0, false)
+	check.call(f._hips.basis.is_equal_approx(Basis.IDENTITY), f.kind + " richtet das Becken beim Bremsen auf")
 
 
 func _sole(foot: Node3D) -> PackedVector3Array:

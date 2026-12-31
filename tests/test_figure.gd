@@ -28,6 +28,7 @@ func run(check: Callable) -> void:
 		_animation(figure, check)
 		figure.free()
 	_equipment(check)
+	_sword_hands(check)
 	_skeletons(check)
 	_club(check)
 	_footfalls(check)
@@ -265,6 +266,47 @@ func _equipment(check: Callable) -> void:
 		and _pose(hero) == original and hero.find_children("*", "MeshInstance3D", true, false).size() == parts,
 		"Nach allen Wechseln bleibt allein die Grundausstattung")
 	hero.free()
+
+
+func _sword_hands(check: Callable) -> void:
+	var hero := Figure.new(false)
+	var rear := hero._chest.get_node_or_null("RightFist") as MeshInstance3D
+	var front := hero._chest.get_node_or_null("LeftFist") as MeshInstance3D
+	check.call(rear != null and front != null, "Die Panzerhandschuhe haben eigene Handgelenke")
+	if rear and front:
+		for id in ["", "bronze", "greatsword"]:
+			hero.equip(id, "")
+			var held := true
+			var clearance := INF
+			for village in [true, false]:
+				hero.reset(village)
+				for tick in 210:
+					var phase := (tick - 150) / 30.0
+					if village:
+						phase = -1.0
+					hero.pose(1.0 / 60.0, tick >= 60 and tick < 132,
+						phase if phase <= 1 else -1.0, phase - 1.0, false)
+					var sword := hero._weapon.transform
+					held = held and _holds(rear, sword, -1.0)
+					if hero._stance.two_handed:
+						held = held and _holds(front, sword.translated_local(
+							Vector3.FORWARD * hero._stance.forward_grip), 1.0)
+					elif village:
+						var pommel := sword * (Vector3.BACK * 0.135)
+						var wrist := hero._forearms[0].transform * (Vector3.FORWARD * 0.8)
+						var near := Geometry3D.get_closest_point_to_segment(pommel, wrist, hero._forearms[0].position)
+						clearance = minf(clearance, near.distance_to(pommel))
+			var label: String = id if id else "Startklinge"
+			check.call(held, "Finger und Daumen umschließen den Griff von " + label + " bis zum Treffer")
+			if not hero._stance.two_handed:
+				check.call(clearance > 0.11, label + " hält den Knauf beim Tragen vom Unterarm frei")
+	hero.free()
+
+
+func _holds(fist: Node3D, grip: Transform3D, side: float) -> bool:
+	# Die vier Finger liegen entlang der lokalen X-Achse, der Daumen zur Parierstange.
+	return fist.position.distance_to(grip.origin) < 0.001 and fist.basis.x.dot(grip.basis.z) * side > 0.999 \
+		and fist.basis.get_scale().is_equal_approx(Vector3.ONE)
 
 
 func _footfalls(check: Callable) -> void:

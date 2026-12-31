@@ -12,6 +12,7 @@ const Pumpworks = preload("res://art/pumpworks.gd")
 
 
 func run(check: Callable) -> void:
+	_crystals(check)
 	for district in [Village.MILLER, Village.SEXTON]:
 		await _crossing(district, check)
 	for bank: String in Mill.BANKS:
@@ -169,6 +170,35 @@ func _crossing(district: Vector2, check: Callable) -> void:
 	await tree.process_frame
 
 
+func _crystals(check: Callable) -> void:
+	var plan := Dungeon.new(1873, 0, Dungeon.VERSION, Dungeon.Expedition.FROST)
+	var room := plan.room(Dungeon.ENTRY)
+	var crypt := Crypt.new()
+	crypt.build(room, plan.seed_value, plan.stairs(Dungeon.ENTRY), false)
+	var low := crypt.get_node_or_null("Frost/Footing") as MultiMeshInstance3D
+	var high := crypt._obstacles[0]
+	var crystal := high.get_node_or_null("Quartz") as MeshInstance3D
+	check.call(crystal and low and low.multimesh.instance_count == room.hall.piers.size()
+		and crypt.has_node("Frost/Needles"), "Kristalldeckung mit dauerhaftem Sockel und Eisnadeln")
+	if crystal and low:
+		var uv: PackedVector2Array = crystal.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
+		var tip := false
+		for point in uv:
+			if point.distance_to(Vector2(0.5, 1)) < 0.001:
+				tip = true
+				break
+		check.call(Vector2.ZERO in uv and tip
+			and crystal.material_override.shader == preload("res://art/quartz.gdshader"),
+			"Facetten geben die Höhe bis zur Spitze an den Kristallshader weiter")
+		var at := room.hall.piers[0].get_center()
+		crypt.reveal([Vector3(at.x - 2, 0, at.y - 2)], Duel.VAULT_OFFSET, 1)
+		check.call(not high.visible and low.visible and not room.walkable(at),
+			"Hinter dem Kristall bleibt der Sockel sichtbar und unpassierbar")
+		crypt.reveal([], Duel.VAULT_OFFSET)
+		check.call(high.visible, "Bei freier Sicht erscheint der Aufbau wieder")
+	crypt.free()
+
+
 func _water(ground: Node3D, room: Room, value: int, mill: bool, check: Callable) -> void:
 	var rocks := ground.get_node_or_null("Reef") as MultiMeshInstance3D
 	var water := ground.get_node("Water") as MeshInstance3D
@@ -184,10 +214,15 @@ func _water(ground: Node3D, room: Room, value: int, mill: bool, check: Callable)
 		var lilies := preload("res://art/models.gd").mesh(preload("res://art/flora.glb"), "Lily")
 		check.call(batch.multimesh.mesh == lilies and ground.has_node("Fern") and ground.has_node("Cattail"),
 			"Gemeinsame Blender-Seerosen, Blattwedel und Rohrkolben im Erlenbruch")
+	else:
+		var floe := preload("res://art/models.gd").mesh(preload("res://art/coast.glb"), "Floe")
+		check.call(batch.multimesh.mesh == floe and ground.has_node("Bank") and ground.has_node("Ledge"),
+			"Schollen und Uferkanten aus der Blender-Bibliothek")
 	var afloat := true
 	var inside := false
 	var outside := false
 	# Der Headless-Renderer gibt für jede Instanz die Identität zurück.
+	var edge: PackedVector3Array = batch.multimesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	var parts := preload("res://art/waterline.gd").layout(room, value)
 	check.call(parts.transforms.size() == batch.multimesh.instance_count, "Vollständiger Instanzsatz")
 	for placement in parts.transforms:
@@ -195,7 +230,9 @@ func _water(ground: Node3D, room: Room, value: int, mill: bool, check: Callable)
 		afloat = afloat and not room.walkable(point)
 		if room.bounds.has_point(point):
 			inside = true
-			afloat = afloat and room.hall.gaps.any(func(gap: Rect2): return gap.has_point(point))
+			for vertex in edge:
+				var p: Vector3 = placement * vertex
+				afloat = afloat and room.hall.gaps.any(func(gap: Rect2): return gap.has_point(Vector2(p.x, p.z)))
 		else:
 			outside = true
 	check.call(afloat and inside and outside, "Nur in den Wasserlöchern und vor dem Ufer")

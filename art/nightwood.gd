@@ -38,13 +38,14 @@ func _bank(gap: Rect2) -> void:
 		var length := roundi(gap.size.dot(step.abs()))
 		var point := gap.get_center() + 0.5 * (outward - step) * gap.size
 		var footing := point + step * length * 0.5 + outward * 0.08
-		_box(Vector3(footing.x, -0.55, footing.y), Vector3(length + 0.19, 1.03, 0.17),
-			MULCH, Basis(Vector3.UP, -step.angle()))
+		var edge := Basis(Vector3.UP, -step.angle()) * Basis.from_scale(Vector3(length + 0.19, 1.03, 0.17))
+		_scatter(COAST, "Ledge", Vector3(footing.x, -0.55, footing.y), edge, MULCH)
 		for i in length:
 			var p := point + step * (0.5 + i) - outward * _rng.randf_range(0.0, 0.26)
 			var foot := Vector3(p.x, -0.93, p.y)
 			var height := _rng.randf_range(0.71, 1.09)
-			_post(foot, 0.79, 0.51, height, MULCH.lerp(BARK, _rng.randf()), 7)
+			var frame := Basis(Vector3.UP, i) * Basis.from_scale(Vector3(0.79, height, 0.79))
+			_scatter(COAST, "Soil", foot, frame, MULCH.lerp(BARK, _rng.randf()))
 			var at := foot + Vector3.UP * height
 			_cap(at, _rng.randf_range(0.25, 0.76))
 			if i % 2:
@@ -71,14 +72,15 @@ func _border(room: Room) -> void:
 			var p := center + along * (i + 0.5) + axis * _rng.randf_range(0.32, 0.73)
 			var root := Vector3(p.x, -1.12, p.y)
 			var height := _rng.randf_range(1.34, 2.11) if tall else _rng.randf_range(0.82, 1.21)
-			_post(root, 1.27, 0.82, height, MULCH, 7)
+			_scatter(COAST, "Soil", root, Basis.from_scale(Vector3(1.27, height, 1.27)), MULCH)
 			var soil_edge := root + Vector3.UP * height
 			_fronds(soil_edge, 0.62)
 			_cap(soil_edge, _rng.randf_range(0.42, 0.85) * (2.4 if tall else 1.0))
 			var distance := _rng.randf_range(2.21, 6.43)
 			var far := root + Vector3(axis.x * distance, 0, axis.y * distance)
 			var rise := _rng.randf_range(0.71, 1.14) if tall else _rng.randf_range(0.63, 0.93)
-			_post(far, 1.86, 1.29, rise, MULCH.darkened(distance * 0.085), 7)
+			_scatter(COAST, "Soil", far, Basis.from_scale(Vector3(1.86, rise, 1.86)),
+				MULCH.darkened(distance * 0.085))
 			far.y += rise
 			if tall and i % 4 == 0:
 				Blackthorn.plant(self, far, _rng.randf_range(6.7, 11.6), i)

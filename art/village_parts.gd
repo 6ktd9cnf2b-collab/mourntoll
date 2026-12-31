@@ -3,6 +3,7 @@ extends Node3D
 const Models = preload("res://art/models.gd")
 const Ashlar = preload("res://art/ashlar.gd")
 
+const COAST = preload("res://art/coast.glb")
 const FLORA = preload("res://art/flora.glb")
 const Architecture = preload("res://art/architecture.gd")
 const SECTION_SIZE := 8.0

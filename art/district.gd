@@ -150,7 +150,9 @@ func _shore(side: int) -> void:
 	Models.place(self, WATERFRONT, "Quay", Vector3(16.36 * side, 0, 4.2))
 	for i in 36:
 		var at := Vector3(_rng.randf_range(7.84, 9.02) * side, -0.39, _rng.randf_range(2.67, 8.44))
-		_post(at, 0.54, _rng.randf_range(0.13, 0.34), _rng.randf_range(0.26, 0.61), ROCK, 6)
+		var depth := _rng.randf_range(0.13, 0.34)
+		var size := Vector3(0.54, _rng.randf_range(0.26, 0.61), depth + 0.2)
+		_scatter(COAST, "Bank", at, Basis(Vector3.UP, i) * Basis.from_scale(size), ROCK)
 		for j in 4:
 			var leaf := Vector3(_rng.randf_range(-0.2, 0.4), _rng.randf_range(0.47, 0.93), j * 0.087)
 			_stem(at, at + leaf)
@@ -310,7 +312,8 @@ func _border(side: int) -> void:
 		_scatter(FLORA, "Pine", at, Basis(Vector3.UP, i).scaled(Vector3.ONE * height))
 	for i in 46:
 		var at := Vector3(_rng.randf_range(20.94, 25.8) * side, -0.12, _rng.randf_range(-3.2, 4.03))
-		_box(at, Vector3(0.61, 0.37, 0.61), ROCK, Basis(Vector3.UP, i))
+		var size := Basis.from_scale(Vector3(0.61, 0.37, 0.61))
+		_scatter(COAST, "Rock", at, Basis(Vector3.UP, i) * size, ROCK)
 		for j in 7:
 			var tip := Vector3(_rng.randf_range(-0.17, 0.17), _rng.randf_range(0.25, 0.68), _rng.randf_range(-0.19, 0.19))
 			_stem(at, at + tip, false, Color.WHITE.darkened(0.08 * (j % 4)))

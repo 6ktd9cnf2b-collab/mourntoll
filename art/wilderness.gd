@@ -112,14 +112,15 @@ func _bank(gap: Rect2) -> void:
 		var point := gap.get_center() + 0.5 * (outward - step) * gap.size
 		var footing := gap.get_center() + 0.5 * outward * (gap.size + Vector2.ONE * 0.17)
 		var frame := Basis(Vector3.UP, -step.angle())
-		_box(Vector3(footing.x, -0.51, footing.y), Vector3(length + 0.19, 0.955, 0.19),
-			STONE if _frost else BARK, frame)
+		var edge := frame * Basis.from_scale(Vector3(length + 0.19, 0.955, 0.19))
+		_scatter(COAST, "Ledge", Vector3(footing.x, -0.51, footing.y), edge, STONE if _frost else BARK)
 		for i in length * 2:
 			var p := point + step * (0.25 + 0.5 * i) + outward * _rng.randf_range(-0.15, 0.06)
 			var at := Vector3(p.x, -0.11, p.y)
 			var scale := _rng.randf_range(0.16, 0.37)
-			_post(at + Vector3.DOWN * 0.32, scale * 1.32, scale,
-				_rng.randf_range(0.36, 0.56), STONE if _frost else FERN.darkened(0.31), 6)
+			var size := Vector3(scale * 1.32, _rng.randf_range(0.36, 0.56), scale * 1.32)
+			_scatter(COAST, "Bank", at + Vector3.DOWN * 0.32,
+				Basis(Vector3.UP, i) * Basis.from_scale(size), STONE if _frost else FERN.darkened(0.31))
 			if _frost:
 				if i % 4 == 1:
 					Quartz.cluster(self, at, _rng.randf_range(0.38, 0.87), i)
@@ -153,7 +154,8 @@ func _border(room: Room) -> void:
 			var p := center + along * (i + 0.5) + axis * _rng.randf_range(0.16, 0.62)
 			var root := Vector3(p.x, -0.87, p.y)
 			var height := _rng.randf_range(1.28, 2.38) if tall else _rng.randf_range(0.73, 1.22)
-			_post(root, 1.25, 0.71, height, STONE.darkened(_rng.randf() * 0.44), 7)
+			var rock := Basis(Vector3.UP, i) * Basis.from_scale(Vector3(1.25, height, 1.25))
+			_scatter(COAST, "Bank", root, rock, STONE.darkened(_rng.randf() * 0.44))
 			if not _frost:
 				_reeds(root + Vector3.UP * (height - 0.12), tall)
 			if tall and i % 4 == 0:
@@ -260,7 +262,8 @@ func _dress(room: Room) -> void:
 			continue
 		var root := Vector3(pos.x, -0.07, pos.y)
 		if _frost:
-			_post(root, 0.26, 0.16, _rng.randf_range(0.087, 0.23), Color("9ab5c5"), 6)
+			var size := Basis.from_scale(Vector3(0.44, _rng.randf_range(0.087, 0.23), 0.44))
+			_scatter(COAST, "Needles", root, Basis(Vector3.UP, pos.x) * size)
 		else:
 			for leaf in 6:
 				var turn := Basis(Vector3.UP, 2.4 * leaf + pos.x)
@@ -359,7 +362,7 @@ func _crossing(room: Room) -> void:
 func _cover(crypt, rect: Rect2) -> void:
 	var p := rect.get_center()
 	var root := Vector3(p.x, 0, p.y)
-	_post(root, 1.02, 0.85, 0.21, STONE if _frost else BARK)
+	_scatter(COAST, "Footing", root, Basis.IDENTITY, STONE if _frost else BARK)
 	# Die niedrige Wurzel markiert weiterhin den gesperrten Boden, wenn
 	# sich eine Figur hinter Krone oder Kristall befindet.
 	crypt._box(root + Vector3.UP * 0.16, Vector3(1.08, 0.24, 1.08), STONE)
@@ -374,7 +377,8 @@ func _cover(crypt, rect: Rect2) -> void:
 		var angle := TAU * i / 9
 		var at := root + Vector3(cos(angle), 0.0, sin(angle)) * 0.83
 		if _frost:
-			_post(at, 0.19, 0.09, _rng.randf_range(0.27, 0.58), Color("8fa6c3"), 5)
+			var scale := Basis.from_scale(Vector3(0.33, _rng.randf_range(0.27, 0.58), 0.33))
+			_scatter(COAST, "Needles", at, Basis(Vector3.UP, angle) * scale)
 		else:
 			var shape := Basis(Vector3.UP, angle) * Basis.from_scale(Vector3(0.19, 0.39, 0.19))
 			_scatter(preload("res://art/nightwood.glb"), "Cap", at, shape)

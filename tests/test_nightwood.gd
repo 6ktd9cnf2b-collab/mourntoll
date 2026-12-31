@@ -151,6 +151,8 @@ func _trip(check: Callable) -> void:
 			break
 		var woods := scene.get_node_or_null("Crypt/Grove")
 		check.call(woods and woods.has_node("Spores") and woods.has_node("Caps"), "Eigener Wald mit Pilzen und Sporen")
+		check.call(woods.has_node("Soil") and woods.has_node("Ledge"),
+			"Abgebrochene Erdkanten und Bodenmodule der Waldgruben")
 		var fern := woods.get_node_or_null("RedFern") as MultiMeshInstance3D
 		check.call(fern and fern.multimesh.instance_count > 100 and woods.has_node("FallenLeaf"),
 			"Rote Wedel und Laub liegen in eigenen Gruppen am Rand der Gruben")

@@ -13,6 +13,11 @@ const MAX_ENERGY := 100
 const MAX_MANA := 100
 const REGEN := 8
 const WAIT := 3
+const DRAIN_BONUS := 14
+const SPECIALIZATIONS := {
+	"counter": {"name": "Nachsetzen", "first": "banish", "next": "judgment", "window": 1.2},
+	"harvest": {"name": "Blutzeichen", "first": "throw", "next": "drain", "window": 2.5},
+}
 enum State { READY, INACTIVE, LOCKED, COOLDOWN, ENERGY, RANGE, COVER, WINDUP, RECOVERY, FULL }
 
 const ACTIONS := {
@@ -44,6 +49,10 @@ const EFFECTS := {
 var calling := Calling.PILGRIM
 var xp := 0
 var active := "smash"
+var secondary := ""
+var specialization := ""
+var marked: Fighter
+var _remaining := 0.0
 var energy := float(MAX_ENERGY)
 var mana := MAX_MANA
 var spells: Array[String] = Spells.INITIAL.duplicate()
@@ -57,6 +66,10 @@ func copy() -> Skills:
 	other.xp = xp
 	other.calling = calling
 	other.active = active
+	other.secondary = secondary
+	other.specialization = specialization
+	other.marked = marked
+	other._remaining = _remaining
 	other.energy = energy
 	other.mana = mana
 	other.spells = spells.duplicate()
@@ -112,6 +125,8 @@ func gain(amount: int) -> String:
 		var rank: int = ACTIONS[id].level
 		var threshold := (rank - 1) * XP_STEP
 		if before < threshold and threshold <= xp:
+			if rank == 2:
+				secondary = default_secondary()
 			var text := "Stufe %d · %s – %s" % [rank, NAMES[id], effect(id)]
 			messages.append(text)
 			leveled.emit(rank, text)
@@ -128,10 +143,35 @@ static func valid_selection(points: int, id: String, role := Calling.PILGRIM) ->
 		and points >= (ACTIONS[id].level - 1) * XP_STEP)
 
 
-func select(id: String) -> bool:
-	if not valid_selection(xp, id, calling):
+func default_secondary() -> String:
+	if level() == 1:
+		return ""
+	return Calling.PROFILES[calling].skill if active == "banish" else "banish"
+
+
+func valid_secondary(id: String) -> bool:
+	if level() == 1:
+		return id.is_empty()
+	return active != id and valid_selection(xp, id, calling)
+
+
+func permits_specialization(id: String) -> bool:
+	if id.is_empty():
+		return true
+	return id in SPECIALIZATIONS and valid_selection(xp, SPECIALIZATIONS[id].next, calling)
+
+
+func select(id: String, second := false) -> bool:
+	if not valid_selection(xp, id, calling) or (second and not secondary):
 		return false
-	active = id
+	if second:
+		if id == active:
+			active = secondary
+		secondary = id
+	else:
+		if id == secondary:
+			secondary = active
+		active = id
 	return true
 
 
@@ -158,117 +198,164 @@ func summary() -> String:
 func reset() -> void:
 	energy = MAX_ENERGY
 	cooldown = 0.0
+	clear_mark()
+
+
+func clear_mark() -> void:
+	marked = null
+	_remaining = 0.0
+
+
+func mark_time() -> float:
+	if not marked or marked.hp == 0:
+		return 0.0
+	if specialization == "counter":
+		if marked.phase != Fighter.Phase.RECOVERY or not marked.interrupted:
+			return 0.0
+		return minf(_remaining, marked.recovery * (1.0 - marked.progress()))
+	return _remaining
 
 
 func advance(delta: float) -> void:
 	energy = minf(MAX_ENERGY, energy + REGEN * delta)
+	if marked:
+		_remaining -= delta
+		if mark_time() <= 0.00001:
+			clear_mark()
 	cooldown = maxf(0, cooldown - delta)
 	if is_zero_approx(cooldown):
 		cooldown = 0.0
 
 
-func _radial_targets(game: Encounter, hits: Array[int]) -> State:
-	var reach: float = ACTIONS[active].reach
+func _radial_targets(game: Encounter, hits: Array[int], id: String) -> State:
+	var reach: float = ACTIONS[id].reach
 	var state := State.RANGE
 	for i in game.enemies.size():
 		var foe := game.enemies[i]
 		if foe.fighter.hp == 0:
 			continue
-		var distance := game.hero_pos.distance_to(foe.pos)
-		if distance > reach and not is_equal_approx(distance, reach):
-			continue
-		if game.room.clear(game.hero_pos, foe.pos):
-			hits.append(i)
-		else:
-			state = State.COVER
+		match _in_range(game, foe.pos, reach):
+			State.READY: hits.append(i)
+			State.COVER: state = State.COVER
 	return state if hits.is_empty() else State.READY
 
 
-func readiness(game: Encounter) -> State:
+# Die Ausnahme von der gemeinsamen Wartezeit gehört dem getroffenen
+# Gegner. Weder der nächste Gegner noch dieselbe Taste erben sie.
+func _follow_up(game: Encounter, id: String) -> State:
+	if mark_time() <= 0.0 or id != SPECIALIZATIONS[specialization].next:
+		return State.COOLDOWN
+	if id == "judgment":
+		return State.READY if game.warden == marked else State.COOLDOWN
+	for foe in game.enemies:
+		if foe.fighter == marked:
+			return _in_range(game, foe.pos, ACTIONS[id].reach)
+	return State.COOLDOWN
+
+
+func _in_range(game: Encounter, point: Vector2, reach: float) -> State:
+	var distance := game.hero_pos.distance_to(point)
+	if distance > reach and not is_equal_approx(distance, reach):
+		return State.RANGE
+	return State.READY if game.room.clear(game.hero_pos, point) else State.COVER
+
+
+func readiness(game: Encounter, second := false) -> State:
+	var id := secondary if second else active
 	if game.finished():
 		return State.INACTIVE
-	if not valid_selection(xp, active, calling):
+	if not valid_selection(xp, id, calling):
 		return State.LOCKED
 	if cooldown > 0:
-		return State.COOLDOWN
-	var action: Dictionary = ACTIONS[active]
+		var combo := _follow_up(game, id)
+		if combo != State.READY:
+			return combo
+	var action: Dictionary = ACTIONS[id]
 	if energy < action.cost:
 		return State.ENERGY
-	if active in ["bastion", "drain"]:
-		return _radial_targets(game, [])
+	if id in ["bastion", "drain"]:
+		return _radial_targets(game, [], id)
 	if action.reach > 0:
-		var distance := game.hero_pos.distance_to(game.warden_pos)
-		if distance > action.reach and not is_equal_approx(distance, action.reach):
-			return State.RANGE
-		if not game.room.clear(game.hero_pos, game.warden_pos):
-			return State.COVER
-	if active == "banish" and game.warden.phase != Fighter.Phase.WINDUP:
+		var reachable := _in_range(game, game.warden_pos, action.reach)
+		if reachable != State.READY:
+			return reachable
+	if id == "banish" and game.warden.phase != Fighter.Phase.WINDUP:
 		return State.WINDUP
-	if active == "judgment" and game.warden.phase != Fighter.Phase.RECOVERY:
+	if id == "judgment" and game.warden.phase != Fighter.Phase.RECOVERY:
 		return State.RECOVERY
-	if active == "mend" and game.hero.hp == game.hero.max_hp:
+	if id == "mend" and game.hero.hp == game.hero.max_hp:
 		return State.FULL
 	return State.READY
 
 
-func use(game: Encounter) -> String:
-	match readiness(game):
+func use(game: Encounter, second := false) -> String:
+	var id := secondary if second else active
+	match readiness(game, second):
 		State.INACTIVE: return "Diese Fähigkeit ist nur im Kampf verfügbar."
 		State.LOCKED: return "Diese Fähigkeit ist noch gesperrt."
 		State.COOLDOWN: return "Noch %d s warten." % ceili(cooldown)
-		State.ENERGY: return "Du brauchst %d Kraft." % ACTIONS[active].cost
+		State.ENERGY: return "Du brauchst %d Kraft." % ACTIONS[id].cost
 		State.RANGE: return "Geh näher an dein Ziel heran."
 		State.COVER: return "Du brauchst freie Sicht zum Ziel."
 		State.WINDUP: return "Warte, bis dein Gegner ausholt."
 		State.RECOVERY: return "Warte, bis dein Gegner erschöpft ist."
 		State.FULL: return "Dein Leben ist bereits voll."
-	var action: Dictionary = ACTIONS[active]
+	var action: Dictionary = ACTIONS[id]
 	energy -= action.cost
 	cooldown = WAIT
-	_apply(game, action.power)
+	var target := game.warden
+	_apply(game, id, action.power)
+	clear_mark()
+	if specialization and id == SPECIALIZATIONS[specialization].first and target.hp > 0:
+		marked = target
+		_remaining = SPECIALIZATIONS[specialization].window
 	return ""
 
 
-func _apply(game: Encounter, power: int) -> void:
+func _apply(game: Encounter, id: String, power: int) -> void:
 	game.hits.clear()
-	if active == "mend":
+	if id == "mend":
 		game.hero.hp = mini(game.hero.max_hp, game.hero.hp + power)
 		return
 	game.alert_group()
-	if active in ["bastion", "drain"]:
-		_radial_targets(game, game.hits)
+	if id in ["bastion", "drain"]:
+		_radial_targets(game, game.hits, id)
 	else:
-		_directed_targets(game)
+		_directed_targets(game, id)
 	var ward := game.chant_target()
-	if active == "smash":
+	if id == "smash":
 		game.push_wave(game.hits)
 	var stolen := 0
+	var bonus := 0
 	for i in game.hits:
 		var foe := game.enemies[i]
-		if active in ["banish", "bastion"]:
+		if id in ["banish", "bastion"]:
 			foe.fighter.interrupt()
-		stolen += foe.fighter.take_damage(power, foe == ward)
-	if active == "bastion":
+		var enhanced := id == "drain" and foe.fighter == marked and specialization == "harvest"
+		if enhanced:
+			bonus = DRAIN_BONUS
+		stolen += foe.fighter.take_damage(power + (bonus if enhanced else 0), foe == ward)
+	if id == "bastion":
 		game.hero.hp = mini(game.hero.max_hp, game.hero.hp + ACTIONS.bastion.heal)
-	elif active == "drain":
-		game.hero.hp = mini(game.hero.max_hp, game.hero.hp + mini(power, stolen))
+	elif id == "drain":
+		game.hero.hp = mini(game.hero.max_hp, game.hero.hp + mini(power + bonus, stolen))
 
 
-func _directed_targets(game: Encounter) -> void:
+func _directed_targets(game: Encounter, id: String) -> void:
 	var axis := game.hero_pos.direction_to(game.warden_pos)
 	game.hits.append(game.target_index)
 	for i in game.enemies.size():
 		var foe := game.enemies[i]
 		if i == game.target_index or foe.fighter.hp == 0:
 			continue
-		if _covers(foe.fighter, axis, foe.pos - game.hero_pos) and game.room.clear(game.hero_pos, foe.pos):
+		if _covers(foe.fighter, axis, foe.pos - game.hero_pos, id) and game.room.clear(game.hero_pos, foe.pos):
 			game.hits.append(i)
 
 
-func _covers(foe: Fighter, axis: Vector2, offset: Vector2) -> bool:
-	if offset.length() > ACTIONS[active].reach:
+func _covers(foe: Fighter, axis: Vector2, offset: Vector2, id: String) -> bool:
+	if offset.length() > ACTIONS[id].reach:
 		return false
-	match active:
+	match id:
 		"banish": return foe.phase == Fighter.Phase.WINDUP
 		"judgment": return foe.phase == Fighter.Phase.RECOVERY
 		"throw": return axis.dot(offset) > 0 and absf(axis.cross(offset)) <= 0.55

@@ -590,7 +590,7 @@ func _gate_squads(check: Callable) -> void:
 			check.call(Pilgrim.fight(attempt, rear_first), "Beide Zielreihenfolgen sind spielbar · %d" % value)
 		var trip := _gate(value, false)
 		var run := trip.run
-		run.skills.xp = Skills.MAX_XP - 1
+		run.skills.gain(Skills.MAX_XP - 1)
 		run.inventory.gold = Inventory.MAX_GOLD - 2
 		var safe := Checkpoint.encode(trip)
 		var award := _roll(run)
@@ -614,7 +614,7 @@ func _gate_squads(check: Callable) -> void:
 			and not run.guarded() and victories.size() == 1 and run.ground().keys() == drops,
 			"Bei erneutem Besuch bleibt auch ein leerer Wurf leer")
 		var restart := Checkpoint.decode(safe)
-		check.call(restart.run._waves == run._roster() and restart.run._wave == 0
+		check.call(restart and restart.run._waves == run._roster() and restart.run._wave == 0
 			and restart.run.guarded(), "Neustart beginnt mit der ersten Gruppe und demselben Aufgebot")
 
 

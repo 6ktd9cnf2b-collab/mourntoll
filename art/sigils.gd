@@ -30,26 +30,37 @@ static func draw(fx, event: Dictionary, t: float) -> void:
 		"banish":
 			for point: Vector3 in event.points:
 				_seal(fx, point + Vector3.UP * (0.15 + t * 1.5), 0.9 - t * 0.47, t)
+				var center := point + Vector3.UP * 1.18
+				for signum in [-1, 1]:
+					var slash: Vector3 = (fx.SIDE + signum * fx.HIGH) * (0.69 - t * 0.25)
+					fx.stroke(center - slash, center + slash, 0.093 * fade, Color(MINT, fade))
 		"mend":
 			fx.ring(at, 1.05 - 0.54 * t, 0.04, Color(GOLD, fade))
-			for i in 12:
-				var base := at + Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 12 + t) * 0.66
-				var top := base + Vector3.UP * (1.6 + 0.76 * sin(i * 3.7) + t)
-				fx.stroke(base, top, 0.025 * fade, Color(GOLD, fade))
-				fx._soft(top, fx.SIDE, fx.HIGH, 0.28, Color(GOLD, fade))
+			for i in 5:
+				var base := at + Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 5 + t) * 0.84
+				var top := base + Vector3.UP * (0.67 + 0.57 * sin(i * 3.7) + 1.9 * t)
+				fx.stroke(top - fx.SIDE * 0.21, top + fx.SIDE * 0.21, 0.06, Color(MINT, fade))
+				fx.stroke(top - fx.HIGH * 0.21, top + fx.HIGH * 0.21, 0.06, Color(MINT, fade))
+				fx._soft(top, fx.SIDE, fx.HIGH, 0.42, Color(MINT, 0.35 * fade))
 		"throw":
 			var start := at + Vector3.UP * 0.95
 			for i in 3:
 				var pos: Vector3 = start + axis * event.reach * clampf(t * 1.55 - i * 0.24, 0.0, 1.0)
 				var blade := Vector3.RIGHT.rotated(Vector3.UP, t * 21.0 + i) * 0.52
 				fx.stroke(pos - blade, pos + blade, 0.061, Color(ICE, fade))
-				fx.stroke(pos, pos.lerp(start, 0.48), 0.029, Color(ICE, 0.65 * fade))
+				var tip := pos + axis * 0.22
+				fx.stroke(pos - axis * minf(pos.distance_to(start), 1.1), tip, 0.042, Color(ICE, 0.65 * fade))
+				fx._soft(tip, fx.SIDE, fx.HIGH, 0.25, Color(ICE, fade))
 		"drain":
 			for point: Vector3 in event.points:
-				var drop := point.lerp(at, t) + Vector3.UP * (1.0 + 0.55 * sin(PI * t))
+				var drop := point.lerp(at, t) + Vector3.UP * (1.25 + 1.24 * sin(PI * t))
+				var tail := drop + at.direction_to(point) * 0.32 + Vector3.UP * 0.12
 				fx._soft(drop, fx.SIDE, fx.HIGH, 0.39, Color(RED, fade))
+				fx.stroke(drop, tail, 0.078, Color(RED, fade))
+				fx._soft(drop, fx.SIDE, fx.HIGH, 0.13, Color(GOLD, fade))
 		"judgment":
-			var head: Vector3 = event.target + Vector3.UP * (0.46 + 2.85 * (1.0 - smoothstep(0.0, 0.23, t)))
+			var head: Vector3 = event.target + Vector3.UP * (0.83 + 2.85 * (1.0 - smoothstep(0.0, 0.23, t)))
+			head += fx.SIDE.cross(fx.HIGH) * 0.64
 			fx.stroke(head, head + Vector3.UP * 2.1, 0.085, Color(GOLD, fade))
 			fx.stroke(head - fx.SIDE, head + fx.SIDE, 0.37, Color(GOLD, 0.75 * fade))
 			for side: int in [-1, 1]:

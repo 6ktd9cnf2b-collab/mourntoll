@@ -66,7 +66,7 @@ func _draw() -> void:
 			_line([Vector2(-8, 5), Vector2(-5, 1), Vector2(-4, -4), Vector2(0, -7),
 				Vector2(4, -4), Vector2(5, 1), Vector2(8, 5), Vector2(-8, 5)])
 			draw_circle(Vector2(0, 8), 1.8, Dialog.MINT)
-		&"Cast":
+		&"Cast", &"CastSecond":
 			var tint := Dialog.MINT if _ready_to_cast else GOLD
 			draw_arc(Vector2.ZERO, 9, -PI / 2, TAU - PI / 2, 36, Dialog.EDGE, 2.0, true)
 			if _fill > 0.0:

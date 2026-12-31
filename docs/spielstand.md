@@ -61,15 +61,26 @@ passende Spielfassung. **Ohne Speichern spielen** lässt die Dateien unberührt.
 
 ## Datenformat
 
-[Version 15](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
+[Version 16](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
 (`pilgrim`, `sentinel` oder `ranger`). Spielstände bis Version 4 führen
 den Pilger fort. Die Klassenfähigkeit und die maximale Lebenszahl müssen
 zur Klasse passen. `quest` bezeichnet den Auftrag (`find_bell`). `completed` hält den Sieg
 über den Erzgießer fest. `returned` und `spoke` beschreiben Rückkehr und
 Gespräch. `xp` bestimmt die freigeschalteten Fähigkeiten. `active` ist die
-ID der gewählten Fähigkeit. `gold` enthält den Goldbestand. Jeder Gegenstand
+Fähigkeit auf **Q**. `gold` enthält den Goldbestand. Jeder Gegenstand
 speichert Vorlage, Zusatz und Bonus sowie
 Ausrüstungsplatz oder Rasterposition. Kampfwerte werden daraus berechnet.
+
+Seit Version 16 speichert `secondary` die Fähigkeit auf **W**. Das Feld
+bleibt nur auf Stufe 1 leer. Beide Plätze müssen zur Klasse und zum
+Fortschritt passen und dürfen sich nicht wiederholen. `specialization`
+bleibt ohne Wahl leer. Für `harvest` braucht die Figur Entzug, für
+`counter` Urteil. Die Belegung darf auch nach der Wahl wechseln.
+Fehlende oder ungültige Angaben verhindern das Laden.
+Bis Version 15 bleibt die bisherige Fähigkeit auf **Q**. Ab Stufe 2
+liegt auf **W** der Bannschlag oder, falls dieser bereits belegt ist,
+die Klassenfähigkeit. Eine Spezialisierung wird erst im Dorf gewählt.
+Laufende Trefferfolgen und Zeitfenster gehören zum aktuellen Kampf.
 
 Seit Version 13 enthält `keepsakes` die [Andenken](dorf.md#andenken-aus-der-vorkrypta)
 `rill` und `niche`, jedes höchstens einmal. Ohne Heimkehr und bei der

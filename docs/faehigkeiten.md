@@ -11,7 +11,9 @@ verlieren noch verkaufen.
 | Eisenwacht | 130 | Hammer | 10 % langsamer | Warte auf das Ausholen und unterbrich mehrere Gegner auf einmal. |
 | Dornläufer | 84 | Pike | 20 % schneller | Lock Gegner zusammen. Schieße aus der Entfernung durch die Gruppe. |
 
-Ein Klassenwechsel wählt die zugehörige Fähigkeit der ersten Stufe.
+Ein Klassenwechsel legt die zugehörige Fähigkeit der ersten Stufe auf **Q**.
+**W** bleibt erhalten, sofern die neue Klasse die Fähigkeit kennt.
+Andernfalls rückt ab Stufe 2 der Bannschlag nach.
 Der **Eisenchor** kostet 45 Kraft und trifft rundum bis 2,6 m für je
 20 Schaden. Er bricht laufende Angriffe ab und heilt einmalig bis zu
 12 Leben. Der **Dornenfächer** kostet 40 Kraft und trifft in einem
@@ -74,15 +76,15 @@ im Kreis kostete ebenfalls 44 Leben.
 ## Die Fähigkeiten des Pilgers
 
 Der Pilger beginnt mit dem normalen Angriff und **Wuchtstoß**. Klicke ein
-Skelett an, um es anzugreifen. Sobald es in Reichweite ist, kannst
-du mit **Q** zusätzlich die aktive Fähigkeit einsetzen. Mit **K** wechselst
-du die Auswahl. **K** oder **Esc** schließt das Menü.
+Skelett an, um es anzugreifen. Sobald es in Reichweite ist, kannst du
+zusätzlich **Q** drücken oder auf **Wuchtstoß** klicken.
 
-Bis zur sechsten Stufe gibt jeder gewonnene Raumkampf 100 Erfahrungspunkte (EP).
-Damit schaltest du jeweils eine weitere Fähigkeit frei. Der Aufstieg
-ändert deine Auswahl nicht. Du kannst zum Beispiel nach dem ersten Sieg
-den **Bannschlag** wählen. Setze ihn ein, sobald das Skelett am Schacht
-ausholt. Es muss sich danach erholen und du kannst weiter angreifen.
+Bis zur sechsten Stufe gibt jeder gewonnene Raumkampf 100 Erfahrungspunkte
+(EP). Damit lernst du jeweils eine weitere Fähigkeit. Nach dem ersten Sieg
+ist der **Bannschlag** auf **W** sofort einsatzbereit. Danach bleibt deine
+Belegung bei jedem Aufstieg erhalten. Mit **K** belegst du beide Plätze
+neu. Wählst du die andere aktive Fähigkeit, tauschen die Plätze. Auch im
+Kampf hält die Auswahl die Zeit an. **K** oder **Esc** schließt das Menü.
 
 | Stufe | Fähigkeit | Kraft | Reichweite | Wirkung |
 | --- | --- | ---: | --- | --- |
@@ -104,6 +106,46 @@ zurück. Nach einem Einsatz wartest du drei Sekunden, auch wenn du die
 Fähigkeit wechselst. Steht eine Wand im Weg, ist der Gegner zu weit
 entfernt oder stimmt der Zeitpunkt nicht, behältst du deine Kraft und
 kannst es sofort erneut versuchen. Der normale Angriff bleibt verfügbar.
+
+## Spezialisierungen
+
+Öffne nach der regulären Heimkehr **K → Spezialisierung**. Die Wahl ist
+für alle Klassen freiwillig und kostenlos. Sie belegt **Q** und **W** mit
+den beiden passenden Fähigkeiten. Du kannst sie umlegen oder die
+Spezialisierung im Dorf wieder abwählen. Die Plätze bleiben dabei belegt.
+
+- **Blutzeichen ab Stufe 5.** Wirf die Klingen für 35 Kraft. Das Hauptziel
+  trägt 2,5 Sekunden lang einen Tropfen. Geh auf 1,8 m heran und drücke
+  **W** für 55 Kraft. Entzug trifft dieses Ziel für 35 statt 21 Schaden.
+  Die Heilung aus allen Treffern zusammen steigt auf höchstens 35 Leben.
+  Hält dich ein Hindernis auf oder stirbt das Ziel, zählt ein anderer
+  Gegner in deiner Nähe allein nicht für den Folgeangriff.
+- **Nachsetzen ab Stufe 6.** Warte mit dem Bannschlag für 30 Kraft auf das
+  Ausholen. Bleib beim unterbrochenen Hauptziel mit dem Kreuz und gehe bis
+  auf 2,4 m heran. Während es sich erholt, hast du höchstens 1,2 Sekunden
+  für **Urteil**. Der Schlag kostet 65 Kraft.
+
+Beide Folgen überspringen die Wartezeit einmal. Danach gelten wieder volle
+drei Sekunden. Die verbleibende Zeit am Ziel und der Hinweis **Jetzt!** an
+der passenden Aktion helfen dir beim zweiten Einsatz.
+
+### Spielprobe am Glockentor und in der Glockenkammer
+
+In der stummen Spielszene mit Godot 4.8 und Metal bei 720 × 480 Pixeln
+startete der Pilger auf Stufe 6 mit Bronzeklinge und Brustpanzer
+(Seed 1873, 136 Leben). Die Auswahl erfolgte im Dorf per Klick. Die
+Eingaben für die ersten beiden Angriffe wechselten zwischen Tastatur und
+Maus. Die Werte zeigen den Stand direkt nach dem zweiten Einsatz.
+
+| Hauptziel | Nachsetzen | Blutzeichen |
+| --- | --- | --- |
+| Speerwache am Glockentor | 72 auf 12 Leben. Der Bannschlag stoppte den Stoß. Der Pilger behielt 136 Leben. | 72 auf 17 Leben. Entzug traf auch den Grubengnom und heilte den Pilger von 110 auf 136. |
+| Erzgießer | 210 auf 150 Leben. Nach der Unterbrechung bei 2,43 m musste der Pilger für Urteil noch einen Schritt machen. | 210 auf 155 Leben. Nach dem Hammertreffer stieg das Leben des Pilgers von 92 auf 127. |
+
+Für Blutzeichen ging der Pilger nach dem ersten Gegentreffer auf 3,28 m
+Abstand. Nach dem Wurf erreichte er in 0,30 Sekunden wieder 1,72 m und
+setzte Entzug ein. Die Warnung des Grubengnoms lief während des Wurfs
+weiter.
 
 ## Glockenzorn
 

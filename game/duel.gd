@@ -64,7 +64,6 @@ var _remains: Array[Collapse] = []
 var _warning: Enemy
 var _follow_weight := 0.55
 var _overview := 0.0
-var _pulse := 0.0
 var _shock := 0.0
 @onready var camera: Camera3D = $Camera
 @onready var halo := _mark(0.58, Color("82cbdedd"), true)
@@ -77,7 +76,6 @@ var eruption := WarningArea.new()
 var crossing := WarningArea.new()
 var bursts := preload("res://art/battle_effects.gd").new()
 var props := preload("res://art/breakables.gd").new()
-@onready var effect := _mark(1.0, Color("ffe6a5"))
 
 
 func _ready() -> void:
@@ -219,7 +217,6 @@ func _show_village() -> void:
 	$Crypt.set_process(false)
 	for figure in _figures:
 		figure.hide()
-	_pulse = 0.0
 	_target = Vector2.INF
 	_town.warden.hp = 0
 	_town.route.clear()
@@ -442,7 +439,6 @@ func _enter_room() -> void:
 		else:
 			var color := Color("63ddba") if plan.expedition == Dungeon.Expedition.FEN else Color("9587ff")
 			eruption.tint(color, descent.warded)
-	_pulse = 0
 	_follow_weight = 0.55 if descent.guarded() else 0.28
 	hero.reset()
 	_dress()
@@ -837,18 +833,20 @@ func _ring() -> void:
 	_impact(hero.position)
 
 
-func _cast() -> void:
+func _cast(second := false) -> void:
 	if _paused() or in_village() or descent.finished():
 		return
 	var aim := game.warden_pos
-	var failure := descent.cast()
+	var id := journey.skills.secondary if second else journey.skills.active
+	if id.is_empty():
+		$HUD.notice("Ab Stufe 2 erhältst du eine zweite Fähigkeit auf W.")
+		return
+	var failure := descent.cast(second)
 	if not failure.is_empty():
 		$HUD.notice(failure)
 		return
+	_cancel_aim()
 	sound.play(&"attack", game.hero_pos)
-	_pulse = 0.36
-	effect.position = hero.position + Vector3.UP * 0.1
-	var id := journey.skills.active
 	var targets: Array[Vector3] = []
 	for i in game.hits:
 		targets.append(_figures[i].position)
@@ -857,10 +855,8 @@ func _cast() -> void:
 		_hit(i, &"hit", targets.size() == 1)
 		if id == "smash" and game.enemies[i].fighter.hp == 0:
 			_figures[i].death_mode = Collapse.Mode.HURL
-	if not targets.is_empty():
-		effect.position = targets[0] + Vector3.UP * 0.1
 	if id in ["smash", "judgment", "bastion"]:
-		_impact(effect.position)
+		_impact(targets[0] + Vector3.UP * 0.1)
 		props.strike(game.hero_pos, journey.skills.ACTIONS[id].reach)
 	var reach: float = journey.skills.ACTIONS[id].reach
 	if id == "throw":
@@ -952,8 +948,8 @@ func _input(event: InputEvent) -> void:
 		_quick(event.keycode, true)
 	elif event.keycode == KEY_K:
 		_toggle_skills()
-	elif event.keycode == KEY_Q:
-		_cast()
+	elif event.keycode in [KEY_Q, KEY_W]:
+		_cast(event.keycode == KEY_W)
 	elif event.keycode == KEY_G:
 		_ring()
 	elif event.keycode == KEY_F and descent and not _paused():
@@ -1246,10 +1242,6 @@ func _update_view(delta: float) -> void:
 			$Crypt.light_attacker(_world(_warning.pos), _warning.fighter.progress())
 		else:
 			$Crypt.light_attacker(Vector3.INF)
-	_pulse = maxf(0.0, _pulse - delta)
-	effect.visible = _pulse > 0
-	if effect.visible:
-		effect.scale = Vector3.ONE * (1.55 - 3.5 * _pulse)
 	$HUD.queue_redraw()
 	var mouse := get_viewport().get_mouse_position()
 	if _aiming:

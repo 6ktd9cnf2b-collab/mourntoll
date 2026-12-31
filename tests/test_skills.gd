@@ -3,11 +3,15 @@ extends RefCounted
 const Encounter = preload("res://game/encounter.gd")
 const Fighter = preload("res://game/fighter.gd")
 const Skills = preload("res://game/skills.gd")
+const Journey = preload("res://game/journey.gd")
 const SkillsPanel = preload("res://art/skills_panel.gd")
 
 
 func run(check: Callable) -> void:
 	_progress(check)
+	_slots(check)
+	_counter(check)
+	_harvest(check)
 	_limits(check)
 	_effects(check)
 	_groups(check)
@@ -188,3 +192,114 @@ func _menu(check: Callable) -> void:
 	panel.close()
 	check.call(not panel.visible, "Fähigkeiten lassen sich schließen")
 	panel.free()
+
+
+func _slots(check: Callable) -> void:
+	var skills := Skills.new()
+	check.call(skills.secondary == "", "Auf Stufe eins bleibt W leer")
+	skills.gain(100)
+	check.call(skills.secondary == "banish", "Erste Freischaltung belegt W")
+	skills.select("banish")
+	check.call(skills.active == "banish" and skills.secondary == "smash", "Wahl tauscht Q und W")
+	check.call(not skills.select("mend", true) and skills.select("banish", true)
+		and skills.secondary == "banish" and skills.active == "smash", "Auch W tauscht nur gelernte Fähigkeiten")
+	var trip := Journey.new(42)
+	trip.skills = skills
+	check.call(not trip.specialize("unknown") and not trip.specialize("harvest")
+		and not trip.specialize("counter"), "Erst beide Fähigkeiten lernen")
+	skills.gain(300)
+	check.call(trip.specialize("harvest") and not trip.specialize("counter")
+		and skills.active == "throw" and skills.secondary == "drain", "Blutzeichen ab Stufe fünf belegt beide Plätze")
+	check.call(trip.specialize("") and skills.secondary == "drain", "Ohne Spezialisierung bleibt die Belegung")
+	skills.gain(100)
+	trip.choose_calling("sentinel")
+	check.call(skills.active == "bastion" and skills.secondary == "drain", "Allgemeine zweite Fähigkeit bleibt erhalten")
+	skills.select("bastion", true)
+	trip.choose_calling("ranger")
+	check.call(skills.active == "briar" and skills.secondary == "banish", "Keine fremde Klassenfähigkeit auf W")
+	trip.depart()
+	check.call(not trip.specialize("counter") and trip.portal().is_empty() and not trip.specialize("counter"),
+		"Keine Spezialisierung im Gewölbe oder bei offenem Tor")
+
+
+func _counter(check: Callable) -> void:
+	var trip := Journey.new(1873)
+	var skills := trip.skills
+	skills.gain(500)
+	trip.specialize("counter")
+	var game := Encounter.new()
+	game.hero_pos = Vector2(-4, 1)
+	game.warden_pos = Vector2(-1, 1)
+	check.call(skills.use(game) != "" and not skills.marked and skills.energy == 100,
+		"Ohne Angriff bleibt der Bannschlag wirkungslos")
+	game.warden.begin_attack()
+	check.call(skills.use(game).is_empty() and skills.mark_time() > 0.0 and skills.energy == 70,
+		"Nur erfolgreiche Unterbrechung öffnet den Konter")
+	check.call(skills.readiness(game, true) == Skills.State.RANGE and skills.use(game, true) != ""
+		and skills.energy == 70 and skills.cooldown == 3, "Urteil verlangt trotz Unterbrechung Nähe")
+	game.hero_pos.x = -3
+	skills.select("judgment")
+	check.call(skills.cooldown == 3 and skills.readiness(game, true) == Skills.State.COOLDOWN
+		and skills.use(game).is_empty() and skills.energy == 5 and game.warden.hp == 40
+		and not skills.marked, "Auch nach Platztausch nur ein Urteil für volle Kraftkosten")
+	check.call(skills.use(game) != "" and skills.cooldown == 3 and skills.energy == 5,
+		"Kein erneutes Urteil ohne Wartezeit")
+	skills.reset()
+	game.warden.advance_attack(3.0, game.hero, false)
+	game.warden.begin_attack()
+	skills.use(game, true)
+	game.warden.advance_attack(game.warden.recovery, game.hero, false)
+	check.call(skills.mark_time() == 0 and skills.use(game) != "" and skills.energy == 70,
+		"Nach der Erholung ist die Gelegenheit vorbei")
+	skills.reset()
+	game.setup(["boss", "warden"], Vector2.ZERO, [Vector2(-1, 1), Vector2(-2, 1)], true)
+	for foe in game.enemies:
+		foe.fighter.begin_attack()
+	check.call(skills.use(game, true).is_empty() and skills.mark_time() == 1.2 and game.hits == [0, 1],
+		"Zwei unterbrochene Angreifer öffnen ein einziges Zeitfenster")
+	game.attack(1)
+	check.call(skills.readiness(game) == Skills.State.COOLDOWN and skills.use(game) != ""
+		and skills.energy == 70, "Urteil kontert nur beim unterbrochenen Hauptziel")
+	game.attack(0)
+	skills.advance(1.2)
+	check.call(not skills.marked and skills.readiness(game) == Skills.State.COOLDOWN,
+		"Auch bei langer Erholung endet Nachsetzen nach 1,2 Sekunden")
+
+
+func _harvest(check: Callable) -> void:
+	var trip := Journey.new(1873)
+	var skills := trip.skills
+	skills.gain(500)
+	trip.specialize("harvest")
+	var game := Encounter.new()
+	game.hero_pos = Vector2(-4, 1)
+	game.hero.hp = 5
+	game.setup(["warden", "warden"], Vector2.ZERO, [Vector2(-1, 1), Vector2(-2.5, 1)], true)
+	var marked := game.warden
+	var other := game.enemies[1].fighter
+	check.call(skills.use(game).is_empty() and skills.marked == marked and game.hits == [0, 1]
+		and skills.mark_time() == 2.5, "Nur das Hauptziel trägt das Blutzeichen")
+	game.attack(1)
+	check.call(skills.use(game, true) != "" and skills.energy == 65 and game.hero.hp == 5,
+		"Ein anderer Nahkämpfer allein löst keinen sofortigen Entzug aus")
+	game.hero_pos.x = -2.6
+	skills.energy = 54
+	check.call(skills.readiness(game, true) == Skills.State.ENERGY and not skills.use(game, true).is_empty()
+		and skills.marked == marked and skills.energy == 54, "Der verstärkte Entzug braucht weiterhin 55 Kraft")
+	skills.energy = 55
+	check.call(skills.use(game, true).is_empty() and marked.hp == 45 and other.hp == 59
+		and game.hero.hp == 40 and skills.energy == 0 and not skills.marked,
+		"Entzug trifft die Marke stärker und heilt auch in Gruppen höchstens 35")
+	skills.reset()
+	skills.use(game)
+	skills.advance(2.5)
+	check.call(not skills.marked and skills.readiness(game, true) == Skills.State.COOLDOWN,
+		"Ein verpasstes Blutzeichen lässt die letzte halbe Sekunde Wartezeit stehen")
+	skills.advance(0.5)
+	var before := game.hero.hp
+	check.call(skills.use(game, true).is_empty() and game.hero.hp == before + 21, "Später gilt der normale Entzug")
+	skills.reset()
+	game.attack(0)
+	marked.hp = 10
+	skills.use(game)
+	check.call(not skills.marked and game.target_index == 1, "Tödlicher Wurf markiert kein Ersatzziel")

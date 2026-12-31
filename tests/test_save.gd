@@ -30,6 +30,7 @@ func run(check: Callable) -> void:
 	check.call(restored.inventory.bag.values() == [Vector2i(3, 1)]
 		and restored.inventory.bag.keys()[0].id == "tonic", "Gegenstand und Rasterposition bleiben erhalten")
 	_bad_records(data, check)
+	_second_skill(check)
 	_grips(check)
 	_spell_bar(check)
 	_lesson("lure", "fen", check)
@@ -757,3 +758,44 @@ func _bad_mill(guarded: Dictionary, check: Callable) -> void:
 			and FileAccess.get_file_as_string(path) == original,
 			"Unmöglicher Schöpfwerkstand ersetzt keine gültige Datei · " + key)
 	DirAccess.remove_absolute(path)
+
+
+func _second_skill(check: Callable) -> void:
+	var trip := Journey.new(1873)
+	var start := Checkpoint.encode(trip)
+	check.call(start.get("secondary") == "" and start.get("specialization") == "",
+		"Neue Reise ohne zweiten Platz und ohne Spezialisierung")
+	start.secondary = "banish"
+	check.call(not Checkpoint.decode(start), "Keine gesperrte Fähigkeit auf W")
+	trip.skills.gain(500)
+	trip.skills.select("judgment")
+	var old := Checkpoint.encode(trip)
+	old.version = 15
+	old.erase("secondary")
+	old.erase("specialization")
+	var loaded := Checkpoint.decode(old)
+	var upgraded := Checkpoint.encode(loaded)
+	check.call(loaded.skills.active == "judgment" and upgraded.get("secondary") == "banish"
+		and upgraded.get("specialization") == "", "Version 15 behält Urteil auf Q und erhält Bannschlag auf W")
+	old.active = "banish"
+	loaded = Checkpoint.decode(old)
+	check.call(Checkpoint.encode(loaded).get("secondary") == "smash", "Kein doppelter Bannschlag bei Migration")
+	var data := Checkpoint.encode(trip)
+	data.active = "throw"
+	data.secondary = "drain"
+	data.specialization = "harvest"
+	loaded = Checkpoint.decode(data)
+	check.call(loaded and Checkpoint.encode(loaded) == data, "Beide Plätze und Spezialisierung bleiben erhalten")
+	for key in ["secondary", "specialization"]:
+		var missing := data.duplicate(true)
+		missing.erase(key)
+		check.call(not Checkpoint.decode(missing), "Fehlende Auswahl verworfen · " + key)
+		for value in [null, 1, [], true, "unknown", "throw", "bastion"]:
+			var malformed := data.duplicate(true)
+			malformed[key] = value
+			check.call(not Checkpoint.decode(malformed), "Ungültige Auswahl verworfen · " + key)
+	data.secondary = ""
+	check.call(not Checkpoint.decode(data), "Kein leerer zweiter Platz ab Stufe 2")
+	data.secondary = "banish"
+	data.xp = 300
+	check.call(not Checkpoint.decode(data), "Entzug muss für die Spezialisierung erlernt sein")

@@ -4,7 +4,7 @@ signal restart
 signal bag_requested
 signal sound_requested
 signal skills_requested
-signal cast_requested
+signal cast_requested(second: bool)
 signal aim_requested
 signal wrath_requested
 signal calling_requested
@@ -57,6 +57,7 @@ var _sound: Button
 var _bag: Button
 var _skills: Button
 var _cast: ActionButton
+var _second: ActionButton
 var _aim: ActionButton
 var aim_hint := ""
 var rejected_wall := Vector2.INF
@@ -104,7 +105,11 @@ func _ready() -> void:
 	_pause.pressed.connect(func(): pause_requested.emit())
 	_cast = _control("Cast", "", Vector2(200, 46))
 	_cast.add_theme_font_size_override("font_size", 15)
-	_cast.pressed.connect(func(): cast_requested.emit())
+	_cast.pressed.connect(cast_requested.emit.bind(false))
+	_second = _control("CastSecond", "", _cast.size)
+	_second.add_theme_font_size_override("font_size", 15)
+	_second.pressed.connect(cast_requested.emit.bind(true))
+	_second.hide()
 	_aim = _control("AimWall", "Zielen", Vector2(94, 40))
 	_aim.add_theme_font_size_override("font_size", 17)
 	_aim.pressed.connect(func(): aim_requested.emit())
@@ -123,13 +128,17 @@ func _ready() -> void:
 func _layout() -> void:
 	_button.position = (size - _button.size) * 0.5 + Vector2.DOWN * 96
 	var left := roundf((size.x - 540) * 0.5)
+	_calling.position = Vector2(left, size.y - 54)
+	_second.position = _calling.position
+	_cast.position = _calling.position
+	if _second.visible:
+		_cast.position.y -= 52
+		left += _cast.size.x + 7
 	for button in [_bag, _skills, _sound, _pause]:
 		button.position = Vector2(left, size.y - 106)
 		left += button.size.x + 7
-	_cast.position = _bag.position + Vector2(0, 52)
-	_calling.position = _cast.position
 	_wrath.position = Vector2(109, size.y - 186)
-	var start := _cast.position + Vector2.RIGHT * _cast.size.x
+	var start := _calling.position + Vector2.RIGHT * _cast.size.x
 	for slot in _quick:
 		slot.position = start + Vector2.RIGHT * 6
 		start = slot.position + Vector2.RIGHT * slot.size.x
@@ -167,7 +176,7 @@ func reset(journey: Journey, game: Encounter, camera: Camera3D) -> void:
 	_sound.show()
 	_bag.show()
 	_skills.show()
-	_cast.visible = _run != null and _run.guarded()
+	_show_actions()
 	_calling.visible = _run == null
 	_calling.tooltip_text = "Klasse nach der Heimkehr wechseln" if journey.visiting else "Klasse wechseln"
 	_calling.text = "Klasse   [C]\n%s" % Journey.Calling.NAMES[journey.inventory.calling]
@@ -190,6 +199,14 @@ func reset(journey: Journey, game: Encounter, camera: Camera3D) -> void:
 	_rang = 0
 	_notice_until = 0
 	_changed = Time.get_ticks_msec()
+
+
+func _show_actions() -> void:
+	_cast.visible = _run != null and _run.guarded()
+	var dual := _cast.visible and not _journey.skills.secondary.is_empty()
+	if _second.visible != dual:
+		_second.visible = dual
+		_layout()
 
 
 func set_muted(muted: bool) -> void:
@@ -217,7 +234,7 @@ func _anchor_time() -> float:
 
 func block_controls(blocked: bool, assigning := false) -> void:
 	_aim.disabled = blocked
-	for button in [_bag, _skills, _cast, _wrath, _sound, _pause, _calling, _aim]:
+	for button in [_bag, _skills, _cast, _second, _wrath, _sound, _pause, _calling, _aim]:
 		button.focus_mode = FOCUS_NONE if blocked else FOCUS_ALL
 	for slot in _spells:
 		slot.focus_mode = FOCUS_NONE if blocked else FOCUS_ALL
@@ -337,16 +354,13 @@ func _draw() -> void:
 	_enemy_bars.clear()
 	_alerts.clear()
 	_distant_enemies.clear()
-	_cast.visible = _run != null and _run.guarded()
+	_show_actions()
 	if not _run:
 		_village()
 	else:
 		_map()
 		if _run.guarded():
 			_enemy()
-			var skill := _journey.skills
-			_cast.text = "[Q]  %s\n%s" % [skill.title(), Skills.details(skill.active)]
-			_cast.tooltip_text = skill.effect(skill.active)
 		_landmarks()
 	var now := Time.get_ticks_msec()
 	if save_failed:
@@ -804,15 +818,30 @@ func _player() -> void:
 		_text(right, tip, 19, GOLD)
 		_text(right + Vector2(0, 26), "Klicke auf ein Ziel, um weiterzugehen.", 16, PAPER)
 	else:
-		_combat_tip(right + Vector2.UP * (51 if _aim.visible else 0))
+		_combat_tip(right + Vector2.UP * (51 if _aim.visible or _second.visible else 0))
 
 
 func _skill_status(at: Vector2) -> void:
 	var skill := _journey.skills
 	var state := skill.readiness(_game)
-	var cost: int = Skills.ACTIONS[skill.active].cost
+	var hint := _action_status(_cast, "Q", skill.active, state)
+	if skill.secondary:
+		_action_status(_second, "W", skill.secondary, skill.readiness(_game, true))
+	var ink := MINT if state == State.READY else GOLD
+	if skill.mark_time() > 0:
+		var next: String = Skills.SPECIALIZATIONS[skill.specialization].next
+		var key := "Q" if skill.active == next else ("W" if skill.secondary == next else "")
+		hint = ("%s %s · %.1f s" % [key, Skills.NAMES[next], ceilf(skill.mark_time() * 10) / 10]).replace(".", ",")
+		ink = MINT
+	_text(at, "%d Kraft   ·   %s" % [int(skill.energy), hint], 16, ink)
+
+
+func _action_status(button: ActionButton, key: String, id: String, state: State) -> String:
+	var skill := _journey.skills
+	var cost: int = Skills.ACTIONS[id].cost
 	var fill := minf(1.0 - skill.cooldown / Skills.WAIT, skill.energy / cost)
-	_cast.charge(fill, state == State.READY)
+	var ready := state == State.READY
+	button.charge(1.0 if ready else fill, ready)
 	var hint := "Bereit"
 	match state:
 		State.INACTIVE: hint = "Kein Ziel"
@@ -828,8 +857,15 @@ func _skill_status(at: Vector2) -> void:
 		State.WINDUP: hint = "Warte auf Ausholen"
 		State.RECOVERY: hint = "Warte auf Erholung"
 		State.FULL: hint = "Leben voll"
-	var ink := MINT if state == State.READY else GOLD
-	_text(at, "%d Kraft   ·   %s" % [int(skill.energy), hint], 16, ink)
+	var detail := Skills.details(id)
+	if ready and skill.mark_time() > 0:
+		detail = "%d Kraft · Jetzt!" % cost
+	elif not ready and _second.visible:
+		detail = "%d · %s" % [cost, hint.trim_prefix("Warte auf ")]
+	button.text = "[%s]  %s\n%s" % [key, Skills.NAMES[id], detail]
+	button.tooltip_text = "%s · %s\n%s\n%s" % [Skills.NAMES[id], Skills.details(id), Skills.effect(id), hint]
+	button.accessibility_name = key + " · " + button.tooltip_text
+	return hint
 
 
 func _trap_first() -> bool:
@@ -1025,6 +1061,23 @@ func _frost_mark(at: Vector2) -> void:
 			draw_line(edge, tip, Color("a9f6ff"), 3, true)
 
 
+func _skill_mark(at: Vector2) -> void:
+	var skill := _journey.skills
+	var counter := skill.specialization == "counter"
+	var color := MINT if counter else Color("ff9c89")
+	var progress: float = skill.mark_time() / Skills.SPECIALIZATIONS[skill.specialization].window
+	draw_circle(at, 14, INK)
+	draw_arc(at, 12, -PI / 2, TAU * progress - PI / 2, 28, color, 2.5, true)
+	if counter:
+		for side in [-1, 1]:
+			var ray := Vector2(side * 5, 5)
+			draw_line(at - ray, at + ray, PAPER, 3, true)
+	else:
+		draw_circle(at + Vector2.DOWN * 3, 5, color)
+		draw_colored_polygon(PackedVector2Array([at + Vector2.UP * 8, at + Vector2(-5, 3),
+			at + Vector2(5, 3)]), color)
+
+
 func _horde() -> void:
 	var count := 0
 	for i in _game.enemies.size():
@@ -1035,9 +1088,12 @@ func _horde() -> void:
 		var selected := i == _game.target_index
 		var warning := foe.fighter.phase == Fighter.Phase.WINDUP
 		var frozen := i in _run.magic.frost.targets
-		if not (selected or warning or frozen) or _offscreen(_screen(foe.pos, 1.0)):
+		var marked := _journey.skills.marked == foe.fighter and _journey.skills.mark_time() > 0
+		if not (selected or warning or frozen or marked) or _offscreen(_screen(foe.pos, 1.0)):
 			continue
 		var mark := _screen(foe.pos, 2.3)
+		if marked:
+			_skill_mark(mark + Vector2.RIGHT * 27)
 		if frozen:
 			_frost_mark(mark + Vector2.LEFT * 27 if selected or warning else mark)
 		if selected:
@@ -1086,6 +1142,8 @@ func _squad() -> void:
 			_diamond(center + Vector2.DOWN * 39, 8, GOLD)
 		_text(center + Vector2.UP * 12, "%d · %s" % [i + 1, Enemy.NAMES[foe.kind]], 17, PAPER)
 		_health(center, 138, 7, foe.fighter, BLOOD)
+		if _journey.skills.marked == foe.fighter and _journey.skills.mark_time() > 0:
+			_skill_mark(center + Vector2(70, 19))
 		var state := _score(foe.fighter)
 		if foe.fighter.phase == Fighter.Phase.WINDUP:
 			state = "!   Holt aus   !"
@@ -1160,6 +1218,8 @@ func _enemy() -> void:
 			_diamond(p + Vector2(0, 18), 6, GOLD)
 		_text(p + Vector2(0, -35), message, 22, color, _serif)
 		_health(p, 154, 9, enemy, BLOOD)
+		if _journey.skills.marked == enemy and _journey.skills.mark_time() > 0:
+			_skill_mark(p + Vector2(64, 18))
 		if i in _run.magic.frost.targets:
 			_frost_mark(p + Vector2.LEFT * 94)
 		if not foe.resonance.is_empty():
@@ -1219,7 +1279,7 @@ func _meter(center: Vector2, width: float, height: float, fraction: float, color
 
 
 func defeat() -> void:
-	for control in [_bag, _sound, _skills, _cast, _wrath, _pause]:
+	for control in [_bag, _sound, _skills, _cast, _second, _wrath, _pause]:
 		control.hide()
 	block_controls(true)
 	_button.show()

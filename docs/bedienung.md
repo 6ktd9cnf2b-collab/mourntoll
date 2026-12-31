@@ -74,10 +74,13 @@ die vier Buchzauber, Heilung und Tor bei 1280 × 800 geprüft, der Flammenring z
 
 ## Die Aktionsleiste im Kampf
 
-Der Ring bei **Q** füllt sich, während die Fähigkeit abklingt und Kraft
-zurückkehrt. Erst das Häkchen zeigt an, dass du sie einsetzen kannst.
-Neben dem Kraftvorrat steht, warum du noch warten oder deine Position
-ändern musst. Die Anzeige prüft dazu dieselben Bedingungen wie der
+Klicke auf eine Fähigkeit oder drücke **Q**. Ab Stufe 2 kommt **W** hinzu.
+Der Ring jeder Aktion füllt sich, während die Wartezeit abläuft und Kraft
+zurückkehrt. Erst das Häkchen zeigt an, dass du die Aktion einsetzen
+kannst. Bei zwei Plätzen zeigt jede Taste, was noch fehlt. Bei einer
+[Spezialisierung](faehigkeiten.md#spezialisierungen) stehen neben dem
+Kraftvorrat der Folgeangriff und die verbleibende Zeit.
+Die Anzeige prüft dazu dieselben Bedingungen wie der
 [Einsatz der Fähigkeit](../game/skills.gd). Die Zeile unter dem Lebensbalken
 beschreibt unabhängig davon den normalen Angriff.
 

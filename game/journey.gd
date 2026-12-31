@@ -37,7 +37,19 @@ func choose_calling(id: String) -> bool:
 		inventory.calling = id
 		skills.calling = id
 		skills.active = Calling.PROFILES[id].skill
+		if not skills.valid_secondary(skills.secondary):
+			skills.secondary = skills.default_secondary()
 		skills.reset()
+	return true
+
+
+func specialize(id: String) -> bool:
+	if run or not skills.permits_specialization(id) or id == skills.specialization:
+		return false
+	skills.specialization = id
+	if id:
+		skills.active = Skills.SPECIALIZATIONS[id].first
+		skills.secondary = Skills.SPECIALIZATIONS[id].next
 	return true
 
 

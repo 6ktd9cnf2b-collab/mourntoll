@@ -40,6 +40,8 @@ func run(check: Callable) -> void:
 	await _gate_scene(check)
 	await _crossfire(check)
 	await _lever_scene(check)
+	await _skill_scene(check, "counter")
+	await _skill_scene(check, "harvest")
 
 
 func _crossfire(check: Callable) -> void:
@@ -293,6 +295,88 @@ func _gate_scene(check: Callable) -> void:
 			guard.fighter.take_damage(100)
 			scene._update_view(0.0)
 			check.call(not area.visible, "Kein Bodenzeichen nach dem Tod · " + title)
+	DirAccess.remove_absolute(scene.store.path)
+	scene.sound.stop()
+	scene.queue_free()
+	await tree.process_frame
+
+
+func _key(root: Window, key: Key) -> void:
+	var event := InputEventKey.new()
+	event.keycode = key
+	event.pressed = true
+	root.push_input(event)
+	event.pressed = false
+	root.push_input(event)
+
+
+func _click(root: Window, button: Button) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.position = root.get_final_transform() * button.get_global_rect().get_center()
+	event.pressed = true
+	root.push_input(event)
+	event.pressed = false
+	root.push_input(event)
+
+
+func _skill_scene(check: Callable, id: String) -> void:
+	var tree: SceneTree = Engine.get_main_loop()
+	var scene := preload("res://game/duel.tscn").instantiate()
+	scene.store.path = "user://test-combo-%d.json" % Time.get_ticks_usec()
+	scene.sound.levels.path = scene.store.path + ".audio"
+	tree.root.add_child(scene)
+	scene.set_physics_process(false)
+	scene.sound.muted = true
+	scene._new_game()
+	var skills: Descent.Skills = scene.journey.skills
+	skills.gain(500)
+	_key(tree.root, KEY_K)
+	_click(tree.root, scene.skills.get_node("Specialize"))
+	_click(tree.root, scene.skills.training.get_node(id))
+	_key(tree.root, KEY_ESCAPE)
+	var saved: Variant = scene.store.read()
+	check.call(saved and saved.skills.specialization == id and not scene.skills.visible,
+		"Die Auswahl im Dorf speichert sofort und kehrt zur Übersicht zurück · " + id)
+	scene.journey.depart()
+	var run: Descent = scene.descent
+	run.depth = 2
+	run.restore(run.Dungeon.CHAMBER, [run.Dungeon.ENTRY, run.Dungeon.HUB, run.Dungeon.EXIT], true, 100)
+	scene._start()
+	var game := run.game
+	var hud := scene.get_node("HUD")
+	var counter := id == "counter"
+	game.hero_pos = game.warden_pos.move_toward(game.hero_pos, 1.6)
+	scene._physics_process(0.1)
+	await tree.process_frame
+	await tree.process_frame
+	check.call(scene.threat.visible and hud.get_node("CastSecond").visible,
+		"Vor dem Einsatz sind Warnung und beide Aktionen sichtbar · " + id)
+	if counter:
+		_key(tree.root, KEY_Q)
+	else:
+		_click(tree.root, hud.get_node("Cast"))
+	scene._physics_process(0.1)
+	await tree.process_frame
+	await tree.process_frame
+	var window := skills.mark_time()
+	check.call(window > 0 and scene.threat.visible == not counter and hud.get_node("CastSecond").text.contains("Jetzt"),
+		"Nur Bannschlag beendet die Vorwarnung, der Folgeangriff ist direkt bereit · " + id)
+	_key(tree.root, KEY_K)
+	_click(tree.root, scene.skills.get_node("Specialize"))
+	_key(tree.root, KEY_W)
+	scene._physics_process(4.0)
+	check.call(skills.mark_time() == window and scene.skills.training.get_node("None").disabled,
+		"Im Kampf pausiert die Vorschau und erlaubt weder Abwahl noch Angriff · " + id)
+	_key(tree.root, KEY_ESCAPE)
+	_key(tree.root, KEY_ESCAPE)
+	var hp := game.warden.hp
+	if counter:
+		_click(tree.root, hud.get_node("CastSecond"))
+	else:
+		_key(tree.root, KEY_W)
+	check.call(game.warden.hp == hp - (46 if counter else 35) and skills.mark_time() == 0,
+		"Die zweite Aktion wird per Taste oder Klick genau einmal ausgelöst · " + id)
 	DirAccess.remove_absolute(scene.store.path)
 	scene.sound.stop()
 	scene.queue_free()

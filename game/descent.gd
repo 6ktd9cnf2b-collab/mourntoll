@@ -515,14 +515,15 @@ func prepare_portal() -> void:
 	magic.hits.clear()
 
 
-func cast() -> String:
-	var failure := skills.use(game)
+func cast(second := false) -> String:
+	var failure := skills.use(game, second)
 	if failure.is_empty() and not guarded():
 		_finish_wave()
 	return failure
 
 
 func _finish_wave() -> void:
+	skills.clear_mark()
 	magic.end_wave()
 	hazard = null
 	if channel:

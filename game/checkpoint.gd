@@ -9,7 +9,7 @@ const Journey = preload("res://game/journey.gd")
 const Loot = preload("res://game/loot.gd")
 const Skills = preload("res://game/skills.gd")
 const Spells = preload("res://game/spells.gd")
-const VERSION := 15
+const VERSION := 16
 const MAX_GROUND := 64
 const ROOMS := ["entry", "junction", "shaft", "tomb", "chamber"]
 
@@ -28,6 +28,7 @@ static func encode(trip: Journey) -> Dictionary:
 		"freed": trip.freed.duplicate(),
 		"keepsakes": trip.keepsakes.duplicate(),
 		"xp": trip.skills.xp, "active": trip.skills.active, "gold": bag.gold,
+		"secondary": trip.skills.secondary, "specialization": trip.skills.specialization,
 		"mana": trip.skills.mana, "spells": trip.skills.spells.duplicate(),
 		"spell_bar": trip.skills.spell_bar.duplicate(), "frost_form": trip.skills.frost_form,
 		"items": items, "level": null,
@@ -130,6 +131,15 @@ static func decode(source: Variant) -> Journey:
 	trip.inventory.gold = int(data.gold)
 	trip.skills.xp = int(data.xp)
 	trip.skills.active = data.active
+	if data.version >= 16:
+		if not data.get("secondary") is String or not trip.skills.valid_secondary(data.secondary):
+			return null
+		if not data.get("specialization") is String or not trip.skills.permits_specialization(data.specialization):
+			return null
+		trip.skills.secondary = data.secondary
+		trip.skills.specialization = data.specialization
+	else:
+		trip.skills.secondary = trip.skills.default_secondary()
 	trip.skills.mana = int(data.mana)
 	if data.version >= 10:
 		if not data.get("spells") is Array or data.spells.size() > Spells.NAMES.size():

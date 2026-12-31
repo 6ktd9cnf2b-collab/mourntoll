@@ -35,6 +35,7 @@ unten im Bild. Klicke im Spiel auf ein Feld oder drücke die passende Taste.
 | **7, 8, 9, 0** | Belegten Kampfzauber einsetzen |
 | **Umschalt + Zaubertaste** | Flammenwand zielen, mit Linksklick setzen oder mit **Esc** abbrechen |
 | **E** | In der Grabkammer den Keil lösen oder den nächsten Spiegel drehen, in der Glutgießerei beim Vampirangriff den Zughebel ziehen, im Schöpfwerk das Wehr stellen oder die Radsperre lösen. |
+| **Q**, **W** | Erste oder zweite Fähigkeit einsetzen. Mit **K** wechselst du die Belegung. |
 | **H** | Heilung wirken |
 | **P** | Tor ins Dorf öffnen oder zum Ausgangspunkt zurückkehren |
 
@@ -43,7 +44,7 @@ Raban verkauft Ausrüstung. Nach der ersten regulären Heimkehr passt er unter
 [Griffe](docs/beute.md#waffengriffe-bei-raban) gewöhnliche Einhandwaffen im
 Rucksack kostenlos an. Ein langer Griff bringt mehr Reichweite, ein kurzer
 eine schnellere Schlagfolge. Bei Enna kosten Heiltränke 8 Gold und Manatränke
-10 Gold. Die Fähigkeiten auf **Q** verbrauchen weiter Kraft.
+10 Gold. Die Fähigkeiten auf **Q** und **W** kosten Kraft.
 
 ## Magie und Zauberbücher
 
@@ -151,7 +152,7 @@ Ist bereits ein Menü offen, schließt **Esc** zuerst dieses Menü.
    Erscheint **F** über dem
    Pilger, kannst du auch mit **F** oder **Rechtsklick** [parieren und
    kontern](docs/faehigkeiten.md#parade-und-konter). So lenkst du sogar
-   Pfeile zum Schützen zurück. **Q** löst die gewählte Fähigkeit aus. **Halte die
+   Pfeile zum Schützen zurück. **Q** löst die erste Fähigkeit aus. **Halte die
    linke Maustaste auf einem Gegner**, um nach jedem Sieg in Zeigerrichtung
    weiterzukämpfen. Bei der Zielwahl zählt auch der Laufweg um Hindernisse.
    Schon während der Erholung kannst du zum nächsten
@@ -169,9 +170,11 @@ Ist bereits ein Menü offen, schließt **Esc** zuerst dieses Menü.
    Gang und Schwung an. Für Zweihandwaffen hängt er den Schild auf den
    Rücken. **I** öffnet und schließt das Inventar. Solange es offen ist,
    pausiert das Spiel.
-3. **Wähle mit K eine Fähigkeit.** Nach dem ersten Sieg kannst du zum
-   Beispiel den Bannschlag wählen. Drücke **Q**, sobald das Skelett am Schacht
-   ausholt, um seinen Angriff zu unterbrechen. Alle Fähigkeiten sind freiwillig.
+3. **Drücke W, sobald das Skelett am Schacht ausholt.** Der Bannschlag
+   unterbricht seinen Angriff. Nach dem ersten Sieg liegt er automatisch auf
+   **W**. Beide Fähigkeiten kannst du auch anklicken. Mit **K** belegst du die
+   Plätze neu. Im Dorf findest du dort ab Stufe 5 freiwillige
+   [Spezialisierungen](docs/faehigkeiten.md#spezialisierungen).
 4. **Klicke auf den Namen eines Durchgangs.** An der Wegscheide kannst du
    in der Grabkammer eine Rüstung holen oder direkt zum Glockenschacht gehen.
    In der Vorkrypta führen nasse Kerben oder Lichtzeichen zu einer

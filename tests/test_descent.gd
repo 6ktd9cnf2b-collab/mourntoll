@@ -164,10 +164,14 @@ func _contracts(check: Callable) -> void:
 	check.call(not run.contract.done and run.recover(), "Ein neuer Anlauf führt zur Form")
 	_wait(run)
 	check.call(run.contract.done and not run.recover(), "Die Form hat einen eigenen Platz und wird einmal geborgen")
+	check.call(trip.portal().is_empty() and trip.visiting and not trip.pending
+		and trip.inventory.gold == gold, "Das Zaubertor liefert die Form nicht vorzeitig ab")
 	var loaded := Checkpoint.decode(Checkpoint.encode(trip))
 	check.call(loaded and loaded.run.contract.done and loaded.completed, "Bergung übersteht das Laden")
 	if not loaded:
 		return
+	check.call(loaded.visiting and loaded.portal().is_empty() and not loaded.run.mold.is_finite(),
+		"Die Rückkehr durchs Tor bewahrt den Fortschritt ohne zweite Form")
 	loaded.run.returned = true
 	loaded.return_home()
 	loaded.return_home()

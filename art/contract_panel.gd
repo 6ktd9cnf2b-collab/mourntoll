@@ -6,10 +6,10 @@ signal collect
 const Contract := preload("res://game/contract.gd")
 const FRAME := Vector2(940, 640)
 const ROWS := {
-	Contract.RECOVER: ["Bergung", "Suche die Gussform am Umweg der Glutgießerei.",
+	Contract.RECOVER: ["Bergung", "Suche die Gussform auf dem Umweg in der Glutgießerei.",
 		"Umgehe die Wachen und bring die Form heim."],
-	Contract.DEFEND: ["Verteidigung", "Halte das Glockentor gegen drei Gruppen.",
-		"Mit Risiko heilt die Hälfte des fehlenden Lebens."],
+	Contract.DEFEND: ["Verteidigung", "Halte den Ofengang am Glockentor gegen drei Gruppen.",
+		"Mit Risiko heilen pro Pause nur 50 % des fehlenden Lebens."],
 }
 var _pending := ""
 

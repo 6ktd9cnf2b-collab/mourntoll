@@ -51,6 +51,28 @@ func run(check: Callable) -> void:
 	scene.contracts.get_node("Risk").pressed.emit()
 	check.call(not scene._paused() and scene.descent and scene.descent.contract.risk
 		and scene._safe.level.contract.id == "defend", "Die gewählte Erschwernis gilt am sicheren Eintritt")
+	var run = scene.descent
+	for state in run.floors:
+		state.visited.assign([run.Dungeon.ENTRY, run.Dungeon.HUB, run.Dungeon.EXIT])
+	run.depth = 2
+	run.restore(run.Dungeon.EXIT, run.visited, true, 100)
+	var before: Dictionary = scene._safe.duplicate(true)
+	for foe in run.game.enemies:
+		foe.fighter.take_damage(foe.fighter.hp)
+	run._finish_wave()
+	for i in 62:
+		scene._physics_process(1.0 / 60)
+	scene._save()
+	check.call(run._wave == 1 and run.fighting() and scene._safe == before,
+		"Die zweite Welle überschreibt den sicheren Eintritt nicht")
+	run.game.hero.take_damage(999)
+	var retry := InputEventKey.new()
+	retry.pressed = true
+	retry.keycode = KEY_R
+	scene._input(retry)
+	check.call(scene.descent != run and scene.descent._wave == 0 and scene.descent._waves == run._waves
+		and scene.descent.contract.risk and not scene.descent.contract.done and scene.journey.completed
+		and scene.journey.inventory.gold == before.gold, "R setzt die Verteidigung ohne Lohn zurück")
 	var path: String = scene.store.path
 	scene.sound.stop()
 	scene.free()

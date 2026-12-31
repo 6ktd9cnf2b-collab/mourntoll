@@ -61,6 +61,8 @@ func _contract(check: Callable) -> void:
 	trip.returned = true
 	var old := Checkpoint.encode(trip)
 	old.version = 15
+	old.erase("secondary")
+	old.erase("specialization")
 	trip = Checkpoint.decode(old)
 	check.call(trip and trip.accept("defend", true), "Abgeschlossenes Altprofil kann das Risiko wählen")
 	var data := Checkpoint.encode(trip)
@@ -75,6 +77,11 @@ func _contract(check: Callable) -> void:
 		var broken := data.duplicate(true)
 		broken[pair[0]] = pair[1]
 		check.call(not Checkpoint.decode(broken), "Widersprüchliche Auszahlung abgewiesen · " + pair[0])
+	var broken := data.duplicate(true)
+	broken.level.contract = {"id": "recover", "risk": false, "done": true}
+	check.call(not Checkpoint.decode(broken), "Keine geborgene Form vor dem Kammerbesuch")
+	broken.level.contract = null
+	check.call(not Checkpoint.decode(broken), "Fehlende Auftragsdaten abgewiesen")
 
 
 func _named_weapon(check: Callable) -> void:

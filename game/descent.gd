@@ -157,11 +157,18 @@ func _setup_wave(formation: Array = []) -> void:
 	magic.active.clear()
 	magic.hits.clear()
 	var spawn := plan.enemy(current)
+	var assault := defending() and _wave > 0
+	if assault:
+		# Der Streifen zwischen den Öfen bleibt in allen Hallenvarianten frei.
+		# Der Mindestabstand zum Pilger gilt auch beim Wechsel der Angriffsseite.
+		spawn = Vector2(0, -9 if _wave == 1 else 9)
 	var sentries := _wave == 0 and _salt_hall()
 	if sentries:
 		# Der Gratspieß überblickt den Engpass links der festen mittleren Felsinsel.
 		formation = [spawn, Vector2(-1.3, -4.5)]
 	game.setup(_waves[_wave], spawn, formation, sentries)
+	if assault:
+		game.alert_group()
 	if channel:
 		channel.ready = game.enemies[0].kind == "vampire"
 	if game.enemies[0].kind == "mage":

@@ -293,6 +293,8 @@ func _defense(check: Callable) -> void:
 			check.call(run.game.hero.hp == (67 if choice == "hard" else 100)
 				and trip.inventory.gold == gold, "Erholung und ausstehende Belohnung · " + choice)
 			if choice != "free":
+				check.call(run.game.alert and run.game.warden_pos.y * (-1 if wave == 0 else 1) > 0,
+					"Verstärkung stürmt abwechselnd von beiden Enden des Ofengangs heran")
 				var retry := Checkpoint.decode(safe)
 				check.call(retry and not retry.run.contract.done and retry.run._wave == 0
 					and retry.run._waves == waves and retry.inventory.gold == gold, "Neustart vor der ersten Welle")

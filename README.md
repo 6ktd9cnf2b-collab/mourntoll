@@ -223,6 +223,12 @@ Ist bereits ein Menü offen, schließt **Esc** zuerst dieses Menü.
 
 ## Die Reise fortsetzen
 
+Nach dem ersten Sieg bietet die Dorftreppe [zwei Aufträge](docs/dorf.md#aufträge-nach-dem-sieg).
+Berge eine Gussform am Umweg der Glutgießerei oder halte das Glockentor
+gegen drei Gruppen. Bei der Verteidigung erhöht das freiwillige Risiko die
+Fundchance und halbiert die Erholung zwischen den Wellen. Mit **Frei
+absteigen** gehst du ohne Auftrag. Die Namen am Brunnen bleiben erhalten.
+
 Mourntoll speichert automatisch. **Fortsetzen** lädt nach einem Neustart
 den letzten sicheren Stand. Nach einer Niederlage beginnt **R** den
 aktuellen Kampf von vorn. Ein vorhandener Spielstand wird bei **Neues

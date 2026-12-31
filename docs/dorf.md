@@ -60,6 +60,39 @@ Der [Speichertest der Nebenpfade](../tests/test_expeditions.gd)
 prüft frühe Rückkehr, wiederholte Siege, das Laden eines Siegs aus
 Version 6 und beschädigte Einträge.
 
+## Aufträge nach dem Sieg
+
+Nach dem ersten Sieg wählst du an der Treppe aus drei Möglichkeiten.
+**Esc** bringt dich ohne Entscheidung zurück auf den Dorfplatz.
+
+| Wahl | Ziel | Chance bei erfolgreicher Heimkehr |
+| --- | --- | --- |
+| Form bergen | Finde die offene Gussform in der Grabkammer der Glutgießerei. | 35 % auf Blutguss |
+| Tor halten | Halte den Engpass zwischen den Öfen gegen drei Gruppen. | 35 % auf Stollenecho |
+| Tor halten mit Risiko | Zwischen den drei Wellen heilt nur die Hälfte des fehlenden Lebens, abgerundet. | 70 % auf Stollenecho |
+| Frei absteigen | Erkunde das Gewölbe mit voller Erholung zwischen den Wellen. | Gewöhnliche Raumfunde |
+
+Für die **Bergung** nimm in der dritten Ebene den Umweg. Die Gussform
+steht neben dem Rüstungsfund. Klicke sie an oder drücke **E** und warte,
+bis deine Figur sie erreicht. Sie braucht keinen Platz im Rucksack. Du
+kannst auf dem Hinweg zurückgehen und die Torwache umgehen.
+
+Bei der **Verteidigung** folgt auf die erste Wache ein Angriff aus dem
+Ofengang. Die dritte Gruppe rückt von der Gegenseite an. Suche früh
+Deckung gegen den Schützen oder trenne den Hetzer von seiner Wache.
+Die Erschwernis gilt nur für die zwei Pausen am Tor. Von 35 aus
+erreichst du bei 100 maximalen Lebenspunkten mit Risiko 67 Leben,
+ohne Risiko wieder 100. Die Kraft füllt sich wie gewohnt.
+
+Ein erfolgreicher Auftrag bringt bei Heimkehr zusätzlich 24 Gold bis zur
+Obergrenze und die angegebene Chance auf ein [Einzelstück](beute.md#waffen-mit-besonderer-wirkung).
+Bei zu wenig Platz wartet es an der Treppe. Wähle **Fund abholen**, bevor
+du den nächsten Auftrag annimmst. Freie Abstiege bleiben jederzeit möglich.
+Das Tor mit **P** unterbricht einen Auftrag. Wer vor Erreichen des Ziels
+regulär heimkehrt, gibt ihn auf und behält die normalen Funde. **R** nach
+einer Niederlage startet die Begegnung erneut mit der ersten Gruppe.
+Der Erzgießer bleibt besiegt und die Glocke schweigt.
+
 ## Aufbau und lokale Prüfung
 
 Die [Dorfansicht](../art/village.gd) und ihre [Bauteile](../art/village_parts.gd)

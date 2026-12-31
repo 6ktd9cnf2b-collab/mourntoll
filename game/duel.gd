@@ -344,6 +344,7 @@ func _start() -> void:
 	descent.mill_changed.connect(_mill_changed)
 	descent.recovered.connect(_recovered)
 	descent.reinforcements.connect(_spawn)
+	descent.reinforcements.connect(_announce_defense)
 	descent.eruption.connect(_erupt)
 	descent.ground_changed.connect(_refresh_loot)
 	descent.picked_up.connect(_inspect)
@@ -517,6 +518,7 @@ func _enter_room() -> void:
 	$HUD.reset(journey, game, camera)
 	if plan.fallback:
 		$HUD.notice("Ersatzplan für Seed %d auf Ebene %d" % [journey.seed_value, descent.depth + 1])
+	_announce_defense()
 	var silence := chamber or journey.completed
 	var threshold := descent.threshold(descent.forward())
 	$Crypt.guide_to(threshold)
@@ -573,6 +575,12 @@ func _shatter(figure: Figure) -> void:
 
 func _warn_trap(point: Vector2) -> void:
 	sound.play(&"trap", point)
+
+
+func _announce_defense() -> void:
+	if descent.defending() and descent.guarded():
+		var recovery := "Halbe Heilung" if descent.contract.risk else "Volle Heilung"
+		$HUD.notice("Glockentor · Welle %d von 3 · %s" % [descent._wave + 1, recovery])
 
 
 func _spawn() -> void:

@@ -16,6 +16,7 @@ func run(check: Callable) -> void:
 	if props:
 		_check_room(scene, props, check)
 		_other_rooms(scene, props, check)
+		_variants(scene, props, "crate", check)
 	scene.sound.stop()
 	scene.queue_free()
 	await tree.process_frame
@@ -97,3 +98,48 @@ func _other_rooms(scene, props, check: Callable) -> void:
 				check.call(not behind.is_empty() and behind.all(func(p): return props.intact.has(p)),
 					"Ein gewöhnlicher Treffer dringt nicht durch eine Wand")
 			scene._clear_remains()
+
+
+func _variants(scene, props, kind: String, check: Callable) -> void:
+	var seen := {}
+	var crypt = scene.get_node("Crypt")
+	var plan = preload("res://game/dungeon.gd").new(42, 0)
+	var room = plan.room(plan.ENTRY)
+	var stairs: Vector2 = plan.stairs(plan.ENTRY)
+	crypt.build(room, plan.seed_value, stairs, false, 0)
+	for seed_value in [42, 47, 53, 56, 61]:
+		var expected := {}
+		for wave in [false, true]:
+			props.reset()
+			props.build(crypt, scene.bursts, room, seed_value, plan.START, stairs)
+			for point in props.intact.keys():
+				var prop = props.intact[point]
+				if prop.get_meta("kind") != kind:
+					continue
+				var form: int = prop.get_meta("variant", -1)
+				if form < 0:
+					check.call(false, "Fehlende Bauform für " + kind)
+					return
+				seen[form] = prop.mesh
+				if wave:
+					check.call(expected.get(point) == form, "Standort und Bauform bleiben stabil")
+				else:
+					expected[point] = form
+				props.strike(point, 0.1, 0.0 if wave else -1.0)
+				check.call(not props.intact.has(point) and prop.get_child_count() > 2,
+					"Treffer löst modellierte Teile")
+				var first = prop.get_child(0)
+				var start: Transform3D = first.transform
+				props.advance(0.23)
+				check.call(not start.is_equal_approx(first.transform), "Bruchstück bewegt sich")
+				props.advance(1.0)
+				check.call(props.flying.is_empty(), "Flug endet")
+				for part in prop.get_children():
+					var bounds: AABB = part.transform * part.get_aabb()
+					var pos: Vector3 = prop.transform * part.position
+					var ground: float = crypt.floor_height(Vector2(pos.x, pos.z))
+					check.call(absf(bounds.position.y - ground) < 0.02,
+						"Bruchstück ruht am Boden")
+	check.call(seen.size() == 4 and seen.values().all(func(m): return seen.values().count(m) == 1),
+		"Vier verschiedene Modelle für " + kind)
+	props.reset()

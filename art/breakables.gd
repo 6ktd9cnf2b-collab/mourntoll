@@ -2,13 +2,15 @@ extends Node3D
 
 const Channel = preload("res://game/channel.gd")
 const Dungeon = preload("res://game/dungeon.gd")
+const Fracture = preload("res://art/fracture.gd")
 const Shapes = preload("res://art/prop_shapes.gd")
 const Room = preload("res://game/room.gd")
 const Crypt = preload("res://art/crypt.gd")
 const Effects = preload("res://art/battle_effects.gd")
 const Wrath = preload("res://game/wrath.gd")
-var intact: Dictionary[Vector2, MultiMeshInstance3D] = {}
-var flying: Array[Flight] = []
+var intact: Dictionary[Vector2, Node3D] = {}
+var flying: Array = []
+var _channel: Channel
 var _room: Room
 var _crypt: Crypt
 var _effects: Effects
@@ -54,6 +56,7 @@ class Flight:
 
 
 func reset() -> void:
+	_channel = null
 	_room = null
 	_crypt = null
 	_effects = null
@@ -67,6 +70,7 @@ func reset() -> void:
 
 func build(crypt: Crypt, effects: Effects, room: Room, seed_value: int, entry: Vector2, stairs: Vector2,
 		channel: Channel = null) -> void:
+	_channel = channel
 	_room = room
 	_crypt = crypt
 	_effects = effects
@@ -94,8 +98,10 @@ func build(crypt: Crypt, effects: Effects, room: Room, seed_value: int, entry: V
 		var kind: String = Shapes.KINDS[intact.size() % Shapes.KINDS.size()]
 		if wild:
 			kind = _remnant(room.hall.expedition, intact.size())
-		var group := Shapes.new(kind).parts.build(self, Crypt._ashlar, crypt._masonry)
-		group.set_instance_shader_parameter("ashlar", true)
+		# Keine zusätzliche Ziehung aus dem Generator für Standorte und Drehungen.
+		var variant := hash([seed_value, point]) % 4 if kind == "crate" else 0
+		var group := Shapes.create(self, kind, variant, Crypt._ashlar, crypt._masonry)
+		group.set_meta("variant", variant)
 		group.set_meta("kind", kind)
 		group.position = Vector3(point.x, 0, point.y)
 		group.rotation.y = rng.randf_range(0.18, 1.28)
@@ -132,7 +138,10 @@ func strike(at: Vector2, radius: float, inner := -1.0) -> void:
 			continue
 		var group := intact[point]
 		intact.erase(point)
-		flying.append(Flight.new(group, at.direction_to(point), _room, _crypt))
+		if group is MeshInstance3D:
+			flying.append(Fracture.new(group, at.direction_to(point), _room, _crypt, _channel))
+		else:
+			flying.append(Flight.new(group, at.direction_to(point), _room, _crypt))
 		_effects.mark(group.position, Color("352621"))
 		_effects.add("dust", group.position, Vector3.ZERO, 0.43)
 	for pillar in _pillars:

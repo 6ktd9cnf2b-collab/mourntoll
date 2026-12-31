@@ -1,17 +1,18 @@
 # Wachen im Gewölbe
 
-Am Eingang der Vorkrypta stehen fünf Knochenwachen, vier Speerwachen und
-drei Hornschützen. Sobald du dich einer Wache näherst, stürmt die Horde
+Am Eingang der Vorkrypta stehen je zwei Knochenwachen, Speerwachen und
+Hornschützen. Sobald du dich einer Wache näherst, stürmt die Horde
 los. In der großen Eingangshalle steigen nach 0,3 Sekunden die ersten
-von 24 weiteren Wachen aus dem Boden. Sie kommen von beiden Seiten
+von zwölf weiteren Wachen aus dem Boden. Sie kommen von beiden Seiten
 und aus dem hinteren Teil der Halle. Auf den alten Grundrissen ohne
-Seitenschiffe bleiben es zwölf. Mit der Startklinge fällt jede Wache mit einem
+Seitenschiffe bleiben es sechs. Mit der Startklinge fällt jede Wache mit einem
 Treffer. Die Wache am Glockenschacht und die späteren Skelettwachen
 halten mehr aus.
 
 Die Raute über dem Kopf markiert dein Ziel. Oben siehst du dessen Leben
 und die Zahl der übrigen Skelette. Ein Ausrufezeichen zeigt, wer gerade
-ausholt. Nach einem tödlichen Treffer springt die Raute zur nächsten
+ausholt. Während eine Wache angreift, suchen die übrigen Nahkämpfer
+seitlich Platz. Nach einem tödlichen Treffer springt die Raute zur nächsten
 Wache. Halte die linke Maustaste zum Weiterkämpfen oder klicke gezielt.
 Erst der Sieg über die ganze Horde bringt die Raumprämie.
 
@@ -23,15 +24,15 @@ Die Angriffe der ersten sechs Wachen in der Tabelle kannst du auch
 [parieren](faehigkeiten.md#parade-und-konter). Nach ihrem Angriff bleibt
 kurz Zeit zum Kontern. Dann wechseln Knochenwache und Grubengnom mit einem
 Seitenschritt die Angriffsrichtung. Speerwache, Gratspieß und beide Schützen
-weichen zurück, wenn du ihnen zu nahe kommst. Die Warnfläche bleibt während
-des Ausholens am Ort.
+weichen zurück, wenn du ihnen zu nahe kommst. Beim Ausholen legen die
+Wachen die Angriffsrichtung fest.
 
 | Wache | Erkennungszeichen | Reaktion |
 | --- | --- | --- |
 | Knochenwache | Blanker Schädel, hebt den Zweihänder über die Schulter | Aus dem Kreis treten und nach dem Hieb kontern. |
 | Speerwache | Spitzhelm, senkt das breite Speerblatt zum Stoß | Seitlich aus der kurzen Stoßbahn treten. |
 | Hornschütze | Hörnerhelm, zieht die Sehne bis zur Wange | Der langen Schussbahn seitlich ausweichen und die Erholung zum Näherkommen nutzen. |
-| Ascheschütze | Spannt den Bogen, eine gestrichelte Linie zeigt die Flugbahn | Seitlich aus der schmalen Schussbahn treten. |
+| Ascheschütze | Richtet den Bogen auf dich und spannt die Sehne | Seitlich aus der schmalen Schussbahn treten. |
 | Gratspieß | Richtet die Lanze aus | Neben die breite Stoßbahn laufen, auch an der Spitze Abstand halten. |
 | Grubengnom | Kleine Gestalt mit Zipfelmütze und Dolch, schneller Anlauf | Kurz zurückweichen und die eigene Reichweite nutzen. |
 | Kantor | Ein heller Ring breitet sich aus | In den freien Bereich in der Mitte laufen. |
@@ -43,11 +44,11 @@ des Ausholens am Ort.
 | Nachtpfau | Hebt die Vorderflügel. Zwei überlappende Kreise liegen erst quer, beim nächsten Schlag längs zu seiner Blickrichtung. | Laufe auf dem kurzen Weg aus beiden Augenflecken. Greife an, bevor er zur Seite schwenkt. |
 | Vampir | Breitet den Mantel aus und legt den Blutkreis an deinen Standort | Aus dem Kreis laufen. Ein Treffer heilt den Vampir um bis zu 10 Lebenspunkte. |
 
-Die helle Kante begrenzt die gefährliche Fläche. Wenn die wandernde Linie
-den Rand erreicht, trifft der Angriff. Eine Gruppe kündigt einen Angriff
-oder eine gemeinsame Pfeilsalve an. Beide Schussbahnen bleiben sichtbar.
-Nur eine zielt direkt auf den Pilger. Der Boden bleibt frei begehbar. Die Warnung, der
-Reaktionshinweis und die Erholung sind auch ohne Ton erkennbar.
+Bei runden Angriffen zeigt ein goldener Kreis die gefährliche Fläche.
+Sobald der innere Lichtsaum den Rand erreicht, trifft der Angriff.
+Bei Schüssen und geraden Stößen bleibt der Boden frei. Achte auf die
+Waffe und den Ausweichhinweis rechts unten. Bei einer Salve holt ein
+zweiter Schütze gleichzeitig aus und zielt neben dich.
 
 In den großen Hallen kommen Knochenwachen von den Flanken.
 [Grabplatten, Holzklappen und Eisengitter](../art/hatches.gd) brechen
@@ -89,7 +90,7 @@ gewelltem Hut und Lamellen, der in Gruppen am Waldrand wächst.
 
 Beim Ausholen der drei Hüter wird das Licht an Geweih und Flügelrändern
 stärker. Im Dorf und bei gedämpftem Kampflicht bleibt der Lichtsaum ruhig.
-Die Bodenmarkierungen zeigen weiter, wohin du ausweichen kannst.
+Warnkreise und Ausweichhinweise bleiben auch bei gedämpftem Licht sichtbar.
 
 [Gesichter und Schädelmasken](../tools/faces.py), [Platten und Wams](../tools/harness.py),
 [Helme, Kapuze und Mäntel](../tools/headgear.py) sowie die
@@ -130,7 +131,7 @@ weiter seitlich. Steht der Pilger nah, führen beide
 den Stiel quer vor den Körper. Bei voller Reichweite prallt der Hammer
 vom Boden ab. Der Bannschlag lässt die Wachen die Waffe aus der aktuellen
 Haltung senken. Ein Treffer bewegt den Oberkörper in Schlagrichtung.
-Die Warnfläche und der Zeitpunkt der Schadensberechnung bleiben gleich.
+Die Trefferfläche und der Zeitpunkt der Schadensberechnung bleiben gleich.
 
 Die [Angriffstests](../tests/test_strikes.gd) prüfen unter anderem den
 Phasenwechsel, die Armlängen und den Abbruch beim Loslaufen. In einer
@@ -142,7 +143,7 @@ nach dem Anlaufen von 60,4 auf 12,5 cm. Die [Hammertests](../tests/test_hammer.g
 prüfen zusätzlich die Höhe des Hammerkopfs, den Rückprall und den Griff
 beider Wachen bei einem Gegentreffer.
 
-[warning.gd](../art/warning.gd) zeichnet die Warnung mit den Abmessungen,
+[warning.gd](../art/warning.gd) zeichnet die Warnkreise mit den Abmessungen,
 die [enemy.gd](../game/enemy.gd) beim Ausholen festlegt und beim Treffer
 auswertet.
 
@@ -161,14 +162,13 @@ Bodenkontakt. In den großen Hallen lassen sich beide entfernten Gegner
 sobald die Figuren im Bild sind. Die Anzeige wurde bei 1280 × 800,
 1728 × 800 und 1280 × 1280 geprüft.
 
-Der [Szenentest](../tests/test_scene.gd) prüft alle zwölf Klickziele am
+Der [Szenentest](../tests/test_scene.gd) prüft alle sechs Klickziele am
 Eingang bei 1280 × 800, 720 × 1080 und 960 × 540. Im Metal-Fenster bei
-1600 × 1000 zerfielen alle zwölf Skelette einzeln. Bei Seed 1873 gab es
-acht Münzen, 100 EP und einen Zweihänder. Die [Gruppentests](../tests/test_waves.gd)
-prüfen den Ansturm auch auf den älteren Kartenversionen. Hinter einer
-blockierten Reihe verursachten volle Seitenschritte abrupte Kehrtwenden.
-Mit schrägen Ausweichschritten trat das Pendeln bei keinem der zwölf
-Startziele mehr auf.
+1280 × 800 besiegte der Pilger mit Seed 1873 im simulierten Dauerangriff alle
+18 Skelette und erhielt acht Münzen und 100 EP. Jeder der 846 Schritte
+brachte den Kampf um 1/60 Sekunde voran, auch direkt nach Treffern.
+Die [Gruppentests](../tests/test_waves.gd)
+prüfen den Ansturm auch auf den älteren Kartenversionen.
 
 Die [Duelltests](../tests/test_duelling.gd) prüfen unter anderem das
 Parierfenster, die fünf Bewegungen mit allen 13 Waffen und die Schritte vor

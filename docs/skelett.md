@@ -103,7 +103,7 @@ bestimmen die Stellung der Handgelenke. Die Armlängen bestimmen die
 Beugung der Ellenbogen. Der Formschlüssel `Draw` biegt die Wurfarme
 und bewegt die Sehne. Beim Lösen folgt der Pfeil der Sehne, während
 die Zughand an der Wange bleibt. Für den Treffer gilt die beim
-Ausholen markierte Bahn.
+Ausholen festgelegte Richtung.
 
 Die vier Netze in [skeleton_weapons.glb](../art/skeleton_weapons.glb)
 lassen sich unabhängig vom Körper mit dem [Waffenskript](../tools/skeleton_weapons.py)

@@ -7,12 +7,12 @@ unten. Hinter dem letzten Tor liegt die Glockenkammer.
 
 | Ebene | In der Umgebung sichtbar | Wachen am Eingang | Wachen am Ausgang | Münzen pro Raumkampf |
 | --- | --- | --- | --- | ---: |
-| 1 · Vorkrypta | Steinplatten und goldene Intarsien | Fünf Knochenwachen, vier Speerwachen und drei Hornschützen | Eine Skelettwache | 8 |
+| 1 · Vorkrypta | Steinplatten und goldene Intarsien | Je zwei Knochenwachen, Speerwachen und Hornschützen | Eine Skelettwache | 8 |
 | 2 · Salzstollen | Felsinseln, Holzstützen und Schienen | Ascheschütze, Gratspieß, Grubengnom | Kantor, dann Steintroll | 12 |
 | 3 · Glutgießerei | Offene Mittelachse, seitliche Öfen und Gussrinnen | Wegschneider, Hetzer, Vampir | Skelett mit Grubengnom, danach Skelett mit Vampir | 16 |
 
 Vor dem Boss triffst du auf elf Gegnertypen. In den großen Hallen kommen
-den zwölf Skeletten am Eingang 24 weitere zu Hilfe. Der Grubengnom im
+den sechs Skeletten am Eingang zwölf weitere zu Hilfe. Der Grubengnom im
 Salzstollen und der Vampir am Eingang der Glutgießerei bekommen je
 30 Begleiter, der Steintroll zehn. Pro Raum gibt es eine Prämie.
 Der Seed bestimmt, welches Skelett
@@ -32,8 +32,8 @@ Wachen und aufgehobene Funde bleiben bei der Rückkehr verschwunden.
 
 Das Glockentor führt zum verschütteten Stollen. Der Erzgießer, einst der
 letzte Glöckner, schlägt für vier Vermisste die Glocke. Sie schwingt bei
-jedem Ausholen. Der erste Schlag trifft im Kreis, der zweite entlang der
-markierten Bahn. Beide wechseln sich ab. Klicke bei der geraden Bahn
+jedem Ausholen. Der erste Schlag trifft im Kreis, der zweite geradeaus.
+Beide wechseln sich ab. Wenn die Glocke ohne Kreis schwingt, klicke
 seitlich auf den Boden. Nach jedem Schlag kannst du zum Gegenangriff
 übergehen. Nach einer Niederlage beginnt **R** vor diesem Kampf.
 
@@ -70,8 +70,8 @@ und locke deine Verfolger hinein. Ein Treffer kostet dich 9 und einen
 Gegner 19 Lebenspunkte. Außerhalb des Kampfes bleiben die Fallen still.
 
 Die [drei Hüter](gegner.md) wechseln jeweils zwischen
-zwei Angriffen. Achte auf die roten Markierungen. Sie bleiben auch
-mit einem Segen gefährlich.
+zwei Angriffen. Achte auf die Bewegungen der Hüter und die goldenen
+Warnkreise. Die Angriffe bleiben auch mit einem Segen gefährlich.
 
 **Vier Bonusmünzen ohne Treffer.** Im letzten Raum zeigt die Zeile unter
 dem Münzstand, was du zusätzlich verdienen kannst. Besiege den Hüter,

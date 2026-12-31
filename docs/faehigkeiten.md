@@ -59,7 +59,7 @@ ausholt. Es muss sich danach erholen und du kannst weiter angreifen.
 | 2 | Bannschlag | 30 | 3,2 m | Runen unterbrechen alle ausholenden Gegner für je 14 Schaden. |
 | 3 | Wundsegen | 55 | Selbst | Stellt bis zu 40 Leben wieder her. |
 | 4 | Klingenwurf | 35 | 5,2 m | Wirbelnde Klingen durchschneiden eine 1,1 m breite Reihe für je 20 Schaden. |
-| 5 | Entzug | 55 | 1,8 m | Blutströme entziehen jedem Gegner bis zu 21 Leben. Sie heilen dich insgesamt um höchstens 21. |
+| 5 | Entzug | 55 | 1,8 m | Entzieht jedem Gegner bis zu 21 Leben und heilt dich insgesamt um höchstens 21. Ein Blutstropfen fliegt von jedem Ziel zu dir. |
 | 6 | Urteil | 65 | 2,4 m | Der Geisterhammer trifft alle erschöpften Gegner für je 46 Schaden. |
 
 Für Bannschlag und Urteil muss das ausgewählte Ziel in der passenden
@@ -92,10 +92,10 @@ beim Kontakt ab. Er kontert automatisch oder lenkt den Pfeil zum Schützen
 zurück. Beides kostet keine Kraft. Ein Konter verursacht das Anderthalbfache
 des normalen Schadens, aufgerundet auf ganze Punkte.
 
-Pro Angriff hast du in der Warnfläche einen Versuch. Hast du zu früh
-gedrückt, kannst du immer noch ausweichen. Ein Laufbefehl oder der Wechsel
-zu einem anderen Ziel bricht die Parade ab. Bei Angriffen ohne **F** hilft
-dir die [Übersicht der Wachen](gegner.md).
+Für jeden Angriff, der dich treffen würde, hast du einen Parierversuch.
+Hast du zu früh gedrückt, kannst du immer noch ausweichen. Ein Laufbefehl
+oder der Wechsel zu einem anderen Ziel bricht die Parade ab. Bei Angriffen
+ohne **F** hilft dir die [Übersicht der Wachen](gegner.md).
 
 Jeder zweite Schlag der normalen Angriffsfolge nutzt die besondere Bewegung
 deiner Waffe. Beim Kontern setzt du sie sofort ein und änderst im Nahkampf

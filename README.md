@@ -53,21 +53,22 @@ Aufbruch aus dem Dorf.
 **Pause** oder **Esc** unterbricht das Spiel auch mitten im Kampf. Mit
 **Fortsetzen** oder erneut **Esc** geht es weiter. Im Pausenmenü kannst du
 Kamerabeben ausschalten und das Kampflicht dämpfen. Beides bleibt nach dem
-Neustart erhalten. Schwere Treffer bremsen kurz den ganzen Kampf ab.
+Neustart erhalten. Auch bei schweren Treffern läuft der Kampf in Echtzeit weiter.
 Ist bereits ein Menü offen, schließt **Esc** zuerst dieses Menü.
 
 1. **Klicke auf ein Skelett**, um dich zu nähern und zuzuschlagen. Am Eingang
-   warten zwölf Skelette. Im Ansturm rücken 24 weitere nach. Die Raute
-   markiert dein Ziel, das Ausrufezeichen
-   den Angreifer. **Klicke auf den Boden**, um dem Kreis oder der markierten
-   Bahn auszuweichen. Für einen schnellen Spurt richte den Zeiger auf
+   warten sechs Skelette. Im Ansturm rücken zwölf weitere nach. Die Raute
+   markiert dein Ziel, das Ausrufezeichen den Angreifer. **Klicke auf den
+   Boden**, um aus dem Kreis zu treten oder einem Stoß oder Pfeil seitlich
+   auszuweichen. Für einen schnellen Spurt richte den Zeiger auf
    freien Boden und drücke die **Leertaste**. Greife danach erneut an.
    Erscheint **F** über dem
    Pilger, kannst du auch mit **F** oder **Rechtsklick** [parieren und
    kontern](docs/faehigkeiten.md#parade-und-konter). So lenkst du sogar
    Pfeile zum Schützen zurück. **Q** löst die gewählte Fähigkeit aus. **Halte die
    linke Maustaste auf einem Gegner**, um nach jedem Sieg in Zeigerrichtung
-   weiterzukämpfen. Ein kurzer Klick bindet dich an ein Ziel. Erst das letzte
+   weiterzukämpfen. Schon während der Erholung kannst du zum nächsten
+   Gegner laufen. Ein kurzer Klick bindet dich an ein Ziel. Erst das letzte
    gibt den Weg und den Fund frei.
    **Glockenzorn** lädt sich bei acht Siegen mit jeweils höchstens drei
    Sekunden Abstand auf. Drücke **G** oder klicke auf **Glockenzorn**, um
@@ -92,12 +93,12 @@ Ist bereits ein Menü offen, schließt **Esc** zuerst dieses Menü.
    erhalten. Sichtbare Wellen zeigen auch stumm die Richtung der Glocke.
 5. **Besiege das Skelett am Glockenschacht.** Achte auf seine Waffe.
    Beim Zweihänder tritt aus dem Kreis. Beim Speer oder Langbogen
-   weiche seitlich aus der markierten Bahn. Beim letzten Treffer
+   achte auf die Zielrichtung und weiche seitlich aus. Beim letzten Treffer
    [zerfällt das Skelett](docs/skelett.md#zerfall-beim-letzten-treffer).
    Seine Waffe bleibt bei den Knochen liegen. Beute erkennst du am Beutel.
    Die Treppe führt in den Salzstollen zu Grubengnomen und einem Steintroll.
    In großen Hallen beim Grubengnom und beim Vampir rücken jeweils
-   30 Begleiter nach. Weiche bei Pfeilsalven beiden Bahnen aus.
+   30 Begleiter nach. Achte bei Pfeilsalven auf beide Schützen.
    Die Wegweiser nennen das Ziel. Die Karte zeigt die aktuelle Ebene und den Raum.
    In der Glutgießerei entziehen dir Vampire Leben. Am Glockentor kämpfen
    zwei Paare nacheinander. Die [Übersicht der Wachen](docs/gegner.md)

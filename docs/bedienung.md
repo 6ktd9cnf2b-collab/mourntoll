@@ -79,8 +79,9 @@ Durchlauf öffnete die Pause und das Tonmenü, führte ins Gewölbe und legte de
 Glockenbrecher an. In den zwei kleineren Fenstern ging es direkt zurück ins
 Dorf, im großen über alle drei Ebenen bis zum Erzgießer, nach einer Niederlage
 zum Sieg und zurück ins Dorf. Der [Kampftest](../tests/pilgrim.gd) nutzt auch
-beim Boss nur die Aktionen Angreifen und Ausweichen. Die Warnfläche zeigt die
-Form des Angriffs, dazu kommen Text und ein Hinweis auf die Ausweichrichtung.
+beim Boss nur die Aktionen Angreifen und Ausweichen. Beim Rundumschlag
+erscheint ein Warnkreis. Beim geraden Schlag rät der Hinweis rechts unten,
+seitlich auszuweichen.
 
 ## Spieltest ohne Anleitung
 

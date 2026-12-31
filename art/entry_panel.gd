@@ -86,7 +86,8 @@ func visit(mill: bool, completed: bool, freed := false, lesson := "") -> void:
 		_speak("Ivo  ·  Totengräber", [
 			"„Der Eisuhu saß die ganze Nacht auf dem kleinsten Grab.",
 			"Als ich nach ihm sah, war der Reif auf dem Stein geschmolzen.“",
-			"Im Frostchor kannst du erneut gegen seinen Schatten kämpfen."])
+			"Der Reifanker holt dich in Sicherheit." if lesson else "Im Frostchor kannst du erneut gegen seinen Schatten kämpfen."],
+			false, lesson)
 	elif mill:
 		_speak("Jara  ·  Müllerin", [
 			"„Ich habe das Rad gestern angehalten. Das Mehl lief trotzdem weiter.",

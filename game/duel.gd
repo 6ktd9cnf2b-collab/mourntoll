@@ -265,7 +265,7 @@ func _town_step(delta: float) -> void:
 		Village.MILLER, Village.SEXTON:
 			var mill := destination == Village.MILLER
 			var region := Dungeon.Expedition.FEN if mill else Dungeon.Expedition.FROST
-			var lesson := "lure" if mill else ""
+			var lesson := "lure" if mill else "anchor"
 			menu.visit(mill, journey.completed, region in journey.freed, lesson if journey.can_study(lesson) else "")
 		Village.RESIDENT:
 			journey.spoke = true
@@ -490,7 +490,7 @@ func _end_run() -> void:
 	var note := "Zurück im Dorf. Deine Funde sind gesichert."
 	match freed:
 		Dungeon.Expedition.FEN: note = "Moorhirsch frei · Jara lehrt Lockgeläut"
-		Dungeon.Expedition.FROST: note = "Der Eisuhu ist frei. Er wartet im Totengarten."
+		Dungeon.Expedition.FROST: note = "Eisuhu frei · Ivo lehrt den Reifanker"
 		Dungeon.Expedition.GROVE: note = "Der Nachtpfau begleitet jetzt Odo."
 	if freed in [Dungeon.Expedition.FEN, Dungeon.Expedition.FROST] and journey.grove_open():
 		note += " · Odo öffnet den Nachtwald"

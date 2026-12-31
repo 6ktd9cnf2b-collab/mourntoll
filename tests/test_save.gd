@@ -31,6 +31,7 @@ func run(check: Callable) -> void:
 	_bad_records(data, check)
 	_spell_bar(check)
 	_lesson("lure", "fen", check)
+	_lesson("anchor", "frost", check)
 	_files(data, check)
 	_old_levels(data, check)
 	_old_generator(check)

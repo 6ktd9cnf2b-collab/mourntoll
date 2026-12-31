@@ -173,6 +173,9 @@ func _controls(check: Callable) -> void:
 
 func _anchor(check: Callable) -> void:
 	var trip := Journey.new(1873)
+	trip.returned = true
+	trip.freed.append("frost")
+	trip.study("anchor")
 	trip.depart()
 	var run := trip.run
 	run.game = Encounter.new()
@@ -180,7 +183,6 @@ func _anchor(check: Callable) -> void:
 	var origin := Vector2(-3, -1)
 	game.hero_pos = origin
 	game.alert = true
-	run.skills.spells.append("anchor")
 	check.call(run.dodge(Vector2(-3, 2)) and not run.cast_spell("anchor").is_empty()
 		and run.skills.mana == 100, "Kein Setzen während des Spurts")
 	for i in 120:

@@ -202,10 +202,15 @@ func refresh_quick() -> void:
 	for slot in _spells:
 		if slot.id != _journey.skills.spell_at(slot.key):
 			slot.name = "Key%d" % slot.key
+	var remaining := _anchor_time()
 	for slot in _spells:
-		slot.refresh(_journey.skills, _journey.visiting)
+		slot.refresh(_journey.skills, _journey.visiting, remaining)
 	_layout()
 	queue_redraw()
+
+
+func _anchor_time() -> float:
+	return _run.magic.anchor_remaining() if _run else 0.0
 
 
 func block_controls(blocked: bool, assigning := false) -> void:
@@ -307,6 +312,9 @@ func _draw() -> void:
 	if not _journey:
 		return
 	draw_texture_rect(_shade, Rect2(Vector2.ZERO, size), false)
+	for slot in _spells:
+		if slot.id == "anchor":
+			slot.update_anchor(_journey.skills, _anchor_time())
 	_aim.visible = _run != null and not _game.finished() and "wall" in _journey.skills.spell_bar
 	if rejected_wall.is_finite():
 		_invalid_wall()
@@ -441,7 +449,8 @@ func _village() -> void:
 			var jara := "Jara  ·  Lockgeläut" if _journey.can_study("lure") else "Jara  ·  Sprechen"
 			_label(Village.MILLER, Village.landmark(Village.MILLER), jara, PAPER)
 		else:
-			_label(Village.SEXTON, Village.landmark(Village.SEXTON), "Ivo  ·  Sprechen", PAPER)
+			var ivo := "Ivo  ·  Reifanker" if _journey.can_study("anchor") else "Ivo  ·  Sprechen"
+			_label(Village.SEXTON, Village.landmark(Village.SEXTON), ivo, PAPER)
 		return
 	var p := Vector2(size.x - 212, 48)
 	if _journey.visiting:

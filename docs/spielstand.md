@@ -75,7 +75,7 @@ Seit Version 11 enthält `spell_bar` genau vier Zeichenketten für die Tasten
 Kampfzauber sind zulässig, jede ID höchstens einmal. Die Zuordnung von
 Version 10 ergibt sich beim Laden aus den bisherigen Stammplätzen.
 Unterricht setzt die gespeicherte Befreiung des zugehörigen Hüters
-in `freed` voraus (`lure` erfordert `fen`). Das gilt beim Lernen und
+in `freed` voraus (`lure` erfordert `fen`, `anchor` erfordert `frost`). Das gilt beim Lernen und
 beim Laden. Für diese Zauber gibt es keine Bücher.
 
 Ab Version 10 stehen in `spells` zuerst `heal` und `portal`, dann die

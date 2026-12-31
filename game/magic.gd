@@ -60,7 +60,12 @@ func anchor_remaining() -> float:
 	return anchor.duration - anchor.age if anchor else 0.0
 
 
-func clear_anchor() -> void:
+func end_wave() -> void:
+	# Flammen und Geschosse dürfen noch ausklingen, Ziele dieser Welle verfallen.
+	var index := active.find_custom(func(spell): return spell.id == "lure")
+	if index >= 0:
+		_update_lure(active[index], true)
+		active.remove_at(index)
 	var anchor := _anchor()
 	if anchor:
 		active.erase(anchor)
@@ -194,13 +199,6 @@ func _lure(spell: Effect, game: Encounter) -> void:
 		foe.echo = spell.center
 		foe.echo_remaining = spell.duration
 		spell.followers.append(foe)
-
-
-func stop_lure() -> void:
-	var index := active.find_custom(func(spell): return spell.id == "lure")
-	if index >= 0:
-		_update_lure(active[index], true)
-		active.remove_at(index)
 
 
 func _update_lure(spell: Effect, finished: bool) -> void:

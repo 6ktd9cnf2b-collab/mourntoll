@@ -32,6 +32,7 @@ func run(check: Callable) -> void:
 	_frost(check)
 	_anchor(check)
 	_anchor_lifetime(check)
+	_both_lessons(check)
 	_anchor_interactions(check)
 	_portal(check)
 	_save(check)
@@ -398,7 +399,7 @@ func _anchor(check: Callable) -> void:
 	var game := run.game
 	var origin := Vector2(-6, 1)
 	game.hero_pos = origin
-	run.skills.spells.append("anchor")
+	run.skills.learn("anchor", ["frost"])
 	run.skills.mana = 20
 	check.call(not run.cast_spell("anchor").is_empty() and run.skills.mana == 20,
 		"Kein Reifanker außerhalb des Kampfes")
@@ -433,10 +434,36 @@ func _anchor(check: Callable) -> void:
 	check.call(not run.cast_spell("anchor").is_empty(), "Nur eine kostenlose Rückkehr")
 
 
+func _both_lessons(check: Callable) -> void:
+	var trip := Journey.new(13)
+	trip.returned = true
+	trip.freed.assign(["frost", "fen"])
+	trip.study("anchor")
+	trip.study("lure")
+	trip.assign_spell(0, "lure")
+	trip = Checkpoint.decode(Checkpoint.encode(trip))
+	trip.depart()
+	var run := trip.run
+	run.game = _pair()
+	run.game.alert = true
+	var origin := run.game.hero_pos
+	check.call(run.cast_spell(run.skills.spell_at(7)).is_empty()
+		and run.cast_spell(run.skills.spell_at(0)).is_empty() and run.skills.mana == 64,
+		"Beide Unterrichtszauber wirken auf derselben Stelle")
+	run.game.hero_pos += Vector2.DOWN
+	check.call(run.cast_spell("anchor").is_empty() and run.game.hero_pos == origin
+		and run.game.enemies[0].echo == origin and run.magic.active.size() == 1,
+		"Rückkehr lässt Echo und Verfolger bestehen")
+	run.game.hero.take_damage(999)
+	run.advance(Pilgrim.STEP)
+	check.call(not run.game.enemies[0].echo.is_finite() and run.magic.active.is_empty(),
+		"Niederlage löst das verbliebene Echo auf")
+
+
 func _anchor_lifetime(check: Callable) -> void:
 	var run := Descent.new(1873)
 	run.restore(Dungeon.EXIT, [Dungeon.ENTRY, Dungeon.HUB], true, 100)
-	run.skills.spells.append("anchor")
+	run.skills.learn("anchor", ["frost"])
 	var game := run.game
 	game.alert = true
 	run.cast_spell("anchor")
@@ -459,7 +486,7 @@ func _anchor_interactions(check: Callable) -> void:
 	var run := Descent.new(1873)
 	run.depth = 2
 	run.restore(Dungeon.ENTRY, [], true, 100)
-	run.skills.spells.append("anchor")
+	run.skills.learn("anchor", ["frost"])
 	var game := run.game
 	game.alert = true
 	game.hero_pos = Vector2(-2.25, 0)

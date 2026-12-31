@@ -12,6 +12,7 @@ func run(check: Callable) -> void:
 	var tree: SceneTree = Engine.get_main_loop()
 	await _bindings(tree, check)
 	await _lesson(tree, "lure", "fen", Village.MILLER, check)
+	await _lesson(tree, "anchor", "frost", Village.SEXTON, check)
 	var path := "user://test-magic-%d.json" % Time.get_ticks_usec()
 	var scene := _launch(tree, path)
 	scene._new_game()
@@ -84,7 +85,7 @@ func run(check: Callable) -> void:
 		_cast(scene, check)
 		await _wall(scene, check)
 		await _wall_limits(scene, check)
-		_anchor(scene, check)
+		await _anchor(scene, check)
 	scene.sound.stop()
 	scene.free()
 	await tree.process_frame
@@ -430,13 +431,40 @@ func _press(root: Window, key: Key, shift := false) -> void:
 
 
 func _anchor(scene: Duel, check: Callable) -> void:
+	scene._new_game()
+	var trip := scene.journey
+	trip.returned = true
+	trip.freed.append("frost")
+	trip.study("anchor")
+	trip.assign_spell(8, "anchor")
+	trip.depart()
+	scene._start()
+	scene._save()
 	var run := scene.descent
 	run.restore(Dungeon.EXIT, [Dungeon.ENTRY, Dungeon.HUB], true, 100)
-	run.skills.spells.append("anchor")
+	var hud := scene.get_node("HUD")
+	var slot := hud.get_node("Spell_anchor") as Button
 	run.skills.mana = 20
 	scene.game.alert = true
 	scene.game.warden_pos = scene.game.hero_pos + Vector2.UP
-	run.cast_spell("anchor")
+	_press(scene.get_window(), KEY_8)
+	var held := InputEventKey.new()
+	held.keycode = KEY_8
+	held.pressed = true
+	held.echo = true
+	scene.get_window().push_input(held)
+	check.call(run.skills.mana == 0 and run.magic.anchor_remaining() == 3.0
+		and "Zurück · 3,0 s" in slot.accessibility_name and "0 Mana" in slot.accessibility_name,
+		"Die Taste zeigt die kostenlose Rückkehr und ignoriert Wiederholungen")
+	for i in 30:
+		scene._physics_process(Pilgrim.STEP)
+	await _draw(scene.get_tree(), hud)
+	check.call("2,5 s" in slot.accessibility_name, "Die Restzeit folgt der Spielzeit")
+	_click(slot)
+	check.call(run.magic.anchor_remaining() == 0.0 and run.skills.mana == 0
+		and "20 Mana" in slot.accessibility_name, "Klick kehrt auch mit leerem Manavorrat zurück")
+	run.skills.mana = 20
+	_press(scene.get_window(), KEY_8)
 	scene._physics_process(Pilgrim.STEP)
 	var remaining := run.magic.anchor_remaining()
 	check.call(remaining > 0.0 and scene.bursts.mesh.get_surface_count() == 1,
@@ -454,5 +482,6 @@ func _anchor(scene: Duel, check: Callable) -> void:
 	check.call(run.finished() and run.magic.anchor_remaining() == 0.0
 		and not run.cast_spell("anchor").is_empty(), "Tod sperrt die Rückkehr und löscht den Anker")
 	scene._restart()
-	check.call(scene.descent.magic.anchor_remaining() == 0.0 and scene.game.hero.hp > 0,
+	check.call(scene.descent.magic.anchor_remaining() == 0.0 and scene.game.hero.hp > 0
+		and scene.journey.skills.spell_at(8) == "anchor" and "Zurück" not in slot.accessibility_name,
 		"Der Neustart übernimmt kein Bodenzeichen")

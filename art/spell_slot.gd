@@ -14,6 +14,7 @@ var id: String
 var _cost: int
 var _known := false
 var _enough := false
+var _tenths := 0
 
 
 func _init(number: int) -> void:
@@ -28,8 +29,19 @@ func _init(number: int) -> void:
 		panel.border_color = Color("889eca") if state == "normal" else ICE
 
 
-func refresh(skills: Skills, visiting: bool) -> void:
+func _time_left(remaining: float) -> int:
+	# Die Anzeige soll bei 60 Physiktakten auch an exakten Zehnteln umspringen.
+	return ceili(remaining * 10 - 0.00001)
+
+
+func update_anchor(skills: Skills, remaining: float) -> void:
+	if _tenths != _time_left(remaining):
+		refresh(skills, false, remaining)
+
+
+func refresh(skills: Skills, visiting: bool, remaining := 0.0) -> void:
 	id = skills.spell_at(key)
+	_tenths = _time_left(remaining) if id == "anchor" else 0
 	if not id and Spells.KEYS[key] not in skills.spells:
 		id = Spells.KEYS[key]
 	name = "Spell_" + (id if id else str(key))
@@ -40,12 +52,15 @@ func refresh(skills: Skills, visiting: bool) -> void:
 		queue_redraw()
 		return
 	var returning := id == "portal" and visiting
-	_cost = 0 if returning else Spells.COST[id]
+	_cost = 0 if returning or _tenths > 0 else Spells.COST[id]
 	_enough = skills.mana >= _cost
 	var title: String = "Rückkehr durchs Tor" if returning else Spells.NAMES[id]
 	var effect: String = Spells.HINTS[id]
 	if returning:
 		effect = "Zurück an den Ausgangspunkt."
+	elif _tenths > 0:
+		title = "Zurück · %s s" % _countdown()
+		effect = "Zum Reifanker zurückkehren · freie Strecke bis 7 m."
 	elif id == "heal":
 		effect = effect % Spells.HEAL
 	elif id == "wall":
@@ -59,6 +74,10 @@ func refresh(skills: Skills, visiting: bool) -> void:
 	queue_redraw()
 
 
+func _countdown() -> String:
+	return ("%.1f" % (_tenths / 10.0)).replace(".", ",")
+
+
 func _draw() -> void:
 	var font := ThemeDB.fallback_font
 	draw_string(font, Vector2(4, 17), Spells.key_name(key), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Dialog.GOLD)
@@ -69,6 +88,10 @@ func _draw() -> void:
 		_book()
 		return
 	var tint := ICE if _enough else Color("ffad87")
+	if _tenths > 0:
+		draw_string(font, Vector2(16, 17), _countdown(), HORIZONTAL_ALIGNMENT_CENTER, 34, 15, ICE)
+		draw_string(font, Vector2(1, 38), "Zurück", HORIZONTAL_ALIGNMENT_CENTER, 51, 14, CORE)
+		return
 	draw_string(font, Vector2(2, 41), str(_cost) if _enough else "!", HORIZONTAL_ALIGNMENT_CENTER, 18, 13, tint)
 	match id:
 		"fireball":
@@ -94,6 +117,12 @@ func _draw() -> void:
 				draw_line(CENTER, CENTER + ray * 16, ICE, 2, true)
 				for side in [-1, 1]:
 					draw_line(CENTER + ray * 8, CENTER + ray.rotated(side * 0.32) * 13, ICE, 1.5, true)
+		"anchor":
+			var crystal := PackedVector2Array([CENTER + Vector2.UP * 16, CENTER + Vector2.RIGHT * 8,
+				CENTER + Vector2.DOWN * 9, CENTER + Vector2.LEFT * 8, CENTER + Vector2.UP * 16])
+			draw_polyline(crystal, ICE, 2.5, true)
+			draw_line(crystal[0], crystal[2], CORE, 2, true)
+			draw_arc(CENTER, 14, 0.25, PI - 0.25, 16, ICE, 2.5, true)
 		"lure":
 			for radius in [7, 11, 15]:
 				draw_arc(CENTER, radius, -2.7, -0.44, 20, CORE, 2, true)

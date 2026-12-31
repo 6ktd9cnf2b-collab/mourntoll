@@ -87,7 +87,7 @@ func _init(value: int, carried := Inventory.new(), learned := Skills.new(),
 
 func _enter(index: int, spawn: Vector2, hero: Fighter) -> void:
 	if magic:
-		magic.stop_lure()
+		magic.end_wave()
 	current = index
 	hazard = null
 	game = Encounter.new(plan.room(index), hero)
@@ -354,6 +354,7 @@ func _has_space(point: Vector2, occupied: Array) -> bool:
 
 func advance(delta: float) -> void:
 	if finished():
+		magic.end_wave()
 		return
 	if _delay > 0.0:
 		game.advance(delta)
@@ -383,8 +384,7 @@ func advance(delta: float) -> void:
 	if game.hero.hp < before:
 		guardian_bonus = 0
 	if game.hero.hp == 0:
-		magic.stop_lure()
-		magic.clear_anchor()
+		magic.end_wave()
 		ended.emit()
 	elif fighting and not guarded():
 		_finish_wave()
@@ -459,8 +459,7 @@ func cast() -> String:
 
 
 func _finish_wave() -> void:
-	magic.stop_lure()
-	magic.clear_anchor()
+	magic.end_wave()
 	hazard = null
 	if channel:
 		channel.quench()

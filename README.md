@@ -68,6 +68,7 @@ und nach der regulären Heimkehr wieder ändern.
 | **H** | Heilung | 18 | Stellt bis zu 40 Leben wieder her. |
 | **P** | Tor ins Dorf | 15 | Öffnet außerhalb eines laufenden Kampfes den Weg zum Dorfbrunnen. Der Rückweg ist kostenlos. |
 | Frei wählbar | [Lockgeläut](docs/gegner.md#lockgeläut) | 16 | Jara lehrt dich nach der Rettung des Moorhirschs, bis zu drei Verfolger abzulenken. |
+| Frei wählbar | [Reifanker](docs/faehigkeiten.md#reifanker) | 20 | Ivo lehrt dich nach der Rettung des Eisuhus, einen Rückweg für drei Sekunden zu markieren. |
 
 Feuerball und Flammenwand zielen während eines Angriffs auf den gewählten
 Gegner. Sonst wählen sie den nächsten sichtbaren Gegner in bis zu 12 m

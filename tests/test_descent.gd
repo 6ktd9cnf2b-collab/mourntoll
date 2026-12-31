@@ -11,6 +11,7 @@ const Checkpoint = preload("res://game/checkpoint.gd")
 
 func run(check: Callable) -> void:
 	_contracts(check)
+	_return_route(check)
 	_full_bag(check)
 	var trip := Journey.new(1873)
 	trip.depart()
@@ -184,6 +185,30 @@ func _contracts(check: Callable) -> void:
 		and loaded.inventory.bag.keys()[0].title == "Blutguss", "Bei der Treppe nur einmal abholen")
 	loaded.depart()
 	check.call(loaded.run.completed and not loaded.run.contract, "Freier Abstieg mit stiller Glocke")
+
+
+func _return_route(check: Callable) -> void:
+	var trip := Journey.new(1873)
+	trip.completed = true
+	trip.returned = true
+	trip.accept("recover")
+	var run := trip.run
+	for floor_state in run.floors:
+		floor_state.visited.assign([Dungeon.ENTRY, Dungeon.HUB, Dungeon.EXIT])
+	run.depth = 2
+	run.restore(Dungeon.HUB, [Dungeon.ENTRY, Dungeon.HUB], false, 100)
+	check.call(run.guide() == Dungeon.CACHE and Pilgrim.visit(run, run.guide()) and run.recover(),
+		"Die Bergung führt zum Umweg statt zur Torwache")
+	_wait(run)
+	trip.inventory.gold = trip.inventory.MAX_GOLD - 1
+	for target in [Dungeon.HUB, Dungeon.ENTRY, Descent.UP, Dungeon.HUB, Dungeon.ENTRY,
+			Descent.UP, Dungeon.HUB, Dungeon.ENTRY, Descent.HOME]:
+		check.call(run.guide() == target and target in run.connections() and Pilgrim.visit(run, target),
+			"Das Licht führt nach der Bergung über besuchte Räume heim · %d" % target)
+	check.call(Dungeon.EXIT not in run.floors.back().visited, "Die Bergung braucht keinen Kampf am Tor")
+	trip.return_home()
+	check.call(not trip.run and trip.inventory.gold == trip.inventory.MAX_GOLD,
+		"Auch an der Goldgrenze bleibt die Heimkehr möglich")
 
 
 func _wait(run: Descent) -> void:

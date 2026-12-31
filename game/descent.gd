@@ -289,6 +289,20 @@ func apply_gear() -> void:
 	inventory.apply_to(game.hero)
 
 
+func guide() -> int:
+	# Heimweg nach der Bergung über die bereits geräumte Hauptachse.
+	# Die Treppe zum nächsten Stockwerk bleibt unabhängig davon offen.
+	if contract and contract.id == Contract.RECOVER:
+		if contract.done:
+			match current:
+				Dungeon.CACHE, Dungeon.EXIT: return Dungeon.HUB
+				Dungeon.HUB: return Dungeon.ENTRY
+				Dungeon.ENTRY: return UP if depth > 0 else HOME
+		elif depth == DEPTHS - 1 and current == Dungeon.HUB:
+			return Dungeon.CACHE
+	return forward()
+
+
 func forward() -> int:
 	if plan.passages and current not in [Dungeon.ENTRY, Dungeon.EXIT, Dungeon.CHAMBER]:
 		return plan.passages.forward(current)

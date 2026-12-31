@@ -62,7 +62,7 @@ Version 6 und beschädigte Einträge.
 
 ## Aufträge nach dem Sieg
 
-Nach dem ersten Sieg wählst du an der Treppe aus drei Möglichkeiten.
+Nach dem ersten Sieg bietet die Treppe zwei Aufträge und den freien Abstieg.
 **Esc** bringt dich ohne Entscheidung zurück auf den Dorfplatz.
 
 | Wahl | Ziel | Chance bei erfolgreicher Heimkehr |
@@ -92,6 +92,21 @@ Das Tor mit **P** unterbricht einen Auftrag. Wer vor Erreichen des Ziels
 regulär heimkehrt, gibt ihn auf und behält die normalen Funde. **R** nach
 einer Niederlage startet die Begegnung erneut mit der ersten Gruppe.
 Der Erzgießer bleibt besiegt und die Glocke schweigt.
+
+### Vergleich mit der bisherigen Demo
+
+Für den Spieltest dieselben Personen in beiden Fassungen beobachten.
+Die Reihenfolge pro Person wechseln. Jeweils eine eigene Kopie desselben
+abgeschlossenen Profils aus Version 15 verwenden. Nach der Heimkehr
+fünf Minuten zur freien Verfügung lassen, ohne einen neuen Abstieg oder
+die Aufträge vorzuschlagen.
+
+Je Durchgang festhalten, ob die Person erneut hinabsteigt, welchen Weg
+und welches Risiko sie wählt, ob sie ihre Fähigkeiten oder Ausrüstung
+wechselt und wo sie Hilfe braucht. Auch ein Abbruch ist ein Ergebnis.
+Erst danach nach den Gründen fragen. Für Kampfgefühl, Lesbarkeit,
+Atmosphäre und Lust auf einen weiteren Abstieg jeweils die bevorzugte
+Fassung oder Gleichstand sowie eine konkrete Spielsituation notieren.
 
 ## Aufbau und lokale Prüfung
 

@@ -443,6 +443,7 @@ func _read_inscription(id: String) -> void:
 func _recovered() -> void:
 	if is_instance_valid(mold):
 		mold.queue_free()
+	$Crypt.guide_to(descent.threshold(descent.guide()))
 	$HUD.notice("Gussform geborgen · Bring sie zurück ins Dorf.", 4200)
 	_save()
 
@@ -520,7 +521,7 @@ func _enter_room() -> void:
 		$HUD.notice("Ersatzplan für Seed %d auf Ebene %d" % [journey.seed_value, descent.depth + 1])
 	_announce_defense()
 	var silence := chamber or journey.completed
-	var threshold := descent.threshold(descent.forward())
+	var threshold := descent.threshold(descent.guide())
 	$Crypt.guide_to(threshold)
 	var source := Vector2.INF if silence else threshold
 	sound.enter_room(source, 3 if chamber and not descent.completed else descent.depth, plan.expedition)

@@ -653,7 +653,7 @@ func _waves(source: Vector2) -> void:
 
 
 func _landmarks() -> void:
-	var forward := _run.forward()
+	var forward := _run.guide()
 	if _run.mold.is_finite():
 		_label(Descent.MOLD, _run.mold, "Gussform bergen  [E]", GOLD)
 	if not _run.completed:
@@ -706,7 +706,10 @@ func _landmarks() -> void:
 			_label(forward, _run.threshold(forward), action, GOLD)
 		for index in _run.connections():
 			var text := _destination(index)
-			if index == Dungeon.CACHE and index not in _run.visited and not _run.plan.mill:
+			if (index == Dungeon.CACHE and _run.contract and _run.contract.id == Descent.Contract.RECOVER
+					and not _run.contract.done and _run.depth == Descent.DEPTHS - 1):
+				text += "  ·  Gussform"
+			elif index == Dungeon.CACHE and index not in _run.visited and not _run.plan.mill:
 				text += "  ·  Rüstung" if _run.plan.expedition.is_empty() else "  ·  Schutz"
 			if _run.plan.passages and index == Dungeon.EXIT and index not in _run.visited:
 				text += "  ·  Wachen"

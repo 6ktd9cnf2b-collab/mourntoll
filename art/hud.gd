@@ -796,6 +796,11 @@ func _combat_tip(right: Vector2) -> void:
 		_text(right, "Verstärkung naht", 19, GOLD)
 		return
 	for foe in _game.enemies:
+		if foe.aftershock > 0.0 and foe.fighter.phase != Fighter.Phase.WINDUP:
+			var time := ("%.1f" % (ceilf(foe.aftershock * 10) / 10)).replace(".", ",")
+			_text(right, "2 · Nachschlag in %s s" % time, 18, GOLD)
+			_text(right + Vector2(0, 26), _escape_hint(foe), 18, PAPER)
+			return
 		if foe.volley and foe.fighter.phase == Fighter.Phase.WINDUP:
 			_text(right, "Pfeilsalve", 18, GOLD)
 			_text(right + Vector2(0, 26), "Weiche beiden Pfeilen seitlich aus.", 18, PAPER)
@@ -823,7 +828,10 @@ func _combat_tip(right: Vector2) -> void:
 				hint = "Parade verpasst · Ausweichen!"
 			elif foe.parry_open():
 				hint = "Jetzt parieren!  [F] / Rechtsklick"
-		_text(right, Enemy.NAMES[foe.kind] + " holt aus", 18, GOLD)
+		var title: String = Enemy.NAMES[foe.kind] + " holt aus"
+		if foe.aftershock > 0.0:
+			title = "1 · Angriff    2 · " + ("Kreis" if foe.resonance == "step" else "Ring")
+		_text(right, title, 18, GOLD)
 		_text(right + Vector2(0, 26), hint, 18, PAPER)
 		return
 	if _game.hero.counter:
@@ -844,8 +852,17 @@ func _combat_tip(right: Vector2) -> void:
 		_text(right, "Kantor schützt den Gnom", 18, GOLD)
 		_text(right + Vector2(0, 26), "Trenne sie an einem Pfeiler.", 17, PAPER)
 		return
+	var guard := _game.enemies[0]
+	if guard.fighter.hp > 0 and not guard.resonance.is_empty():
+		_text(right, "Nach dem Angriff", 18, GOLD)
+		_text(right + Vector2(0, 26), _escape_hint(guard), 18, PAPER)
+		return
 	_text(right, "Gegner zum Angriff anklicken", 18, PAPER)
 	_text(right + Vector2(0, 26), "Boden zum Ausweichen · [F] Parade", 17, PAPER)
+
+
+func _escape_hint(foe: Enemy) -> String:
+	return "Verlasse den markierten Kreis!" if foe.resonance == "step" else "In die Mitte oder aus dem Ring!"
 
 
 func _parry_hint(right: Vector2, foe: Enemy) -> void:
@@ -1010,6 +1027,9 @@ func _enemy() -> void:
 					message = "Parade"
 				elif not foe.parry_attempted and foe.parry_open():
 					message = "Parade  [F]"
+		elif foe.aftershock > 0.0:
+			message = "Nachschlag!"
+			color = GOLD
 		elif enemy.phase == Fighter.Phase.RECOVERY:
 			message = "Erschöpft"
 			color = MINT
@@ -1019,6 +1039,14 @@ func _enemy() -> void:
 		_health(p, 154, 9, enemy, BLOOD)
 		if i in _run.magic.frost.targets:
 			_frost_mark(p + Vector2.LEFT * 94)
+		if not foe.resonance.is_empty():
+			var badge := p + Vector2.RIGHT * 94
+			draw_circle(badge, 13, INK)
+			draw_circle(badge, 10, PAPER, false, 2, true)
+			if foe.resonance == "step":
+				draw_circle(badge, 6, PAPER)
+			else:
+				draw_circle(badge, 6, PAPER, false, 2, true)
 		_text(p + Vector2(0, -12), _enemy_score(foe), 15, PAPER)
 
 
@@ -1039,6 +1067,8 @@ func _chant_thread() -> PackedVector2Array:
 
 func _enemy_score(foe: Enemy) -> String:
 	var score := _score(foe.fighter)
+	if not foe.resonance.is_empty():
+		return ("Schrittfänger" if foe.resonance == "step" else "Hohlklang") + "   ·   " + score
 	if _game.sentries:
 		return ("Wartet" if foe.waiting else "Alarm") + "   ·   " + score
 	if foe.fighter.is_protected():

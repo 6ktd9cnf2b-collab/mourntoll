@@ -190,7 +190,9 @@ Ist bereits ein Menü offen, schließt **Esc** zuerst dieses Menü.
    den Rost und geh seitlich aus dem schraffierten Streifen.
    Am Glockentor kämpfen zwei Paare nacheinander. Die
    [Übersicht der Wachen](docs/gegner.md) zeigt dir, wie du ihren
-   Angriffen ausweichst.
+   Angriffen ausweichst. Nach Abschluss des Hauptauftrags warnt bei neuen
+   Abstiegen ein Punkt oder Doppelring vor dem [Nachschlag der ersten
+   Skelettwache](docs/gegner.md#der-nachschlag-am-glockentor).
 6. **Betritt die Glockenkammer.** Wenn die Glocke ausschlägt, verlasse
    den Kreis oder weiche der geraden Schlagbahn seitlich aus. Klicke in
    der Erholung wieder auf den Erzgießer. Nach dem Sieg erhältst du

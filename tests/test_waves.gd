@@ -27,6 +27,7 @@ func run(check: Callable) -> void:
 	_skeletons(check)
 	_gate_guards(check)
 	_escape(check)
+	_gate_timing(check)
 	for veteran in [false, true]:
 		var trip := Journey.new(1874)
 		trip.returned = veteran
@@ -515,6 +516,11 @@ func _gate(value: int, completed: bool, generator := Dungeon.VERSION) -> Journey
 	return trip
 
 
+func _roll(run: Descent) -> Array:
+	var item := run._reward()
+	return [item.id, item.affix, item.bonus] if item else []
+
+
 func _gate_guards(check: Callable) -> void:
 	var variants := {}
 	for value in 128:
@@ -522,7 +528,7 @@ func _gate_guards(check: Callable) -> void:
 		var trip := _gate(value, true)
 		var run := trip.run
 		var guard := run.game.enemies[0]
-		var form: Variant = guard.get("resonance")
+		var form := guard.resonance
 		if form not in ["step", "hollow"]:
 			check.call(false, "Die erste Wache am Glockentor trägt eine Eigenschaft")
 			return
@@ -532,8 +538,7 @@ func _gate_guards(check: Callable) -> void:
 			"Nur die erste Skelettwache nach dem Abschluss ändert sich · %d" % value)
 		var loaded := Checkpoint.decode(Checkpoint.encode(trip))
 		check.call(loaded and loaded.run.game.enemies[0].resonance == form
-			and loaded.run._reward().title == first._reward().title
-			and run._reward().bonus == first._reward().bonus,
+			and _roll(loaded.run) == _roll(first) and _roll(run) == _roll(first),
 			"Laden erhält die Eigenschaft und den ursprünglichen Beutewurf · %d" % value)
 		run._wave = 1
 		run._setup_wave()
@@ -555,9 +560,6 @@ func _escape(check: Callable) -> void:
 		var run := _gate(value, true).run
 		var game := run.game
 		var foe := game.enemies[0]
-		if not foe.get("resonance"):
-			check.call(false, "Keine Eigenschaft für den Ausweichtest")
-			return
 		game.hero_pos = Vector2.UP * 1.7
 		foe.pos = Vector2.ZERO
 		run.advance(foe.fighter.windup)
@@ -569,3 +571,23 @@ func _escape(check: Callable) -> void:
 			run.advance(Pilgrim.STEP)
 		check.call(game.hero_pos.is_equal_approx(exit) and game.hero.hp == hp and foe.aftershock == 0.0,
 			"Die Eisenwacht erreicht zu Fuß den sicheren Ort · %d" % value)
+
+
+func _gate_timing(check: Callable) -> void:
+	for value in [1872, 1873]:
+		var run := _gate(value, true).run
+		var game := run.game
+		game.hero_pos = Vector2.UP * 1.7
+		game.warden_pos = Vector2.ZERO
+		run.advance(game.warden.windup + 0.84)
+		var hp := game.hero.hp
+		var exit := Vector2.UP * 3.2
+		run.move_to(exit)
+		run.advance(0.5)
+		check.call(game.hero.hp == hp - 9 and game.hero_pos.is_equal_approx(exit),
+			"Zehn Millisekunden vor dem Nachschlag ist der Laufbefehl zu spät")
+		run = _gate(value, true).run
+		var gold := run.inventory.gold
+		check.call(Pilgrim.fight(run) and run.inventory.gold == gold + 16 and run.skills.xp == 100
+			and Pilgrim.visit(run, Dungeon.CHAMBER) and run.completed and not run.guarded(),
+			"Eine Raumprämie für beide Paare, der Erzgießer bleibt besiegt")

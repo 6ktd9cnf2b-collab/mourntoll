@@ -22,6 +22,7 @@ uniform vec4 blocks[MAX_BLOCKS];
 uniform int block_count;
 uniform bool trap;
 uniform bool warded;
+uniform bool delayed;
 uniform float wall_margin;
 uniform vec2 wall_half;
 varying vec2 point;
@@ -87,6 +88,19 @@ void fragment() {
 	float pulse = 1.0 - smoothstep(0.02, 0.02 + aa, abs(pos - front));
 	float highlight = max(max(marks, rim), pulse * 0.8);
 	float fill = 0.2 + 0.3 * step(pos, front);
+	if (delayed) {
+		// Unterbrochener Saum und Schraffur trennen den Nachschlag
+		// auch in Graustufen vom durchgehenden ersten Schlagkreis.
+		float angle = atan(point.y, point.x + 0.00001);
+		float dash = step(0.3, fract(angle * (24.0 / TAU)));
+		float hatch = abs(fract((point.x + point.y) * 2.4) - 0.5);
+		rim = 1.0 - smoothstep(0.09, 0.09 + aa, inside);
+		fill = 0.12 + 0.3 * step(pos, front);
+		highlight = max(rim * dash, (1.0 - smoothstep(0.02, 0.12, hatch)) * 0.48);
+		if (charge > 0.0) {
+			highlight = max(highlight, pulse);
+		}
+	}
 	if (wall_margin > 0.0) {
 		highlight = max(rim, 1.0 - smoothstep(0.08, 0.08 + aa, length(point)));
 		fill = 0.32;
@@ -169,8 +183,9 @@ func preview_wall(center: Vector2, axis: Vector2) -> void:
 
 
 func update_area(center: Vector2, radius: float, inner: float, line: bool, end: Vector2,
-		charge: float, height: float, attacker := Vector2.ZERO) -> void:
+		charge: float, height: float, attacker := Vector2.ZERO, delayed := false) -> void:
 	_material.set_shader_parameter("attacker", attacker)
+	_material.set_shader_parameter("delayed", delayed)
 	var span := end - center if line else Vector2.ZERO
 	var middle := center + span * 0.5
 	position = Vector3(middle.x, height + (0.12 if height > 0 else 0.025), middle.y)

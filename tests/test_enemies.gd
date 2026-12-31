@@ -380,7 +380,7 @@ func _chant_areas(check: Callable) -> void:
 func _gate_pair(kind: String, resonance: String) -> Encounter:
 	var game := _duel(kind)
 	game.hero_pos = Vector2(-1.7, 1)
-	game.enemies[0].set("resonance", resonance)
+	game.enemies[0].resonance = resonance
 	game._add_enemy("gnome", game.hero_pos + Vector2.UP)
 	return game
 
@@ -439,5 +439,5 @@ func _cancellations(check: Callable) -> void:
 				guard.fighter.take_damage(100)
 			var hp := game.hero.hp
 			guard.advance_attack(2.0, game.hero, game.hero_pos, game.room)
-			check.call(game.hero.hp == hp and guard.get("aftershock") == 0.0,
+			check.call(game.hero.hp == hp and guard.aftershock == 0.0,
 				"Warnung und Nachschlag entfallen · %s · %s" % [kind, action])

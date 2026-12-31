@@ -36,6 +36,8 @@ const SPEED := {
 	"boss": 2.4, "stag": 3.2, "owl": 2.55, "moth": 2.9,
 }
 const STOMP := 2.18
+const AFTERSHOCK_DELAY := 0.85
+const AFTERSHOCK_DAMAGE := 9
 const CHANT_REACH := 6.0
 const DRAIN := 10
 const PARRY_WINDOW := 0.32
@@ -44,6 +46,7 @@ const SPEARS := ["lancer", "skeleton_pike"]
 const BLADES := ["skeleton_sword", "gnome"]
 
 signal struck(attacker)
+signal ground_breaks(attacker)
 
 var kind: String
 var fighter: Fighter
@@ -68,6 +71,22 @@ var rushed := false
 var volley := false
 var aim: Vector2
 var center: Vector2
+var resonance := ""
+var shock_center: Vector2:
+	get: return aim if resonance == "step" else center
+var shock_radius: float:
+	get: return 1.3 if resonance == "step" else 3.0
+var shock_inner: float:
+	get: return 0.0 if resonance == "step" else 1.5
+var aftershock := 0.0:
+	get:
+		if resonance.is_empty() or fighter.hp == 0:
+			return 0.0
+		# Beim Ausholen hängt die Vorschau am Hauptschlag. Eine Unterbrechung
+		# löscht sie sofort. Erst der ausgeführte Schlag startet die eigene Frist.
+		if fighter.phase == Fighter.Phase.WINDUP:
+			return (1.0 - fighter.progress()) * fighter.windup + AFTERSHOCK_DELAY
+		return aftershock
 var end: Vector2
 var radius: float
 var inner := 0.0
@@ -126,7 +145,7 @@ func can_follow_echo(distance: float) -> bool:
 
 
 func begin_attack(target: Vector2, goal: Vector2, room: Room) -> void:
-	if not fighter.begin_attack():
+	if aftershock > 0.0 or not fighter.begin_attack():
 		return
 	# Die Warnung bleibt bis zum Treffer fest in der Welt.
 	parry_attempted = false
@@ -182,6 +201,7 @@ func parry_open() -> bool:
 func advance_attack(delta: float, hero: Fighter, point: Vector2, room: Room, guarded := false) -> bool:
 	var hits := threatens(point, room)
 	var winding_up := fighter.phase == Fighter.Phase.WINDUP
+	var pending := aftershock
 	var before := hero.hp
 	fighter.advance_attack(delta, hero, hits and not guarded)
 	if winding_up and fighter.phase != Fighter.Phase.WINDUP:
@@ -191,7 +211,17 @@ func advance_attack(delta: float, hero: Fighter, point: Vector2, room: Room, gua
 		struck.emit(self)
 	if kind == "vampire" and hero.hp < before:
 		fighter.hp = mini(fighter.max_hp, fighter.hp + mini(DRAIN, before - hero.hp))
-	return guarded and hits and fighter.phase != Fighter.Phase.WINDUP
+	var parried := guarded and hits and fighter.phase != Fighter.Phase.WINDUP
+	if pending > 0.0 and not parried and fighter.phase != Fighter.Phase.WINDUP:
+		aftershock = maxf(0.0, pending - delta)
+		if is_zero_approx(aftershock):
+			aftershock = 0.0
+			var distance := point.distance_to(shock_center)
+			if (distance >= shock_inner or is_equal_approx(distance, shock_inner)) and (
+					distance <= shock_radius or is_equal_approx(distance, shock_radius)) and room.clear(shock_center, point):
+				hero.take_damage(AFTERSHOCK_DAMAGE)
+			ground_breaks.emit(self)
+	return parried
 
 
 func _line_end(room: Room, length: float) -> Vector2:

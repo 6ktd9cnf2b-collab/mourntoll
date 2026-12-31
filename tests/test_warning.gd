@@ -176,25 +176,28 @@ func _gate_scene(check: Callable) -> void:
 	scene._begin()
 	scene._save()
 	var rolled := run._reward()
-	var form: Variant = run.game.enemies[0].get("resonance")
+	var form := run.game.enemies[0].resonance
 	run.game.hero.take_damage(100)
 	var key := InputEventKey.new()
 	key.pressed = true
 	key.keycode = KEY_R
 	scene._input(key)
 	run = scene.descent
-	check.call(form != null and run.game.enemies[0].resonance == form
-		and run._reward().title == rolled.title and run._reward().bonus == rolled.bonus,
+	var restored := run._reward()
+	var same_loot := (rolled == null and restored == null) or (
+		rolled and restored and restored.id == rolled.id and restored.bonus == rolled.bonus)
+	check.call(not form.is_empty() and run.game.enemies[0].resonance == form and same_loot,
 		"R holt dieselbe Eigenschaft und Beute zurück")
 	var hud := scene.get_node("HUD")
 	for kind in Descent.SKELETONS:
 		for variant in ["step", "hollow"]:
 			var game := run.game
 			game.setup([kind], Vector2.ZERO)
+			game.hero.hp = game.hero.max_hp
 			var guard := game.enemies[0]
 			game.hero_pos = Vector2.LEFT * 1.7
 			guard.pos = Vector2.ZERO
-			guard.set("resonance", variant)
+			guard.resonance = variant
 			scene._spawn()
 			var title := "Schrittfänger" if variant == "step" else "Hohlklang"
 			check.call(hud._enemy_score(guard).contains(title), "Eigenschaft schon vor dem Angriff · " + title)
@@ -211,6 +214,11 @@ func _gate_scene(check: Callable) -> void:
 				and area._material.get_shader_parameter("delayed") == true,
 				"Getrenntes Bodenzeichen beim Ausholen · %s · %s" % [kind, title])
 			scene._physics_process(guard.fighter.windup)
+			var pending := guard.aftershock
+			scene._open_pause()
+			scene._physics_process(2.0)
+			scene.pause_menu.close()
+			check.call(guard.aftershock == pending, "Pause hält auch den Nachschlag an")
 			scene._physics_process(0.35)
 			check.call(not scene.threat.visible and area.visible and area.position == fixed
 				and area._material.get_shader_parameter("charge") > 0.5

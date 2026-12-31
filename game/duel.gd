@@ -325,6 +325,14 @@ func _erupt(hazard: Descent.Hazard) -> void:
 			bursts.add("ice" if hazard.line else "thorn", _world(at), Vector3(ray.x, 0, ray.y), 0.57)
 
 
+func _ground_breaks(foe: Enemy) -> void:
+	for i in 12:
+		var ray := Vector2.from_angle(2.4 * i)
+		var point := foe.shock_center + ray * lerpf(foe.shock_inner, foe.shock_radius, (i % 5 + 1) / 6.0)
+		if game.room.walkable(point) and game.room.clear(foe.shock_center, point):
+			bursts.add("chips", _world(point), Vector3(ray.x, 0, ray.y) * 0.3, 0.37)
+
+
 func _guardian_impact(foe: Enemy) -> void:
 	var ice := foe.kind == "owl"
 	sound.play(&"heavy", foe.center)
@@ -463,6 +471,8 @@ func _add_figures() -> void:
 		var foe := game.enemies[_figures.size()]
 		if foe.kind in ["stag", "owl", "moth"] and not foe.struck.is_connected(_guardian_impact):
 			foe.struck.connect(_guardian_impact)
+		if not foe.resonance.is_empty() and not foe.ground_breaks.is_connected(_ground_breaks):
+			foe.ground_breaks.connect(_ground_breaks)
 		var figure := Figure.new(true, foe.kind, game.horde)
 		figure.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_ON
 		if foe.emergence > 0.0:
@@ -1283,6 +1293,12 @@ func _update_marks() -> void:
 		for foe in game.enemies:
 			if foe.fighter.phase == Fighter.Phase.WINDUP and not foe.volley:
 				active = foe
+			if foe.aftershock > 0.0:
+				var progress := maxf(0.0, 1.0 - foe.aftershock / Enemy.AFTERSHOCK_DELAY)
+				var center := foe.shock_center
+				volley.show()
+				volley.update_area(center, foe.shock_radius, foe.shock_inner, false, center,
+					progress, 0.0, center, true)
 	if active and active != _warning:
 		sound.play(&"warn", active.pos)
 		if active.kind == "boss":

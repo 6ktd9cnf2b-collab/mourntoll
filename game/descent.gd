@@ -139,6 +139,11 @@ func _setup_wave(formation: Array = []) -> void:
 	if not plan.expedition.is_empty():
 		hazard = Hazard.new(plan.expedition)
 		return
+	if completed and plan.version >= 5 and depth == DEPTHS - 1 and current == Dungeon.EXIT and _wave == 0:
+		# Ein eigener Wurf auf der letzten Ebene lässt Waffenfolge und Beute unverändert.
+		var rng := RandomNumberGenerator.new()
+		rng.seed = plan.seed_value * 37 + 641
+		game.enemies[0].resonance = "step" if rng.randi() % 2 == 0 else "hollow"
 	if not game.room.hall:
 		return
 	if game.horde:
@@ -373,12 +378,13 @@ func advance(delta: float) -> void:
 	skills.advance(delta)
 	var fighting := guarded()
 	var before := game.hero.hp
-	if channel and channel.warning and delta > channel.remaining:
-		# Für den Guss zählt die Position am Ende der Warnung, nicht am Ende des Frames.
-		var rest := delta - channel.remaining
-		_combat_step(channel.remaining)
+	var deadline := channel.remaining if channel and channel.warning else game.enemies[0].aftershock
+	if deadline > 0.0 and delta > deadline:
+		# Für Guss und Nachschlag zählt die Position am Ende der Warnung, nicht am Frame-Ende.
+		var rest := delta - deadline
+		_combat_step(deadline)
 		if not finished() and guarded() and not is_zero_approx(rest):
-			_after_pour(rest)
+			_resume_combat(rest)
 	else:
 		_combat_step(delta)
 	# Treffer durch Hüter und Falle zählen auch nach einer späteren Heilung.
@@ -411,7 +417,7 @@ func _combat_step(delta: float) -> void:
 			channel.quench()
 
 
-func _after_pour(rest: float) -> void:
+func _resume_combat(rest: float) -> void:
 	# Die Szene verarbeitet Treffer beider Teilschritte erst am Frame-Ende.
 	var strikes := game.hits.duplicate()
 	var spells := magic.hits.duplicate()

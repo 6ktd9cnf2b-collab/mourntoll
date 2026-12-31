@@ -53,6 +53,32 @@ Trifft ein Hieb beide, zählt der Schutz zu Beginn des Treffers.
 Erst nach beiden Siegen erscheint der Magier mit dem Buch der Flammenwand.
 Im Frostchor hat der Kantor keinen Begleiter.
 
+## Der Nachschlag am Glockentor
+
+Nach dem Sieg über den Erzgießer trägt die Skelettwache des ersten
+Paars am Glockentor bei neuen Abstiegen eine von zwei Eigenschaften.
+Achte schon am Eingang auf den Namen und das Zeichen am Lebensbalken.
+Die Waffe verrät dir den ersten Angriff. Der gestrichelte Rand und die
+Schraffur am Boden zeigen beim Ausholen bereits den zweiten.
+
+- **Schrittfänger** erkennst du am gefüllten Punkt. Die Wache merkt sich
+  deinen Standort beim Ausholen. Geh mehr als **1,3 m** von dort weg.
+- **Hohlklang** erkennst du am Doppelring. Der Ring bleibt am ursprünglichen
+  Standort der Wache, auch wenn sie sich bewegt. Lauf nach dem ersten
+  Angriff in die sichere Mitte oder ganz hinaus. Von **1,5 m bis 3 m**
+  Abstand trifft dich der Ring, auch auf seinen Rändern.
+
+Nach dem Schlag, Stoß oder Schuss hast du **0,85 Sekunden** Zeit.
+Der Lichtsaum wandert zum äußeren Rand und rechts unten läuft die Zeit
+ab. Dann bricht der Boden einmal auf und trifft für **9 Schaden**.
+Auch nach einem Fehlschlag folgt der Nachschlag. Pariere den Angriff,
+unterbrich das Ausholen oder besiege die Wache, um ihn ganz zu verhindern.
+Der Grubengnom greift erst wieder an, wenn die Warnung vorbei ist.
+
+**R** und das Laden behalten Eigenschaft, Waffenfolge und Beutewurf bei.
+Für die beiden Paare gibt es zusammen eine Raumprämie. Der Erzgießer
+bleibt besiegt und die Glocke schweigt.
+
 ## Angriffe und Ausweichwege
 
 Die Angriffe der ersten sechs Wachen in der Tabelle kannst du auch
@@ -128,6 +154,20 @@ einen Hetzer auf dem Rost halten, während du selbst die Rinne verlässt.
 Dem Blutkreis des Vampirs musst du weiter ausweichen.
 
 ## Herkunft und Prüfung
+
+Für das Glockentor prüfen die [Wellentests](../tests/test_waves.gd) die
+Reiseseeds 0 bis 127, beide Eigenschaften mit allen drei Skelettwaffen
+und den Ausweichweg der Eisenwacht ohne Spurt. Die [Gegnertests](../tests/test_enemies.gd)
+decken Radien, Trefferzeit und Abbruch ab. Der [Szenentest](../tests/test_warning.gd)
+prüft die zweite Warnung, Pause und Neustart.
+
+In einer stummen Metal-Probe unter Godot 4.8 besiegte die Eisenwacht bei
+1280 × 800 und 960 × 540 mit Startwaffe und simulierten Mausklicks beide
+Paare. Beim ersten Hohlklang (Seed 1872) lief sie in die Mitte. Spätere
+Ringe trafen sie dreimal für je 9 Schaden. Beim Schrittfänger (Seed 1873)
+verließ sie den Kreis und blieb unverletzt. In beiden Fällen gab es
+16 Gold und 100 EP. In Graustufen blieben die beiden Zeichen und die
+Schraffur vom durchgehenden Rand des ersten Hiebs unterscheidbar.
 
 Die [Zaubertests](../tests/test_magic.gd) prüfen Reichweite, Kosten und
 Zeitgrenze des Lockgeläuts. Die [Kampftests](../tests/test_encounter.gd)

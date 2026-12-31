@@ -414,7 +414,7 @@ func _prepare_enemies(delta: float) -> void:
 				_wake(i)
 		elif distance <= ALERT_DISTANCE:
 			alert = true
-		if enemy.fighter.phase == Fighter.Phase.WINDUP:
+		if enemy.fighter.phase == Fighter.Phase.WINDUP or enemy.aftershock > 0.0:
 			can_attack = false
 		# Zwischen zwei Angriffen der Horde bleibt Zeit für einen Konter.
 		if horde and enemy.fighter.phase == Fighter.Phase.RECOVERY:
@@ -459,7 +459,9 @@ func _prepare_enemies(delta: float) -> void:
 			if horde and enemy.kind in Enemy.BOWS:
 				_volley(enemy)
 			can_attack = false
-			if horde:
+			# Die Erholung der Knochenwache endet knapp vor dem Nachschlag.
+			# Danach darf der Gnom zuerst angreifen, wenn er nah genug ist.
+			if horde or not enemy.resonance.is_empty():
 				_next_attacker = (index + 1) % enemies.size()
 		elif horde and enemy.kind not in Enemy.BOWS:
 			_circle(enemy, index, delta)

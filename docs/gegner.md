@@ -271,7 +271,7 @@ dem Angriff trennten die Gegner nur 5,75 m. Ein Test mit zwei Personen
 zur Verständlichkeit des Hinweises steht noch aus.
 
 Die [Figuren](../art/figure.gd) verbinden [bewegliche Gliedmaßen](../art/sculpture.gd)
-mit 26 eigenen Modellteilen aus Blender. Das [Bestiarium](../art/bestiary.gd)
+mit [29 eigenen Modellteilen aus Blender](blender/bodies.jpg). Das [Bestiarium](../art/bestiary.gd)
 ergänzt 17 Teile und das [Skelett mit 206 Einzelknochen und eigenen Waffen](skelett.md).
 Die [Aufhängung](../art/wardrobe.gd)
 teilt Netze zwischen Instanzen. Blickrichtung, Lidschlag, Faltenwurf
@@ -305,6 +305,7 @@ blender -b --factory-startup --python-exit-code 1 --python tools/characters.py
 blender -b --factory-startup --python-exit-code 1 --python tools/bestiary.py
 blender -b --factory-startup --python-exit-code 1 --python tools/guardians.py
 blender -b --factory-startup --python-exit-code 1 --python tools/nightwood.py
+blender -b --factory-startup --python-exit-code 1 --python tools/bodies.py -- --preview
 "$GODOT" --headless --path . --import
 ```
 
@@ -312,6 +313,8 @@ Der [erste Export](../tools/characters.py) ersetzt [characters.glb](../art/chara
 der [zweite](../tools/bestiary.py) ersetzt [bestiary.glb](../art/bestiary.glb)
 und der [dritte](../tools/guardians.py) erzeugt Hirsch und Uhu.
 Der [vierte](../tools/nightwood.py) erstellt Nachtpfau und Pilz.
+Der [fünfte](../tools/bodies.py) erzeugt [Körper und Handschuhe](../art/bodies.glb)
+und aktualisiert die Bauteilübersicht.
 Jedes Teil hat sein lokales Gelenk im Ursprung. Die Quellen verwenden Meter,
 Y nach oben und −Z nach vorn. Der Export rechnet für Blender nach Z oben um.
 Eckpunktfarben liefern den Grundton, die UV-Koordinaten nach dem Import
@@ -327,6 +330,24 @@ bei 5,2 m/s über 240 Schritte der Simulation mit 60 Hz sank der größte
 Versatz von Absatz oder Spitze zwischen zwei aufeinanderfolgenden Bildern
 mit Bodenkontakt von 213,3 auf 1,94 mm. Als Kontakt gelten höchstens 3 mm
 Bodenabstand. Die Messung gilt für ebenen Boden und gleichbleibende Richtung.
+
+In der Mitte jedes Bodenkontakts sinkt das Becken über dem Standbein ab.
+Beim Pilger wandert es seitlich bis zu 4,2 cm aus der Mitte und kippt um
+bis zu 3,6°. Die Schultern gleichen die Neigung aus. Der Steintroll
+verlagert sein Gewicht weiter zur Seite und federt weniger nach oben.
+
+Im [Stand](../art/idle.gd) sieht sich der Pilger gelegentlich um. Der
+Steintroll atmet langsam und hebt dabei die Keule leicht an. Knochenwachen
+neigen den Schädel und lauschen. Ihre Reihenfolge im Raum bestimmt,
+wann und wie schnell sie sich bewegen. Beim Angriff richten sie sich
+wieder auf das Ziel aus.
+
+Die Panzerhandschuhe drehen sich unabhängig vom Unterarm. Die Finger
+umfassen das Heft, der Daumen zeigt zur Parierstange. Im Dorf trägt der
+Pilger die Klinge seitlich nach hinten. Ohne Schild pendelt der freie Arm
+am Gürtel vorbei. Die [Figurentests](../tests/test_figure.gd) prüfen
+den Griff mit einer und mit beiden Händen, den Weg des Knaufs in die
+Deckung und die Bodenfreiheit des langen Bronzeschwerts.
 
 Beim Abbiegen folgt der Pilger dem neuen Weg sofort. Blick und Schultern
 leiten die Drehung ein, der Mantel schwingt nach. Der Standfuß bleibt

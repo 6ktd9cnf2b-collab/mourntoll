@@ -12,6 +12,7 @@ func run(check: Callable) -> void:
 	_checkpoints(trip, check)
 	_homecoming(check)
 	_guardian_reward(check)
+	_guardian_limits(check)
 	for region: String in ["fen", "frost"]:
 		_hazard(Journey.new(1873), region, check)
 		var plans := {}
@@ -49,12 +50,43 @@ func _guardian_reward(check: Callable) -> void:
 			check.call(payments == [prize] and trip.inventory.gold == start + prize,
 				"Vier Bonusmünzen nur ohne Treffer, auch nach Heilung in " + region)
 			var loaded := Checkpoint.decode(Checkpoint.encode(trip))
-			check.call(loaded and not loaded.run.guarded() and loaded.inventory.gold == start + prize,
+			check.call(loaded and not loaded.run.guarded() and loaded.run.guardian_bonus == 0
+				and loaded.inventory.gold == start + prize,
 				"Sieg und Münzen bleiben gespeichert")
 			if loaded:
 				loaded.run.advance(Pilgrim.STEP)
 				check.call(not loaded.run.cast().is_empty() and loaded.inventory.gold == start + prize,
 					"Keine zweite Auszahlung nach dem Laden")
+
+
+func _guardian_limits(check: Callable) -> void:
+	var trip := Journey.new(42)
+	trip.explore("frost")
+	var run := trip.run
+	check.call(run.guardian_bonus == 0, "Kein Bonus am Eingang")
+	run.restore(Dungeon.EXIT, [Dungeon.ENTRY, Dungeon.HUB, Dungeon.CACHE], true, 100)
+	var foe := run.game.enemies[0]
+	run.game.hero_pos = foe.pos + Vector2.UP
+	foe.begin_attack(run.game.hero_pos, run.game.hero_pos, run.game.room)
+	run.advance(foe.fighter.windup)
+	check.call(run.warded and run.game.hero.hp < 100 and run.guardian_bonus == 0,
+		"Ein Treffer des Eisuhus kostet auch mit Segen den Bonus")
+	var limit := Descent.Inventory.MAX_GOLD
+	for capacity in [0, 7, 8, 9, 12, 100]:
+		trip.inventory.gold = limit - capacity
+		run.restore(Dungeon.EXIT, [Dungeon.ENTRY, Dungeon.HUB], true, 100)
+		check.call(run.guardian_bonus == clampi(capacity - 8, 0, 4), "Nur auszahlbare Münzen ankündigen")
+		run.game.warden.hp = 1
+		run.game.hero_pos = run.game.warden_pos + Vector2.UP
+		run.attack()
+		for i in 30:
+			run.advance(Pilgrim.STEP)
+		check.call(not run.guarded() and trip.inventory.gold == mini(limit, limit - capacity + 12),
+			"Normaler Hieb und Geldbeutel mit %d freien Münzplätzen" % capacity)
+	trip = Journey.new(42)
+	trip.depart()
+	trip.run.restore(Dungeon.EXIT, [Dungeon.ENTRY, Dungeon.HUB], true, 100)
+	check.call(trip.run.guardian_bonus == 0, "Kein Hüterbonus am Schacht der Vorkrypta")
 
 
 func _routes(trip: Journey, region: String, plans: Dictionary, check: Callable) -> void:

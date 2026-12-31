@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Dungeon = preload("res://game/dungeon.gd")
+const Inventory = preload("res://game/inventory.gd")
 const Journey = preload("res://game/journey.gd")
 const Loot = preload("res://game/loot.gd")
 const Duel = preload("res://game/duel.gd")
@@ -61,6 +63,7 @@ func run(check: Callable) -> void:
 	await _pair(hud, trip.run.game, viewport, camera, check)
 	await _distant_pair(hud, trip.run.game, viewport, camera, check)
 	await _player_space(hud, trip.run.game, viewport, camera, check)
+	await _reward(hud, viewport, camera, check)
 	await _readiness(hud, viewport, camera, check)
 	hud.defeat()
 	check.call(hud.get_node("Restart").has_focus() and (not pause or not pause.visible),
@@ -163,6 +166,28 @@ func _player_space(hud: Probe, game: Duel.Encounter, viewport: SubViewport, came
 				var bars := hud._enemy_bars
 				check.call(bars.size() == count and not bars.any(func(bar: Rect2): return bar.intersects(keep)),
 					"Kopf und Parade bleiben frei bei %d Balken, %s und Sichtweite %s" % [count, extent, view])
+
+
+func _reward(hud: Probe, viewport: SubViewport, camera: Camera3D, check: Callable) -> void:
+	var trip := Journey.new(1873)
+	trip.explore("fen")
+	var run := trip.run
+	run.restore(Dungeon.EXIT, [Dungeon.ENTRY, Dungeon.HUB], true, 100)
+	hud.reset(trip, run.game, camera)
+	var goal := "4 Bonusmünzen ohne Treffer"
+	await _status(hud, viewport, check, goal)
+	if hud.lines.has(goal):
+		var rect := hud.lines[goal]
+		check.call(rect.position.y > hud.lines["Stufe 1   ·   30 Münzen"].end.y and rect.end.y < 146,
+			"Bonus zwischen Münzstand und Zielbeschriftungen")
+	run.game.hero_pos = run.game.warden_pos
+	run.game.warden.hp = 1
+	run.cast()
+	await _status(hud, viewport, check, "4 Bonusmünzen erhalten")
+	trip.inventory.gold = Inventory.MAX_GOLD - 9
+	run.restore(Dungeon.EXIT, [Dungeon.ENTRY, Dungeon.HUB], true, 100)
+	hud.reset(trip, run.game, camera)
+	await _status(hud, viewport, check, "1 Bonusmünze ohne Treffer")
 
 
 func _readiness(hud: Probe, viewport: SubViewport, camera: Camera3D, check: Callable) -> void:

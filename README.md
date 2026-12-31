@@ -35,7 +35,8 @@ Die Fähren zu den ersten beiden [Nebenpfaden](docs/ebenen.md#nebenpfade)
 stehen schon zu Beginn bereit.
 Klicke nach dem Gespräch auf **Zurück** und dann auf den Gebietsnamen am
 Boot. Der Schrein auf dem Seitenweg schützt dich bis zur Heimkehr vor
-den Fallen. Nach deiner Heimkehr leben die [befreiten Hüter](docs/dorf.md#die-rückkehr-der-hüter)
+den Fallen. Besiegst du einen Hüter ohne Treffer, erhältst du vier
+Bonusmünzen. Nach deiner Heimkehr leben die [befreiten Hüter](docs/dorf.md#die-rückkehr-der-hüter)
 an der Mühle, im Totengarten und bei Odo. Der Brunnen bleibt der Einstieg in die
 Hauptgeschichte.
 

@@ -291,6 +291,11 @@ func _title() -> void:
 	_text(p + Vector2(0, 41), caption, 21, PAPER, _serif)
 	_text(p + Vector2(0, 68), "Stufe %d   ·   %d Münzen" % [
 		_journey.skills.level(), _journey.inventory.gold], 16, GOLD)
+	if _run and _run.guardian_bonus > 0:
+		var count := _run.guardian_bonus
+		var reward := "1 Bonusmünze" if count == 1 else "%d Bonusmünzen" % count
+		var detail := " ohne Treffer" if _run.guarded() else " erhalten"
+		_text(p + Vector2(0, 92), reward + detail, 15, MINT)
 
 
 func _village() -> void:

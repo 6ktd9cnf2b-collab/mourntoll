@@ -73,6 +73,14 @@ Die [drei Hüter](gegner.md) wechseln jeweils zwischen
 zwei Angriffen. Achte auf die roten Markierungen. Sie bleiben auch
 mit einem Segen gefährlich.
 
+**Vier Bonusmünzen ohne Treffer.** Im letzten Raum zeigt die Zeile unter
+dem Münzstand, was du zusätzlich verdienen kannst. Besiege den Hüter,
+ohne Schaden durch ihn oder die Falle zu nehmen. Dann bekommst du zwölf
+statt acht Münzen. Der Geldbeutel fasst höchstens 9.999 Münzen. Die
+Anzeige berücksichtigt, wie viele noch hineinpassen. Nach dem ersten
+Treffer verschwindet das Angebot, auch wenn du dich wieder vollständig
+heilst. Ein neuer Versuch nach einer Niederlage gibt dir eine neue Chance.
+
 Wer den Schrein befreit, findet eine Rüstung und erhält automatisch
 Schutz vor den Fallen dieses Ausflugs. Die Wachen bleiben verwundbar.
 Das Ziel ist auch ohne Schrein erreichbar. Die Treppe am Ende führt

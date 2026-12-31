@@ -16,6 +16,8 @@ const UP := HOME + 1
 const DOWN := UP + 1
 const NONE := -1
 const DROP_SPACING := 1.125
+const ROOM_GOLD := 8
+const GUARDIAN_BONUS := 4
 const SKELETONS := ["skeleton_axe", "skeleton_sword", "skeleton_pike"]
 
 # Der Eingang hat in allen Kartenversionen denselben Kern. Die beiden Flanken
@@ -60,6 +62,7 @@ var skills: Skills
 var current := Dungeon.ENTRY
 var returned := false
 var completed := false
+var guardian_bonus := 0
 var _destination := NONE
 var _target: Loot
 var _waves: Array = []
@@ -86,7 +89,10 @@ func _enter(index: int, spawn: Vector2, hero: Fighter) -> void:
 	_waves = []
 	apply_gear()
 	var cleared := index in visited or (index == Dungeon.CHAMBER and completed)
+	guardian_bonus = 0
 	if not cleared and plan.guarded(index):
+		if index == Dungeon.EXIT and not plan.expedition.is_empty():
+			guardian_bonus = clampi(Inventory.MAX_GOLD - inventory.gold - ROOM_GOLD, 0, GUARDIAN_BONUS)
 		_waves = _roster()
 		var horde := depth == 0 and index == Dungeon.ENTRY and plan.expedition.is_empty()
 		var formation := HORDE.keys() if horde else []
@@ -313,9 +319,13 @@ func advance(delta: float) -> void:
 		return
 	skills.advance(delta)
 	var fighting := guarded()
+	var before := game.hero.hp
 	game.advance(delta)
 	if hazard and hazard.advance(delta, game, warded):
 		eruption.emit(hazard)
+	# Treffer durch Hüter und Falle zählen auch nach einer späteren Heilung.
+	if game.hero.hp < before:
+		guardian_bonus = 0
 	if game.hero.hp == 0:
 		ended.emit()
 	elif fighting and not guarded():
@@ -345,7 +355,7 @@ func _finish_wave() -> void:
 	var item := _reward()
 	if item != null:
 		_place(item, Dungeon.CACHE_LOOT if current == Dungeon.CACHE else game.warden_pos)
-	var coins := mini(8 + 4 * depth, Inventory.MAX_GOLD - inventory.gold)
+	var coins := mini(ROOM_GOLD + 4 * depth + guardian_bonus, Inventory.MAX_GOLD - inventory.gold)
 	inventory.gold += coins
 	var xp := mini(Skills.XP_STEP, Skills.MAX_XP - skills.xp)
 	var explanation := skills.gain(xp)

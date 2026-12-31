@@ -10,6 +10,7 @@ const Pilgrim = preload("res://tests/pilgrim.gd")
 func run(check: Callable) -> void:
 	var trip := Journey.new(42)
 	_checkpoints(trip, check)
+	_homecoming(check)
 	for region: String in ["fen", "frost"]:
 		_hazard(Journey.new(1873), region, check)
 		var plans := {}
@@ -84,6 +85,51 @@ func _play(trip: Journey, region: String, role: String, check: Callable) -> void
 		"Nebenpfade erhalten den Fortschritt im Hauptauftrag")
 	trip.depart()
 	check.call(trip.run.floors.size() == 3 and trip.run.plan.expedition.is_empty(), "Der Brunnen bleibt offen")
+
+
+func _homecoming(check: Callable) -> void:
+	var trip := Journey.new(1873)
+	trip.explore("fen")
+	if not Pilgrim.fight(trip.run) or not Pilgrim.visit(trip.run, Descent.HOME):
+		check.call(false, "Frühe Rückkehr aus dem Moor")
+		return
+	trip.return_home()
+	var old := Checkpoint.encode(trip)
+	check.call(old.get("freed") == [], "Unvollendeter Ausflug befreit keinen Hüter")
+	old.version = 6
+	old.erase("freed")
+	var previous := Checkpoint.decode(old)
+	check.call(previous and previous.get("freed") == [], "Version 6 ohne Befreiungen bleibt lesbar")
+	var missing := Checkpoint.encode(trip)
+	missing.erase("freed")
+	check.call(not Checkpoint.decode(missing), "Fehlende Befreiungen im neuen Speicherformat")
+	for bad in [null, 1, {}, "fen", [false], ["owl"], ["fen", "fen"], ["fen", "frost", "fen"]]:
+		var data := Checkpoint.encode(trip)
+		data.freed = bad
+		check.call(not Checkpoint.decode(data), "Fehlerhafte Befreiungen abgelehnt")
+	var first := Checkpoint.encode(Journey.new(7))
+	first.freed = ["fen"]
+	check.call(not Checkpoint.decode(first), "Kein befreiter Hüter vor der ersten Rückkehr")
+	for region: String in ["frost", "fen", "frost"]:
+		trip.explore(region)
+		var run := trip.run
+		if not (Pilgrim.fight(run) and Pilgrim.visit(run, Dungeon.HUB)
+				and Pilgrim.visit(run, Dungeon.EXIT) and Pilgrim.fight(run)):
+			check.call(false, "Befreiung auf dem Nebenpfad " + region)
+			return
+		var copy := Checkpoint.encode(trip)
+		if region == "frost" and copy.get("freed", []).is_empty():
+			copy.version = 6
+			copy.erase("freed")
+		trip = Checkpoint.decode(JSON.parse_string(JSON.stringify(copy)))
+		if not trip or not Pilgrim.visit(trip.run, Descent.HOME):
+			check.call(false, "Gesicherten Sieg ins Dorf mitnehmen")
+			return
+		trip.return_home()
+	trip.depart()
+	trip = Checkpoint.decode(Checkpoint.encode(trip))
+	check.call(trip and trip.get("freed") == ["frost", "fen"] and not trip.completed,
+		"Beide Befreiungen bleiben einmalig bis ins Gewölbe erhalten")
 
 
 func _checkpoints(trip: Journey, check: Callable) -> void:

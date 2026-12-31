@@ -81,5 +81,27 @@ func _crossing(district: Vector2, check: Callable) -> void:
 			check.call(not area or not area.visible, "Nach dem Kampf keine Gefahrenmarkierung")
 		check.call(Pilgrim.visit(run, Descent.HOME) and scene.in_village() and scene.village.visible,
 			"Rückkehr mit funktionierender Dorfansicht")
+		var path := "Mill/Stag" if mill else "Churchyard/Owl"
+		var visitor := scene.village.get_node_or_null(path) as Node3D
+		check.call(visitor and visitor.is_visible_in_tree(), "Befreiter Hüter am Ufer nach " + place)
+		if visitor:
+			var before: float = visitor.get("_time")
+			await tree.process_frame
+			await tree.process_frame
+			check.call(visitor.get("_time") > before, "Der Hüter bewegt sich friedlich")
+			scene.journey = scene.store.read()
+			scene._begin()
+			check.call(scene.village.get_node(path) == visitor and visitor.is_visible_in_tree(),
+				"Beim Laden keine doppelten Tiere")
+			scene.game.hero_pos = district
+			scene._target = district
+			scene._town_step(Pilgrim.STEP)
+			var story := scene.menu.accessibility_description
+			check.call(scene.menu.visible and story.contains("Moorhirsch" if mill else "Eisuhu"),
+				"Das Viertel erinnert sich an die Rettung")
+			scene.menu.close()
+			scene.journey = Duel.Journey.new(42)
+			scene._begin()
+			check.call(not visitor.is_visible_in_tree(), "Eine neue Reise beginnt unbeeinflusst")
 	scene.free()
 	await tree.process_frame

@@ -9,7 +9,7 @@ const Journey = preload("res://game/journey.gd")
 const Loot = preload("res://game/loot.gd")
 const Skills = preload("res://game/skills.gd")
 const Spells = preload("res://game/spells.gd")
-const VERSION := 10
+const VERSION := 11
 const MAX_GROUND := 64
 const ROOMS := ["entry", "junction", "shaft", "tomb", "chamber"]
 
@@ -28,6 +28,7 @@ static func encode(trip: Journey) -> Dictionary:
 		"freed": trip.freed.duplicate(),
 		"xp": trip.skills.xp, "active": trip.skills.active, "gold": bag.gold,
 		"mana": trip.skills.mana, "spells": trip.skills.spells.duplicate(),
+		"spell_bar": trip.skills.spell_bar.duplicate(),
 		"items": items, "level": null,
 	}
 	var run := trip.run
@@ -122,11 +123,32 @@ static func decode(source: Variant) -> Journey:
 		for id in data.spells.slice(2):
 			if not id is String or not trip.skills.learn(id):
 				return null
+	if data.version >= 11 and not _restore_bar(trip.skills, data.get("spell_bar")):
+		return null
 	if not _unpack(trip.inventory, data.get("items"), data.version < 9):
 		return null
 	if data.level != null and not _restore_level(trip, data.level, int(data.version)):
 		return null
 	return trip
+
+
+static func _restore_bar(skills: Skills, bar: Variant) -> bool:
+	if not bar is Array or bar.size() != Spells.SLOTS.size():
+		return false
+	var chosen: Array[String] = []
+	for id in bar:
+		if not id is String:
+			return false
+		if id == "":
+			continue
+		if id not in skills.spells or id in Spells.INITIAL or id in chosen:
+			return false
+		chosen.append(id)
+	# Ein Tausch lässt nur dann Plätze frei, wenn es weniger als vier Zauber gibt.
+	if chosen.size() != mini(Spells.SLOTS.size(), skills.spells.size() - Spells.INITIAL.size()):
+		return false
+	skills.spell_bar.assign(bar)
+	return true
 
 
 static func _unpack(pack: Inventory, items: Variant, legacy: bool) -> bool:

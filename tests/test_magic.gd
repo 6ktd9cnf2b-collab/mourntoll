@@ -308,7 +308,7 @@ func _save(check: Callable) -> void:
 	trip.skills.mana = 36
 	trip.skills.learn("wall")
 	var data := Checkpoint.encode(trip)
-	check.call(data.version == 10 and Checkpoint.decode(data).skills.spells == ["heal", "portal", "wall"],
+	check.call(data.version == Checkpoint.VERSION and Checkpoint.decode(data).skills.spells == ["heal", "portal", "wall"],
 		"Gelernte Zauber bleiben im Spielstand")
 	for spells in [null, 5, [], ["portal"], ["heal", "portal", "wrong"], ["heal", "portal", 0],
 			["heal", "portal", "heal"], ["heal", "portal", "wall", "wall"]]:

@@ -29,6 +29,7 @@ func run(check: Callable) -> void:
 	check.call(restored.inventory.bag.values() == [Vector2i(3, 1)]
 		and restored.inventory.bag.keys()[0].id == "tonic", "Gegenstand und Rasterposition bleiben erhalten")
 	_bad_records(data, check)
+	_spell_bar(check)
 	_files(data, check)
 	_old_levels(data, check)
 	_old_generator(check)
@@ -36,6 +37,34 @@ func run(check: Callable) -> void:
 	_bad_levels(check)
 	_finale(check)
 	_journey(trip, check)
+
+
+func _spell_bar(check: Callable) -> void:
+	var trip := Journey.new(1873)
+	trip.skills.learn("wall")
+	trip.skills.learn("ring")
+	var old := Checkpoint.encode(trip)
+	old.version = 10
+	old.erase("spell_bar")
+	var migrated := Checkpoint.decode(old)
+	check.call(migrated and migrated.skills.spell_bar == ["", "ring", "wall", ""],
+		"Version 10 behält die bisherigen Tasten unabhängig von der Lesereihenfolge")
+	trip.assign_spell(0, "wall")
+	var data := Checkpoint.encode(trip)
+	var path := "user://spell-bar-%d.json" % Time.get_ticks_usec()
+	var store := SaveStore.new(path)
+	check.call(store.write(data), "Zauberbelegung speichern")
+	var saved := FileAccess.get_file_as_string(path)
+	for bar in [null, {}, [], ["ring", "wall", ""], ["wall", "wall", "", ""], ["wall", 9, "", ""],
+			["", "unknown", "ring", ""], ["ring", "", "frost", ""], ["wall", "", "", ""], ["heal", "", "wall", ""]]:
+		var broken := data.duplicate(true)
+		broken.spell_bar = bar
+		check.call(not Checkpoint.decode(broken) and not store.write(broken)
+			and FileAccess.get_file_as_string(path) == saved, "Fehlerhafte Zauberplätze ersetzen keinen Spielstand")
+	check.call(store.read().skills.spell_bar == ["", "ring", "", "wall"], "Die gültige Belegung bleibt lesbar")
+	for suffix in ["", ".tmp", ".bak"]:
+		if FileAccess.file_exists(path + suffix):
+			DirAccess.remove_absolute(path + suffix)
 
 
 func _old_levels(data: Dictionary, check: Callable) -> void:

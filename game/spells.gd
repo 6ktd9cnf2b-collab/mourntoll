@@ -1,6 +1,7 @@
 extends RefCounted
 
-# Die Tasten der Zauber bleiben auch nach einem Klassenwechsel gleich.
+# Die Bücher haben feste Stammplätze. H und P bleiben immer belegt.
+const SLOTS := [7, 8, 9, 0]
 const KEYS := {7: "fireball", 8: "ring", 9: "wall", 0: "frost", KEY_H: "heal", KEY_P: "portal"}
 const BOOKS := ["fireball", "ring", "wall", "frost"]
 const INITIAL: Array[String] = ["heal", "portal"]
@@ -12,7 +13,7 @@ const COST := {"fireball": 12, "ring": 20, "wall": 30, "frost": 24, "heal": 18, 
 const HINTS := {
 	"fireball": "Explodiert am Ziel und trifft Gegner in der Nähe.",
 	"ring": "Brennt drei Sekunden lang um dich herum und zieht mit dir.",
-	"wall": "Brennt vier Sekunden am Gegner. Mit Umschalt + 9 auf den Boden zielen.",
+	"wall": "Brennt vier Sekunden. Mit Umschalt + Zaubertaste auf den Boden zielen.",
 	"frost": "Schickt gewundene Eisblitze über den Boden in alle Richtungen.",
 	"heal": "Heilt bis zu %d Leben.",
 	"portal": "Außerhalb des Kampfes ins Dorf reisen. Die Rückkehr ist kostenlos.",

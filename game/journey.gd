@@ -40,6 +40,17 @@ func choose_calling(id: String) -> bool:
 	return true
 
 
+func assign_spell(key: int, id: String) -> bool:
+	var slot := Spells.SLOTS.find(key)
+	if run or slot < 0 or id not in skills.spells or id in Spells.INITIAL:
+		return false
+	var previous := skills.spell_bar.find(id)
+	if previous >= 0:
+		skills.spell_bar[previous] = skills.spell_bar[slot]
+	skills.spell_bar[slot] = id
+	return true
+
+
 func grove_open() -> bool:
 	return Dungeon.Expedition.FEN in freed and Dungeon.Expedition.FROST in freed
 

@@ -8,9 +8,37 @@ const Shop = preload("res://game/shop.gd")
 
 
 func run(check: Callable) -> void:
+	_spells(check)
 	_save(check)
 	await _weapons(check)
 	await _play(check)
+
+
+func _spells(check: Callable) -> void:
+	var trip := Journey.new(1873)
+	var skills := trip.skills
+	check.call(not trip.assign_spell(7, "fireball") and not trip.assign_spell(8, "heal"),
+		"Ungelesene Bücher und feste Zauber lassen sich nicht belegen")
+	skills.learn("wall")
+	check.call(skills.spell_at(9) == "wall" and trip.assign_spell(8, "wall")
+		and skills.spell_at(9).is_empty(), "Flammenwand vom Stammplatz auf einen leeren Platz verschieben")
+	skills.learn("ring")
+	check.call(skills.spell_at(7) == "ring" and skills.spell_at(8) == "wall",
+		"Bei besetztem Stammplatz kommt das Buch auf den ersten freien Platz")
+	skills.learn("fireball")
+	skills.learn("frost")
+	check.call(trip.assign_spell(0, "wall") and skills.spell_bar == ["ring", "frost", "fireball", "wall"]
+		and not trip.assign_spell(KEY_H, "ring") and skills.spell_at(KEY_P) == "portal",
+		"Zwei gelernte Zauber tauschen, H und P bleiben fest")
+	var original := skills.copy()
+	trip.choose_calling("ranger")
+	trip.depart()
+	check.call(not trip.assign_spell(9, "ring") and trip.portal().is_empty()
+		and not trip.assign_spell(7, "wall") and original.spell_bar == skills.spell_bar,
+		"Klassenwahl erhält die Belegung, Abstieg und Torbesuch sperren Änderungen")
+	var loaded := Checkpoint.decode(Checkpoint.encode(trip))
+	check.call(loaded and loaded.visiting and loaded.portal().is_empty()
+		and loaded.skills.spell_bar == original.spell_bar, "Rückkehr nach dem Laden behält die Zauberplätze")
 
 
 func _save(check: Callable) -> void:

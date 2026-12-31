@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Room = preload("res://game/room.gd")
 const Duel = preload("res://game/duel.gd")
 const Village = preload("res://art/village.gd")
 const Pilgrim = preload("res://tests/pilgrim.gd")
@@ -72,6 +73,8 @@ func _crossing(district: Vector2, check: Callable) -> void:
 			check.call(crypt.has_node("Gate") == (index in [0, 2]), "Treppe mit Tor nur an Start und Ziel")
 			check.call(ground and ground.has_node("Fireflies" if mill else "Snow"),
 				"Irrlichter oder Schnee in " + place)
+			if ground:
+				_water(ground, run.game.room, mill, check)
 			if run.guarded() and not Pilgrim.fight(run):
 				check.call(false, "Kampf " + place)
 				break
@@ -105,3 +108,25 @@ func _crossing(district: Vector2, check: Callable) -> void:
 			check.call(not visitor.is_visible_in_tree(), "Eine neue Reise beginnt unbeeinflusst")
 	scene.free()
 	await tree.process_frame
+
+
+func _water(ground: Node3D, room: Room, mill: bool, check: Callable) -> void:
+	var batch := ground.get_node_or_null("Water/Lilies" if mill else "Water/Floes") as MultiMeshInstance3D
+	check.call(batch and batch.multimesh.instance_count >= 24,
+		"Seerosen und Eisschollen als Instanzen auf dem Wasser")
+	if not batch:
+		return
+	var afloat := true
+	var inside := false
+	var outside := false
+	for i in batch.multimesh.instance_count:
+		var root := batch.multimesh.get_instance_transform(i).origin
+		var point := Vector2(root.x, root.z)
+		afloat = afloat and not room.walkable(point)
+		if room.bounds.has_point(point):
+			inside = true
+			afloat = afloat and room.hall.gaps.any(func(gap: Rect2): return gap.has_point(point))
+		else:
+			outside = true
+	check.call(afloat and inside and outside, "Nur in den Wasserlöchern und vor dem Ufer")
+	check.call(batch.multimesh.mesh.get_surface_count() == 1, "Ein gemeinsames Netz für alle Gruppen")

@@ -43,6 +43,7 @@ func run(check: Callable) -> void:
 	_old_levels(data, check)
 	_old_generator(check)
 	_routes(check)
+	_corners(check)
 	_tomb(check)
 	_keepsakes(check)
 	_old_junction(check)
@@ -166,6 +167,43 @@ func _routes(check: Callable) -> void:
 		var loaded := Checkpoint.decode(gate)
 		check.call(gate.level.via == "arch" and loaded.run.guarded() and loaded.run.game.hero_pos == run.game.hero_pos
 			and loaded.run._waves == run._waves, "Nach dem Neustart kommt die Wache weiterhin von der Seite")
+
+
+func _corners(check: Callable) -> void:
+	var trip := Journey.new(42)
+	trip.depart()
+	var data := Checkpoint.encode(trip)
+	check.call(data.version >= 21 and data.level.floors[0].get("corners") == {},
+		"Ein neuer Abstieg beginnt ohne erkundete Ecken")
+	data.level.guarded = false
+	data.level.depth = 1
+	data.level.floors[0].visited = ["entry", "junction", "shaft"]
+	data.level.floors[1].visited = ["entry"]
+	data.level.floors[0].corners = {"entry": 1, "shaft": 15}
+	data.level.floors[1].corners = {"entry": 10}
+	var path := "user://corners-%d-%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
+	var store := SaveStore.new(path)
+	check.call(store.write(data), "Erkundete Ecken speichern")
+	var restored := store.read()
+	check.call(restored and restored.run.floors[1].corners.get(Dungeon.ENTRY) == 10
+		and Checkpoint.encode(restored) == data,
+		"Die Ecken gleichnamiger Räume bleiben auf jeder Ebene getrennt erhalten")
+	var legacy := data.duplicate(true)
+	for state in legacy.level.floors:
+		state.erase("corners")
+	check.call(not store.write(legacy) and Checkpoint.encode(store.read()) == data,
+		"Fehlende Eckendaten im aktuellen Format ersetzen den gültigen Spielstand nicht")
+	DirAccess.remove_absolute(path)
+	legacy.version = 20
+	restored = Checkpoint.decode(legacy)
+	check.call(restored and Checkpoint.encode(restored).level.floors.all(
+		func(state): return state.get("corners") == {}), "Version 20 beginnt ohne erkundete Ecken")
+	for invalid in [null, [], 1, {0: 1}, {"unknown": 1}, {"shaft": 1}, {"entry": 0},
+			{"entry": 16}, {"entry": -1}, {"entry": 1.5}, {"entry": true}, {"entry": "1"}]:
+		var broken := data.duplicate(true)
+		broken.level.floors[1].corners = invalid
+		check.call(not Checkpoint.decode(broken),
+			"Ungültige Ecken oder unbesuchter Raum abgewiesen · " + str(invalid))
 
 
 func _inscriptions(check: Callable) -> void:

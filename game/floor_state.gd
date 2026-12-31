@@ -2,9 +2,11 @@ extends RefCounted
 
 const Dungeon = preload("res://game/dungeon.gd")
 const Loot = preload("res://game/loot.gd")
+const ALL_CORNERS := 0b1111
 
 var plan: Dungeon
 var visited: Array[int] = []
+var corners: Dictionary[int, int] = {}
 var items: Array[Dictionary] = []
 var _depth: int
 

@@ -12,7 +12,8 @@ neue Reise im Dorf den bisherigen Fortschritt ersetzt.
 | Im Dorf | Nach Klassenwechsel, Gespräch, Handel und Änderungen im Inventar oder an der Fähigkeit |
 | Raum- oder Ebenenwechsel | Am sicheren Eintrittspunkt des jeweiligen Raums |
 | Während eines laufenden Kampfes | Stand vor dem Kampf, einschließlich der damals vorhandenen Heilmittel |
-| Sieg über die letzte Gruppe im Raum | Geräumter Raum, Erfahrung, Gold und gegebenenfalls ein Fund am Boden |
+| Sieg über die Raumwache | Besiegte Wache, Erfahrung, Gold und gegebenenfalls ein Fund am Boden |
+| Sieg über Gegner aus einer Ecke | Die Ecke löst in diesem Abstieg keinen weiteren Angriff aus. |
 | Sieg in der Glockenkammer | Abgeschlossener Auftrag und einmalige Goldprämie |
 | Aufträge nach dem Sieg | Nach der Wahl, der Bergung oder der letzten Welle. Erst die reguläre Heimkehr zahlt den Lohn aus. |
 | Spur der Vermissten | Nach dem Lesen jeder Platte, auch bei erneutem Besuch |
@@ -29,6 +30,9 @@ geschriebenen Stand. Bei mehreren Gegnergruppen beginnt der Kampf wieder
 mit der ersten Gruppe im Raum.
 
 Auf dem Rückweg durch die drei Ebenen bleiben besiegte Wachen fort.
+Noch unerforschte Ecken können beim ersten Betreten Gegner hervorlocken.
+Nach dem Sieg merkt sich das Spiel die erkundeten Ecken auch bei einem
+Raumwechsel, einem Torbesuch oder nach dem Laden.
 Liegen gelassene Funde kannst du später abholen, auch nach dem Laden.
 Ein Besuch durchs Tor unterbricht den Abstieg. Mit **P** gelangst du an
 dieselbe Stelle zurück. Erst die reguläre Heimkehr beendet den Abstieg.
@@ -63,7 +67,7 @@ passende Spielfassung. **Ohne Speichern spielen** lässt die Dateien unberührt.
 
 ## Datenformat
 
-[Version 20](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
+[Version 21](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
 (`pilgrim`, `sentinel` oder `ranger`). Spielstände bis Version 4 führen
 den Pilger fort. Die Klassenfähigkeit und die maximale Lebenszahl müssen
 zur Klasse passen. `quest` bezeichnet den Auftrag (`find_bell`). `completed` hält den Sieg
@@ -72,6 +76,15 @@ Gespräch. `xp` bestimmt die freigeschalteten Fähigkeiten. `active` ist die
 Fähigkeit auf **Q**. `gold` enthält den Goldbestand. Jeder Gegenstand
 speichert Vorlage, Zusatz und Bonus sowie
 Ausrüstungsplatz oder Rasterposition. Kampfwerte werden daraus berechnet.
+
+Seit Version 21 enthält jede Ebene in `level.floors` das Objekt `corners`.
+Es ordnet besuchten Räumen anhand ihrer Raum-ID die erkundeten Ecken zu.
+Für jede Ecke steht ein Bit in einer ganzen Zahl von 1 bis 15. Die Werte
+1, 2, 4 und 8 stehen in den Raumachsen X und Z für (−, −), (+, −),
+(−, +) und (+, +). Ein Raum ohne Eintrag hat noch keine erkundete Ecke.
+Das gilt beim Laden älterer Spielstände für alle Räume. Fehlende Objekte
+im aktuellen Format, ungültige Werte oder Einträge für unbesuchte Räume
+verhindern das Laden.
 
 Seit Version 20 speichert `level.contract` einen freiwilligen
 [Auftrag](dorf.md#aufträge-nach-dem-sieg) nach dem Sieg im Hauptabstieg
@@ -159,8 +172,8 @@ Im Dorf ohne offenes Tor ist `level` leer. Unter der Erde bestimmen der Seed und
 `level.generator` die drei Grundrisse. `level.depth` zählt die Ebenen von
 0 bis 2. `room`, `guarded` und `hp` halten den aktuellen Raum, die
 verbleibende Wache und die Lebenspunkte fest. Jeder der drei Einträge in
-`level.floors` enthält die besuchten Räume (`visited`) und die Bodenfunde
-(`ground`) der jeweiligen Ebene. Das Spiel prüft beim Laden unter anderem
+`level.floors` enthält die besuchten Räume (`visited`), die erkundeten Ecken
+(`corners`) und die Bodenfunde (`ground`). Das Spiel prüft beim Laden unter anderem
 die Verbindungen zwischen den Ebenen und die Fundorte im jeweiligen Raum.
 Die Glockenkammer (`chamber`) lässt sich nur über das Glockentor auf der
 dritten Ebene betreten. Bis zum Sieg muss die Figur nach Betreten der

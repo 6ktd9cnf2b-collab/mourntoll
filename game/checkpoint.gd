@@ -9,7 +9,7 @@ const Journey = preload("res://game/journey.gd")
 const Loot = preload("res://game/loot.gd")
 const Skills = preload("res://game/skills.gd")
 const Spells = preload("res://game/spells.gd")
-const VERSION := 20
+const VERSION := 21
 const MAX_GROUND := 64
 const ROOMS := ["entry", "junction", "shaft", "tomb", "chamber", "arch", "secret", "gallery", "bend"]
 
@@ -64,14 +64,17 @@ static func encode(trip: Journey) -> Dictionary:
 
 static func _encode_floor(state: FloorState) -> Dictionary:
 	var visited := []
+	var corners := {}
 	for index in state.visited:
 		visited.append(ROOMS[index])
+		if state.corners.has(index):
+			corners[ROOMS[index]] = state.corners[index]
 	var ground := []
 	for index in ROOMS.size():
 		var items := state.items[index]
 		for item in items:
 			ground.append(_item(item, ROOMS[index], items[item]))
-	return {"visited": visited, "ground": ground}
+	return {"visited": visited, "corners": corners, "ground": ground}
 
 
 static func _item(item: Loot, place: String, point: Vector2, quick := 0) -> Dictionary:
@@ -461,6 +464,8 @@ static func _restore_floor(state: FloorState, data: Variant, has_chamber: bool, 
 			state.plan.open_seam()
 	elif state.visited.any(func(index): return index > Dungeon.CHAMBER):
 		return false
+	if version >= 21 and not _restore_corners(state, data.get("corners")):
+		return false
 	for items in state.items:
 		items.clear()
 	for row in data.ground:
@@ -474,6 +479,19 @@ static func _restore_floor(state: FloorState, data: Variant, has_chamber: bool, 
 		if not point.is_finite() or not state.plan.room(room_index).walkable(point):
 			return false
 		state.items[room_index][item] = point
+	return true
+
+
+static func _restore_corners(state: FloorState, saved: Variant) -> bool:
+	if not saved is Dictionary or saved.size() > state.visited.size():
+		return false
+	for room in saved:
+		if not room is String or not _int_in(saved[room], 1, FloorState.ALL_CORNERS):
+			return false
+		var index := ROOMS.find(room)
+		if index not in state.visited:
+			return false
+		state.corners[index] = int(saved[room])
 	return true
 
 

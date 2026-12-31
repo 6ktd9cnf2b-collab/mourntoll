@@ -13,6 +13,7 @@ func run(check: Callable) -> void:
 	_boundaries(check)
 	_cancel(check)
 	_danger(check)
+	_anchor(check)
 	await _controls(check)
 
 
@@ -168,3 +169,33 @@ func _controls(check: Callable) -> void:
 		"Bei gedämpftem Kampflicht entfällt die Leuchtspur")
 	scene.free()
 	await tree.process_frame
+
+
+func _anchor(check: Callable) -> void:
+	var trip := Journey.new(1873)
+	trip.depart()
+	var run := trip.run
+	run.game = Encounter.new()
+	var game := run.game
+	var origin := Vector2(-3, -1)
+	game.hero_pos = origin
+	game.alert = true
+	run.skills.spells.append("anchor")
+	check.call(run.dodge(Vector2(-3, 2)) and not run.cast_spell("anchor").is_empty()
+		and run.skills.mana == 100, "Kein Setzen während des Spurts")
+	for i in 120:
+		run.advance(STEP)
+	game.hero_pos = origin
+	game.warden_pos = Vector2(6, 1)
+	run.cast_spell("anchor")
+	game.hero_pos = Vector2(1, -1)
+	check.call(not run.cast_spell("anchor").is_empty() and game.hero_pos == Vector2(1, -1),
+		"Keine Rückkehr durch den Pfeiler oder um die Ecke")
+	game.hero_pos = origin
+	check.call(run.dodge(Vector2(-3, 2)) and not run.cast_spell("anchor").is_empty()
+		and game.dash.active(), "Kein Zurückkehren während des Spurts")
+	for i in 16:
+		run.advance(STEP)
+	var cooldown := game.dash.cooldown
+	check.call(run.cast_spell("anchor").is_empty() and game.hero_pos == origin
+		and game.dash.cooldown == cooldown and cooldown > 0.0, "Rückkehr erhält die Spurtwartezeit")

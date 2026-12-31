@@ -7,12 +7,14 @@ const BOOKS := ["fireball", "ring", "wall", "frost"]
 const LESSONS := {"lure": {"region": "fen", "teacher": "Jara", "guardian": "Moorhirsch"}}
 const INITIAL: Array[String] = ["heal", "portal"]
 const NAMES := {
+	"anchor": "Reifanker",
 	"fireball": "Feuerball", "ring": "Flammenring", "wall": "Flammenwand",
 	"frost": "Frostschuss", "heal": "Heilung", "portal": "Tor ins Dorf",
 	"lure": "Lockgeläut",
 }
-const COST := {"fireball": 12, "ring": 20, "wall": 30, "frost": 24, "heal": 18, "portal": 15, "lure": 16}
+const COST := {"fireball": 12, "ring": 20, "wall": 30, "frost": 24, "heal": 18, "portal": 15, "lure": 16, "anchor": 20}
 const HINTS := {
+	"anchor": "Im Kampf den Standort markieren. 3 s lang auf freier Bahn bis zu 7 m zurückkehren.",
 	"fireball": "Explodiert am Ziel und trifft Gegner in der Nähe.",
 	"ring": "Brennt drei Sekunden lang um dich herum und zieht mit dir.",
 	"wall": "Brennt vier Sekunden. Mit Umschalt + Zaubertaste auf den Boden zielen.",

@@ -40,6 +40,37 @@ Der Spurt kostet keine Kraft. Zwei Sekunden nach dem Start kannst du
 erneut spurten. Der [Bewegungstest](../tests/test_dash.gd) prüft unter
 anderem die Reichweiten, Hindernisse und einen Abbruch per Klick.
 
+## Reifanker
+
+Bring den Eisuhu nach Hause und sprich bei geschlossenem Tor mit Ivo.
+Er bringt dir den Reifanker kostenlos bei. Lege ihn auf einen der vier
+Zauberplätze. Markiere im Kampf deinen Standort für 20 Mana. Die
+Schneeflocke bleibt drei Sekunden liegen. Der Ring um sie wird kürzer.
+Drücke in dieser Zeit denselben Platz **Zurück** ein zweites Mal. Das geht
+auch mit leerem Manavorrat.
+
+Bis zu sieben Meter überbrückst du in einem Schritt. Der direkte Weg
+und der Landepunkt müssen frei sein. Bei einer Blockade kannst du es bis
+zum Ablauf erneut versuchen. Während eines Spurts lässt sich der Reifanker
+weder setzen noch benutzen. Eine Pause hält den Countdown an. Bei Wellenende,
+Tod und Neustart verfällt die Markierung.
+
+Die Rückkehr beendet deinen Angriff und verwirft angeklickte Laufziele,
+Funde, Türen und Hebel. Schaden, Beute und Wartezeiten bleiben erhalten.
+Achte vor der Rückkehr auf Warnflächen und die Richtung gegnerischer Schläge.
+
+### Spielprobe mit Seed 1873
+
+In der stummen Spielszene bei 720 × 480 Pixeln mit Godot 4.8 und Metal
+führte ein Laufweg im Frostchor um die mittlere Spalte. Die direkte
+Rückkehr über vier Meter war gesperrt. Der Anker blieb noch 1,87 Sekunden
+liegen. In der Glockenkammer setzte der Pilger nach dem ersten Hammerschlag
+je einen Anker seitlich und in der späteren Schlagbahn. Bei 1,1 Sekunden
+Restzeit gelang die Rückkehr jeweils mit 0 Mana. Nach dem zweiten Schlag
+blieben seitlich 100 Leben und in der Bahn 56 Leben. In einem weiteren
+Durchgang blieb der Warnkreis unter der Schneeflocke erkennbar. Der Treffer
+im Kreis kostete ebenfalls 44 Leben.
+
 ## Die Fähigkeiten des Pilgers
 
 Der Pilger beginnt mit dem normalen Angriff und **Wuchtstoß**. Klicke ein

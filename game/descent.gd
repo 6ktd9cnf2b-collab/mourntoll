@@ -384,6 +384,7 @@ func advance(delta: float) -> void:
 		guardian_bonus = 0
 	if game.hero.hp == 0:
 		magic.stop_lure()
+		magic.clear_anchor()
 		ended.emit()
 	elif fighting and not guarded():
 		_finish_wave()
@@ -430,7 +431,13 @@ func _keep_hits(hits: Array[int], earlier: Array[int]) -> void:
 func cast_spell(id: String, point := Vector2.INF) -> String:
 	if finished():
 		return "Diese Reise ist beendet."
-	return magic.cast(id, game, skills, point)
+	if id == "anchor" and (not fighting() or _delay > 0.0):
+		return "Der Reifanker braucht einen laufenden Kampf."
+	var failure := magic.cast(id, game, skills, point)
+	if id == "anchor" and not failure and magic.anchor_remaining() == 0.0:
+		_destination = NONE
+		_target = null
+	return failure
 
 
 func prepare_portal() -> void:
@@ -453,6 +460,7 @@ func cast() -> String:
 
 func _finish_wave() -> void:
 	magic.stop_lure()
+	magic.clear_anchor()
 	hazard = null
 	if channel:
 		channel.quench()

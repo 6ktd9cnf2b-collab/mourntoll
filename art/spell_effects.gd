@@ -66,6 +66,8 @@ func draw(fx, spell: Magic.Effect, room: Room, world: Callable) -> void:
 			_frost(fx, spell, at, world, fade)
 		"lure":
 			_lure(fx, spell, at, world, fade)
+		"anchor":
+			_anchor(fx, spell, at)
 		"heal":
 			_heal(fx, at, spell.age / spell.duration, fade)
 	multimesh.visible_instance_count = _count
@@ -100,6 +102,24 @@ func _ball(fx, spell: Magic.Effect, at: Vector3, fade: float) -> void:
 		fx._soft(point, SIDE, HIGH, 0.62 - 0.28 * t, Color(HOT, 1.0 - t))
 		fx._soft(point, SIDE, HIGH, 0.32 - 0.23 * t, Color(CORE, 1.0 - t))
 	fx._soft(head, SIDE, HIGH, 0.31, WHITE)
+
+
+static func _anchor(fx, spell: Magic.Effect, at: Vector3) -> void:
+	# Die offene Schneeflocke lässt gegnerische Warnflächen am Boden sichtbar.
+	for i in 6:
+		var ray := Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 6)
+		fx.stroke(at + ray * 0.10, at + ray * 0.56, 0.022, ICE)
+		for side: int in [-1, 1]:
+			var fork := ray.rotated(Vector3.UP, side * PI / 4) * 0.18
+			fx.stroke(at + ray * 0.33, at + ray * 0.33 + fork, 0.017, WHITE)
+	# Auch hinter einem ausholenden Hammer bleibt die Eisspitze erkennbar.
+	var tip := at + Vector3.UP * (1.18 + 0.06 * sin(spell.age * 5.0))
+	for side: int in [-1, 1]:
+		var edge := tip + SIDE * side * 0.13
+		fx.stroke(tip - HIGH * 0.28, edge, 0.028, ICE)
+		fx.stroke(edge, tip + HIGH * 0.17, 0.023, WHITE)
+	var arc := TAU * (1.0 - spell.age / spell.duration)
+	fx.ring(at, 0.69, 0.035, ICE, Vector3.FORWARD.rotated(Vector3.UP, arc * 0.5), arc)
 
 
 static func _frost(fx, spell: Magic.Effect, at: Vector3, world: Callable, fade: float) -> void:

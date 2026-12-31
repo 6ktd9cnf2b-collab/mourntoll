@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Dash = preload("res://game/dash.gd")
 const Encounter = preload("res://game/encounter.gd")
 const Enemy = preload("res://game/enemy.gd")
 const Room = preload("res://game/room.gd")
@@ -19,6 +20,8 @@ const FROST_TIME := 1.0
 const FROST_WIDTH := 0.65
 const LURE_REACH := 6.0
 const LURE_LIMIT := 3
+const ANCHOR_REACH := 7.0
+const ANCHOR_TIME := 3.0
 
 
 # Spielregel und Darstellung benutzen dieselben Punkte und dieselbe Zeit.
@@ -45,11 +48,35 @@ func _init(value: int) -> void:
 	_rng.seed = value
 
 
+func _anchor() -> Effect:
+	for spell in active:
+		if spell.id == "anchor":
+			return spell
+	return null
+
+
+func anchor_remaining() -> float:
+	var anchor := _anchor()
+	return anchor.duration - anchor.age if anchor else 0.0
+
+
+func clear_anchor() -> void:
+	var anchor := _anchor()
+	if anchor:
+		active.erase(anchor)
+
+
 func unavailable(id: String, game: Encounter, skills: Skills) -> String:
 	if id not in skills.spells or id not in Spells.COST:
 		if id in Spells.LESSONS:
 			return "Lerne den Zauber bei %s im Dorf." % Spells.LESSONS[id].teacher
 		return "Finde zuerst das Zauberbuch eines teuflischen Magiers."
+	if id == "anchor":
+		if game.dash.active():
+			return "Während des Spurts ist der Reifanker gesperrt."
+		var anchor := _anchor()
+		if anchor:
+			return _recall_error(game, anchor.center)
 	if skills.mana < Spells.COST[id]:
 		return "Du brauchst %d Mana." % Spells.COST[id]
 	if id == "portal" or game.hero.hp <= 0:
@@ -58,6 +85,16 @@ func unavailable(id: String, game: Encounter, skills: Skills) -> String:
 		return "Dieser Zauber wirkt noch."
 	if id != "heal" and game.finished():
 		return "Kein Gegner in diesem Raum."
+	return ""
+
+
+static func _recall_error(game: Encounter, point: Vector2) -> String:
+	if game.finished():
+		return "Der Reifanker braucht einen laufenden Kampf."
+	if game.hero_pos.distance_to(point) > ANCHOR_REACH:
+		return "Reifanker außer Reichweite · höchstens %d m" % ANCHOR_REACH
+	if not Dash.clear_path(game.room, game.enemies, game.hero_pos, point):
+		return "Rückweg zum Reifanker versperrt."
 	return ""
 
 
@@ -88,11 +125,20 @@ func cast(id: String, game: Encounter, skills: Skills, point := Vector2.INF) -> 
 	var failure := unavailable(id, game, skills)
 	if failure:
 		return failure
+	if id == "anchor":
+		var anchor := _anchor()
+		if anchor:
+			game.stop_actions()
+			game.hero_pos = anchor.center
+			active.erase(anchor)
+			return ""
 	var spell := Effect.new()
 	spell.id = id
 	spell.origin = game.hero_pos
 	spell.center = spell.origin
-	if id == "heal":
+	if id == "anchor":
+		spell.duration = ANCHOR_TIME
+	elif id == "heal":
 		if game.hero.hp == game.hero.max_hp:
 			return "Dein Leben ist schon voll."
 		game.hero.hp = mini(game.hero.max_hp, game.hero.hp + Spells.HEAL)
@@ -209,6 +255,9 @@ func advance(delta: float, game: Encounter) -> void:
 			"lure":
 				_update_lure(spell, is_equal_approx(spell.age, spell.duration))
 				if spell.followers.is_empty():
+					spell.age = spell.duration
+			"anchor":
+				if is_zero_approx(spell.duration - spell.age):
 					spell.age = spell.duration
 		if spell.age >= spell.duration:
 			active.remove_at(i)

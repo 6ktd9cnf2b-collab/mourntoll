@@ -31,6 +31,8 @@ func run(check: Callable) -> void:
 	_victory(check)
 	_frost(check)
 	_anchor(check)
+	_anchor_lifetime(check)
+	_anchor_interactions(check)
 	_portal(check)
 	_save(check)
 
@@ -429,3 +431,51 @@ func _anchor(check: Callable) -> void:
 	check.call(game.hero.hp == 92 and run.inventory.gold == gold and run.skills.cooldown == 1.0,
 		"Reifanker erhält Schaden, Beute und Wartezeit")
 	check.call(not run.cast_spell("anchor").is_empty(), "Nur eine kostenlose Rückkehr")
+
+
+func _anchor_lifetime(check: Callable) -> void:
+	var run := Descent.new(1873)
+	run.restore(Dungeon.EXIT, [Dungeon.ENTRY, Dungeon.HUB], true, 100)
+	run.skills.spells.append("anchor")
+	var game := run.game
+	game.alert = true
+	run.cast_spell("anchor")
+	for i in 179:
+		run.magic.advance(Pilgrim.STEP, game)
+	check.call(is_equal_approx(run.magic.anchor_remaining(), Pilgrim.STEP), "Ein Takt bis zum Ablauf")
+	run.magic.advance(Pilgrim.STEP, game)
+	check.call(run.magic.anchor_remaining() == 0.0 and run.magic.active.is_empty(),
+		"Nach genau drei Sekunden ist der Reifanker fort")
+	game.warden_pos = game.hero_pos + Vector2.UP
+	game.warden.hp = 1
+	run.cast_spell("anchor")
+	check.call(run.magic.anchor_remaining() == 3.0 and run.skills.mana == 60,
+		"Nach Ablauf kostet ein neuer Anker wieder Mana")
+	check.call(run.cast().is_empty() and run.magic.anchor_remaining() == 0.0
+		and not run.cast_spell("anchor").is_empty(), "Wellenende löscht den Anker vor dem Nachrücken")
+
+
+func _anchor_interactions(check: Callable) -> void:
+	var run := Descent.new(1873)
+	run.depth = 2
+	run.restore(Dungeon.ENTRY, [], true, 100)
+	run.skills.spells.append("anchor")
+	var game := run.game
+	game.alert = true
+	game.hero_pos = Vector2(-2.25, 0)
+	game.warden_pos = Vector2(6, 0)
+	run.channel.ready = true
+	run.cast_spell("anchor")
+	game.hero_pos = Vector2(0, 0)
+	check.call(run.pull_lever() and run.cast_spell("anchor").is_empty() and game.route.is_empty(),
+		"Rückkehr bricht den Gang zum Hebel ab")
+	run.advance(Pilgrim.STEP)
+	check.call(run.channel.ready and not run.channel.warning, "Kein automatischer Guss am Landepunkt")
+	var item := Loot.make("tonic")
+	run.ground()[item] = Vector2(1, 0)
+	run.cast_spell("anchor")
+	run.collect(item)
+	check.call(not game.route.is_empty() and run.cast_spell("anchor").is_empty(),
+		"Rückkehr ist auch ohne Abstand erlaubt")
+	run.advance(Pilgrim.STEP)
+	check.call(run.ground().has(item) and game.route.is_empty(), "Der vorgemerkte Fund bleibt liegen")

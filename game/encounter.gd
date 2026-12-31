@@ -159,12 +159,9 @@ func move_to(goal: Vector2) -> bool:
 	var path := room.path(hero_pos, goal)
 	if path.is_empty():
 		return false
-	hero.cancel_attack()
-	guarding = false
-	attacking = false
+	stop_actions()
 	dash.stop()
 	route = path
-	release()
 	return true
 
 
@@ -225,12 +222,16 @@ func attack(index := -1) -> void:
 func dodge(target: Vector2) -> bool:
 	if finished() or not dash.begin(room, enemies, hero_pos, target, hero.pace):
 		return false
+	stop_actions()
+	return true
+
+
+func stop_actions() -> void:
 	hero.cancel_attack()
 	guarding = false
 	attacking = false
 	route.clear()
 	release()
-	return true
 
 
 func parry_target() -> int:

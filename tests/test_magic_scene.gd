@@ -84,6 +84,7 @@ func run(check: Callable) -> void:
 		_cast(scene, check)
 		await _wall(scene, check)
 		await _wall_limits(scene, check)
+		_anchor(scene, check)
 	scene.sound.stop()
 	scene.free()
 	await tree.process_frame
@@ -426,3 +427,32 @@ func _press(root: Window, key: Key, shift := false) -> void:
 	root.push_input(event)
 	event.pressed = false
 	root.push_input(event)
+
+
+func _anchor(scene: Duel, check: Callable) -> void:
+	var run := scene.descent
+	run.restore(Dungeon.EXIT, [Dungeon.ENTRY, Dungeon.HUB], true, 100)
+	run.skills.spells.append("anchor")
+	run.skills.mana = 20
+	scene.game.alert = true
+	scene.game.warden_pos = scene.game.hero_pos + Vector2.UP
+	run.cast_spell("anchor")
+	scene._physics_process(Pilgrim.STEP)
+	var remaining := run.magic.anchor_remaining()
+	check.call(remaining > 0.0 and scene.bursts.mesh.get_surface_count() == 1,
+		"Der Reifanker zeichnet ein Bodenzeichen")
+	_press(scene.get_window(), KEY_ESCAPE)
+	scene._physics_process(4.0)
+	check.call(scene.pause_menu.visible and run.magic.anchor_remaining() == remaining,
+		"Pause friert den Reifanker ein")
+	_press(scene.get_window(), KEY_ESCAPE)
+	scene.game.hero.hp = 1
+	for tick in 120:
+		scene._physics_process(Pilgrim.STEP)
+		if run.finished():
+			break
+	check.call(run.finished() and run.magic.anchor_remaining() == 0.0
+		and not run.cast_spell("anchor").is_empty(), "Tod sperrt die Rückkehr und löscht den Anker")
+	scene._restart()
+	check.call(scene.descent.magic.anchor_remaining() == 0.0 and scene.game.hero.hp > 0,
+		"Der Neustart übernimmt kein Bodenzeichen")

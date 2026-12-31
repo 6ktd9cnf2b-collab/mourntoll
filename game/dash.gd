@@ -60,26 +60,28 @@ func advance(delta: float, point: Vector2, enemies: Array[Enemy], room: Room) ->
 # Niemals um die Ecke lenken. Bei zu wenig Platz den letzten freien
 # Punkt auf der Geraden suchen. Neun Halbierungen reichen für 7 mm.
 static func _limit(room: Room, enemies: Array[Enemy], a: Vector2, b: Vector2) -> Vector2:
-	if _free(room, enemies, a, b):
+	if clear_path(room, enemies, a, b, true):
 		return b
 	var safe := a
 	var blocked := b
 	for i in 9:
 		var middle := safe.lerp(blocked, 0.5)
-		if _free(room, enemies, a, middle):
+		if clear_path(room, enemies, a, middle, true):
 			safe = middle
 		else:
 			blocked = middle
 	return safe
 
 
-static func _free(room: Room, enemies: Array[Enemy], a: Vector2, b: Vector2) -> bool:
+# Nur beim Spurt darf man sich aus einer Berührung nach hinten lösen.
+static func clear_path(room: Room, enemies: Array[Enemy], a: Vector2, b: Vector2,
+		retreat := false) -> bool:
 	if not room.can_step(a, b):
 		return false
 	for foe in enemies:
-		if foe.fighter.hp == 0 or (foe.pos - a).dot(b - a) <= 0.0:
+		if foe.fighter.hp == 0 or (retreat and (foe.pos - a).dot(b - a) <= 0.0):
 			continue
-		var closest := Geometry2D.get_closest_point_to_segment(foe.pos, a, b)
+		var closest := a if a == b else Geometry2D.get_closest_point_to_segment(foe.pos, a, b)
 		if foe.pos.distance_to(closest) < 2.0 * Room.RADIUS:
 			return false
 	return true

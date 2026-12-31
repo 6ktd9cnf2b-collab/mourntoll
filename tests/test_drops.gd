@@ -135,13 +135,11 @@ func _corner_clicks(tree: SceneTree, check: Callable) -> void:
 
 func _arena_reward(check: Callable) -> void:
 	var trip := Journey.new(13)
-	if not trip.has_method("enter_arena"):
-		return
 	while trip.inventory.free_cells() > 0:
 		trip.inventory.pickup(Loot.make("tonic"))
 	trip.enter_arena(5)
 	var run := trip.run
-	var arena = run.get("arena")
+	var arena := run.arena
 	var expected: Loot = arena.reward()
 	run.auto_gear = true
 	run.game.warden.take_damage(9999)

@@ -46,6 +46,7 @@ var warden: Figure:
 	get: return _figures[game.target_index]
 var sound := Soundscape.new()
 var pause_menu := PausePanel.new()
+var arena_panel := preload("res://art/arena_panel.gd").new()
 var mixer := AudioPanel.new()
 var _levels_dirty := false
 var panel := InventoryPanel.new()
@@ -122,6 +123,10 @@ func _ready() -> void:
 	menu.visibility_changed.connect(_pause)
 	$HUD.add_child(weir)
 	weir.visibility_changed.connect(_pause)
+	$HUD.add_child(arena_panel)
+	arena_panel.visibility_changed.connect(_pause)
+	arena_panel.confirmed.connect(_arena_choice)
+	$HUD.arena_requested.connect(_request_arena)
 	$HUD.add_child(contracts)
 	contracts.visibility_changed.connect(_pause)
 	contracts.depart.connect(_depart)
@@ -157,7 +162,7 @@ func _ready() -> void:
 		var place: String = $HUD.place(_resume.active_run) if _resume.active_run else "Dorf"
 		if _resume.visiting:
 			place = "Dorf · Tor offen"
-		elif _resume.completed:
+		elif _resume.completed and not (_resume.run and _resume.run.arena):
 			place = "Abschluss · " + place
 		detail = "%s  ·  Stufe %d  ·  %d Gold" % [place, _resume.skills.level(), _resume.inventory.gold]
 	menu.show_title(detail, store.message, store.locked)
@@ -200,6 +205,10 @@ func _save() -> void:
 	# Bis zum Sieg gilt der Zustand vor dem ersten Schlag – auch für verbrauchte Tränke.
 	if descent and (descent.finished() or descent.fighting()):
 		return
+	_write_checkpoint()
+
+
+func _write_checkpoint() -> void:
 	_safe = Checkpoint.encode(journey)
 	var ok := not store.locked and store.write(_safe)
 	$HUD.save_failed = not ok
@@ -265,6 +274,54 @@ func _enter_mill() -> void:
 		menu.close()
 		_start()
 		_save()
+
+
+func _request_arena(action: String) -> void:
+	if _paused():
+		return
+	if action == "start":
+		if in_village() and not journey.visiting:
+			arena_panel.open(action)
+		return
+	if not descent or not descent.arena:
+		return
+	if descent.finished():
+		if action == "leave":
+			_arena_choice(action)
+		return
+	var arena := descent.arena
+	if not arena.resting:
+		return
+	var count := descent.ground().size()
+	if count > 0 or (action == "next" and arena.wave + 1 == arena.next_boss()):
+		arena_panel.open(action, arena, count)
+	else:
+		_arena_choice(action)
+
+
+func _arena_choice(action: String) -> void:
+	match action:
+		"start":
+			if not journey.enter_arena():
+				return
+		"next":
+			if not descent or not descent.next_wave(true):
+				return
+		"leave":
+			if not descent or not descent.arena or not (descent.arena.resting or descent.finished()):
+				return
+			var saved := Checkpoint.decode(_safe) if descent.finished() else null
+			if not journey.leave_arena(true, saved):
+				return
+			_show_village()
+			_town_sound()
+			_save()
+			return
+		_:
+			return
+	_start()
+	# Der Ansturm beginnt sofort. Nur hier liegt der sichere Stand vor dem ersten Takt vor.
+	_write_checkpoint()
 
 
 func _depart(kind: String, risk: bool) -> void:
@@ -428,6 +485,10 @@ func _guardian_impact(foe: Enemy) -> void:
 func _win(gold: int, xp: int, explanation: String) -> void:
 	$HUD.refresh_quick()
 	var text := "+%d Gold" % gold
+	if descent.arena:
+		$HUD.notice("Welle %d geschafft  ·  %s" % [descent.arena.wave, text])
+		_save()
+		return
 	if descent.defending():
 		text = "Tor gehalten · Kehre heim   ·   " + text
 	if descent.current == Dungeon.CHAMBER:
@@ -490,7 +551,9 @@ func _enter_room() -> void:
 	var index := descent.current
 	var plan := descent.plan
 	var chamber := index == Dungeon.CHAMBER
-	$Crypt.build(game.room, plan.seed_value + index, plan.stairs(index), index == Dungeon.EXIT,
+	var stairs := Vector2.INF if descent.arena else plan.stairs(index)
+	var room_seed := journey.seed_value if descent.arena else plan.seed_value + index
+	$Crypt.build(game.room, room_seed, stairs, index == Dungeon.EXIT,
 		descent.depth, chamber)
 	if game.toll and not game.toll.strike.is_connected(_strike):
 		game.toll.strike.connect(_strike)
@@ -504,7 +567,9 @@ func _enter_room() -> void:
 	if descent.channel:
 		sluice = Sluice.new($Crypt)
 		$Crypt.add_child(sluice)
-	if plan.mill:
+	if descent.arena:
+		props.reset()
+	elif plan.mill:
 		props.reset()
 		$Crypt.sync_mill(plan.mill)
 	else:
@@ -545,13 +610,19 @@ func _enter_room() -> void:
 	_spawn()
 	_refresh_loot()
 	$HUD.reset(journey, game, camera)
-	if plan.fallback:
+	if descent.arena:
+		var arena := descent.arena
+		if arena.boss() and not arena.resting:
+			$HUD.notice("Bosswelle %d  ·  Arenawächter" % arena.wave)
+	elif plan.fallback:
 		$HUD.notice("Ersatzplan für Seed %d auf Ebene %d" % [journey.seed_value, descent.depth + 1])
 	_announce_defense()
-	var silence := chamber or journey.completed
-	var threshold := descent.threshold(descent.guide())
-	$Crypt.guide_to(threshold)
-	var source := Vector2.INF if silence else threshold
+	var source := Vector2.INF
+	if not descent.arena:
+		var threshold := descent.threshold(descent.guide())
+		$Crypt.guide_to(threshold)
+		if not chamber and not journey.completed:
+			source = threshold
 	sound.enter_room(source, 3 if chamber and not descent.completed else descent.depth, plan.expedition)
 	sound.listen(game.hero_pos)
 	_resize()
@@ -832,7 +903,7 @@ func _dress() -> void:
 
 func _paused() -> bool:
 	return (pause_menu.visible or mixer.visible or menu.visible or shop.visible
-		or skills.visible or panel.visible or callings.visible or weir.visible or contracts.visible)
+		or skills.visible or panel.visible or callings.visible or weir.visible or contracts.visible or arena_panel.visible)
 
 
 func _pause() -> void:
@@ -1194,10 +1265,14 @@ func _input(event: InputEvent) -> void:
 		elif not _paused():
 			_open_pause()
 		else:
-			for window in [panel, skills, menu, shop, pause_menu, callings, weir, contracts]:
+			for window in [panel, skills, menu, shop, pause_menu, callings, weir, contracts, arena_panel]:
 				if window.visible:
 					window.close()
 					break
+	elif event.keycode == KEY_A and in_village():
+		_request_arena("start")
+	elif event.keycode in [KEY_N, KEY_D] and descent and descent.arena:
+		_request_arena("next" if event.keycode == KEY_N else "leave")
 	elif event.keycode == KEY_C:
 		_toggle_callings()
 	elif event.keycode == KEY_I:
@@ -1299,6 +1374,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var index := _enemy_at(cursor)
 	var target: Variant = $HUD.target_at(cursor)
+	if in_village() and target is String and target == "arena":
+		_request_arena("start")
+		return
 	if game.powder and target is Vector2 and Encounter.Powder.POINTS.find(target) in Encounter.Powder.CASKS:
 		var i := Encounter.Powder.POINTS.find(target)
 		if not game.powder.burning(i) and not game.powder.spent(i):

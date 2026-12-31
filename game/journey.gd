@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Journey = preload("res://game/journey.gd")
 const Calling = preload("res://game/calling.gd")
 const ContainerLoot = preload("res://game/container_loot.gd")
 const Descent = preload("res://game/descent.gd")
@@ -134,6 +135,33 @@ func claim() -> bool:
 	return true
 
 
+func enter_arena(wave := 1, resting := false) -> bool:
+	if run or wave < 1:
+		return false
+	var remembered := completed
+	var arena := Descent.Arena.new(seed_value, wave, resting)
+	run = Descent.new(seed_value, inventory, skills, Dungeon.VERSION, "", arena)
+	run.completed = remembered
+	return true
+
+
+func leave_arena(abandon := false, saved: Journey = null) -> bool:
+	if not run or not run.arena:
+		return false
+	if run.finished():
+		# Ausrüstung und Verbrauch der verlorenen Welle werden gemeinsam zurückgesetzt.
+		if not saved or not saved.run or not saved.run.arena or saved.run.arena.wave != run.arena.wave:
+			return false
+		inventory = saved.inventory
+		skills = saved.skills
+	elif not run.arena.resting or (not abandon and not run.ground().is_empty()):
+		return false
+	run = null
+	skills.reset()
+	skills.mana = Skills.MAX_MANA
+	return true
+
+
 func depart(generator := Dungeon.VERSION) -> void:
 	if not run:
 		_start(generator, "")
@@ -147,6 +175,8 @@ func _start(generator: int, region: String) -> void:
 
 
 func portal() -> String:
+	if run and run.arena:
+		return "Kehre zwischen zwei Wellen ins Dorf zurück."
 	if not run or run.finished():
 		return "Öffne das Tor im Gewölbe oder auf einem Nebenpfad."
 	if visiting:

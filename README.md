@@ -19,6 +19,20 @@ Schmied Raban und Krämerin Enna. Die Wegweiser **Mühlensteg** und
 **Totengarten** führen über zwei Brücken zu Jara und Ivo. Über **Dorfplatz**
 kommst du mit einem Klick zurück.
 
+## Monsteransturm am Brunnen
+
+Wähle im Dorf **Monsteransturm** oder drücke **A**. Mit **Esc** kannst du
+die Wahl abbrechen. Die Arena startet mit sechs Skeletten. Jede fünfte
+Welle bringt einen Boss und einen Ausrüstungsfund. Zwischen den Wellen
+hast du Zeit zum Einsammeln und Ausrüsten. **N** startet die nächste
+Welle, **D** bringt dich mit deiner Beute ins Dorf. Bleibt etwas am Boden,
+fragt das Spiel vorher nach.
+
+Nach einer Niederlage wiederholt **R** die verlorene Welle. Mit **D**
+kehrst du mit dem letzten sicheren Stand zurück. Ein offenes Zaubertor
+führt am Brunnen weiterhin zum laufenden Abstieg. Die [Arena](docs/ebenen.md#monsteransturm)
+verändert weder die Geschichte noch den Seed des nächsten Gewölbes.
+
 ## Inventar und Schnellauswahl
 
 Im Gewölbe und auf Nebenpfaden sammelst du Heiltränke und neue Zauberbücher

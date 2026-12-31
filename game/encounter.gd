@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Arena = preload("res://game/arena.gd")
 const Dash = preload("res://game/dash.gd")
 const Enemy = preload("res://game/enemy.gd")
 const Fighter = preload("res://game/fighter.gd")
@@ -51,6 +52,7 @@ var ambushed := false
 var squad: Squad
 var squad_members: Array[Enemy] = []
 var reserve := 0
+var arena: Arena
 var _arrival := 0.3
 var warden: Fighter:
 	get:
@@ -249,8 +251,7 @@ func _enemy_defeated() -> void:
 
 
 func pending_groups() -> bool:
-	# Nur die beiden großen Anstürme haben Pausen zwischen den Gruppen.
-	return reserve > 0 and enemies[0].kind in ["gnome", "vampire"]
+	return reserve > 0 and (arena != null or enemies[0].kind in ["gnome", "vampire"])
 
 
 func finished() -> bool:
@@ -765,6 +766,9 @@ func _clear_lane(troll: Enemy, delta: float) -> void:
 
 
 func _reinforce(delta: float) -> void:
+	if arena:
+		arena.reinforce(self, delta)
+		return
 	_arrival -= delta
 	while _arrival <= 0.0 and reserve > 0:
 		# Zwei Seitenzüge und offene Gräber im Rücken der ersten Reihe.

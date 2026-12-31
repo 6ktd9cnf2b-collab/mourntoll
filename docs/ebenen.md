@@ -93,6 +93,32 @@ der vorrückende Wasserrand (Seed 1874) auch in Graustufen zu erkennen.
 Die Probe lief mit geskripteten Eingaben. Die Beobachtung je einer Person
 mit und ohne Hinweis steht noch aus.
 
+## Monsteransturm
+
+Am Dorfbrunnen öffnet **A** die Auswahl. Die Arena hat zwei Brunnen und
+Säulen als Deckung. Die erste Welle besteht aus sechs Skeletten. Dann
+kommen Speere und Bögen hinzu, ab Welle sechs auch Grubengnome und Hetzer.
+Die Zahl der Angreifer steigt pro Welle um zwei bis auf 60. Höchstens 18
+greifen gleichzeitig an. Die Anzeige oben zählt die Reserven mit.
+
+Kreise mit Ausrufezeichen kündigen Nachrücker für 0,9 Sekunden an.
+Besetzt du den Zugang, suchen sie einen anderen. Vor jeder fünften Welle
+erscheint eine Warnung. Dann kämpfst du allein gegen den Arenawächter.
+Er wird mit jeder Begegnung zäher. Sein Fall hat keine Auswirkungen auf
+den Erzgießer oder die Glocke im Dorf.
+
+Jede gewonnene Welle gibt ihre Nummer plus vier in Gold, höchstens 25.
+Der Boss lässt zusätzlich genau eine Waffe oder Rüstung fallen. Die
+Chance auf ein seltenes Stück beträgt in Welle fünf 25 %, in Welle zehn
+35 % und steigt danach pro Boss um zehn Prozentpunkte bis 75 %.
+Bei gleichem Seed und gleicher Welle bleibt der Wurf gleich.
+
+Mit **N** geht es mit vollem Leben, voller Kraft und bis zu 15 Mana
+zusätzlich weiter. Vorher kannst du dich frei bewegen, mit **I** Platz
+schaffen oder über den Fund laufen, wenn du automatisches Sammeln
+aktiviert hast. Mit **D** kehrst du ins Dorf zurück. Am Boden
+zurückgelassene Ausrüstung verfällt nach deiner Bestätigung.
+
 ## Pulver und Öl
 
 In der großen Eingangshalle der Glutgießerei stehen östlich der Rinne zwei

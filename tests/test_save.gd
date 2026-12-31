@@ -1039,8 +1039,6 @@ func _powder(check: Callable) -> void:
 
 func _arena_save(check: Callable) -> void:
 	var trip := Journey.new(2828)
-	if not trip.has_method("enter_arena"):
-		return
 	var old := Checkpoint.encode(trip)
 	old.version = 22
 	check.call(Checkpoint.decode(old) != null, "Dorf vor Einführung des Ansturms")

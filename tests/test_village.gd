@@ -290,7 +290,7 @@ func _arena(check: Callable) -> void:
 	key.pressed = true
 	key.keycode = KEY_A
 	tree.root.push_input(key)
-	var chooser = scene.get("arena_panel")
+	var chooser := scene.arena_panel
 	check.call(chooser and chooser.visible, "A öffnet die Wahl am Brunnen")
 	if chooser:
 		chooser.close()
@@ -304,10 +304,12 @@ func _arena(check: Callable) -> void:
 		tree.root.push_input(key)
 		check.call(scene.game.hero.hp == scene.game.hero.max_hp and scene.descent.arena.wave == 1,
 			"R wiederholt nur die verlorene Welle")
+		scene.journey.inventory.pickup(Duel.Loot.make("cap"))
 		scene.game.hero.take_damage(9999)
 		key.keycode = KEY_D
 		tree.root.push_input(key)
-		check.call(scene.in_village() and scene.journey.seed_value == before.seed, "D kehrt nach Niederlage heim")
+		check.call(scene.in_village() and Duel.Checkpoint.encode(scene.journey) == before,
+			"D kehrt nach Niederlage mit dem vorherigen Stand heim")
 		scene.journey.depart()
 		scene.journey.portal()
 		check.call(scene.journey.visiting and not scene.journey.enter_arena()

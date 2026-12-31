@@ -22,6 +22,7 @@ const WAVES := [
 
 
 func run(check: Callable) -> void:
+	_arrivals(check)
 	_arena(check)
 	_formations(check)
 	_last_blast(check)
@@ -767,9 +768,6 @@ func _last_blast(check: Callable) -> void:
 
 func _arena(check: Callable) -> void:
 	var trip := Journey.new(1873)
-	if not trip.has_method("enter_arena"):
-		check.call(false, "Monsteransturm fehlt")
-		return
 	var before := Checkpoint.encode(trip)
 	check.call(trip.enter_arena() and not trip.enter_arena(), "Nur ein Ansturm zur selben Zeit")
 	var run := trip.run
@@ -778,7 +776,7 @@ func _arena(check: Callable) -> void:
 	var active := 0
 	for wave in range(1, 101):
 		var game := run.game
-		var arena = run.get("arena")
+		var arena := run.arena
 		var boss := wave % 5 == 0
 		if boss:
 			bosses += 1
@@ -825,3 +823,24 @@ func _arena(check: Callable) -> void:
 	check.call(trip.leave_arena(true) and trip.run == null, "Freiwilliger Ausstieg")
 	before.gold = trip.inventory.gold
 	check.call(Checkpoint.encode(trip) == before, "Dorf und nächster Abstieg bleiben unverändert")
+
+
+func _arrivals(check: Callable) -> void:
+	var trip := Journey.new(13)
+	trip.enter_arena(21)
+	var run := trip.run
+	var game := run.game
+	var arena := run.arena
+	var reserve := game.reserve
+	run.advance(0.01)
+	var announced := arena.arrivals.duplicate()
+	check.call(not announced.is_empty() and not trip.leave_arena(true), "Ankündigung während der laufenden Welle")
+	run.advance(0.89)
+	check.call(game.reserve == reserve, "Ohne Ablauf der Warnung keine Verstärkung")
+	game.hero_pos = announced[0]
+	run.advance(0.02)
+	var safe := true
+	for foe in game.enemies.slice(12):
+		safe = safe and foe.pos in announced and foe.pos.distance_to(game.hero_pos) >= 3.0
+	check.call(safe and game.reserve < reserve and game.enemies.size() <= arena.CAP,
+		"Nur angekündigte, immer noch sichere Punkte bei höchstens 18 Angreifern")

@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Arena = preload("res://game/arena.gd")
 const Channel = preload("res://game/channel.gd")
 const ContainerLoot = preload("res://game/container_loot.gd")
 const Contract = preload("res://game/contract.gd")
@@ -75,6 +76,7 @@ var plan: Dungeon:
 var visited: Array[int]:
 	get: return floors[depth].visited
 var game: Encounter
+var arena: Arena
 var hazard: Hazard
 var channel: Channel
 var warded: bool:
@@ -107,12 +109,51 @@ var _ambush_only := false
 
 
 func _init(value: int, carried := Inventory.new(), learned := Skills.new(),
-		generator := Dungeon.VERSION, region := "") -> void:
+		generator := Dungeon.VERSION, region := "", assault: Arena = null) -> void:
 	skills = learned
 	inventory = carried
+	if assault:
+		# Der Ansturm nutzt nur den Bodenfundspeicher. Die Halle bestimmt Arena selbst.
+		floors.append(FloorState.new(0, 0, generator))
+		_start_arena(assault)
+		return
 	for i in (DEPTHS if region.is_empty() else 1):
 		floors.append(FloorState.new(value, i, generator, region))
 	_enter(Dungeon.ENTRY, Dungeon.START, Fighter.new(Fighter.HERO))
+
+
+func _start_arena(assault: Arena) -> void:
+	arena = assault
+	ground().clear()
+	_skipped.clear()
+	_target = null
+	_destination = NONE
+	game = arena.encounter()
+	magic = Magic.new(arena.seed_value + arena.wave)
+	apply_gear()
+	game.hero.hp = game.hero.max_hp
+	skills.reset()
+
+
+func next_wave(abandon := false) -> bool:
+	if not arena or not arena.resting or finished() or (not abandon and not ground().is_empty()):
+		return false
+	skills.restore_mana(Arena.MANA)
+	_start_arena(Arena.new(arena.seed_value, arena.wave + 1))
+	return true
+
+
+func _win_arena() -> void:
+	if arena.resting or finished():
+		return
+	arena.resting = true
+	game.stop_actions()
+	game.dash.stop()
+	var coins := mini(Inventory.MAX_GOLD - inventory.gold, mini(25, arena.wave + 4))
+	inventory.gold += coins
+	if arena.boss():
+		_place(arena.reward(), game.warden_pos)
+	victory.emit(coins, 0, "")
 
 
 func _enter(index: int, spawn: Vector2, hero: Fighter, previous := NONE) -> void:
@@ -258,6 +299,8 @@ func _drop_book() -> void:
 
 
 func fighting() -> bool:
+	if arena:
+		return not arena.resting
 	return guarded() and (game.alert or game.attacking or _wave > 0 or _delay > 0.0)
 
 
@@ -349,6 +392,8 @@ func forward() -> int:
 
 
 func connections() -> Array[int]:
+	if arena:
+		return []
 	if current == Dungeon.CHAMBER:
 		return [Dungeon.EXIT, HOME]
 	var neighbors: Array[int] = []
@@ -425,6 +470,8 @@ func inscription() -> String:
 
 
 func has_inscription() -> bool:
+	if arena:
+		return false
 	return plan.version >= Dungeon.FINAL_ARENA and plan.expedition.is_empty() and (
 		(depth == 0 and current == Dungeon.ENTRY) or current == Dungeon.HUB)
 
@@ -504,6 +551,8 @@ func collect(item: Loot) -> void:
 
 
 func break_container(slot: int, point: Vector2) -> Dictionary:
+	if arena:
+		return {}
 	var state := floors[depth]
 	if finished() or slot < 0 or slot >= state.container_slots(current):
 		return {}
@@ -569,6 +618,8 @@ func _has_space(point: Vector2, occupied: Array) -> bool:
 
 
 func _discover_corner(wait_for_wave := false) -> void:
+	if arena:
+		return
 	var found := floors[depth].corners
 	var known: int = found.get(current, 0)
 	if known == FloorState.ALL_CORNERS:
@@ -647,7 +698,7 @@ func advance(delta: float) -> void:
 		_discover_corner()
 		return
 	skills.advance(delta)
-	var fighting := guarded()
+	var fighting := guarded() or (arena != null and not arena.resting)
 	var before := game.hero.hp
 	var deadline := channel.remaining if channel and channel.warning else game.enemies[0].aftershock
 	if game.toll and game.toll.remaining > 0.0:
@@ -756,6 +807,9 @@ func _finish_wave() -> void:
 		game.release()
 	skills.clear_mark()
 	magic.end_wave()
+	if arena:
+		_win_arena()
+		return
 	hazard = null
 	if _ambush_only:
 		_ambush_only = false

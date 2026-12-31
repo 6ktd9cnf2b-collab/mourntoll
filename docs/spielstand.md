@@ -12,6 +12,7 @@ neue Reise im Dorf den bisherigen Fortschritt ersetzt.
 | Im Dorf | Nach Klassenwechsel, Gespräch, Handel und Änderungen im Inventar oder an der Fähigkeit |
 | Kiste oder Fass zerstört | Außerhalb eines Kampfes sofort, im Kampf zusammen mit dem nächsten sicheren Stand |
 | Raum- oder Ebenenwechsel | Am sicheren Eintrittspunkt des jeweiligen Raums |
+| Monsteransturm | Vor der ersten Bewegung jeder Welle und nach der Auszahlung. In der Pause auch beim Aufheben und beim Ändern der Ausrüstung. |
 | Während eines laufenden Kampfes | Stand vor dem Kampf, einschließlich der damals vorhandenen Heilmittel |
 | Sieg über die Raumwache | Besiegte Wache, Erfahrung, Gold und gegebenenfalls ein Fund am Boden |
 | Sieg über Gegner aus einer Ecke | Die Ecke löst in diesem Abstieg keinen weiteren Angriff aus. |
@@ -45,6 +46,16 @@ kannst du die Kammer verlassen und wieder betreten. Die Prämie gibt es
 pro Reise nur einmal. Der Abschluss bleibt beim Laden im Dorf und bei
 weiteren Abstiegen erhalten.
 
+## Speicherpunkte im Monsteransturm
+
+Beim Laden in einer Kampfpause liegt der Bossfund noch da, falls du ihn
+noch nicht aufgenommen hast. Das Gold ist schon gutgeschrieben. Eine
+laufende Welle beginnt nach dem Laden am Eingang der Arena. Nach einer
+Niederlage setzen **R** und die Rückkehr mit **D** Ausrüstung und
+verbrauchte Gegenstände auf den Stand vor dieser Welle zurück.
+Die im Dorf gesicherten Aufgaben, die Glocke und der nächste Seed bleiben
+erhalten. Solange ein Zaubertor offen ist, hat die Rückkehr Vorrang.
+
 ## Dateien und Fehler
 
 Godot speichert unter `user://journey.json`. Unter macOS liegt die Datei
@@ -68,7 +79,7 @@ passende Spielfassung. **Ohne Speichern spielen** lässt die Dateien unberührt.
 
 ## Datenformat
 
-[Version 22](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
+[Version 23](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
 (`pilgrim`, `sentinel` oder `ranger`). Spielstände bis Version 4 führen
 den Pilger fort. Die Klassenfähigkeit und die maximale Lebenszahl müssen
 zur Klasse passen. `quest` bezeichnet den Auftrag (`find_bell`). `completed` hält den Sieg
@@ -77,6 +88,13 @@ Gespräch. `xp` bestimmt die freigeschalteten Fähigkeiten. `active` ist die
 Fähigkeit auf **Q**. `gold` enthält den Goldbestand. Jeder Gegenstand
 speichert Vorlage, Zusatz und Bonus sowie
 Ausrüstungsplatz oder Rasterposition. Kampfwerte werden daraus berechnet.
+
+Version 23 ergänzt den optionalen Eintrag `arena`. Er enthält die
+Wellennummer, den Pausenstatus, die Lebenspunkte und die Bodenfunde.
+Gleichzeitig muss `level` leer sein. Die Aufstellung entsteht aus Seed
+und Welle. Besiegte Gegner, Geschosse und Effekte werden nicht gespeichert.
+Ein alter Spielstand ohne Arena bleibt gültig. Ungültige Wellen,
+Gegenstände oder Fundorte verwerfen den Ladevorgang.
 
 Seit Version 22 merkt sich `broken_barrels` die vier Fässer im Dorf.
 `village_seed` hält deren Inhalt über alle Abstiege einer Reise hinweg fest.

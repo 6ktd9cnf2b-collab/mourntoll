@@ -1,6 +1,7 @@
 extends Control
 
 signal restart
+signal arena_requested(action: String)
 signal bag_requested
 signal sound_requested
 signal skills_requested
@@ -64,6 +65,8 @@ var _camera: Camera3D
 var _serif: Font
 var _heading: Font
 var _button: Button
+var _next_wave: Button
+var _leave: Button
 var _sound: Button
 var _bag: Button
 var _skills: Button
@@ -119,6 +122,19 @@ func _ready() -> void:
 	_shade.height = 512
 	_button = _control("Restart", "Erneut versuchen   [R]", Vector2(268, 52))
 	_button.pressed.connect(func(): restart.emit())
+	_next_wave = Button.new()
+	_leave = Button.new()
+	_next_wave.name = "NextWave"
+	_next_wave.text = "Weiter   [N]"
+	_next_wave.pressed.connect(func(): arena_requested.emit("next"))
+	_leave.name = "LeaveArena"
+	_leave.text = "Zurück ins Dorf   [D]"
+	_leave.pressed.connect(func(): arena_requested.emit("leave"))
+	for button in [_next_wave, _leave]:
+		Dialog.style_button(button)
+		button.size = Vector2(220, 48)
+		button.hide()
+		add_child(button)
 	_bag = _control("Bag", "Inventar  [I]", Vector2(126, 44))
 	_bag.pressed.connect(func(): bag_requested.emit())
 	_skills = _control("Skills", "Fähigkeiten  [K]", Vector2(158, 44))
@@ -151,6 +167,11 @@ func _ready() -> void:
 
 func _layout() -> void:
 	_button.position = (size - _button.size) * 0.5 + Vector2.DOWN * 96
+	_next_wave.position = Vector2(size.x * 0.5 - 230, 32)
+	_leave.position = Vector2(size.x * 0.5 + 10, 32)
+	if _run and _run.arena and _run.finished():
+		_button.position.x -= 121
+		_leave.position = _button.position + Vector2(286, 2)
 	var left := roundf((size.x - BAR_WIDTH) * 0.5)
 	_calling.position = Vector2(left, size.y - 54)
 	_second.position = _calling.position
@@ -196,6 +217,8 @@ func reset(journey: Journey, game: Encounter, camera: Camera3D) -> void:
 	_targets.clear()
 	_distant_enemies.clear()
 	_button.hide()
+	_next_wave.hide()
+	_leave.hide()
 	_wrath.hide()
 	_pause.show()
 	_sound.show()
@@ -227,6 +250,9 @@ func reset(journey: Journey, game: Encounter, camera: Camera3D) -> void:
 
 
 func _show_actions() -> void:
+	var resting := _run != null and _run.arena != null and _run.arena.resting
+	_next_wave.visible = resting
+	_leave.visible = resting
 	_cast.visible = _run != null and _run.guarded()
 	var dual := _cast.visible and not _journey.skills.secondary.is_empty()
 	if _second.visible != dual:
@@ -258,6 +284,8 @@ func _anchor_time() -> float:
 
 
 func block_controls(blocked: bool, assigning := false) -> void:
+	_next_wave.disabled = blocked
+	_leave.disabled = blocked
 	_aim.disabled = blocked
 	for button in [_bag, _skills, _cast, _second, _wrath, _sound, _pause, _calling, _aim]:
 		button.focus_mode = FOCUS_NONE if blocked else FOCUS_ALL
@@ -470,6 +498,8 @@ func _invalid_wall() -> void:
 
 
 func place(run: Descent) -> String:
+	if run.arena:
+		return "Monsteransturm  ·  Welle %d" % run.arena.wave
 	if not run.plan.expedition.is_empty():
 		return REGIONS[run.plan.expedition]
 	if run.current == Dungeon.CHAMBER:
@@ -566,6 +596,8 @@ func _village() -> void:
 	if _journey.completed and not _journey.visiting:
 		stairs = "Fund abholen · Abstieg" if _journey.pending else "Aufträge · Abstieg"
 	_label(Village.STAIRS, Village.landmark(Village.STAIRS), stairs, GOLD)
+	if not _journey.visiting:
+		_label("arena", Village.landmark(Village.STAIRS), "Monsteransturm  [A]", MINT)
 	_label(Village.SMITH, Village.landmark(Village.SMITH), "Schmied Raban", PAPER)
 	_label(Village.MERCHANT, Village.landmark(Village.MERCHANT), "Krämerin Enna", PAPER)
 	var odo := "Odo  ·  Nachtwald" if _journey.grove_open() else "Odo  ·  Sprechen"
@@ -574,7 +606,37 @@ func _village() -> void:
 	_label(Village.SEXTON, Village.SEXTON, "Totengarten", MINT)
 
 
+func _arena_status() -> void:
+	var arena := _run.arena
+	var p := Vector2(size.x - 156, 42)
+	Tracery.bevel(self, Rect2(size.x - 296, -20, 280, 141), 18, INK, Dialog.BASE, Dialog.EDGE)
+	var text := "%d in Reserve" % _game.reserve if _game.reserve else "Alle Gegner in der Halle"
+	if arena.resting:
+		text = "Zeit zum Ausrüsten"
+	elif arena.boss():
+		text = "Boss  ·  Arenawächter"
+	_text(p, text, 19, PAPER)
+	_text(p + Vector2.DOWN * 27, "Nächster Boss  ·  Welle %d" % arena.next_boss(), 17, GOLD)
+	var chance := "Bossfund  ·  %d %% selten" % arena.chance(arena.resting)
+	if arena.boss() and not arena.resting:
+		chance = "Jetzt  ·  %d %% selten" % arena.chance()
+	_text(p + Vector2.DOWN * 52, chance, 16, MINT)
+	for point in arena.arrivals:
+		var center := _screen(point)
+		var radius := center.distance_to(_screen(point + Vector2(0.55, -0.55)))
+		var grip := radius * (1.0 - arena.remaining / Descent.Arena.WARNING)
+		for r in [radius, grip]:
+			draw_set_transform(center, 0, Vector2(1, 0.5))
+			draw_arc(Vector2.ZERO, r, 0, TAU, 28, INK, 5, true)
+			draw_arc(Vector2.ZERO, r, 0, TAU, 28, GOLD, 2, true)
+		draw_set_transform(Vector2.ZERO)
+		_text(center + Vector2.DOWN * 6, "!", 18, PAPER)
+
+
 func _map() -> void:
+	if _run.arena:
+		_arena_status()
+		return
 	if _run.current == Dungeon.CHAMBER:
 		if _run.completed:
 			_finale()
@@ -713,7 +775,7 @@ func _waves(source: Vector2) -> void:
 
 func _landmarks() -> void:
 	var forward := _run.guide()
-	if not _run.completed:
+	if not _run.completed and not _run.arena:
 		var source := _game.warden_pos if _run.current == Dungeon.CHAMBER else _run.threshold(forward)
 		_waves(_game.toll.source if _game.toll and _game.toll.remaining > 0 else source)
 	if _game.powder or not _run.ground().is_empty():
@@ -842,6 +904,8 @@ func _label(key: Variant, point: Vector2, caption: String, color: Color) -> void
 		pin = _screen(point, 2.1 if key == Story.FAR else 1.1)
 	elif _run and key is String:
 		pin = _screen(point, 0.78)
+	elif not _run and key is String:
+		pin = _screen(point, 1.65)
 	elif not _run and key != Village.STAIRS and key != Vector2.ZERO:
 		pin = _camera.unproject_position(Vector3(point.x, 2.1, point.y))
 	elif not _run and key == Village.STAIRS and _journey.completed:
@@ -1018,6 +1082,9 @@ func _player() -> void:
 	if not _run:
 		_text(right, "Klicke zum Laufen auf den Boden", 19, PAPER, _serif)
 		_text(right + Vector2(0, 26), "oder wähle ein Ziel.", 19, PAPER, _serif)
+	elif _run.arena and _run.arena.resting:
+		_text(right, "Weiter mit vollem Leben und Kraft", 17, GOLD)
+		_text(right + Vector2.DOWN * 26, "Bis zu +%d Mana" % Descent.Arena.MANA, 17, PAPER)
 	elif _run.contract and not _run.guarded():
 		var title := "Verteidigung" if _run.contract.id == Descent.Contract.DEFEND else "Bergung"
 		_text(right, title, 19, GOLD)
@@ -1214,7 +1281,7 @@ func _combat_tip(right: Vector2) -> void:
 				hint = "Parade verpasst · Ausweichen!"
 			elif foe.parry_open():
 				hint = "Jetzt parieren!  [F] / Rechtsklick"
-		var title: String = Enemy.NAMES[foe.kind] + " holt aus"
+		var title := _enemy_name(foe) + " holt aus"
 		if foe.aftershock > 0.0:
 			title = "1 · Angriff    2 · " + ("Kreis" if foe.resonance == "step" else "Ring")
 		_text(right, title, 18, GOLD)
@@ -1422,9 +1489,13 @@ func _horde() -> void:
 	if _offscreen(body):
 		_distant_enemies[_game.target_index] = panel
 		_arrow(panel, body, GOLD)
+	if _run.arena:
+		count += _game.reserve
 	var title := "Skeletthorde" if _game.enemies[0].kind.begins_with("skeleton") else "Ansturm"
 	if _game.ambushed:
 		title = "Hinterhalt"
+	elif _run.arena:
+		title = "Welle %d" % _run.arena.wave
 	_text(center + Vector2.UP * 12, "%s   ·   %d übrig" % [title, count], 26, GOLD, _heading)
 	_health(center + Vector2.DOWN * 5, 248, 9, target.fighter, BLOOD)
 	_text(center + Vector2(-60, 33), Enemy.NAMES[target.kind], 17, PAPER)
@@ -1476,8 +1547,14 @@ func _squad() -> void:
 		_text(mark + Vector2.DOWN * 6, str(i + 1), 17, PAPER)
 
 
+func _enemy_name(foe: Enemy) -> String:
+	return "Arenawächter" if _run.arena and foe.kind == "boss" else Enemy.NAMES[foe.kind]
+
+
 func _enemy() -> void:
 	if _game.warden.hp == 0:
+		if _run.arena and _game.reserve > 0:
+			_text(Vector2(size.x * 0.5, 58), "Nachschub  ·  %d übrig" % _game.reserve, 21, GOLD)
 		return
 	if _game.squad:
 		_squad()
@@ -1507,7 +1584,7 @@ func _enemy() -> void:
 			_distant_enemies[i] = handle
 			Tracery.bevel(self, handle, 9, Tracery.IRON, INK, Dialog.EDGE)
 			_arrow(handle, body, GOLD)
-		var message: String = Enemy.NAMES[foe.kind]
+		var message := _enemy_name(foe)
 		var color := PAPER
 		if enemy.phase == Fighter.Phase.WINDUP:
 			message = "!  Ausweichen  !"
@@ -1593,6 +1670,10 @@ func defeat() -> void:
 		control.hide()
 	block_controls(true)
 	_button.show()
+	if _run.arena:
+		_leave.show()
+		_leave.disabled = false
+		_layout()
 	_button.grab_focus()
 
 

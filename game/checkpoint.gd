@@ -10,7 +10,7 @@ const Journey = preload("res://game/journey.gd")
 const Loot = preload("res://game/loot.gd")
 const Skills = preload("res://game/skills.gd")
 const Spells = preload("res://game/spells.gd")
-const VERSION := 22
+const VERSION := 23
 const MAX_GROUND := 64
 # Pro Halle bis zu acht Behälter und im Stollen sechs zusätzliche Wandfässer.
 const EXTRA_TONICS := Dungeon.ROOM_COUNT * (8 + ContainerLoot.WALL_SLOTS)
@@ -41,6 +41,13 @@ static func encode(trip: Journey) -> Dictionary:
 	if trip.pending:
 		result.pending = trip.pending
 	var run := trip.run
+	if run and run.arena:
+		var drops := []
+		for item in run.ground():
+			drops.append(_item(item, "arena", run.ground()[item]))
+		result.arena = {"wave": run.arena.wave, "resting": run.arena.resting,
+			"hp": run.game.hero.hp, "ground": drops}
+		return result
 	if run:
 		var floors := []
 		for state in run.floors:
@@ -193,11 +200,40 @@ static func decode(source: Variant) -> Journey:
 	var grips: bool = data.version >= 14 and trip.returned
 	if not _unpack(trip.inventory, data.get("items"), int(data.version), grips):
 		return null
+	if data.has("arena"):
+		if data.version < 23 or data.level != null or not _restore_arena(trip, data.arena, grips):
+			return null
 	if data.level != null and not _restore_level(trip, data.level, int(data.version), grips):
 		return null
 	if data.version >= 19 and not _restore_inscriptions(trip, data.get("inscriptions")):
 		return null
 	return trip
+
+
+static func _restore_arena(trip: Journey, saved: Variant, grips: bool) -> bool:
+	if not saved is Dictionary or not _int_in(saved.get("wave"), 1, 2147483647):
+		return false
+	if not saved.get("resting") is bool or not saved.get("ground") is Array:
+		return false
+	# Vor Wellenbeginn gibt es weder Restbeute noch einen angefangenen Kampf.
+	if (not saved.resting and not saved.ground.is_empty()) or saved.ground.size() > MAX_GROUND:
+		return false
+	if not trip.enter_arena(int(saved.wave), saved.resting):
+		return false
+	var run := trip.run
+	var hp := run.game.hero.max_hp
+	if not _int_in(saved.get("hp"), 1, hp) or (not saved.resting and saved.hp != hp):
+		return false
+	run.game.hero.hp = int(saved.hp)
+	for row in saved.ground:
+		var item := _read_item(row, VERSION, grips)
+		if not item or item.slot == Loot.BOOK or row.place != "arena" or row.has("quick"):
+			return false
+		var point := Vector2(row.x, row.y)
+		if not run.game.room.walkable(point):
+			return false
+		run.ground()[item] = point
+	return true
 
 
 static func _restore_inscriptions(trip: Journey, saved: Variant) -> bool:

@@ -53,14 +53,17 @@ func refresh(pack: Inventory) -> void:
 
 func _draw() -> void:
 	var font := ThemeDB.fallback_font
-	draw_string(font, Vector2(4, 17), str(key), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Dialog.GOLD)
+	var potion := key in [Inventory.TONIC_KEY, Inventory.MANA_KEY]
 	if _symbol >= 0:
-		_icons.draw(_symbol, Vector2(25, 23), 34)
+		_icons.draw(_symbol, Vector2(25 if potion else 28, 23), 34)
 	else:
 		draw_string(font, Vector2(20, 30), "+", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Dialog.MUTED)
-	if key in [Inventory.TONIC_KEY, Inventory.MANA_KEY]:
-		draw_string(font, Vector2(26, 40), str(_count), HORIZONTAL_ALIGNMENT_RIGHT, 21, 15, Dialog.PAPER)
+	draw_string_outline(font, Vector2(5, 18), str(key), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 3, Dialog.BASE)
+	draw_string(font, Vector2(5, 18), str(key), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Dialog.GOLD)
+	if potion:
+		draw_string_outline(font, Vector2(24, 40), str(_count), HORIZONTAL_ALIGNMENT_RIGHT, 21, 15, 3, Dialog.BASE)
+		draw_string(font, Vector2(24, 40), str(_count), HORIZONTAL_ALIGNMENT_RIGHT, 21, 15, Dialog.PAPER)
 	elif _worn:
-		draw_line(Vector2(4, 43), Vector2(46, 43), Dialog.MINT, 2)
-		draw_polyline(PackedVector2Array([Vector2(33, 12), Vector2(37, 16), Vector2(45, 7)]),
+		draw_line(Vector2(8, 42), Vector2(42, 42), Dialog.MINT, 2)
+		draw_polyline(PackedVector2Array([Vector2(32, 13), Vector2(36, 17), Vector2(44, 8)]),
 			Dialog.MINT, 2, true)

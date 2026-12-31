@@ -2,6 +2,7 @@ extends Control
 
 const Tracery = preload("res://art/tracery.gd")
 const INTERFACE = preload("res://art/interface.tres")
+const SURFACES = preload("res://art/surfaces.png")
 const GOLD := Tracery.GOLD
 const PAPER := Color("fff0d6")
 const MINT := Tracery.GLASS
@@ -81,7 +82,7 @@ static func style_button(button: Button, overlay := false) -> void:
 			panel.set_border_width_all(0)
 			panel.bg_color = Color.TRANSPARENT if state == "normal" else Color("fff0d61f")
 		button.add_theme_stylebox_override(state, panel)
-	if not overlay:
+	if not overlay and button.size.x >= 70:
 		button.draw.connect(_button_trim.bind(button))
 
 
@@ -95,10 +96,12 @@ static func _button_trim(button: Button) -> void:
 	var end := box.end - Vector2(6, 2)
 	button.draw_line(top, Vector2(end.x, top.y), Color(GOLD, 0.2), 2)
 	button.draw_line(Vector2(top.x, end.y), end, Color(BASE, 0.5), 2)
-	if button.size.x < 148:
+	if button.size.x < 148 or button.get_theme_stylebox("normal").content_margin_left > 0:
 		return
-	# Nur Tasten ohne eigenes Symbol erhalten Beschläge an den Seiten.
-	if button.get_theme_stylebox("normal").content_margin_left > 0:
+	# Bei langen Beschriftungen bleibt die volle Breite für den Text frei.
+	var width := button.get_theme_font("font").get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT,
+		-1, button.get_theme_font_size("font_size")).x
+	if width + 40 > button.size.x:
 		return
 	for side: int in [-1, 1]:
 		var at := box.get_center() + Vector2.RIGHT * side * (box.size.x * 0.5 - 9)
@@ -120,7 +123,10 @@ func _draw_dialog(bounds: Rect2, heading: String, centered := false, dim := SHAD
 static func frame(canvas: Control, bounds: Rect2) -> void:
 	var clear := Color.TRANSPARENT
 	Tracery.bevel(canvas, bounds.grow(5), 24, Color("050306cc"), Color("050306cc"), clear)
-	Tracery.bevel(canvas, bounds, 20, Color("1f1b1e"), BASE, BRASS, 2)
+	Tracery.bevel(canvas, bounds, 20, Color("181518"), Color("09090e"), BRASS, 2)
+	# Die untere linke Viertelkachel zeigt das Eisen der Gewölbe.
+	canvas.draw_texture_rect_region(SURFACES, bounds.grow(-11), Rect2(16, 644, 594, 594),
+		Color("ada8ab4a"))
 	Tracery.bevel(canvas, Rect2(bounds.position, Vector2(bounds.size.x, 146)).grow(-4),
 		16, Tracery.WINE, Color(Tracery.WINE, 0), clear)
 	Tracery.bevel(canvas, bounds.grow(-6), 16, clear, clear, EDGE)

@@ -102,19 +102,12 @@ func _card(id: String, x: int) -> void:
 	var center := x + WIDTH / 2.0
 	var card := Rect2(x, 129, WIDTH, 500)
 	var button := _buttons[id]
-	draw_rect(card, Color("17242a"))
-	draw_rect(card, GOLD if button.has_focus() or button.is_hovered() else EDGE, false)
+	inset(self, card, button.has_focus() or button.is_hovered())
+	Tracery.window(self, Rect2(x + 33, 143, WIDTH - 66, 234), tint.darkened(0.35))
 	var at := Vector2(center, 261)
-	for i in 12:
-		draw_circle(at, 116 - 7 * i, Color(tint, 0.018))
-	for radius in [116, 108, 91]:
-		draw_circle(at, radius, Color(tint, 0.33), false, 1, true)
-	for i in 36:
-		var ray := Vector2.RIGHT.rotated(TAU * i / 36)
-		draw_line(at + ray * 109, at + ray * (123 if i % 3 == 0 else 116), tint, 1, true)
 	if _portraits.has(id):
 		draw_texture_rect(_portraits[id].get_texture(), Rect2(at - PORTRAIT * 0.5, PORTRAIT), false)
-	_center(Calling.NAMES[id], center, 411, 28, tint, _serif)
+	_center(Calling.NAMES[id], center, 411, 34, tint, _heading)
 	_center("%d Leben · %s" % [profile.life, HINT[id][0]], center, 442, 17, PAPER)
 	_center("%s   [Q]" % Skills.NAMES[profile.skill], center, 478, 21, GOLD, _serif)
 	_center(HINT[id][1], center, 506, 17, PAPER)

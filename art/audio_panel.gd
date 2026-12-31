@@ -49,10 +49,13 @@ func _slider(id: String) -> HSlider:
 	slider.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	for state in ["slider", "grabber_area", "grabber_area_highlight"]:
 		var style := StyleBoxFlat.new()
-		style.bg_color = Color("4c5f6b") if state == "slider" else MINT
+		style.bg_color = BASE if state == "slider" else BRASS
+		if state == "grabber_area_highlight":
+			style.bg_color = GOLD
 		style.content_margin_top = 4
 		style.content_margin_bottom = 4
-		style.set_corner_radius_all(3)
+		style.set_border_width_all(1)
+		style.border_color = BRASS
 		slider.add_theme_stylebox_override(state, style)
 	slider.value_changed.connect(_adjust.bind(id))
 	slider.gui_input.connect(_key.bind(slider))
@@ -142,14 +145,12 @@ func _draw() -> void:
 		var slider := _sliders[id]
 		var y := slider.position.y - _origin().y
 		var row := Rect2(36, y - 3, 612, 54)
-		draw_rect(row, Color("18413e") if slider.has_focus() else Color("131e26"))
-		if slider.has_focus():
-			draw_rect(row, MINT, false, 2)
+		inset(self, row, slider.has_focus())
 		_text(Vector2(51, y + 31), CHANNELS[id], PAPER)
 		_text(Vector2(552, y + 31), "%d %%" % roundi(slider.value * 100), MINT, 80)
-	draw_line(Vector2(44, 336), Vector2(640, 336), EDGE)
+	Tracery.divider(self, Vector2(342, 336), 298)
 
 
 func _text(at: Vector2, text: String, color: Color, width := -1) -> void:
 	var alignment := HORIZONTAL_ALIGNMENT_RIGHT if width > 0 else HORIZONTAL_ALIGNMENT_LEFT
-	draw_string(ThemeDB.fallback_font, at, text, alignment, width, 20, color)
+	draw_string(_serif, at, text, alignment, width, 21, color)

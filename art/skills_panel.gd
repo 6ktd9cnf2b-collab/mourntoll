@@ -170,15 +170,13 @@ func _draw_skill(id: String) -> void:
 	var selected := id in [_skills.active, _skills.secondary]
 	var color := MINT if selected else (MUTED if _choices[id].disabled else GOLD)
 	var row := Rect2(36, y, 1008, 70)
-	draw_rect(row, Color("18413e") if selected else Color("131e26"))
-	if selected:
-		draw_rect(row, MINT, false)
+	inset(self, row, selected)
 	var center := Vector2(75, y + 35)
 	var diamond := PackedVector2Array([Vector2(0, -22), Vector2(22, 0), Vector2(0, 22),
 		Vector2(-22, 0), Vector2(0, -22)])
 	draw_polyline(Transform2D(0.0, center) * diamond, color, 1.5, true)
 	_text(69, y + 42, str(Skills.ACTIONS[id].level), 20, color, _serif)
-	_text(116, y + 28, Skills.NAMES[id], 23, color, _serif)
+	_text(116, y + 28, Skills.NAMES[id], 27, color, _heading)
 	_text(116, y + 54, Skills.effect(id), 17, PAPER)
 	_text(571, y + 28, Skills.details(id), 18, color)
 

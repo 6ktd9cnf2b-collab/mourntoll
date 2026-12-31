@@ -7,7 +7,7 @@ const ICE := Color("82dcff")
 const FLAME := Color("ff8651")
 const VIOLET := Color("c9a4ff")
 const CORE := Color("fff3bc")
-const CENTER := Vector2(32, 23)
+const CENTER := Vector2(33, 22)
 
 var key: int
 var id: String
@@ -25,8 +25,8 @@ func _init(number: int) -> void:
 	Dialog.style_button(self)
 	for state in ["normal", "hover", "pressed"]:
 		var panel := get_theme_stylebox(state)
-		panel.bg_color = Color("192137") if state == "normal" else Color("313956")
-		panel.border_color = Color("889eca") if state == "normal" else ICE
+		panel.bg_color = Color("1b1a26") if state == "normal" else Color("313956")
+		panel.border_color = Dialog.BRASS if state == "normal" else ICE
 
 
 func _time_left(remaining: float) -> int:
@@ -82,7 +82,7 @@ func _countdown() -> String:
 
 func _draw() -> void:
 	var font := ThemeDB.fallback_font
-	draw_string(font, Vector2(4, 17), Spells.key_name(key), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Dialog.GOLD)
+	draw_string(font, Vector2(5, 18), Spells.key_name(key), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Dialog.GOLD)
 	if not id:
 		draw_line(CENTER - Vector2.RIGHT * 8, CENTER + Vector2.RIGHT * 8, Dialog.MUTED, 2)
 		return
@@ -94,7 +94,7 @@ func _draw() -> void:
 		draw_string(font, Vector2(16, 17), _countdown(), HORIZONTAL_ALIGNMENT_CENTER, 34, 15, ICE)
 		draw_string(font, Vector2(1, 38), "Zurück", HORIZONTAL_ALIGNMENT_CENTER, 51, 14, CORE)
 		return
-	draw_string(font, Vector2(2, 41), str(_cost) if _enough else "!", HORIZONTAL_ALIGNMENT_CENTER, 18, 13, tint)
+	draw_string(font, Vector2(4, 39), str(_cost) if _enough else "!", HORIZONTAL_ALIGNMENT_CENTER, 18, 13, tint)
 	match id:
 		"fireball":
 			for i in 3:
@@ -148,9 +148,11 @@ func _draw() -> void:
 
 func _book() -> void:
 	var rect := Rect2(CENTER - Vector2(11, 13), Vector2(22, 26))
-	draw_rect(rect, Color("344054"))
-	draw_rect(rect, Dialog.MUTED, false, 1)
-	draw_line(rect.position + Vector2(4, 0), rect.end - Vector2(18, 0), Dialog.MUTED, 1.5)
+	draw_rect(rect, Dialog.Tracery.WINE)
+	draw_rect(rect, Dialog.BRASS, false, 1)
+	draw_line(rect.position + Vector2(4, 0), rect.end - Vector2(18, 0), Dialog.BRASS, 1.5)
+	for y in [-10, 10]:
+		draw_line(CENTER + Vector2(-11, y), CENTER + Vector2(10, y), Dialog.BRASS)
 	var at := CENTER + Vector2(2, 1)
 	draw_arc(at + Vector2.UP * 2, 3, PI, TAU, 12, Dialog.GOLD, 2, true)
 	draw_rect(Rect2(at - Vector2(5, 2), Vector2(10, 8)), Dialog.GOLD)

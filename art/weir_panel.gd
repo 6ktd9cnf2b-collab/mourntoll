@@ -75,8 +75,7 @@ func _draw() -> void:
 	for side: String in Mill.BANKS:
 		var center := Vector2(254 if side == Mill.WEST else 690, 318)
 		var frame := Rect2(center - Vector2(209, 147), Vector2(418, 365))
-		draw_rect(frame, HEADER if side == _side else Color("10191e"))
-		draw_rect(frame, MINT if side == _side else EDGE, false, 3 if side == _side else 1)
+		inset(self, frame, side == _side)
 		_model(_preview[side], center)
 	draw_string(font, Vector2(48, 585), "Heller Stein ist trocken. Wellen markieren Wasser.",
 		HORIZONTAL_ALIGNMENT_LEFT, 528, 19, PAPER)

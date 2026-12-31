@@ -168,8 +168,8 @@ func _draw() -> void:
 	for id in _choices:
 		var chosen := id == _selected
 		var tint := MINT if chosen else (GOLD if id in _trip.skills.spells else MUTED)
-		draw_rect(Rect2(36, y, 1008, 58), Color("18413e") if chosen else Color("131e26"))
-		draw_string(_serif, Vector2(54, y + 36), Spells.NAMES[id], HORIZONTAL_ALIGNMENT_LEFT, 193, 22, tint)
+		inset(self, Rect2(36, y, 1008, 58), chosen)
+		draw_string(_heading, Vector2(54, y + 36), Spells.NAMES[id], HORIZONTAL_ALIGNMENT_LEFT, 193, 26, tint)
 		var cost := "%d Mana" % Spells.COST[id]
 		if id in Spells.LESSONS and id not in _trip.skills.spells:
 			cost += "   ·   Nach der Rettung · " + Spells.LESSONS[id].guardian

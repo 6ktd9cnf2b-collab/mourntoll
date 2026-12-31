@@ -1,6 +1,7 @@
 [gd_resource type="Theme" format=3]
 
 [ext_resource type="FontFile" path="res://art/fonts/GrenzeGotisch.ttf" id="1_grenze"]
+[ext_resource type="Texture2D" path="res://art/slider_grip.svg" id="2_grip"]
 
 [sub_resource type="FontVariation" id="Heading"]
 base_font = ExtResource("1_grenze")
@@ -31,6 +32,8 @@ shadow_size = 5
 [resource]
 Button/fonts/font = SubResource("Serif")
 Gothic/fonts/heading = SubResource("Heading")
+HSlider/icons/grabber = ExtResource("2_grip")
+HSlider/icons/grabber_highlight = ExtResource("2_grip")
 TooltipLabel/colors/font_color = Color(1.0, 0.94118, 0.83922, 1.0)
 TooltipLabel/fonts/font = SubResource("Serif")
 TooltipLabel/font_sizes/font_size = 18

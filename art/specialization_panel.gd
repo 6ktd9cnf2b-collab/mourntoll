@@ -90,11 +90,9 @@ func _draw() -> void:
 	for id in _choices:
 		var active := id == _trip.skills.specialization
 		var row := Rect2(36, y, 1008, 151 if id else 105)
-		draw_rect(row, Color("18413e") if active else Color("131e26"))
-		if active:
-			draw_rect(row, MINT, false, 2)
+		inset(self, row, active)
 		var lines := _lines(id)
-		_line(58, y + 34, lines[0], 24, MINT if active else GOLD, _serif)
+		_line(58, y + 34, lines[0], 28, MINT if active else GOLD, _heading)
 		for i in range(1, lines.size()):
 			_line(58, y + 43 + 29 * i, lines[i], 18, PAPER if i == 1 else MUTED)
 		y += 159

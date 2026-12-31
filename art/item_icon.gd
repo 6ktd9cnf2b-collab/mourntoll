@@ -122,14 +122,20 @@ func _armor(symbol: int) -> void:
 
 
 func _remedy(symbol: int) -> void:
-	if symbol == 30:
-		_line(0, -39, 0, -16, STEEL, 18)
-		_line(-13, -41, 13, -41, GOLD, 8)
-		_dot(0, 7, 29, STEEL)
-		_dot(0, 7, 24, Color("326bd3"))
-		_poly([0,-11, 10,7, 0,25, -10,7], Color("c2eeff"))
+	if symbol in [24, 30]:
+		_line(0, -42, 0, -16, WOOD, 19)
+		_line(-15, -33, 15, -33, GOLD, 8)
+		_poly([-14,-23, 14,-23, 32,4, 17,39, -17,39, -32,4], GOLD)
+		var glass := Color("bd252e") if symbol == 24 else Color("326bd3")
+		_poly([-12,-18, 12,-18, 28,4, 14,34, -14,34, -28,4], glass)
+		_poly([-12,-18, 12,-18, 28,4, -28,4], glass.lightened(0.23))
+		if symbol == 24:
+			_line(-16, 8, 16, 8, GOLD, 10)
+			_line(0, -9, 0, 25, GOLD, 10)
+		else:
+			_poly([0,-11, 12,7, 0,25, -12,7], Color("c2eeff"))
 		return
-	var liquid: Color = [RED, PLUM, GOLD, MINT, RED, STEEL][symbol - 24]
+	var liquid: Color = [PLUM, GOLD, MINT, RED, STEEL][symbol - 25]
 	if symbol < 27:
 		var width := 12 + (symbol - 24) * 7
 		_line(0, -39, 0, -16, STEEL, 17)

@@ -32,8 +32,8 @@ var _locked := false
 func _ready() -> void:
 	super()
 	_shade.gradient = Gradient.new()
-	_shade.gradient.colors = [Color("080b11ff"), Color("090e15e8"), Color("0d0f1700")]
-	_shade.gradient.offsets = PackedFloat32Array([0.0, 0.26, 0.68])
+	_shade.gradient.colors = [Color("0c080cff"), Color("100d12ed"), Color("130d1700")]
+	_shade.gradient.offsets = PackedFloat32Array([0.0, 0.31, 0.63])
 	_shade.fill_to = Vector2.RIGHT
 	_new = _action("New", "", Vector2(322, 54), _begin)
 	_resume = _action("Continue", "", Vector2(322, 54), func(): resume_game.emit())
@@ -146,7 +146,7 @@ func close() -> void:
 func _layout() -> void:
 	if not visible:
 		return
-	var p := Vector2(size.x * 0.07, size.y * 0.5)
+	var p := _title_center() - Vector2(_new.size.x * 0.5, 0)
 	_resume.visible = not _story and not _confirm and not _detail.is_empty()
 	_new.visible = not _story
 	_cancel.visible = _story or _confirm
@@ -187,17 +187,30 @@ func _draw() -> void:
 		_line(Vector2(46, 151), "Das neue Spiel ersetzt deine bisherige Reise. Von vorn beginnen?", 19, PAPER)
 		return
 	draw_texture_rect(_shade, Rect2(Vector2.ZERO, size), false)
-	var p := Vector2(size.x * 0.07, size.y * 0.5)
-	_line(p + Vector2(4, -182), "D I E   N A M E N   I M   E R Z", 18, GOLD)
-	_line(p + Vector2(-2, -105), "MOURNTOLL", 66, PAPER, _serif)
-	draw_line(p + Vector2(0, -68), p + Vector2(435, -68), EDGE)
-	Tracery.crest(self, p + Vector2(217, -68))
-	_line(p + Vector2(1, -14), "Ein Läuten unter dem Dorf.", 28, GOLD, _serif)
+	var p := _title_center()
+	var rose := p + Vector2.UP * 289
+	draw_circle(rose, 64, EDGE, false, 1, true)
+	Tracery.rose(self, rose, 58, Color("883541"))
+	Tracery.crest(self, rose)
+	_title_line(-193, "D I E   N A M E N   I M   E R Z", 18, GOLD, _serif)
+	_title_line(-94, "Mourntoll", 112, PAPER, _heading)
+	Tracery.divider(self, p + Vector2.UP * 64, 199)
+	_title_line(-17, "Ein Läuten unter dem Dorf.", 27, GOLD, _serif)
 	if _resume.visible:
-		_line(p + Vector2(0, 105), _detail, 17, GOLD)
+		_title_line(105, _detail, 18, GOLD, _serif)
 	if not _status.is_empty():
-		draw_multiline_string(ThemeDB.fallback_font, p + Vector2(0, 235), _status,
-			HORIZONTAL_ALIGNMENT_LEFT, 475, 18, 3, PAPER)
+		draw_multiline_string(ThemeDB.fallback_font, p + Vector2(-240, 235), _status,
+			HORIZONTAL_ALIGNMENT_CENTER, 480, 18, 3, PAPER)
+
+
+func _title_center() -> Vector2:
+	return Vector2(size.x * 0.07 + 218, size.y * 0.5).round()
+
+
+func _title_line(y: int, text: String, height: int, ink: Color, font: Font) -> void:
+	var at := _title_center() + Vector2(-280, y)
+	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, 560, height, 5, BASE)
+	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, 560, height, ink)
 
 
 func _story_box() -> Rect2:
@@ -210,7 +223,7 @@ func _dialogue() -> void:
 	Portrait.draw(self, _portrait, Vector2(123, 154), 83.0)
 	for i in _lines.size():
 		var y := (131 if _lines.size() == 3 else 151) + 32 * i
-		_line(Vector2(230, y), _lines[i], 20, GOLD if i == 2 else PAPER)
+		_line(Vector2(230, y), _lines[i], 21, GOLD if i == 2 else PAPER, _serif)
 
 
 func _line(p: Vector2, text: String, height: int, color: Color, font: Font = ThemeDB.fallback_font) -> void:

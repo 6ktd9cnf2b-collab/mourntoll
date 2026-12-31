@@ -66,9 +66,8 @@ func _draw() -> void:
 		var y := 164 if kind == Contract.RECOVER else 334
 		var lines: Array = ROWS[kind]
 		var item := Contract.reward(kind)
-		draw_rect(Rect2(44, y, 850, 150), HEADER)
-		draw_rect(Rect2(44, y, 4, 150), BRASS)
-		draw_string(_serif, Vector2(66, y + 34), lines[0], HORIZONTAL_ALIGNMENT_LEFT, 570, 26, GOLD)
+		inset(self, Rect2(44, y, 850, 150))
+		draw_string(_heading, Vector2(66, y + 34), lines[0], HORIZONTAL_ALIGNMENT_LEFT, 570, 30, GOLD)
 		_line(y + 65, lines[1], 19, PAPER)
 		_line(y + 93, lines[2], 18, PAPER)
 		_line(y + 128, "%d %% %s · %s" % [Contract.BASE_CHANCE, item.title, item.effect()], 17, MINT)

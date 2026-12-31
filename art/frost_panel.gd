@@ -99,9 +99,9 @@ func _draw() -> void:
 	var y := 156
 	for form in _choices:
 		var active := form == _trip.skills.frost_form
-		draw_rect(Rect2(36, y, 1008, 126), Color("18413e") if active else Color("131e26"))
-		draw_string(_serif, Vector2(54, y + 31), Spells.FROST_FORMS[form], HORIZONTAL_ALIGNMENT_LEFT,
-			760, 23, MINT if active else GOLD)
+		inset(self, Rect2(36, y, 1008, 126), active)
+		draw_string(_heading, Vector2(54, y + 31), Spells.FROST_FORMS[form], HORIZONTAL_ALIGNMENT_LEFT,
+			760, 27, MINT if active else GOLD)
 		var line := y + 58
 		for note: String in NOTES[form]:
 			draw_string(font, Vector2(54, line), note, HORIZONTAL_ALIGNMENT_LEFT, 770, 18, PAPER)

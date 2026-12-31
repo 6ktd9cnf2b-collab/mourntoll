@@ -50,6 +50,12 @@ const PAPER := Dialog.PAPER
 const INK := Color("080b12e8")
 const BLOOD := Color("c23e34")
 const MINT := Dialog.MINT
+const LABEL_SIZE := 19
+const NOTICE_SIZE := 20
+const NOTICE_PADDING := 58
+const BAR_WIDTH := 540
+const TIP_WIDTH := 346
+const SIDE_PANEL_HEIGHT := 242
 const PARRY_HEIGHT := 2.22
 const ENEMY_BAR := Rect2(-110, -63, 220, 91)
 
@@ -145,7 +151,7 @@ func _ready() -> void:
 
 func _layout() -> void:
 	_button.position = (size - _button.size) * 0.5 + Vector2.DOWN * 96
-	var left := roundf((size.x - 540) * 0.5)
+	var left := roundf((size.x - BAR_WIDTH) * 0.5)
 	_calling.position = Vector2(left, size.y - 54)
 	_second.position = _calling.position
 	_cast.position = _calling.position
@@ -255,17 +261,21 @@ func block_controls(blocked: bool, assigning := false) -> void:
 	_aim.disabled = blocked
 	for button in [_bag, _skills, _cast, _second, _wrath, _sound, _pause, _calling, _aim]:
 		button.focus_mode = FOCUS_NONE if blocked else FOCUS_ALL
+	# Die Leiste liegt zum Belegen über den Dialogen und erhält deren Schatten separat.
+	var tint := Color("827a76") if blocked and not assigning else Color.WHITE
 	for slot in _spells:
+		slot.modulate = tint
 		slot.focus_mode = FOCUS_NONE if blocked else FOCUS_ALL
 		slot.disabled = blocked
 	for slot in _quick:
+		slot.modulate = tint
 		slot.focus_mode = FOCUS_NONE if blocked else FOCUS_ALL
 		slot.disabled = blocked and not (assigning and slot.key in Inventory.GEAR_KEYS)
 
 
 func notice(message: String, duration := 2600) -> void:
 	_message = message
-	_message_width = _serif.get_string_size(message, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+	_message_width = _serif.get_string_size(message, HORIZONTAL_ALIGNMENT_LEFT, -1, NOTICE_SIZE).x
 	_notice_until = Time.get_ticks_msec() + duration
 	queue_redraw()
 
@@ -273,6 +283,11 @@ func notice(message: String, duration := 2600) -> void:
 func ring() -> void:
 	_rang = Time.get_ticks_msec()
 	queue_redraw()
+
+
+func _over_side_panel(left: float, right: float, bottom: float) -> bool:
+	return bottom >= size.y - SIDE_PANEL_HEIGHT and (
+		left <= _wrath.get_rect().end.x + 10 or right >= size.x - 360)
 
 
 func over_hud(cursor: Vector2) -> bool:
@@ -284,9 +299,9 @@ func over_hud(cursor: Vector2) -> bool:
 		return true
 	if _wrath.visible and _wrath.get_rect().has_point(cursor):
 		return true
-	if cursor.y >= size.y - 230 and (cursor.x <= _wrath.get_rect().end.x + 10 or cursor.x >= size.x - 360):
+	if _over_side_panel(cursor.x, cursor.x, cursor.y):
 		return true
-	if cursor.y >= size.y - 165 and absf(cursor.x - size.x * 0.5) <= 265:
+	if cursor.y >= size.y - 176 and absf(cursor.x - size.x * 0.5) <= 265:
 		return true
 	return target_at(cursor) != null or _enemy_bars.any(func(r: Rect2): return r.has_point(cursor))
 
@@ -421,7 +436,7 @@ func _draw() -> void:
 	if aim_hint:
 		_banner(aim_hint + "   ·   Esc abbrechen", 528, 142)
 	elif now < _notice_until:
-		_banner(_message, _message_width + 58, _notice_height())
+		_banner(_message, _message_width + NOTICE_PADDING, _notice_height())
 	if now - _changed < 230:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.05, 0.65 * (1.0 - (now - _changed) / 230.0)))
 	if now < _until:
@@ -485,8 +500,9 @@ func _district() -> int:
 
 func _title() -> void:
 	var p := Vector2(162, 46)
-	_text(p, "M O U R N T O L L", 25, GOLD, _serif)
-	_rule(p + Vector2(0, 14), 112)
+	Tracery.bevel(self, Rect2(19, -20, 286, 151), 18, INK, Color("12121645"), Color.TRANSPARENT)
+	_text(p, "Mourntoll", 40, GOLD, _heading)
+	Tracery.divider(self, p + Vector2(0, 14), 112)
 	const PLACES := {-1: "Mühlensteg", 0: "Dorfplatz", 1: "Totengarten"}
 	var caption := place(_run) if _run else str(PLACES[_district()])
 	_text(p + Vector2(0, 41), caption, 21, PAPER, _serif)
@@ -510,6 +526,8 @@ func _title() -> void:
 
 
 func _village() -> void:
+	Tracery.bevel(self, Rect2(size.x - 406, -20, 388, 138), 18, INK, Color("12121655"), Color.TRANSPARENT)
+	Tracery.divider(self, Vector2(size.x - 212, 58), 161)
 	var side := _district()
 	if side != 0:
 		_label(Vector2.ZERO, Vector2.ZERO, "Dorfplatz", GOLD)
@@ -518,7 +536,7 @@ func _village() -> void:
 		var route: String = REGIONS[region]
 		_label(dock, Village.landmark(dock), "↓   " + route, MINT)
 		var tip := Vector2(size.x - 211, 48)
-		_text(tip, "Fähre zum " + route, 22, GOLD, _serif)
+		_text(tip, "Fähre zum " + route, 28, GOLD, _heading)
 		var info := "Nebenpfad   ·   Vier Orte"
 		if region in _journey.freed:
 			info = "Moorhirsch befreit" if side < 0 else "Eisuhu befreit"
@@ -534,14 +552,14 @@ func _village() -> void:
 		return
 	var p := Vector2(size.x - 212, 48)
 	if _journey.visiting:
-		_text(p, "Tor geöffnet   [P]", 23, GOLD, _serif)
+		_text(p, "Tor geöffnet   [P]", 28, GOLD, _heading)
 		_text(p + Vector2(0, 30), "Rückkehr · " + place(_journey.run), 17, MINT)
 	elif _journey.completed:
-		_text(p, "Die Glocke schweigt", 23, GOLD, _serif)
+		_text(p, "Die Glocke schweigt", 28, GOLD, _heading)
 		_text(p + Vector2(0, 30), "Die Namen stehen wieder am Brunnen.", 17, PAPER)
 		_text(p + Vector2(0, 57), "Reise abgeschlossen", 17, MINT)
 	else:
-		_text(p, "Finde die Quelle des Läutens", 22, GOLD, _serif)
+		_text(p, "Finde die Quelle des Läutens", 28, GOLD, _heading)
 		_text(p + Vector2(0, 30), "Die Treppe führt ins Gewölbe.", 17, PAPER)
 		_waves(Village.STAIRS)
 	var stairs := "Tor · Rückkehr   [P]" if _journey.visiting else "↓   Ins Gewölbe"
@@ -561,11 +579,12 @@ func _map() -> void:
 		if _run.completed:
 			_finale()
 		else:
-			_text(Vector2(size.x - 178, 53), "Die Namen im Erz", 23, GOLD, _serif)
+			_text(Vector2(size.x - 178, 53), "Die Namen im Erz", 28, GOLD, _heading)
 			if _game.toll:
 				_text(Vector2(size.x - 178, 81), "Spuren · %d von 4 gelesen" % _run.inscriptions.size(), 17, PAPER)
 		return
 	var center := Vector2(size.x - 134, 56)
+	Tracery.bevel(self, Rect2(center.x - 120, -20, 240, 164), 19, INK, Color("12121677"), Color.TRANSPARENT)
 	var plan := _run.plan
 	if plan.version >= 9:
 		_chart(center + Vector2.UP * 4)
@@ -658,9 +677,8 @@ func _map_link(from: Vector2, to: Vector2, accessible: bool) -> void:
 func _finale() -> void:
 	var p := Vector2(size.x * 0.5, 68)
 	var plate := Rect2(p - Vector2(330, 53), Vector2(660, 119))
-	draw_rect(plate, INK)
-	draw_rect(plate, GOLD, false)
-	_text(p + Vector2(0, -16), "Die Namen der Vermissten", 25, GOLD, _serif)
+	Tracery.bevel(self, plate, 12, Tracery.WINE, Dialog.BASE, Dialog.BRASS)
+	_text(p + Vector2(0, -16), "Die Namen der Vermissten", 30, GOLD, _heading)
 	_text(p + Vector2(0, 15), "Der Erzgießer war der letzte Glöckner. Er läutete für die Verschütteten.", 18, PAPER)
 	for i in Descent.INSCRIPTIONS.size():
 		var id: String = Descent.INSCRIPTIONS[i]
@@ -789,7 +807,7 @@ func _map_has_note() -> bool:
 func _label(key: Variant, point: Vector2, caption: String, color: Color) -> void:
 	var foot := _screen(point)
 	var distant := _offscreen(foot) or (_map_has_note() and foot.y < 181 and foot.x > size.x - 267)
-	var w := ThemeDB.fallback_font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+	var w := _serif.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE).x
 	w += 68 if distant else 40
 	var icon_width := 0
 	if key is Loot and key.slot != Loot.BOOK:
@@ -833,16 +851,22 @@ func _label(key: Variant, point: Vector2, caption: String, color: Color) -> void
 
 func _label_body(rect: Rect2, caption: String, color: Color, foot: Vector2, distant: bool,
 		item: Loot, icon_width: int) -> void:
-	draw_rect(rect, INK)
-	draw_rect(rect, color, false, 2 if rect.has_point(get_local_mouse_position()) else 1)
+	var hover := rect.has_point(get_local_mouse_position())
+	var rim := color if hover else Dialog.BRASS
+	Tracery.bevel(self, rect, 9, Tracery.WINE if hover else Color("262027f5"), Dialog.BASE, rim, 2 if hover else 1)
+	if hover:
+		Tracery.bevel(self, rect.grow(-4), 6, Color.TRANSPARENT, Color.TRANSPARENT, Dialog.EDGE)
 	if distant:
 		_arrow(rect, foot, color)
+	elif not icon_width:
+		for x: float in [rect.position.x + 10, rect.end.x - 10]:
+			Tracery.gem(self, Vector2(x, rect.get_center().y), 3, rim)
 	if icon_width:
 		var icon := Vector2(rect.position.x + (49 if distant else 30), rect.get_center().y)
 		_icons.draw(item.symbol, icon, 30)
 		if item.rare:
 			_icons.crown(icon + Vector2.RIGHT * 27)
-	_text(rect.get_center() + Vector2(icon_width * 0.5, 6), caption, 17, color)
+	_text(rect.get_center() + Vector2(icon_width * 0.5, 7), caption, LABEL_SIZE, color, _serif)
 
 
 func _offscreen(point: Vector2) -> bool:
@@ -866,13 +890,14 @@ func _banner(message: String, width: float, height: float) -> void:
 	Tracery.bevel(self, box, 13, Color("421921fa"), Dialog.BASE, Dialog.BRASS, 1.5)
 	for x: float in [box.position.x + 14, box.end.x - 14]:
 		Tracery.gem(self, Vector2(x, box.get_center().y), 5, GOLD)
-	_text(center, message, 20, PAPER, _serif)
+	_text(center, message, NOTICE_SIZE, PAPER, _serif)
 
 
 func _notice_height() -> float:
-	# Bei zwei Aktionsreihen steht auch die Spurtanweisung eine Zeile höher.
-	if _message_width + 58 <= size.x - 730:
+	# Glockenzorn sitzt links neben der zentrierten Leiste, auch im Breitbild.
+	if _message_width + NOTICE_PADDING <= BAR_WIDTH:
 		return 142
+	# Bei zwei Aktionsreihen steht auch die Spurtanweisung eine Zeile höher.
 	return 263 if _aim.visible or _second.visible else 211
 
 
@@ -904,7 +929,7 @@ func _label_rect(foot: Vector2, width: float) -> Rect2:
 			var rect := Rect2(Vector2(column, y + row * 44).round(), Vector2(width, 38))
 			if rect.position.y < top or rect.end.y > bottom or rect.intersects(player):
 				continue
-			if rect.end.y >= size.y - 230 and (rect.end.x > size.x - 360 or rect.position.x < _wrath.get_rect().end.x + 10):
+			if _over_side_panel(rect.position.x, rect.end.x, rect.end.y):
 				continue
 			if _enemy_bars.any(func(r: Rect2): return r.intersects(rect)):
 				continue
@@ -923,25 +948,17 @@ func _player() -> void:
 	var p := Vector2(_calling.position.x - 306, size.y - 62)
 	var combat := _run != null and _run.guarded() and not _run.finished()
 	var top := 145 if combat else 118
+	Tracery.bevel(self, Rect2(0, size.y - 126, size.x, 140), 10, Color(Dialog.BASE, 0), INK, Color.TRANSPARENT)
 	Dialog.inset(self, Rect2(p.x - 52, size.y - top, 343, top - 4))
 	if combat:
 		var energy := _journey.skills.energy / Skills.MAX_ENERGY
 		_meter(p + Vector2(160, -52), 230, 5, energy, GOLD)
+	Tracery.gem(self, p, 43, Dialog.BRASS)
 	_diamond(p, 40, INK)
-	_diamond(p, 35, GOLD)
-	_diamond(p, 33, INK)
-	# Die gesprungene Glocke als Wappen.
-	var bell := PackedVector2Array([Vector2(-14, 9), Vector2(-10, 4), Vector2(-8, -9),
-		Vector2(0, -14), Vector2(8, -9), Vector2(10, 4), Vector2(14, 9)])
-	draw_colored_polygon(Transform2D(0.0, p) * bell, GOLD)
-	draw_circle(p + Vector2(0, 13), 3, GOLD)
-	draw_circle(p + Vector2(0, -15), 3, GOLD)
-	draw_polyline(PackedVector2Array([p + Vector2(5, 10), p, p + Vector2(4, -1),
-		p + Vector2(-2, -8)]), INK, 2, true)
+	Tracery.bell(self, p, 26)
 	var wrath := _game.wrath
-	var show_meter := _run != null and _run.guarded() and not _run.finished()
-	_wrath.visible = show_meter and wrath.charge == wrath.REQUIRED
-	if show_meter and wrath.charge > 0:
+	_wrath.visible = combat and wrath.charge == wrath.REQUIRED
+	if combat and wrath.charge > 0:
 		for i in wrath.REQUIRED:
 			var angle := -PI * 0.5 + TAU * i / wrath.REQUIRED
 			var at := p + Vector2.RIGHT.rotated(angle) * 31
@@ -950,7 +967,7 @@ func _player() -> void:
 		if not _wrath.visible:
 			var label := "Glockenzorn   %d/%d" % [wrath.charge, wrath.REQUIRED]
 			var center := _wrath.position + _wrath.size * 0.5
-			draw_rect(Rect2(_wrath.position, _wrath.size), INK)
+			Dialog.inset(self, _wrath.get_rect())
 			_text(center + Vector2.DOWN * 5, label, 17, GOLD)
 			var start := _wrath.position + Vector2.DOWN * 41
 			draw_line(start, start + Vector2.RIGHT * 231 * wrath.remaining / wrath.INTERVAL, GOLD, 3)
@@ -979,11 +996,16 @@ func _player() -> void:
 		action = "In Bewegung"
 	_text(bar + Vector2(0, 65), "%d Schaden   ·   %s" % [_game.hero.damage, action], 16, GOLD)
 	var right := Vector2(size.x - 183, size.y - 110)
-	if _run and _run.guarded():
+	if combat:
 		_skill_status(bar + Vector2(0, -44))
+		if _aim.visible or _second.visible:
+			right.y -= 51
+	var top_margin := 77 if combat and _game.warden.hp > 0 else 28
+	var plaque := Rect2(right - Vector2(TIP_WIDTH * 0.5, top_margin), Vector2(TIP_WIDTH, top_margin + 40))
+	Tracery.bevel(self, plaque, 12, Color("251d21ed"), INK, Dialog.EDGE)
 	if not _run:
-		_text(right, "Klicke zum Laufen auf den Boden", 17, PAPER)
-		_text(right + Vector2(0, 26), "oder wähle ein Ziel.", 17, PAPER)
+		_text(right, "Klicke zum Laufen auf den Boden", 19, PAPER, _serif)
+		_text(right + Vector2(0, 26), "oder wähle ein Ziel.", 19, PAPER, _serif)
 	elif _run.contract and not _run.guarded():
 		var title := "Verteidigung" if _run.contract.id == Descent.Contract.DEFEND else "Bergung"
 		_text(right, title, 19, GOLD)
@@ -1025,7 +1047,7 @@ func _player() -> void:
 		_text(right, tip, 19, GOLD)
 		_text(right + Vector2(0, 26), "Klicke auf ein Ziel, um weiterzugehen.", 16, PAPER)
 	else:
-		_combat_tip(right + Vector2.UP * (51 if _aim.visible or _second.visible else 0))
+		_combat_tip(right)
 
 
 func _skill_status(at: Vector2) -> void:
@@ -1108,6 +1130,8 @@ func _combat_tip(right: Vector2) -> void:
 	var index := _game.parry_target()
 	if index >= 0:
 		_parry_hint(right, _game.enemies[index])
+	elif _game.warden.hp > 0:
+		Tracery.divider(self, right + Vector2.UP * 38, 135)
 	if _game.warden.hp > 0:
 		var wait := _game.dash.cooldown
 		var prompt := "[Leertaste]   Spurt zum Zeiger"
@@ -1375,15 +1399,15 @@ func _horde() -> void:
 	var center := Vector2(size.x * 0.5, 95 if save_failed else 55)
 	var panel := Rect2(center - Vector2(158, 41), Vector2(316, 87))
 	_enemy_bars.append(panel)
+	Tracery.bevel(self, panel, 14, Color("391920e0"), INK, Dialog.EDGE)
 	var body := _screen(target.pos, 1.0)
 	if _offscreen(body):
 		_distant_enemies[_game.target_index] = panel
-		draw_rect(panel, INK)
 		_arrow(panel, body, GOLD)
 	var title := "Skeletthorde" if _game.enemies[0].kind.begins_with("skeleton") else "Ansturm"
 	if _game.ambushed:
 		title = "Hinterhalt"
-	_text(center + Vector2.UP * 12, "%s   ·   %d übrig" % [title, count], 22, GOLD, _serif)
+	_text(center + Vector2.UP * 12, "%s   ·   %d übrig" % [title, count], 26, GOLD, _heading)
 	_health(center + Vector2.DOWN * 5, 248, 9, target.fighter, BLOOD)
 	_text(center + Vector2(-60, 33), Enemy.NAMES[target.kind], 17, PAPER)
 	_text(center + Vector2(82, 33), _score(target.fighter), 16, PAPER)
@@ -1402,8 +1426,8 @@ func _squad() -> void:
 		var panel := Rect2(center - Vector2(89, 38), Vector2(178, 76))
 		_enemy_bars.append(panel)
 		_distant_enemies[i] = panel
-		draw_rect(panel, INK)
-		draw_rect(panel, GOLD if selected else PAPER, false, 3 if selected else 1)
+		Tracery.bevel(self, panel, 10, Tracery.WINE if selected else Tracery.IRON,
+			INK, GOLD if selected else Dialog.BRASS, 2 if selected else 1)
 		if selected:
 			_diamond(center + Vector2.DOWN * 39, 8, GOLD)
 		_text(center + Vector2.UP * 12, "%d · %s" % [i + 1, Enemy.NAMES[foe.kind]], 17, PAPER)
@@ -1463,7 +1487,7 @@ func _enemy() -> void:
 		if _offscreen(body):
 			var handle := Rect2(p - Vector2(110, 48), Vector2(220, 60))
 			_distant_enemies[i] = handle
-			draw_rect(handle, INK)
+			Tracery.bevel(self, handle, 9, Tracery.IRON, INK, Dialog.EDGE)
 			_arrow(handle, body, GOLD)
 		var message: String = Enemy.NAMES[foe.kind]
 		var color := PAPER
@@ -1537,12 +1561,13 @@ func _health(center: Vector2, width: float, height: float, actor: Fighter, color
 func _meter(center: Vector2, width: float, height: float, fraction: float, color: Color) -> void:
 	var bar := Rect2(center - Vector2(width, height) * 0.5, Vector2(width, height))
 	draw_rect(bar.grow(4), INK)
-	draw_rect(bar.grow(2), GOLD, false, 1)
+	draw_rect(bar.grow(2), Dialog.BRASS, false, 1)
 	bar.size.x *= fraction
-	draw_rect(bar, color)
-	draw_rect(Rect2(bar.position, bar.size * Vector2(1, 0.25)), color.lightened(0.32))
-	for sign_x in [-1, 1]:
-		_diamond(center + Vector2(sign_x * (width * 0.5 + 6), 0), 5, GOLD)
+	draw_rect(bar, color.darkened(0.36))
+	draw_rect(Rect2(bar.position, bar.size * Vector2(1, 0.7)), color)
+	draw_rect(Rect2(bar.position, bar.size * Vector2(1, 0.2)), color.lightened(0.43))
+	for side in [-1, 1]:
+		Tracery.gem(self, center + Vector2(side * (width * 0.5 + 6), 0), 5, GOLD)
 
 
 func defeat() -> void:
@@ -1557,8 +1582,8 @@ func _outcome() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Dialog.SHADE)
 	var center := size * 0.5
 	Dialog.frame(self, Rect2(center - Vector2(304, 171), Vector2(608, 342)))
-	_text(center + Vector2(0, -64), "Niederlage", 36, GOLD, _serif)
-	_rule(center + Vector2(0, -39), 220)
+	_text(center + Vector2(0, -64), "Niederlage", 46, GOLD, _heading)
+	Tracery.divider(self, center + Vector2(0, -39), 220)
 	_text(center, "Du startest wieder vor diesem Kampf.", 22, PAPER)
 	_text(center + Vector2(0, 38), "Seed %d    ·    %d Schaden    ·    %d Leben" % [
 		_journey.seed_value, _game.hero.damage, _game.hero.max_hp], 18, GOLD)
@@ -1567,12 +1592,6 @@ func _outcome() -> void:
 func _diamond(p: Vector2, radius: float, color: Color) -> void:
 	draw_colored_polygon(PackedVector2Array([p + Vector2.UP * radius, p + Vector2.RIGHT * radius,
 		p + Vector2.DOWN * radius, p + Vector2.LEFT * radius]), color)
-
-
-func _rule(center: Vector2, half_width: float) -> void:
-	_diamond(center, 5, GOLD)
-	for side in [-1, 1]:
-		draw_line(center + Vector2(11 * side, 0), center + Vector2(side * half_width, 0), GOLD, 1)
 
 
 func _text(center: Vector2, content: String, height: int, color: Color,

@@ -25,6 +25,8 @@ func run(check: Callable) -> void:
 	_formations(check)
 	_horde(check)
 	_skeletons(check)
+	_gate_guards(check)
+	_escape(check)
 	for veteran in [false, true]:
 		var trip := Journey.new(1874)
 		trip.returned = veteran
@@ -499,3 +501,71 @@ func _attempts(check: Callable) -> void:
 	var restored := Checkpoint.decode(Checkpoint.encode(trip))
 	check.call(restored != null and restored.portal().is_empty() and not restored.run.pull_lever()
 		and not restored.run.channel.warning, "Nach Torbesuch und Laden bleibt die Rinne kalt")
+
+
+func _gate(value: int, completed: bool, generator := Dungeon.VERSION) -> Journey:
+	var trip := Journey.new(value)
+	trip.choose_calling("sentinel")
+	trip.completed = completed
+	trip.depart(generator)
+	for state in trip.run.floors:
+		state.visited.assign([Dungeon.ENTRY, Dungeon.HUB, Dungeon.EXIT])
+	trip.run.depth = 2
+	trip.run.restore(Dungeon.EXIT, trip.run.visited, true, 130)
+	return trip
+
+
+func _gate_guards(check: Callable) -> void:
+	var variants := {}
+	for value in 128:
+		var first := _gate(value, false).run
+		var trip := _gate(value, true)
+		var run := trip.run
+		var guard := run.game.enemies[0]
+		var form: Variant = guard.get("resonance")
+		if form not in ["step", "hollow"]:
+			check.call(false, "Die erste Wache am Glockentor trägt eine Eigenschaft")
+			return
+		variants[guard.kind + form] = true
+		check.call(first._roster() == run._roster() and first.game.enemies[0].resonance.is_empty()
+			and run.game.enemies[1].resonance.is_empty() and run._waves.size() == 2,
+			"Nur die erste Skelettwache nach dem Abschluss ändert sich · %d" % value)
+		var loaded := Checkpoint.decode(Checkpoint.encode(trip))
+		check.call(loaded and loaded.run.game.enemies[0].resonance == form
+			and loaded.run._reward().title == first._reward().title
+			and run._reward().bonus == first._reward().bonus,
+			"Laden erhält die Eigenschaft und den ursprünglichen Beutewurf · %d" % value)
+		run._wave = 1
+		run._setup_wave()
+		check.call(run.game.enemies.all(func(foe): return foe.resonance.is_empty()),
+			"Das zweite Paar bleibt unverändert · %d" % value)
+	check.call(variants.size() == 6, "Beide Eigenschaften kommen mit allen drei Waffen vor")
+	for generator in range(1, 5):
+		var old := _gate(1873, true, generator)
+		check.call(old.run.game.enemies[0].resonance.is_empty(), "Alte Karten bleiben unverändert")
+	var run := _gate(1873, true).run
+	for depth in 2:
+		run.depth = depth
+		run.restore(Dungeon.EXIT, [], true, 130)
+		check.call(run.game.enemies[0].resonance.is_empty(), "Am Schacht bleibt die Wache unverändert")
+
+
+func _escape(check: Callable) -> void:
+	for value in 128:
+		var run := _gate(value, true).run
+		var game := run.game
+		var foe := game.enemies[0]
+		if not foe.get("resonance"):
+			check.call(false, "Keine Eigenschaft für den Ausweichtest")
+			return
+		game.hero_pos = Vector2.UP * 1.7
+		foe.pos = Vector2.ZERO
+		run.advance(foe.fighter.windup)
+		var hp := game.hero.hp
+		var exit := Vector2.UP * 3.2 if foe.resonance == "step" else Vector2.UP
+		check.call(game.hero.pace == 0.9 and run.move_to(exit),
+			"Freier Ausweichweg für die Eisenwacht · %d" % value)
+		for tick in 51:
+			run.advance(Pilgrim.STEP)
+		check.call(game.hero_pos.is_equal_approx(exit) and game.hero.hp == hp and foe.aftershock == 0.0,
+			"Die Eisenwacht erreicht zu Fuß den sicheren Ort · %d" % value)

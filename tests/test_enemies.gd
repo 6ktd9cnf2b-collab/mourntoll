@@ -19,6 +19,8 @@ func run(check: Callable) -> void:
 	_cover(check)
 	_spawn(check)
 	_pair(check)
+	_aftershocks(check)
+	_cancellations(check)
 	_chant(check)
 	_chant_strikes(check)
 	_chant_magic(check)
@@ -373,3 +375,69 @@ func _chant_areas(check: Callable) -> void:
 					game.wrath.advance(0.2, game.enemies)
 			check.call(singer.fighter.hp == 0 and gnome.fighter.hp == remaining,
 				"Der Schutz gilt unabhängig von der Reihenfolge · %s, umgekehrt %s" % [source, reverse])
+
+
+func _gate_pair(kind: String, resonance: String) -> Encounter:
+	var game := _duel(kind)
+	game.hero_pos = Vector2(-1.7, 1)
+	game.enemies[0].set("resonance", resonance)
+	game._add_enemy("gnome", game.hero_pos + Vector2.UP)
+	return game
+
+
+func _aftershocks(check: Callable) -> void:
+	for kind in ["skeleton_sword", "skeleton_pike", "skeleton_axe"]:
+		for form in ["step", "hollow"]:
+			var label: String = kind + " · " + form
+			var game := _gate_pair(kind, form)
+			var guard := game.enemies[0]
+			var origin := game.hero_pos if form == "step" else guard.pos
+			game.advance(game.warden.windup + 0.4)
+			var remaining := game.hero.max_hp - game.warden.damage
+			check.call(game.hero.hp == remaining, "Zunächst nur der normale Treffer · " + label)
+			game.advance(0.449)
+			game.advance(0.0005)
+			check.call(game.hero.hp == remaining and game.enemies.all(func(foe):
+				return foe.fighter.phase != Fighter.Phase.WINDUP),
+				"Bis zum Nachschlag wartet auch der Gnom · " + label)
+			game.advance(0.0005)
+			game.advance(STEP)
+			check.call(game.hero.hp == remaining - 9 and game.enemies[1].fighter.phase == Fighter.Phase.WINDUP,
+				"Nach 0,85 s genau neun Schaden, dann darf der Gnom angreifen · " + label)
+			var edges := [1.299, 1.3, 1.301] if form == "step" else [1.499, 1.5, 3.0, 3.001]
+			for radius: float in edges:
+				game = _gate_pair(kind, form)
+				guard = game.enemies[0]
+				guard.begin_attack(game.hero_pos, game.hero_pos, game.room)
+				guard.advance_attack(game.warden.windup, game.hero, Vector2(0, -2), game.room)
+				guard.pos += Vector2.DOWN
+				var point := origin + Vector2.UP * radius
+				guard.advance_attack(1.0, game.hero, point, game.room)
+				guard.advance_attack(1.0, game.hero, point, game.room)
+				var hit := radius <= 1.3 if form == "step" else (radius >= 1.5 and radius <= 3.0)
+				check.call(game.hero.hp == (91 if hit else 100),
+					"Ortsfester Nachschlag nach verfehltem Angriff bei %.3f m · %s" % [radius, label])
+			game = _gate_pair(kind, form)
+			game.advance(game.warden.windup + 1.0)
+			check.call(game.hero.hp == remaining - 9, "Beide Treffer im selben langen Schritt · " + label)
+
+
+func _cancellations(check: Callable) -> void:
+	for kind in ["skeleton_sword", "skeleton_pike", "skeleton_axe"]:
+		for action in ["parry", "interrupt", "kill"]:
+			var game := _gate_pair(kind, "step")
+			var guard := game.enemies[0]
+			game.advance(game.warden.windup - 0.2)
+			if action == "parry":
+				check.call(game.parry(), "Die Parade bleibt verfügbar · " + kind)
+				game.advance(0.2)
+				game.stop_actions()
+			elif action == "interrupt":
+				guard.fighter.interrupt()
+			else:
+				game.advance(0.2)
+				guard.fighter.take_damage(100)
+			var hp := game.hero.hp
+			guard.advance_attack(2.0, game.hero, game.hero_pos, game.room)
+			check.call(game.hero.hp == hp and guard.get("aftershock") == 0.0,
+				"Warnung und Nachschlag entfallen · %s · %s" % [kind, action])

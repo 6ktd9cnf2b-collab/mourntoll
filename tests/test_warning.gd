@@ -37,6 +37,7 @@ func run(check: Callable) -> void:
 	ring.free()
 	shot.free()
 	await _chant_scene(check)
+	await _gate_scene(check)
 	await _lever_scene(check)
 
 
@@ -152,6 +153,72 @@ func _lever_scene(check: Callable) -> void:
 		check.call(scene.threat.visible and scene.sluice.surface.get_shader_parameter("charge") > 0
 			and scene.sluice.surface.render_priority < scene.threat._material.render_priority,
 			"Blutkreis und Schraffur warnen gleichzeitig, der Kreis bleibt im Vordergrund")
+	scene.sound.stop()
+	scene.queue_free()
+	await tree.process_frame
+
+
+func _gate_scene(check: Callable) -> void:
+	var tree: SceneTree = Engine.get_main_loop()
+	var scene := preload("res://game/duel.tscn").instantiate()
+	scene.store.path = "user://test-gate-%d.json" % Time.get_ticks_usec()
+	scene.sound.levels.path = scene.store.path + ".audio"
+	tree.root.add_child(scene)
+	scene.set_physics_process(false)
+	scene.sound.muted = true
+	scene.journey.completed = true
+	scene.journey.depart()
+	var run: Descent = scene.descent
+	for state in run.floors:
+		state.visited.assign([run.Dungeon.ENTRY, run.Dungeon.HUB, run.Dungeon.EXIT])
+	run.depth = 2
+	run.restore(run.Dungeon.EXIT, run.visited, true, 100)
+	scene._begin()
+	scene._save()
+	var rolled := run._reward()
+	var form: Variant = run.game.enemies[0].get("resonance")
+	run.game.hero.take_damage(100)
+	var key := InputEventKey.new()
+	key.pressed = true
+	key.keycode = KEY_R
+	scene._input(key)
+	run = scene.descent
+	check.call(form != null and run.game.enemies[0].resonance == form
+		and run._reward().title == rolled.title and run._reward().bonus == rolled.bonus,
+		"R holt dieselbe Eigenschaft und Beute zurück")
+	var hud := scene.get_node("HUD")
+	for kind in Descent.SKELETONS:
+		for variant in ["step", "hollow"]:
+			var game := run.game
+			game.setup([kind], Vector2.ZERO)
+			var guard := game.enemies[0]
+			game.hero_pos = Vector2.LEFT * 1.7
+			guard.pos = Vector2.ZERO
+			guard.set("resonance", variant)
+			scene._spawn()
+			var title := "Schrittfänger" if variant == "step" else "Hohlklang"
+			check.call(hud._enemy_score(guard).contains(title), "Eigenschaft schon vor dem Angriff · " + title)
+			scene._physics_process(0.1)
+			var area: WarningArea = scene.volley
+			var fixed := area.position
+			var center := game.hero_pos if variant == "step" else guard.pos
+			var radius := 1.3 if variant == "step" else 3.0
+			var inner := 0.0 if variant == "step" else 1.5
+			check.call(scene.threat.visible == not guard.line and area.visible
+				and Vector2(fixed.x, fixed.z).is_equal_approx(center)
+				and is_equal_approx(area._material.get_shader_parameter("radius"), radius)
+				and area._material.get_shader_parameter("inner_radius") == inner
+				and area._material.get_shader_parameter("delayed") == true,
+				"Getrenntes Bodenzeichen beim Ausholen · %s · %s" % [kind, title])
+			scene._physics_process(guard.fighter.windup)
+			scene._physics_process(0.35)
+			check.call(not scene.threat.visible and area.visible and area.position == fixed
+				and area._material.get_shader_parameter("charge") > 0.5
+				and hud._enemy_score(guard).contains(title), "Nachschlag lädt am alten Ort · " + title)
+			guard.fighter.take_damage(100)
+			scene._update_view(0.0)
+			check.call(not area.visible, "Kein Bodenzeichen nach dem Tod · " + title)
+	DirAccess.remove_absolute(scene.store.path)
 	scene.sound.stop()
 	scene.queue_free()
 	await tree.process_frame

@@ -9,6 +9,8 @@ const Pilgrim = preload("res://tests/pilgrim.gd")
 
 
 func run(check: Callable) -> void:
+	for kind in ["stag", "owl", "moth"]:
+		_backlight(kind, check)
 	for region in ["fen", "frost"]:
 		var id := "stag" if region == "fen" else "owl"
 		var trip := Journey.new(1873)
@@ -25,6 +27,30 @@ func run(check: Callable) -> void:
 			_owl(check)
 		check.call(Pilgrim.fight(trip.run) and trip.run.ground().size() == 1,
 			"Sieg ohne Segen und seltene Beute in " + region)
+
+
+func _backlight(kind: String, check: Callable) -> void:
+	var figure := preload("res://art/figure.gd").new(true, kind)
+	var light := func() -> float:
+		var strength: Variant = figure._material.get_shader_parameter("backlight")
+		return strength if strength is float else 0.0
+	var rest: float = light.call()
+	figure.pose(Pilgrim.STEP, false, 0.32, -1.0, false)
+	var raising: float = light.call()
+	figure.pose(Pilgrim.STEP, false, 0.72, -1.0, false)
+	check.call(rest > 0.0 and rest < raising and raising < light.call(),
+		"Die Silhouette hebt sich beim Ausholen zunehmend vom Hintergrund ab " + kind)
+	figure.interrupt()
+	figure.pose(Pilgrim.STEP, false, -1.0, 0.3, false)
+	check.call(is_equal_approx(light.call(), rest), "Unterbrechung beendet das Ausholen " + kind)
+	figure.bright = false
+	figure.pose(Pilgrim.STEP, false, 0.72, -1.0, false)
+	check.call(is_equal_approx(light.call(), rest), "Gedämpftes Kampflicht bleibt gleichmäßig " + kind)
+	figure.reset(true)
+	figure.bright = true
+	figure.pose(Pilgrim.STEP, false, 0.72, -1.0, false)
+	check.call(is_equal_approx(light.call(), rest), "Befreite Hüter leuchten ruhig " + kind)
+	figure.free()
 
 
 func _marks(region: String, check: Callable) -> void:

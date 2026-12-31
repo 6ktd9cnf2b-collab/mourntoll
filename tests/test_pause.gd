@@ -90,6 +90,14 @@ func run(check: Callable) -> void:
 		scene._open_pause()
 		shake.pressed.emit()
 		light.pressed.emit()
+		var supplies := menu.get_node_or_null("Supplies") as Button
+		var gear := menu.get_node_or_null("Gear") as Button
+		check.call(supplies and gear and supplies.text.ends_with("An") and gear.text.ends_with("Aus"),
+			"Nur Tränke und Bücher automatisch als Voreinstellung")
+		if supplies and gear:
+			supplies.grab_focus()
+			_key(tree.root, KEY_ENTER)
+			gear.pressed.emit()
 		scene._physics_process(1.0)
 		check.call(scene.camera.position == shaken, "Pause hält auch die Kamera an")
 		menu.close()
@@ -97,6 +105,8 @@ func run(check: Callable) -> void:
 		check.call(scene.camera.position != shaken and not scene.bursts.bright, "Effekte reduziert")
 		var saved := preload("res://audio/levels.gd").new(path)
 		check.call(saved.load_settings() and not saved.shake and not saved.bright, "Schalter bleiben erhalten")
+		check.call(saved.get("auto_supplies") == false and saved.get("auto_gear") == true,
+			"Beide Sammeloptionen bleiben nach Neustart erhalten")
 	scene.free()
 	if FileAccess.file_exists(path):
 		DirAccess.remove_absolute(path)

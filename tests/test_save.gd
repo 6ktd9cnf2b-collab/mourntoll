@@ -31,6 +31,7 @@ func run(check: Callable) -> void:
 	check.call(restored.inventory.bag.values() == [Vector2i(3, 1)]
 		and restored.inventory.bag.keys()[0].id == "tonic", "Gegenstand und Rasterposition bleiben erhalten")
 	_bad_records(data, check)
+	_auto_pickup(check)
 	_second_skill(check)
 	_named_weapon(check)
 	_contract(check)
@@ -1001,3 +1002,19 @@ func _second_skill(check: Callable) -> void:
 	data.secondary = "banish"
 	data.xp = 300
 	check.call(not Checkpoint.decode(data), "Entzug muss für die Spezialisierung erlernt sein")
+
+
+func _auto_pickup(check: Callable) -> void:
+	var trip := Journey.new(1873)
+	trip.depart()
+	var at := trip.run.game.hero_pos
+	trip.run.ground()[Loot.make("tonic")] = at + Vector2.RIGHT
+	var before := Checkpoint.encode(trip)
+	trip.run.move_to(at + Vector2.RIGHT)
+	trip.run.advance(0.2)
+	var after := Checkpoint.decode(Checkpoint.encode(trip))
+	trip.run.game.hero.take_damage(999)
+	var retry := Checkpoint.decode(before)
+	check.call(after.inventory.tonics("tonic").size() == 1 and after.run.ground().is_empty()
+		and retry.inventory.bag.is_empty() and retry.run.ground().size() == 1,
+		"Ein Trank am sicheren Speicherpunkt oder im Rucksack, auch beim Wiederholen")

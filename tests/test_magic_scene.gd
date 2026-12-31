@@ -11,6 +11,7 @@ const Village = preload("res://art/village.gd")
 func run(check: Callable) -> void:
 	var tree: SceneTree = Engine.get_main_loop()
 	await _bindings(tree, check)
+	await _walk_over_book(tree, check)
 	await _lesson(tree, "lure", "fen", Village.MILLER, check)
 	await _lesson(tree, "anchor", "frost", Village.SEXTON, check)
 	await _forms(tree, check)
@@ -559,3 +560,28 @@ func _forms(tree: SceneTree, check: Callable) -> void:
 	for suffix in ["", ".bak", ".audio"]:
 		if FileAccess.file_exists(path + suffix):
 			DirAccess.remove_absolute(path + suffix)
+
+
+func _walk_over_book(tree: SceneTree, check: Callable) -> void:
+	var path := "user://test-passing-%d.json" % Time.get_ticks_usec()
+	var scene := _launch(tree, path)
+	scene.journey.depart()
+	scene._start()
+	var trip := scene.journey
+	while trip.inventory.free_cells() > 0:
+		trip.inventory.pickup(Duel.Loot.make("tonic"))
+	for id in ["ring", "wall", "frost"]:
+		trip.skills.learn(id)
+	trip.skills.learn("lure", ["fen"])
+	var bar := trip.skills.spell_bar.duplicate()
+	var book := Duel.Loot.make("book_fireball")
+	trip.run.ground()[book] = scene.game.hero_pos + Vector2.RIGHT
+	trip.run.move_to(scene.game.hero_pos + Vector2.RIGHT * 1.5)
+	scene._physics_process(0.1)
+	check.call("fireball" in trip.skills.spells and trip.skills.spell_bar == bar
+		and book not in trip.run.ground() and not scene._paused() and not scene.game.route.is_empty(),
+		"Volle Tasche und volle Leiste lassen den Feuerball ohne Stopp lernen")
+	scene.sound.stop()
+	scene.free()
+	DirAccess.remove_absolute(path)
+	await tree.process_frame

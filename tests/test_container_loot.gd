@@ -9,6 +9,7 @@ const Inventory = preload("res://game/inventory.gd")
 
 func run(check: Callable) -> void:
 	_rewards(check)
+	_passing(check)
 	_village(check)
 	_checkpoint(check)
 
@@ -125,3 +126,40 @@ func _checkpoint(check: Callable) -> void:
 	legacy = Checkpoint.decode(old)
 	check.call(legacy and not legacy.broken_barrels and legacy.run.floors.all(
 		func(state): return state.broken.is_empty()), "Version 21 beginnt mit unversehrten Behältern")
+
+
+func _passing(check: Callable) -> void:
+	var trip := Journey.new(1873)
+	trip.depart()
+	var run := trip.run
+	var at := run.game.hero_pos
+	var bottle := Loot.make("tonic")
+	var blade := Loot.make("bronze")
+	var other := Loot.make("tonic")
+	run.ground()[bottle] = at + Vector2.RIGHT * 1.5
+	run.ground()[blade] = at + Vector2.RIGHT
+	run.ground()[other] = at + Vector2.RIGHT * 2
+	run.game.dodge(at + Vector2.RIGHT * 3)
+	run.advance(0.3)
+	check.call(bottle in trip.inventory.bag and other in trip.inventory.bag and blade in run.ground()
+		and run.game.hero_pos.distance_to(at) > 2.8, "Auch mitten im Spurt nur die beiden Tränke einsammeln")
+	run.set("auto_gear", true)
+	var manual := []
+	run.picked_up.connect(func(item): manual.append(item))
+	run.collect(blade)
+	for tick in 60:
+		run.advance(1.0 / 60)
+	check.call(manual == [blade] and trip.inventory.bag.size() == 3 and run.ground().is_empty(),
+		"Bewusster Klick erreicht genau einmal den Vergleich")
+	trip.inventory.drop(blade)
+	run.drop(blade)
+	var spot: Vector2 = run.ground()[blade]
+	run.move_to(spot)
+	run.advance(0.4)
+	check.call(blade in run.ground(), "Kein sofortiges Zurücknehmen abgelegter Ausrüstung")
+	run.move_to(at + Vector2.RIGHT * 3)
+	run.advance(1.0)
+	run.move_to(spot)
+	run.advance(1.0)
+	check.call(blade in trip.inventory.bag and trip.inventory.quick_key(blade) == 2,
+		"Nach Rückkehr kommt die Waffe auf den freien Platz")

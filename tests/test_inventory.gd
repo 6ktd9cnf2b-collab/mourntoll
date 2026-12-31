@@ -9,6 +9,7 @@ const Loot := preload("res://game/loot.gd")
 func run(check: Callable) -> void:
 	_test_grid(check)
 	_test_full_bag(check)
+	_passing(check)
 	_test_stats(check)
 	_test_weapons(check)
 	_test_ground_shapes(check)
@@ -237,3 +238,23 @@ func _test_ground_shapes(check: Callable) -> void:
 			"Geteiltes Blender-Modell auf Bodenhöhe für " + id)
 		drop.free()
 		twin.free()
+
+
+func _passing(check: Callable) -> void:
+	var run := preload("res://game/descent.gd").new(1873)
+	run.set("auto_gear", true)
+	while run.inventory.free_cells() > 1:
+		run.inventory.pickup(Loot.make("tonic"))
+	var big := Loot.make("maul")
+	var cap := Loot.make("cap")
+	var bottle := Loot.make("tonic")
+	for item in [big, cap, bottle]:
+		run.ground()[item] = run.game.hero_pos + Vector2.RIGHT * 0.6
+	var notices := []
+	run.bag_full.connect(func(): notices.append(1))
+	run.move_to(run.game.hero_pos + Vector2.RIGHT)
+	for tick in 30:
+		run.advance(1.0 / 60)
+	check.call(run.ground().keys() == [big, bottle] and cap in run.inventory.bag
+		and run.inventory.equipped.is_empty() and notices.size() == 1,
+		"Das letzte Feld passt nur für die Kappe. Ein Hinweis genügt.")

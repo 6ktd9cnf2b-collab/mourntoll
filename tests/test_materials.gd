@@ -31,6 +31,12 @@ func run(check: Callable) -> void:
 		and step in feet and crowd[12] not in feet and crowd[14] not in feet,
 		"Die nächsten Figuren werfen Kontaktschatten auf Tritthöhe, ein Fund bleibt außen vor")
 	var monument := crypt._obstacles[0]
+	var cover := monument.material_override as ShaderMaterial
+	check.call(cover.shader != crypt._masonry.shader,
+		"Der Boden braucht keine Ausblendung wie die Sichtblocker")
+	for key in ["grain", "surfaces", "depth", "blocks", "shift", "half_room", "feet", "actor_count"]:
+		check.call(cover.get_shader_parameter(key) == crypt._masonry.get_shader_parameter(key),
+			"Aufbauten und Boden verwenden dieselben Werte für " + key)
 	var hero := Figure.new(false)
 	crypt.reveal([Vector3(-7.6, 0, 2)], Duel.VAULT_OFFSET, 1)
 	var mask := crypt._lantern.shadow_caster_mask
@@ -40,6 +46,7 @@ func run(check: Callable) -> void:
 	var effigy := monument.get_node_or_null("Mourner") as MeshInstance3D
 	check.call(effigy != null, "Die Trauernde gehört zum ausblendbaren Grabmal")
 	if effigy:
+		check.call(effigy.material_override == cover, "Die Trauernde blendet mit dem Grabmal aus")
 		var bounds := effigy.transform * effigy.get_aabb()
 		check.call(crypt._bounds[0].encloses(bounds) and bounds.end.y > 3.5,
 			"Auch die Flügelspitzen sind in der Sichtprüfung enthalten")

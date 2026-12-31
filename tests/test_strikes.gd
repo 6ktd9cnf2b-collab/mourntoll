@@ -42,6 +42,14 @@ func _trails(check: Callable) -> void:
 		check.call(trail.rare, "Seltener Fund verstärkt die Spur")
 		trail.imbue("", false)
 		check.call(not trail.rare and trail.element == "steel", "Ablegen entfernt den Effekt")
+		trail.clash(Vector3.ZERO, Vector3.RIGHT)
+		trail.advance(DT, 0.5)
+		check.call(trail.mesh.get_surface_count() == 1
+			and trail.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size() == 13 * 6,
+			"Alle zwölf Funken und der reflektierte Pfeil teilen sich ein Netz mit 26 Dreiecken")
+		trail.advance(1.0, -1.0)
+		check.call(not trail.visible and trail.mesh.get_surface_count() == 0,
+			"Nach dem Aufleuchten bleiben keine Funken stehen")
 	trail.free()
 
 

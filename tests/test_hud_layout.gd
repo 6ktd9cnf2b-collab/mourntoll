@@ -17,8 +17,9 @@ class Probe extends "res://art/hud.gd":
 			diamonds[p] = color
 		super._diamond(p, radius, color)
 
-	func _map_link(_from: Vector2, to: Vector2, accessible: bool) -> void:
+	func _map_link(from: Vector2, to: Vector2, accessible: bool) -> void:
 		links[to] = accessible
+		super._map_link(from, to, accessible)
 
 	func _text(center: Vector2, content: String, height: int, color: Color,
 			font: Font = ThemeDB.fallback_font) -> void:
@@ -114,7 +115,7 @@ func _map_readability(hud: Probe, viewport: SubViewport, camera: Camera3D, check
 			var seed_line := hud.lines["Seed %d  ·  v%d" % [trip.seed_value, trip.run.plan.version]]
 			check.call(name.end.y <= seed_line.position.y and seed_line.end.y <= 146
 				and seed_line.end.x < extent.x and hud.diamonds.keys().all(func(p: Vector2):
-					return p.y - 17 > 0 and p.y + 17 < name.position.y),
+					return p.y - 18 > 0 and p.y + 18 < name.position.y),
 				"Rauten, Ortsname und Seed bleiben getrennt über den Wegweisern bei %s" % extent)
 
 

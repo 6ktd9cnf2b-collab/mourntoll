@@ -342,24 +342,43 @@ func _map() -> void:
 		else:
 			_text(Vector2(size.x - 178, 53), "Die Namen im Erz", 23, GOLD, _serif)
 		return
-	var center := Vector2(size.x - 134, 68)
+	var center := Vector2(size.x - 134, 56)
 	var plan := _run.plan
+	var points := PackedVector2Array()
+	var guarded := _run.guarded()
+	# Zuerst die Wege zeichnen, damit sie unter den Rauten enden.
 	for index in plan.cells.size():
 		var axis := plan.cells[index] - plan.cells[Dungeon.HUB]
-		var point := center + Vector2(axis.x - axis.y, axis.x + axis.y) * Vector2(38, 24)
+		var point := center + Vector2(axis.x - axis.y, axis.x + axis.y) * Vector2(44, 24)
+		points.append(point)
 		if index != Dungeon.HUB:
-			draw_line(center.move_toward(point, 11), point, GOLD, 2, true)
-		_diamond(point, 11, GOLD if index in _run.visited else Color("93877a"))
-		_diamond(point, 9, INK)
+			_map_link(center, point, not guarded and _run.current in [Dungeon.HUB, index])
+	for index in points.size():
+		var point := points[index]
+		var visited := index in _run.visited
+		var fill := GOLD if visited else Dialog.MUTED
 		if index == _run.current:
-			_diamond(point, 6, MINT)
-			draw_arc(point, 15, 0, TAU, 28, PAPER, 1.5, true)
-		elif index == Dungeon.EXIT:
-			draw_circle(point, 4, GOLD)
-	_text(center + Vector2(0, 52), _destination(_run.current), 17, GOLD)
-	_text(center + Vector2(0, 73), "Seed %d  ·  v%d" % [_journey.seed_value, plan.version], 15, PAPER)
+			fill = MINT
+			draw_circle(point, 18, Dialog.BASE, true, -1, true)
+			draw_arc(point, 15, 0, TAU, 36, PAPER, 2.5, true)
+		_diamond(point, 14, Dialog.BASE)
+		_diamond(point, 11, fill)
+		if not visited:
+			_diamond(point, 8, Dialog.BASE)
+		if index == Dungeon.EXIT:
+			draw_circle(point, 3.5, Dialog.BASE if visited else PAPER, true, -1, true)
+	_text(center + Vector2(0, 62), _destination(_run.current), 17, GOLD)
+	_text(center + Vector2(0, 84), "Seed %d  ·  v%d" % [_journey.seed_value, plan.version], 15, PAPER)
 	if _run.warded:
-		_text(center + Vector2(0, 97), "✧  Schreinschutz", 16, MINT)
+		_text(center + Vector2(0, 108), "✧  Schreinschutz", 16, MINT)
+
+
+func _map_link(from: Vector2, to: Vector2, accessible: bool) -> void:
+	draw_line(from, to, INK, 7, true)
+	if accessible:
+		draw_line(from, to, GOLD, 3.5, true)
+	else:
+		draw_dashed_line(from.move_toward(to, 10), to.move_toward(from, 10), Dialog.MUTED, 2, 5, true, true)
 
 
 func _finale() -> void:

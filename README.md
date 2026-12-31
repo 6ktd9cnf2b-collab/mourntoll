@@ -88,6 +88,10 @@ Ist bereits ein Menü offen, schließt **Esc** zuerst dieses Menü.
    ausholt, um seinen Angriff zu unterbrechen. Alle Fähigkeiten sind freiwillig.
 4. **Klicke auf den Namen eines Durchgangs.** An der Wegscheide kannst du
    in der Grabkammer eine Rüstung holen oder direkt zum Glockenschacht gehen.
+   Auf der Karte umkreist ein heller Ring deinen Standort. Gefüllte Rauten
+   zeigen besuchte Räume, leere Rauten noch unbekannte Räume. Der Punkt
+   kennzeichnet den Ausgang. Durchgezogene Linien führen zu den Räumen,
+   die du von hier aus direkt betreten kannst.
    Vor jedem neuen Kampf füllt sich dein Leben. **M** schaltet den Ton um.
    Mit **T** regelst du Gesamtlautstärke, Musik und Geräusche getrennt.
    **Esc** schließt das Tonmenü. Die Einstellungen bleiben beim nächsten Start

@@ -106,6 +106,9 @@ var _interrupted := false
 var _relax := 0.0
 var _impulse := Vector3.ZERO
 var _recoil := 0.0
+var _flash := -1.0
+var _backlight := -1.0
+var _trail_bright := true
 var _fall := 0.0
 
 
@@ -341,6 +344,8 @@ func shatter(mode: int, seed_value: int, floor_height := Callable(), room: Colla
 
 func reset(peaceful := false) -> void:
 	if anatomy and anatomy.bones.is_empty():
+		# Während des Zerfalls schreibt der Knochenhaufen den Blitz selbst.
+		_flash = -1.0
 		if is_instance_valid(_remains) and _remains.get_parent() == self:
 			_remains.free()
 		_remains = null
@@ -383,7 +388,9 @@ func trace(delta: float, actor: Fighter, reflection: bool) -> void:
 		add_child(trail)
 	if kind == "hero":
 		trail.imbue(weapon_id, rare_weapon)
-	trail.material_override.albedo_color = Color.WHITE if bright else Color(0.6, 0.6, 0.6, 0.62)
+	if bright != _trail_bright:
+		_trail_bright = bright
+		trail.material_override.albedo_color = Color.WHITE if bright else Color(0.6, 0.6, 0.6, 0.62)
 	var preparing := actor.phase == Fighter.Phase.WINDUP
 	var spin := combo == 3 or (combo == 0 and follow_up and _stance and _stance.technique == Stance.Move.SPIN)
 	var swinging := preparing and actor.progress() > (0.35 if kind == "hero" else 0.62)
@@ -414,7 +421,10 @@ func pose(delta: float, walking: bool, windup: float, recovery: float, dead: boo
 	_time += delta
 	_recoil = move_toward(_recoil, 0.0, delta * 5.0)
 	_fall = minf(_fall + delta * 2.4, 1.0) if dead else 0.0
-	_material.set_shader_parameter("flash", _recoil * _recoil if bright else 0.0)
+	var flash := _recoil * _recoil if bright else 0.0
+	if flash != _flash:
+		_flash = flash
+		_material.set_shader_parameter("flash", flash)
 	var moving := walking and not dead
 	if _interrupted and recovery >= 0.0 and not dead:
 		# Beim Bannschlag die letzte Pose direkt in die Deckung überblenden.
@@ -447,7 +457,9 @@ func pose(delta: float, walking: bool, windup: float, recovery: float, dead: boo
 		var strength := 0.21 if kind == "stag" else 0.095
 		if bright and not _peaceful and not dead:
 			strength += lift * 0.46
-		_material.set_shader_parameter("backlight", strength)
+		if strength != _backlight:
+			_backlight = strength
+			_material.set_shader_parameter("backlight", strength)
 	if _moth:
 		_moth.pose(self, delta, moving, lift, fatigue)
 		return

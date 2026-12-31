@@ -7,6 +7,16 @@ const IDS := {"skeleton_sword": "greatsword", "skeleton_pike": "pike", "skeleton
 const PARTS := {"greatsword": "Greatsword", "pike": "WarSpear", "longbow": "Longbow"}
 const NOCK := Vector3(0.033, 0.058, 0.18)
 const DRAW_LENGTH := 0.51
+static var _spear_rest := _hold(0.30, 0.23, -0.07, 0.42, 0.87, 0.81)
+static var _spear_high := _hold(0.32, 0.32, 0.12, 0.08, 0.35, 0.53)
+static var _spear_back := _hold(0.47, 0.12, 0.03, -0.26, 0.61, 0.31)
+static var _spear_hit := _hold(0.20, 0.245, -0.29, 0.015, 0.105, 0.57)
+static var _sword_rest := _hold(0.135, 0.17, -0.33, 0.80, 1.08, 1.22)
+static var _sword_high := _hold(0.36, 0.72, -0.25, 1.31, -0.72, 0.56)
+static var _sword_back := _hold(0.42, 0.21, -0.38, -0.23, -1.42, -0.4)
+static var _sword_hit := _hold(0.045, 0.415, -0.49, -0.08, 0.025, 0.96)
+static var _bow_rest := _hold(-0.20, 0.27, -0.45, 0.09, 0.05, -0.46)
+static var _bow_aim := _hold(0.105, 0.61, -0.77, 0, 0, -0.10)
 
 
 static func equip(f) -> void:
@@ -39,25 +49,16 @@ static func pose(f, stride: float, windup: float, recovery: float, lift: float, 
 		return
 
 	var spear: bool = f.weapon_id == "pike"
-	var rest: Transform3D
-	var high: Transform3D
-	var hit: Transform3D
-	if spear:
-		rest = _hold(0.30, 0.23, -0.07, 0.42, 0.87, 0.81)
-		high = _hold(0.32, 0.32, 0.12, 0.08, 0.35, 0.53)
+	var frame := _spear_rest if spear else _sword_rest
+	frame.origin.y += stride * 0.039
+	frame.origin.z += stride * 0.045
+	if lift + contact > 0.0:
+		var high := _spear_high if spear else _sword_high
 		if f.follow_up:
-			high = _hold(0.47, 0.12, 0.03, -0.26, 0.61, 0.31)
-		hit = _hold(0.20, 0.245, -0.29, 0.015, 0.105, 0.57)
-	else:
-		rest = _hold(0.135, 0.17, -0.33, 0.80, 1.08, 1.22)
-		high = _hold(0.36, 0.72, -0.25, 1.31, -0.72, 0.56)
-		if f.follow_up:
-			high = _hold(0.42, 0.21, -0.38, -0.23, -1.42, -0.4)
-		hit = _hold(0.045, 0.415, -0.49, -0.08, 0.025, 0.96)
-	rest.origin.y += stride * 0.039
-	rest.origin.z += stride * 0.045
-	var swing := smoothstep(0.65 if f.follow_up else 0.52, 1.0, windup) if recovery < 0 else 1.0
-	var frame := rest.interpolate_with(high.interpolate_with(hit, swing), lift + contact)
+			high = _spear_back if spear else _sword_back
+		var hit := _spear_hit if spear else _sword_hit
+		var swing := smoothstep(0.65 if f.follow_up else 0.52, 1.0, windup) if recovery < 0 else 1.0
+		frame = frame.interpolate_with(high.interpolate_with(hit, swing), lift + contact)
 	if not spear and not f._interrupted and recovery > 0.0:
 		var through := smoothstep(0.0, 0.22, recovery) * (1.0 - smoothstep(0.22, 0.78, recovery))
 		var angle := 1.22 if f.follow_up else -0.68
@@ -70,11 +71,14 @@ static func pose(f, stride: float, windup: float, recovery: float, lift: float, 
 
 
 static func _bow(f, stride: float, windup: float, recovery: float, aim: float) -> void:
-	var rest := _hold(-0.20, 0.27, -0.45 + stride * 0.045, 0.09, 0.05, -0.46)
-	var frame := rest.interpolate_with(_hold(0.105, 0.61, -0.77, 0, 0, -0.10), aim)
+	var frame := _bow_rest
+	frame.origin.z += stride * 0.045
+	if aim > 0.0:
+		frame = frame.interpolate_with(_bow_aim, aim)
 	var drawn: float = smoothstep(0.36, 0.74, windup) * (1.0 - f._relax) if recovery < 0 else aim
 	var pull := drawn * (1.0 - smoothstep(0.82, 0.88, windup)) if recovery < 0 else 0.0
-	f._weapon.set_blend_shape_value(0, pull)
+	if f._weapon.get_blend_shape_value(0) != pull:
+		f._weapon.set_blend_shape_value(0, pull)
 	# Die Sehne und der Pfeil teilen sich den Nockpunkt bis zum Lösen.
 	var nock := NOCK + Vector3.BACK * DRAW_LENGTH * pull
 	var draw := NOCK + Vector3.BACK * DRAW_LENGTH * drawn
@@ -92,8 +96,9 @@ static func _bow(f, stride: float, windup: float, recovery: float, aim: float) -
 # den leicht vergrößerten Oberkörper umrechnen, dann beide Arme beugen.
 static func _hold_with_hands(f, frame: Transform3D, left: Vector3, right: Vector3, axis: Vector3) -> void:
 	var chest: Transform3D = f._chest.transform
-	var local := chest.affine_inverse() * frame
-	var shaft := (chest.basis.inverse() * axis).normalized()
+	var inverse := chest.affine_inverse()
+	var local := inverse * frame
+	var shaft := (inverse.basis * axis).normalized()
 	var wrists: Array[Transform3D] = []
 	for i in 2:
 		var side := -1.0 if i == 0 else 1.0

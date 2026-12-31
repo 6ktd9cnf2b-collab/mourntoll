@@ -714,9 +714,8 @@ func push_wave(indices: Array[int], center := Vector2.INF, distance := 0.9) -> v
 
 func _spaced(enemy: Enemy, point: Vector2) -> bool:
 	for other in enemies:
-		if other == enemy or other.fighter.hp == 0:
-			continue
-		if point.distance_squared_to(other.pos) < HORDE_SPACING * HORDE_SPACING:
+		if point.distance_squared_to(other.pos) < HORDE_SPACING * HORDE_SPACING \
+				and other != enemy and other.fighter.hp > 0:
 			return false
 	return true
 

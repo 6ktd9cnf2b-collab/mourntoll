@@ -25,7 +25,7 @@ class Neck extends Node3D:
 		if not is_visible_in_tree():
 			return
 		time += delta
-		face.set_blend_shape_value(0, Wardrobe.blink(time))
+		Wardrobe.eyelids(face, Wardrobe.blink(time))
 		rotation.y = PI + 0.106 * sin(1.13 * time) + 0.054 * sin(0.7 * time)
 		rotation.x = 0.026 * sin(time * 2.23)
 		position.y = 1.48 + 0.004 * sin(time * 2.23 - 0.4)

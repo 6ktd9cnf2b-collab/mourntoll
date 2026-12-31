@@ -50,6 +50,11 @@ static func blink(time: float) -> float:
 	return smoothstep(0.0, 0.073, phase) * (1.0 - smoothstep(0.086, 0.21, phase))
 
 
+static func eyelids(head: MeshInstance3D, closed: float) -> void:
+	if head.get_blend_shape_value(0) != closed:
+		head.set_blend_shape_value(0, closed)
+
+
 func _init(chest: MeshInstance3D, kind: String, material: ShaderMaterial) -> void:
 	var role: String = SETS[kind]
 	neck.name = "Neck"
@@ -78,7 +83,7 @@ func follow(chest: Node3D, arm: Node3D, other: Node3D, stride: float, drive: flo
 	neck.rotation = Vector3(-0.74 * chest.rotation.x + 0.024 * sin(time * 2.7) + recoil * 0.18,
 		-0.82 * chest.rotation.y, stride * 0.039 - 0.34 * fall)
 	if face:
-		face.set_blend_shape_value(0, maxf(blink(time), maxf(recoil, fall)))
+		eyelids(face, maxf(blink(time), maxf(recoil, fall)))
 	var air := 0.06 + 0.05 * sin(time * 2.3) + drive * 0.5 + stride * 0.085
 	cloak.set_blend_shape_value(0, air * (1.0 - fall))
 	# Die Schulterkacheln gleiten über den Ärmeln. Die Längenskalierung

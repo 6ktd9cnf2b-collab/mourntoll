@@ -31,6 +31,37 @@ func run(check: Callable) -> void:
 	_skeletons(check)
 	_club(check)
 	_footfalls(check)
+	_flash(check)
+
+
+func _flash(check: Callable) -> void:
+	var foe := Figure.new(true, "skeleton_sword", true)
+	var tree: SceneTree = Engine.get_main_loop()
+	tree.root.add_child(foe)
+	# Der Kontrollwert bleibt nur stehen, wenn kein neuer Shaderwert geschrieben wird.
+	foe._material.set_shader_parameter("flash", 0.125)
+	foe.pose(0.01, true, -1.0, -1.0, false)
+	check.call(foe._material.get_shader_parameter("flash") == 0.125,
+		"Beim Gehen ohne Treffer bleibt das Material unangetastet")
+	foe.hit()
+	foe.pose(0.1, false, -1.0, -1.0, false)
+	check.call(foe._material.get_shader_parameter("flash") == 0.25, "Der Trefferblitz klingt quadratisch ab")
+	foe.bright = false
+	foe.pose(0.0, false, -1.0, -1.0, false)
+	check.call(foe._material.get_shader_parameter("flash") == 0.0, "Die Dämpfung beendet den Blitz sofort")
+	var actor := Fighter.new(Fighter.WARDEN)
+	foe.trace(0.0, actor, false)
+	check.call(foe.trail.material_override.albedo_color.a < 1, "Die neue Hiebspur beginnt gedämpft")
+	foe.bright = true
+	foe.trace(0.0, actor, false)
+	check.call(foe.trail.material_override.albedo_color == Color.WHITE, "Die Hiebspur bekommt ihre Helligkeit zurück")
+	foe.hit()
+	foe.pose(0.05, false, -1.0, -1.0, true)
+	foe.reset()
+	foe.pose(0.0, false, -1.0, -1.0, false)
+	check.call(foe._material.get_shader_parameter("flash") == 0.0,
+		"Ein wieder zusammengesetztes Skelett übernimmt keinen Trefferblitz des Zerfalls")
+	foe.free()
 
 
 func _skeletons(check: Callable) -> void:

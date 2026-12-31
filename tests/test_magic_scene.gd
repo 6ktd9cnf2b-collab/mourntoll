@@ -195,9 +195,10 @@ func _wall(scene: Duel, check: Callable) -> void:
 	_click_at(root, cursor, MOUSE_BUTTON_RIGHT)
 	check.call(run.game.guarding and scene._aiming, "Kampf und Rechtsklick-Parade laufen beim Zielen weiter")
 	var motion := InputEventMouseMotion.new()
+	run.game.hold(Vector2.UP)
 	motion.position = root.get_final_transform() * (hud.size + Vector2(400, 1500))
 	root.push_input(motion)
-	check.call(scene._aiming and not scene.wall_preview.visible and not hud.rejected_wall.is_finite(),
+	check.call(run.game.holding and scene._aiming and not scene.wall_preview.visible and not hud.rejected_wall.is_finite(),
 		"Maus außerhalb des Fensters hat kein Bodenziel")
 	motion.position = root.get_final_transform() * cursor
 	root.push_input(motion)
@@ -225,6 +226,11 @@ func _wall(scene: Duel, check: Callable) -> void:
 	_click(wall)
 	check.call(run.magic.active.size() == 1 and run.magic.active[0].center == run.game.warden_pos
 		and run.skills.mana == 40, "Ein Klick auf das Symbol zielt nach dem Wechsel wieder automatisch")
+	run.restore(Dungeon.EXIT, [Dungeon.ENTRY, Dungeon.HUB], true, 50)
+	_press(root, KEY_9, true)
+	_press(root, KEY_H)
+	check.call(not scene._aiming and run.game.hero.hp == 90 and run.skills.mana == 22,
+		"Die Heilung per Taste bleibt während des Zielens sofort verfügbar")
 
 
 func _wall_limits(scene: Duel, check: Callable) -> void:

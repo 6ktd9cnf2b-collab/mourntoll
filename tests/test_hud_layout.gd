@@ -76,6 +76,11 @@ func run(check: Callable) -> void:
 		check.call(score.end.y < cast.position.y and not score.intersects(hud._targets[item]),
 			"Die Lebenspunkte des Hetzers bleiben über der Leiste und neben der Beute")
 		_layout(hud, extent, message, check)
+		hud._notice_until = 0
+		hud.aim_hint = "Freien Boden wählen"
+		var label := hud._label_rect(Vector2(extent.x * 0.5, extent.y - 20), 220)
+		check.call(label.end.y <= extent.y - 164, "Fundname lässt den Zielhinweis der Flammenwand frei")
+		hud.aim_hint = ""
 	await _pair(hud, trip.run.game, viewport, camera, check)
 	await _distant_pair(hud, trip.run.game, viewport, camera, check)
 	await _player_space(hud, trip.run.game, viewport, camera, check)

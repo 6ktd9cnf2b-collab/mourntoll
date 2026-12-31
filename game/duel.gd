@@ -537,7 +537,7 @@ func _pause() -> void:
 	$HUD.block_controls(_paused(), panel.visible)
 
 
-func _quick(key: int) -> void:
+func _quick(key: int, keyboard := false) -> void:
 	if panel.visible:
 		panel.assign_quick(key)
 		return
@@ -547,7 +547,8 @@ func _quick(key: int) -> void:
 	if key in Spells.KEYS:
 		if _aiming:
 			_cancel_aim()
-			return
+			if not keyboard:
+				return
 		_spell(Spells.KEYS[key])
 		return
 	if key in [Inventory.TONIC_KEY, Inventory.MANA_KEY]:
@@ -831,9 +832,9 @@ func _input(event: InputEvent) -> void:
 	if _aiming and event is InputEventMouseMotion:
 		_preview_wall(event.position)
 	if descent and game.holding and event is InputEventMouseMotion:
-		var ray := camera.project_ray_origin(event.position)
-		var point: Vector3 = Plane(Vector3.UP).intersects_ray(ray, camera.project_ray_normal(event.position))
-		game.hold(Vector2(point.x, point.z) - game.hero_pos)
+		var point := _floor_point(event.position)
+		if point.is_finite():
+			game.hold(point - game.hero_pos)
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
 	if mixer.visible:
@@ -860,9 +861,9 @@ func _input(event: InputEvent) -> void:
 		if event.shift_pressed and Spells.KEYS.get(number) == "wall":
 			_aim_wall()
 		else:
-			_quick(number)
+			_quick(number, true)
 	elif event.keycode in [KEY_H, KEY_P]:
-		_quick(event.keycode)
+		_quick(event.keycode, true)
 	elif event.keycode == KEY_K:
 		_toggle_skills()
 	elif event.keycode == KEY_Q:

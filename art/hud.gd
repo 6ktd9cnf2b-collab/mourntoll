@@ -577,6 +577,8 @@ func _notice_height() -> float:
 
 func _playfield_bottom() -> float:
 	# Die Meldung über der Aktionsleiste darf keine Fundnamen oder Ziele verdecken.
+	if aim_hint:
+		return size.y - 170
 	return size.y - (_notice_height() + 28 if Time.get_ticks_msec() < _notice_until else 129)
 
 

@@ -86,12 +86,12 @@ void fragment() {
 	float rim = 1.0 - smoothstep(0.045, 0.045 + aa, inside);
 	float pulse = 1.0 - smoothstep(0.02, 0.02 + aa, abs(pos - front));
 	float highlight = max(max(marks, rim), pulse * 0.8);
-	ALBEDO = mix(ink.rgb, light_edge.rgb, highlight);
 	float fill = 0.2 + 0.3 * step(pos, front);
 	if (wall_margin > 0.0) {
 		highlight = max(rim, 1.0 - smoothstep(0.08, 0.08 + aa, length(point)));
 		fill = 0.32;
 	}
+	ALBEDO = mix(ink.rgb, light_edge.rgb, highlight);
 	if (trap) {
 		fill *= warded ? 0.15 : 0.55;
 		highlight *= warded ? 0.48 : 1.0;

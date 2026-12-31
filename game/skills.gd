@@ -11,6 +11,8 @@ const MAX_XP := 500
 const MAX_ENERGY := 100
 const REGEN := 8
 const WAIT := 3
+enum State { READY, INACTIVE, LOCKED, COOLDOWN, ENERGY, RANGE, COVER, WINDUP, RECOVERY, FULL }
+
 const ACTIONS := {
 	"smash": {"level": 1, "cost": 35, "reach": 2.2, "power": 28},
 	"bastion": {"level": 1, "cost": 45, "reach": 2.6, "power": 20, "heal": 12},
@@ -121,29 +123,43 @@ func advance(delta: float) -> void:
 		cooldown = 0.0
 
 
-func use(game: Encounter) -> String:
+func readiness(game: Encounter) -> State:
 	if game.finished():
-		return "Diese Fähigkeit ist nur im Kampf verfügbar."
+		return State.INACTIVE
 	if not valid_selection(xp, active, calling):
-		return "Diese Fähigkeit ist noch gesperrt."
+		return State.LOCKED
 	if cooldown > 0:
-		return "Noch %d s warten." % ceili(cooldown)
+		return State.COOLDOWN
 	var action: Dictionary = ACTIONS[active]
 	if energy < action.cost:
-		return "Du brauchst %d Kraft." % action.cost
+		return State.ENERGY
 	if action.reach > 0:
 		var distance := game.hero_pos.distance_to(game.warden_pos)
 		if distance > action.reach and not is_equal_approx(distance, action.reach):
-			return "Geh näher an dein Ziel heran."
+			return State.RANGE
 		if not game.room.clear(game.hero_pos, game.warden_pos):
-			return "Du brauchst freie Sicht zum Ziel."
+			return State.COVER
 	if active == "banish" and game.warden.phase != Fighter.Phase.WINDUP:
-		return "Warte, bis dein Gegner ausholt."
+		return State.WINDUP
 	if active == "judgment" and game.warden.phase != Fighter.Phase.RECOVERY:
-		return "Warte, bis dein Gegner erschöpft ist."
+		return State.RECOVERY
 	if active == "mend" and game.hero.hp == game.hero.max_hp:
-		return "Dein Leben ist bereits voll."
+		return State.FULL
+	return State.READY
 
+
+func use(game: Encounter) -> String:
+	match readiness(game):
+		State.INACTIVE: return "Diese Fähigkeit ist nur im Kampf verfügbar."
+		State.LOCKED: return "Diese Fähigkeit ist noch gesperrt."
+		State.COOLDOWN: return "Noch %d s warten." % ceili(cooldown)
+		State.ENERGY: return "Du brauchst %d Kraft." % ACTIONS[active].cost
+		State.RANGE: return "Geh näher an dein Ziel heran."
+		State.COVER: return "Du brauchst freie Sicht zum Ziel."
+		State.WINDUP: return "Warte, bis dein Gegner ausholt."
+		State.RECOVERY: return "Warte, bis dein Gegner erschöpft ist."
+		State.FULL: return "Dein Leben ist bereits voll."
+	var action: Dictionary = ACTIONS[active]
 	energy -= action.cost
 	cooldown = WAIT
 	_apply(game, action.power)

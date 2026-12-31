@@ -9,6 +9,9 @@ signal wrath_requested
 signal calling_requested
 signal pause_requested
 
+const ActionButton = preload("res://art/action_button.gd")
+const Skills = preload("res://game/skills.gd")
+const State = Skills.State
 const Dialog = preload("res://art/dialog.gd")
 const Village = preload("res://art/village.gd")
 const Journey = preload("res://game/journey.gd")
@@ -28,11 +31,11 @@ const TECHNIQUES := ["Klingenwirbel", "Tiefstich", "Sichelhieb", "Sprungschlag",
 const Enemy = preload("res://game/enemy.gd")
 const Encounter = preload("res://game/encounter.gd")
 const Fighter = preload("res://game/fighter.gd")
-const GOLD := Color("e6c084")
-const PAPER := Color("fff3dc")
+const GOLD := Dialog.GOLD
+const PAPER := Dialog.PAPER
 const INK := Color("080b12e8")
 const BLOOD := Color("c23e34")
-const MINT := Color("74dfc9")
+const MINT := Dialog.MINT
 
 var _game: Encounter
 var _camera: Camera3D
@@ -41,7 +44,7 @@ var _button: Button
 var _sound: Button
 var _bag: Button
 var _skills: Button
-var _cast: Button
+var _cast: ActionButton
 var _wrath: Button
 var _calling: Button
 var _pause: Button
@@ -71,7 +74,6 @@ func _ready() -> void:
 	_shade.width = 512
 	_shade.height = 512
 	_button = _control("Restart", "Erneut versuchen   [R]", Vector2(268, 52))
-	Dialog.style_button(_button)
 	_button.pressed.connect(func(): restart.emit())
 	_bag = _control("Bag", "Inventar  [I]", Vector2(126, 44))
 	_bag.pressed.connect(func(): bag_requested.emit())
@@ -100,26 +102,16 @@ func _layout() -> void:
 		button.position = Vector2(left, size.y - 63)
 		left += button.size.x + 7
 	_cast.position = _bag.position - Vector2(0, 51)
-	_calling.position = _bag.position - Vector2(0, 51)
+	_calling.position = Vector2((size.x - _calling.size.x) * 0.5, _cast.position.y)
 	_wrath.position = Vector2(109, size.y - 176)
 
 
-func _control(key: String, caption: String, dimensions: Vector2) -> Button:
-	var button := Button.new()
+func _control(key: String, caption: String, dimensions: Vector2) -> ActionButton:
+	var button := ActionButton.new()
 	button.name = key
 	button.text = caption
 	button.size = dimensions
-	button.add_theme_font_size_override("font_size", 18)
-	button.add_theme_color_override("font_color", PAPER)
-	for state in ["normal", "hover", "pressed", "focus"]:
-		var panel := StyleBoxFlat.new()
-		panel.bg_color = INK if state == "normal" else Color("493120")
-		panel.border_color = PAPER if state == "focus" else GOLD
-		panel.set_border_width_all(2 if state == "focus" else 1)
-		if state == "focus":
-			panel.bg_color = Color.TRANSPARENT
-		button.add_theme_stylebox_override(state, panel)
-	button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+	button.configure()
 	add_child(button)
 	return button
 
@@ -502,7 +494,7 @@ func _player() -> void:
 	_text(bar + Vector2(70, -16), _score(_game.hero), 17, PAPER)
 	if _run and _run.finished():
 		return
-	var action := "Angriff" if _game.attacking else "Bereit"
+	var action := "Angriff" if _game.attacking else "Schlagbereit"
 	if _game.guarding:
 		action = "Parade"
 	elif _game.hero.counter:
@@ -516,9 +508,7 @@ func _player() -> void:
 	_text(bar + Vector2(0, 31), "%d Schaden   ·   %s" % [_game.hero.damage, action], 16, GOLD)
 	var right := Vector2(size.x - 191, size.y - 59)
 	if _run and _run.guarded():
-		var remaining := _journey.skills.cooldown
-		var state := "Bereit" if remaining <= 0 else "Noch %.1f s" % remaining
-		_text(bar + Vector2(0, -43), "%d Kraft   ·   %s" % [int(_journey.skills.energy), state], 16, MINT)
+		_skill_status(bar + Vector2(0, -43))
 	if not _run:
 		_text(right, "Klicke zum Laufen auf den Boden", 17, PAPER)
 		_text(right + Vector2(0, 26), "oder wähle ein Ziel.", 17, PAPER)
@@ -543,6 +533,31 @@ func _player() -> void:
 		_text(right + Vector2(0, 26), "Klicke auf ein Ziel, um weiterzugehen.", 16, PAPER)
 	else:
 		_combat_tip(right)
+
+
+func _skill_status(at: Vector2) -> void:
+	var skill := _journey.skills
+	var state := skill.readiness(_game)
+	var cost: int = Skills.ACTIONS[skill.active].cost
+	var fill := minf(1.0 - skill.cooldown / Skills.WAIT, skill.energy / cost)
+	_cast.charge(fill, state == State.READY)
+	var hint := "Bereit"
+	match state:
+		State.INACTIVE: hint = "Kein Ziel"
+		State.LOCKED: hint = "Gesperrt"
+		State.COOLDOWN:
+			var seconds := ceilf(skill.cooldown * 10) / 10.0
+			hint = ("Noch %.1f s" % seconds).replace(".", ",")
+		State.ENERGY:
+			var missing := cost - int(skill.energy)
+			hint = "1 fehlt" if missing == 1 else "%d fehlen" % missing
+		State.RANGE: hint = "Näher heran"
+		State.COVER: hint = "Sicht versperrt"
+		State.WINDUP: hint = "Warte auf Ausholen"
+		State.RECOVERY: hint = "Warte auf Erholung"
+		State.FULL: hint = "Leben voll"
+	var ink := MINT if state == State.READY else GOLD
+	_text(at, "%d Kraft   ·   %s" % [int(skill.energy), hint], 16, ink)
 
 
 func _trap_first() -> bool:

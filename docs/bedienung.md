@@ -9,10 +9,25 @@ Doppelstrich zeigt den Tastaturfokus. **Tab** wechselt zwischen Aktionen,
 
 Im [Dialogtest](../tests/test_dialogs.gd) zeigten sich zunächst zehn
 abweichende Schaltflächenzustände und vier verlorene Tastaturfokusse.
-Mit dem gemeinsamen Rahmen bestanden alle 187 Prüfungen des Dialogtests.
+Mit dem gemeinsamen Rahmen bestanden alle 187 ursprünglichen Prüfungen.
+Auch die sieben Schaltflächen der Aktionsleiste verwenden diese Gestaltung.
 Zum Wiederholen den Testlauf aus der [README](../README.md) verwenden.
 Die Ansichten wurden mit Godot 4.8 und Metal bei 1280 × 800 und
 960 × 540 verglichen. Der lokale Testläufer misst keine Zeilenabdeckung.
+
+## Die Aktionsleiste im Kampf
+
+Der Ring bei **Q** füllt sich, während die Fähigkeit abklingt und Kraft
+zurückkehrt. Erst das Häkchen zeigt an, dass du sie einsetzen kannst.
+Neben dem Kraftvorrat steht, warum du noch warten oder deine Position
+ändern musst. Die Anzeige prüft dazu dieselben Bedingungen wie der
+[Einsatz der Fähigkeit](../game/skills.gd). Die Zeile unter dem Lebensbalken
+beschreibt unabhängig davon den normalen Angriff.
+
+Der [Layouttest](../tests/test_hud_layout.gd) prüft unter anderem die
+Reichweitengrenze, fehlende Kraft, den letzten Augenblick der Abklingzeit
+und das passende Zeitfenster für Bannschlag und Urteil. Die Anzeige darf
+weder Kraft verbrauchen noch das Ziel verletzen.
 
 ## Bewegung auf schnellen Bildschirmen
 

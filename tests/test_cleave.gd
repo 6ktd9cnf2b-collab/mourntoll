@@ -50,8 +50,12 @@ func _chain(check: Callable) -> void:
 	check.call(game.attacking and game.target_index == 2, "Beim Halten zählt die Angriffsrichtung")
 	check.call(game.hero_pos.x > start.x and game.hero.phase == Encounter.Fighter.Phase.RECOVERY,
 		"Beim Halten läuft die Figur nach dem Treffer schon während der Erholung zum nächsten Ziel")
-	game.advance(0.39)
 	game.release()
+	var before := game.hero_pos
+	game.attack(2)
+	game.advance(1.0 / 60)
+	check.call(game.hero_pos.x > before.x and game.hero.phase == Encounter.Fighter.Phase.RECOVERY,
+		"Auch ein einzelner Klick setzt die Verfolgung ohne Wartezeit fort")
 	for i in 60:
 		game.advance(1.0 / 60)
 	check.call(not game.attacking and game.warden.hp > 0, "Loslassen beendet den Zielwechsel")

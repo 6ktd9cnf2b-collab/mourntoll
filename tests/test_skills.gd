@@ -10,6 +10,7 @@ const SkillsPanel = preload("res://art/skills_panel.gd")
 func run(check: Callable) -> void:
 	_progress(check)
 	_slots(check)
+	_auto_banish(check)
 	_counter(check)
 	_harvest(check)
 	_limits(check)
@@ -299,8 +300,8 @@ func _counter(check: Callable) -> void:
 	check.call(skills.use(game, true).is_empty() and skills.mark_time() == 1.2 and game.hits == [0, 1],
 		"Zwei unterbrochene Angreifer öffnen ein einziges Zeitfenster")
 	game.attack(1)
-	check.call(skills.readiness(game) == Skills.State.COOLDOWN and skills.use(game) != ""
-		and skills.energy == 70, "Urteil kontert nur beim unterbrochenen Hauptziel")
+	check.call(skills.readiness(game) == Skills.State.READY and skills.marked == game.enemies[0].fighter,
+		"Urteil bleibt nach dem Zielwechsel an den unterbrochenen Angreifer gebunden")
 	game.attack(0)
 	skills.advance(1.2)
 	check.call(not skills.marked and skills.readiness(game) == Skills.State.COOLDOWN,
@@ -384,3 +385,28 @@ func _bowling(check: Callable) -> void:
 	Skills.new().use(game)
 	check.call(game.warden.hp == 72 - 28 and game.room.walkable(game.warden_pos),
 		"Vor der Kluft endet der Flug ohne Wandschaden")
+
+
+func _auto_banish(check: Callable) -> void:
+	var trip := Journey.new(1873)
+	var skills := trip.skills
+	skills.gain(500)
+	trip.specialize("counter")
+	var game := Encounter.new()
+	game.hero_pos = Vector2(2.7, -3)
+	game.setup(["gnome", "lancer", "archer", "gnome"], Vector2.ZERO,
+		[Vector2(2.7, 1.5), Vector2(2.7, -6.2), Vector2(2.7, -1), Vector2(4.3, -3)])
+	game.hero.weapon_affix = "resolve"
+	for foe in game.enemies:
+		foe.fighter.hp = 80
+	check.call(skills.readiness(game) == Skills.State.WINDUP, "Kein Ausholen trotz fernem Hauptziel")
+	game.enemies[3].fighter.begin_attack()
+	check.call(skills.readiness(game) == Skills.State.COVER, "Nur ein verdeckter Angreifer")
+	for i in [1, 2]:
+		game.enemies[i].fighter.begin_attack()
+	check.call(skills.use(game).is_empty() and skills.energy == 90 and game.hits == [1, 2]
+		and skills.marked == game.enemies[2].fighter and game.target_index == 0,
+		"Bannschlag trifft bis 3,2 m, erstattet einmal Kraft und markiert die nächste Wache")
+	check.call(skills.use(game, true).is_empty() and game.target_index == 0
+		and game.enemies[2].fighter.hp == 20 and game.enemies[1].fighter.hp == 66
+		and game.enemies[3].fighter.hp == 80, "Urteil braucht keinen Zielwechsel")

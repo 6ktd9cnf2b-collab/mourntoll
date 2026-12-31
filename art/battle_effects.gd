@@ -15,6 +15,7 @@ var bright := true
 var marks: Array[Dictionary] = []
 var _batch := ImmediateMesh.new()
 var bell := Bell.new(Ashlar.grain())
+var _hatches := preload("res://art/hatches.gd").new()
 var _wave: Wrath
 var _origin := Vector3.ZERO
 
@@ -34,9 +35,11 @@ func _init() -> void:
 	bell.cast_shadow = SHADOW_CASTING_SETTING_OFF
 	bell.clapper.cast_shadow = SHADOW_CASTING_SETTING_OFF
 	add_child(bell)
+	add_child(_hatches)
 
 
 func reset() -> void:
+	_hatches.reset()
 	_wave = null
 	bell.hide()
 	active.clear()
@@ -89,7 +92,13 @@ func mark(origin: Vector3, color: Color) -> void:
 	marks.append({"origin": origin + Vector3.UP * 0.028, "color": color})
 
 
+func breach(origin: Vector3, depth: int) -> void:
+	_hatches.breach(origin, depth)
+	add("embers" if depth == 2 else "grit", origin, Vector3.ZERO, 0.58)
+
+
 func advance(delta: float) -> void:
+	_hatches.advance(delta)
 	material_override.albedo_color = Color.WHITE if bright else Color(0.65, 0.65, 0.65, 0.68)
 	if active.is_empty() and not _wave:
 		return
@@ -164,9 +173,6 @@ func _draw_event(event: Dictionary, t: float) -> void:
 		_soft(point, SIDE, HIGH * 1.6, 0.3, Color(Sigils.MINT, 0.76 * (1 - t)))
 		stroke(point, point - HIGH * 0.47, 0.035 * (1 - t), Color(Sigils.GOLD, 1 - t))
 		return
-	if event.kind == "breach":
-		_breach(origin, t)
-		return
 	if event.kind == "arc":
 		var prev := origin
 		for i in range(1, 13):
@@ -177,12 +183,14 @@ func _draw_event(event: Dictionary, t: float) -> void:
 			stroke(prev, point, 0.024, Color(Color.WHITE, 1.0 - t))
 			prev = point
 		return
-	if event.kind == "dust":
-		for i in 16:
+	if event.kind in ["dust", "grit"]:
+		var small: bool = event.kind == "grit"
+		var dust := Color("563f32").srgb_to_linear() if small else Color("d4b28d")
+		for i in (7 if small else 16):
 			var ray := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4)
 			var puff := origin + ray * (0.32 + t * (1.0 + 0.45 * sin(i)))
 			puff.y += 0.06 + t * 0.38
-			_soft(puff, SIDE, HIGH * 0.64, 0.22 + t * 0.59, Color(Color("d4b28d"), 0.6 * (1 - t)))
+			_soft(puff, SIDE, HIGH * 0.64, 0.22 + t * 0.59, Color(dust, 0.6 * (1 - t)))
 		return
 	if event.kind == "vampire":
 		_bats(origin, t)
@@ -208,26 +216,6 @@ func _draw_event(event: Dictionary, t: float) -> void:
 			var hilt := edge.normalized() * 0.08
 			_tri(point - hilt, point + hilt, point - blade, Color("ded2b5"))
 			_tri(point - hilt, point + hilt, point + blade * 0.4, OCHRE)
-
-
-func _breach(origin: Vector3, t: float) -> void:
-	var at := origin + Vector3.UP * 0.045
-	_soft(at, Vector3.RIGHT, Vector3.BACK, 1.06, Color(0.01, 0.01, 0.02, 1 - t))
-	var wood := absf(at.x) > 7.5
-	for i in 6:
-		var side := 1 if i >= 3 else -1
-		var hinge := at + Vector3.RIGHT * side * (0.53 + 0.5 * t)
-		var axis := Vector3.RIGHT.rotated(Vector3.BACK, -side * 2.8 * t)
-		var edge := hinge - axis * side * 0.175 * (i % 3)
-		var beam := Vector3.BACK * (0.64 - 0.38 * t)
-		var far := edge - axis * side * 0.16
-		var color := Color(Color("8b5731") if wood else Color("76716a"), 1.0 - t * t)
-		_tri(edge + beam, edge - beam, far + beam, color)
-		_tri(edge - beam, far - beam, far + beam, color)
-		stroke(edge + beam, edge - beam, 0.018, color.lightened(0.26))
-		var chip := at + Vector3.RIGHT.rotated(Vector3.UP, 2.4 * i) * t
-		chip.y += 3.4 * t * (1 - t)
-		_tri(chip, chip + SIDE * 0.13, chip + HIGH * 0.25, color)
 
 
 func _spike(base: Vector3, ray: Vector3, t: float, ice: bool) -> void:

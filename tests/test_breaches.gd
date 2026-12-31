@@ -36,7 +36,7 @@ func run(check: Callable) -> void:
 		check.call(batch.multimesh.visible_instance_count == 0, "Weg und Warnflächen werden wieder frei")
 		for depth in 3:
 			for i in 24:
-				scene.bursts.call("breach", Vector3(i - 12, 0, 0), depth)
+				scene.bursts.breach(Vector3(i - 12, 0, 0), depth)
 			scene.bursts.advance(0.12)
 			var n := batch.multimesh.visible_instance_count
 			check.call(n > count and n <= batch.multimesh.instance_count, "Begrenzte Aufbrüche pro Ebene")

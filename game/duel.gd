@@ -373,6 +373,10 @@ func _spawn() -> void:
 		hero.look_at(Vector3.ZERO)
 
 
+func _buried(foe: Enemy) -> float:
+	return 1.8 * smoothstep(0.0, 0.32, foe.emergence)
+
+
 func _add_figures() -> void:
 	while _figures.size() < game.enemies.size():
 		var foe := game.enemies[_figures.size()]
@@ -381,7 +385,7 @@ func _add_figures() -> void:
 		var figure := Figure.new(true, foe.kind, game.horde)
 		figure.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_ON
 		if foe.emergence > 0.0:
-			bursts.add("breach", _world(foe.pos), Vector3.ZERO, 0.58)
+			bursts.breach(_world(foe.pos), descent.depth)
 		figure.name = "Warden" if _figures.is_empty() else "Companion"
 		_figures.append(figure)
 		_falls.append(0.0)
@@ -390,6 +394,7 @@ func _add_figures() -> void:
 		figure.visible = foe.fighter.hp > 0
 		if figure.visible and not figure.position.is_equal_approx(hero.position):
 			figure.look_at(hero.position)
+		figure.position.y -= _buried(foe)
 		figure.reset_physics_interpolation()
 
 
@@ -824,7 +829,7 @@ func _update_view(delta: float) -> void:
 			if _figures[i].visible:
 				_pose(_figures[i], foe.fighter, foe.pos, foe.aim, delta)
 				if foe.emergence > 0:
-					_figures[i].position.y -= 1.8 * smoothstep(0.0, 0.32, foe.emergence)
+					_figures[i].position.y -= _buried(foe)
 				elif foe.leap > 0:
 					var height := 1.25 if foe.kind == "vampire" else 0.72
 					_figures[i].position.y += height * sin(PI * foe.leap / 0.36)

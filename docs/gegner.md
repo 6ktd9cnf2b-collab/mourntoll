@@ -48,8 +48,13 @@ oder eine gemeinsame Pfeilsalve an. Beide Schussbahnen bleiben sichtbar.
 Nur eine zielt direkt auf den Pilger. Der Boden bleibt frei begehbar. Die Warnung, der
 Reaktionshinweis und die Erholung sind auch ohne Ton erkennbar.
 
-In den großen Hallen kommen Knochenwachen von den Flanken. Falltüren und
-Gräber brechen auf. Im Salzstollen springen Grubengnome aus der zweiten
+In den großen Hallen kommen Knochenwachen von den Flanken.
+[Grabplatten, Holzklappen und Eisengitter](../art/hatches.gd) brechen
+je nach Ebene auf. Während die Gegner emporsteigen, klappen die
+Flügel nach außen und sinken wieder ins Erdreich. Die
+[Szenenprüfung](../tests/test_breaches.gd) kontrolliert den Austritt,
+das Pausieren und die Freigabe des Bodens beim Raumwechsel.
+Im Salzstollen springen Grubengnome aus der zweiten
 Reihe vor. Der Troll schiebt kleinere Gegner zur Seite. In der Gießerei
 stürzen sich Vampire zwischen den Hetzern auf dich. Bleib beim Ausweichen
 in Bewegung. Du kannst weiterhin zwischen den Gegnern hindurchlaufen.

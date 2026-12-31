@@ -17,6 +17,9 @@ const CIRCLE_SPEED := 1.15
 const COUNTER_TIME := 0.65
 const DETOURS := [PI / 6, -PI / 6, PI / 3, -PI / 3]
 
+signal container_hit(point: Vector2)
+
+var container := Vector2.INF
 var room: Room
 var hero: Fighter
 var enemies: Array[Enemy] = []
@@ -279,6 +282,8 @@ func _continue_chain() -> void:
 func attack(index := -1) -> void:
 	if finished():
 		return
+	if container.is_finite():
+		stop_actions()
 	if index != -1 and index != target_index:
 		if index < 0 or index >= enemies.size() or enemies[index].fighter.hp == 0:
 			return
@@ -298,6 +303,7 @@ func dodge(target: Vector2) -> bool:
 
 
 func stop_actions() -> void:
+	container = Vector2.INF
 	hero.cancel_attack()
 	guarding = false
 	attacking = false
@@ -350,21 +356,28 @@ func advance(delta: float) -> void:
 		guarding = false
 	if holding and not attacking and warden.hp > 0:
 		_continue_chain()
+	var available := delta
 	if attacking and not guarding:
 		var countering := hero.counter and hero.phase == Fighter.Phase.IDLE
 		_approach_target((COUNTER_SPEED if countering else HERO_SPEED * hero.pace) * delta)
 	elif not route.is_empty():
-		hero_pos = _follow(hero_pos, route, HERO_SPEED * hero.pace * delta)
+		var speed := HERO_SPEED * hero.pace
+		available = _follow(route, speed * delta) / speed
 
+	var smashing := container.is_finite()
+	if smashing:
+		_swing_at_container(delta, available)
 	if warden.hp == 0:
-		hero.advance(delta, warden, INF, false)
+		if not smashing:
+			hero.advance(delta, warden, INF, false)
 		if pending_groups():
 			_reinforce(delta)
 		return
 
 	if not toll or not toll.busy():
 		_prepare_enemies(delta)
-	_advance_strike(delta)
+	if not smashing:
+		_advance_strike(delta)
 	for enemy in enemies:
 		var defended := guarding and enemy.fighter == warden
 		var remaining := (1.0 - warden.progress()) * warden.windup if defended else 0.0
@@ -379,6 +392,25 @@ func advance(delta: float) -> void:
 			guarding = false
 	if ringing and warden.hp > 0:
 		toll.advance(delta, hero, hero_pos)
+
+
+func _swing_at_container(delta: float, available: float) -> void:
+	# Auch nach der letzten Wache gelten Ausholzeit und Erholung der angelegten Waffe.
+	if hero.phase == Fighter.Phase.RECOVERY:
+		available = minf(available, hero.advance_attack(delta, warden, false))
+	if not route.is_empty() or hero.phase == Fighter.Phase.RECOVERY:
+		return
+	if hero.phase == Fighter.Phase.IDLE:
+		if hero_pos.distance_to(container) > hero.reach + 0.35:
+			container = Vector2.INF
+			return
+		combo = 0
+		hero.begin_attack()
+	hero.advance_attack(available, warden, false)
+	if hero.phase != Fighter.Phase.WINDUP:
+		var point := container
+		container = Vector2.INF
+		container_hit.emit(point)
 
 
 func _can_hit() -> bool:
@@ -471,7 +503,7 @@ func _approach_target(step: float) -> void:
 	if hero.phase == Fighter.Phase.WINDUP:
 		return
 	if not _can_hit():
-		hero_pos = _follow(hero_pos, room.path(hero_pos, warden_pos), step)
+		_follow(room.path(hero_pos, warden_pos), step)
 	elif hero.begin_attack():
 		combo = _sequence + 1 if holding and not hero.counter else 0
 		if combo > 0:
@@ -720,11 +752,12 @@ func _spaced(enemy: Enemy, point: Vector2) -> bool:
 	return true
 
 
-func _follow(origin: Vector2, path: PackedVector2Array, remaining: float) -> Vector2:
+# Die restliche Strecke bestimmt, wie viel Zeit nach dem letzten Schritt noch bleibt.
+func _follow(path: PackedVector2Array, remaining: float) -> float:
 	while remaining > 0.0 and not path.is_empty():
-		var length := origin.distance_to(path[0])
-		origin = origin.move_toward(path[0], remaining)
+		var length := hero_pos.distance_to(path[0])
+		hero_pos = hero_pos.move_toward(path[0], remaining)
 		remaining -= length
-		if origin == path[0]:
+		if hero_pos == path[0]:
 			path.remove_at(0)
-	return origin
+	return maxf(remaining, 0.0)

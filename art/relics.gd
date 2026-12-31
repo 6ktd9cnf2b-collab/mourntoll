@@ -87,9 +87,8 @@ static func _pit(f, site: Transform3D, winch: bool, rng: RandomNumberGenerator) 
 
 
 static func _cask(f, site: Transform3D) -> void:
-	var models = preload("res://art/models.gd")
-	models.place(f, preload("res://art/barrels.glb"), "Barrel0", site.origin,
-		site.basis * Basis.from_scale(Vector3(0.52, 0.86, 0.52)))
+	var frame := site.scaled_local(Vector3(0.52, 0.86, 0.52))
+	f.barrels.append(f.Shapes.Cask.new(frame, 0))
 
 
 static func _smithy(f, site: Transform3D, anvil: bool, rng: RandomNumberGenerator) -> void:

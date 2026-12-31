@@ -8,6 +8,17 @@ const CRATES = preload("res://art/crates.glb")
 const KINDS := ["barrel", "crate", "grave", "bones"]
 
 
+# Im Dorf und an den Stollenwänden bestimmt die Umgebung den Standort.
+# Die sichtbaren Modelle und Trümmer gehören allein zu Breakables.
+class Cask:
+	var frame: Transform3D
+	var variant: int
+
+	func _init(at: Transform3D, form: int) -> void:
+		frame = at
+		variant = form
+
+
 static func create(parent: Node3D, kind: String, variant: int) -> MeshInstance3D:
 	match kind:
 		"grave": return _model(parent, TOMB, "Headstone")

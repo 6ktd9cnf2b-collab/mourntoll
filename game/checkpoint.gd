@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Calling = preload("res://game/calling.gd")
+const ContainerLoot = preload("res://game/container_loot.gd")
 const Descent = preload("res://game/descent.gd")
 const Dungeon = preload("res://game/dungeon.gd")
 const FloorState = preload("res://game/floor_state.gd")
@@ -9,8 +10,10 @@ const Journey = preload("res://game/journey.gd")
 const Loot = preload("res://game/loot.gd")
 const Skills = preload("res://game/skills.gd")
 const Spells = preload("res://game/spells.gd")
-const VERSION := 21
+const VERSION := 22
 const MAX_GROUND := 64
+# Pro Halle bis zu acht Behälter und im Stollen sechs zusätzliche Wandfässer.
+const EXTRA_TONICS := Dungeon.ROOM_COUNT * (8 + ContainerLoot.WALL_SLOTS)
 const ROOMS := ["entry", "junction", "shaft", "tomb", "chamber", "arch", "secret", "gallery", "bend"]
 
 
@@ -25,6 +28,7 @@ static func encode(trip: Journey) -> Dictionary:
 	var result := {
 		"version": VERSION, "hero": bag.calling, "quest": "find_bell", "completed": trip.completed,
 		"returned": trip.returned, "spoke": trip.spoke, "seed": trip.seed_value,
+		"broken_barrels": trip.broken_barrels, "village_seed": trip.village_seed,
 		"freed": trip.freed.duplicate(),
 		"keepsakes": trip.keepsakes.duplicate(),
 		"inscriptions": trip.inscriptions.duplicate(),
@@ -65,8 +69,11 @@ static func encode(trip: Journey) -> Dictionary:
 static func _encode_floor(state: FloorState) -> Dictionary:
 	var visited := []
 	var corners := {}
+	var broken := {}
 	for index in state.visited:
 		visited.append(ROOMS[index])
+		if state.broken.has(index):
+			broken[ROOMS[index]] = state.broken[index]
 		if state.corners.has(index):
 			corners[ROOMS[index]] = state.corners[index]
 	var ground := []
@@ -74,7 +81,7 @@ static func _encode_floor(state: FloorState) -> Dictionary:
 		var items := state.items[index]
 		for item in items:
 			ground.append(_item(item, ROOMS[index], items[item]))
-	return {"visited": visited, "corners": corners, "ground": ground}
+	return {"visited": visited, "corners": corners, "broken": broken, "ground": ground}
 
 
 static func _item(item: Loot, place: String, point: Vector2, quick := 0) -> Dictionary:
@@ -116,6 +123,13 @@ static func decode(source: Variant) -> Journey:
 	var trip := Journey.new(int(data.seed))
 	if not trip.choose_calling(data.hero) or not Skills.valid_selection(int(data.xp), data.active, data.hero):
 		return null
+	if data.version >= 22:
+		if not _int_in(data.get("village_seed"), 0, Dungeon.MAX_SEED):
+			return null
+		trip.village_seed = int(data.village_seed)
+		if not _int_in(data.get("broken_barrels"), 0, (1 << ContainerLoot.VILLAGE_SLOTS) - 1):
+			return null
+		trip.broken_barrels = int(data.broken_barrels)
 	trip.completed = data.completed
 	trip.returned = data.returned
 	if data.has("pending"):
@@ -444,7 +458,7 @@ static func _books_valid(trip: Journey, depth: int, version: int) -> bool:
 static func _restore_floor(state: FloorState, data: Variant, has_chamber: bool, version: int, grips: bool) -> bool:
 	if not data is Dictionary or not data.get("visited") is Array or data.visited.size() > ROOMS.size():
 		return false
-	if not data.get("ground") is Array or data.ground.size() > MAX_GROUND:
+	if not data.get("ground") is Array or data.ground.size() > MAX_GROUND + EXTRA_TONICS:
 		return false
 	state.visited.clear()
 	for room in data.visited:
@@ -464,10 +478,13 @@ static func _restore_floor(state: FloorState, data: Variant, has_chamber: bool, 
 			state.plan.open_seam()
 	elif state.visited.any(func(index): return index > Dungeon.CHAMBER):
 		return false
-	if version >= 21 and not _restore_corners(state, data.get("corners")):
+	if version >= 21 and not _restore_masks(state, data.get("corners")):
+		return false
+	if version >= 22 and not _restore_masks(state, data.get("broken"), true):
 		return false
 	for items in state.items:
 		items.clear()
+	var regular: int = data.ground.size()
 	for row in data.ground:
 		var item := _read_item(row, version, grips)
 		if not item or not row.place in ROOMS or row.has("quick"):
@@ -478,20 +495,26 @@ static func _restore_floor(state: FloorState, data: Variant, has_chamber: bool, 
 			return false
 		if not point.is_finite() or not state.plan.room(room_index).walkable(point):
 			return false
+		if version >= 22 and item.id == "tonic":
+			regular -= 1
 		state.items[room_index][item] = point
-	return true
+	return regular <= MAX_GROUND
 
 
-static func _restore_corners(state: FloorState, saved: Variant) -> bool:
+static func _restore_masks(state: FloorState, saved: Variant, containers := false) -> bool:
 	if not saved is Dictionary or saved.size() > state.visited.size():
 		return false
+	var target := state.broken if containers else state.corners
 	for room in saved:
-		if not room is String or not _int_in(saved[room], 1, FloorState.ALL_CORNERS):
+		if not room is String:
 			return false
 		var index := ROOMS.find(room)
 		if index not in state.visited:
 			return false
-		state.corners[index] = int(saved[room])
+		var limit := (1 << state.container_slots(index)) - 1 if containers else FloorState.ALL_CORNERS
+		if not _int_in(saved[room], 1, limit):
+			return false
+		target[index] = int(saved[room])
 	return true
 
 

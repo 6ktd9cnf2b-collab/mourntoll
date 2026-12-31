@@ -48,6 +48,9 @@ Die Beutel erkennt man am gebundenen Hals und zwei hellen Rauten.
 
 Zwischen den Pfeilern stehen bis zu 16 [zerstörbare Gegenstände](../art/breakables.gd).
 Fässer zerfallen in Dauben und Eisenreifen, Kisten in einzelne Bretter.
+Auch die Fässer vor der Stollenwand und im Dorf lassen sich per Klick
+zerschlagen. Die [Beute](beute.md#kisten-und-fässer) wird pro Behälter
+einmal vergeben. Zerstörte Behälter bleiben beim erneuten Betreten fort.
 Von den Grabsteinen brechen Steinlagen ab. Aus den Knochenhaufen fliegen
 Schädel und Knochen. Die Teile bleiben bis zum Verlassen des Raums liegen.
 Ein Beutel hat an seinem Ablageort Vorrang. Die Wege bleiben frei.

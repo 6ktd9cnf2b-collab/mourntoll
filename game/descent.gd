@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Channel = preload("res://game/channel.gd")
+const ContainerLoot = preload("res://game/container_loot.gd")
 const Contract = preload("res://game/contract.gd")
 const Descent = preload("res://game/descent.gd")
 const Dungeon = preload("res://game/dungeon.gd")
@@ -89,6 +90,7 @@ var completed := false
 var inscriptions: Array[String] = []
 var contract: Contract
 var mold := Vector2.INF
+var containers := PackedVector2Array()
 var guardian_bonus := 0
 var _destination := NONE
 var _target: Loot
@@ -115,6 +117,7 @@ func _enter(index: int, spawn: Vector2, hero: Fighter, previous := NONE) -> void
 	arrived_from = previous if plan.passages and current != Dungeon.ENTRY else NONE
 	hazard = null
 	game = Encounter.new(plan.room(index), hero)
+	containers.clear()
 	mold = Vector2.INF
 	if index == Dungeon.CACHE and seeking_mold():
 		mold = _mold_position()
@@ -408,11 +411,14 @@ func travel(index: int) -> bool:
 
 
 func inscription() -> String:
-	if plan.version < Dungeon.FINAL_ARENA or not plan.expedition.is_empty() or guarded():
+	if guarded() or not has_inscription():
 		return ""
-	if depth == 0 and current == Dungeon.ENTRY:
-		return INSCRIPTIONS[0]
-	return INSCRIPTIONS[depth + 1] if current == Dungeon.HUB else ""
+	return INSCRIPTIONS[0] if current == Dungeon.ENTRY else INSCRIPTIONS[depth + 1]
+
+
+func has_inscription() -> bool:
+	return plan.version >= Dungeon.FINAL_ARENA and plan.expedition.is_empty() and (
+		(depth == 0 and current == Dungeon.ENTRY) or current == Dungeon.HUB)
 
 
 func inscription_point() -> Vector2:
@@ -489,6 +495,21 @@ func collect(item: Loot) -> void:
 		_target = item
 
 
+func break_container(slot: int, point: Vector2) -> Dictionary:
+	var state := floors[depth]
+	if finished() or slot < 0 or slot >= state.container_slots(current):
+		return {}
+	var mask: int = state.broken.get(current, 0)
+	if mask & (1 << slot) or not point.is_finite() or not game.room.walkable(point):
+		return {}
+	var result := ContainerLoot.roll(state.loot_seed(current), slot, inventory)
+	state.broken[current] = mask | (1 << slot)
+	inventory.gold += result.gold
+	if result.tonic:
+		_place(Loot.make("tonic"), point)
+	return result
+
+
 func drop(item: Loot) -> void:
 	# Das Inventar übergibt den bereits entnommenen Gegenstand.
 	_place(item, game.hero_pos)
@@ -501,6 +522,7 @@ func _place(item: Loot, origin: Vector2) -> void:
 
 func _drop_point(origin: Vector2) -> Vector2:
 	var occupied := ground().values()
+	occupied.append_array(Array(containers))
 	occupied.append(game.hero_pos)
 	if _has_space(origin, occupied):
 		return origin
@@ -524,7 +546,7 @@ func _drop_point(origin: Vector2) -> Vector2:
 
 
 func _has_space(point: Vector2, occupied: Array) -> bool:
-	if not inscription().is_empty() and point.distance_to(inscription_point()) < DROP_SPACING:
+	if has_inscription() and point.distance_to(inscription_point()) < DROP_SPACING:
 		return false
 	if mold.is_finite() and point.distance_to(mold) < 1.5:
 		return false
@@ -691,9 +713,8 @@ func prepare_portal() -> void:
 	# Ein noch anstehender Klick auf einen Ausgang darf nach Rückkehr nicht auslösen.
 	_destination = NONE
 	_target = null
-	game.route.clear()
+	game.stop_actions()
 	game.dash.stop()
-	game.release()
 	magic.end_wave()
 	magic.active.clear()
 	magic.hits.clear()

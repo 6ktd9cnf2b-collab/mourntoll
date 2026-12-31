@@ -42,9 +42,23 @@ func _init(group: MeshInstance3D, impulse: Vector2, room: Room, crypt: Crypt, ch
 		var end := _clip.position_track_interpolate(i, _clip.length)
 		var delta := group.basis * end
 		var target := point + Vector2(delta.x, delta.z) + impulse * 0.46
-		if not room.can_step(point, target) or (channel and channel.reserved(target)):
-			target = point
-		var rest := Vector3(target.x, crypt.floor_height(target) + end.y, target.y)
+		if room:
+			if not room.walkable(point):
+				# Randfässer stehen in der schmalen Fuge vor der Wand. Die
+				# Dauben brauchen hier weniger Abstand als eine Spielfigur.
+				var inset := room.bounds.grow(-0.19)
+				target = target.clamp(inset.position, inset.end)
+				if not room.clear(point, target):
+					target = point
+			elif not room.can_step(point, target):
+				target = point
+			if channel and channel.reserved(target):
+				target = point
+		else:
+			# Vor Hauswand und Zaun prallen die Trümmer zum Dorfplatz zurück.
+			target = target.clamp(Vector2(-5.65, -5.65), Vector2(5.65, 5.65))
+		var floor_y := crypt.floor_height(target) if crypt else 0.0
+		var rest := Vector3(target.x, floor_y + delta.y, target.y)
 		piece.correction = group.transform.affine_inverse() * rest - end
 		_pieces.append(piece)
 	advance(0.0)

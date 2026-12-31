@@ -1,5 +1,6 @@
 extends Node3D
 
+const Shapes = preload("res://art/prop_shapes.gd")
 const Room = preload("res://game/room.gd")
 const Hall = preload("res://game/hall.gd")
 const Nightwood = preload("res://art/nightwood.gd")
@@ -41,6 +42,7 @@ const FADE_OUT := 0.12
 const FADE_IN := 0.22
 const SECTION_SIZE := 4.0
 
+var barrels: Array[Shapes.Cask] = []
 # Die Shader selbst halten, solange die Räume für die Reise bereitstehen.
 var _shaders: Dictionary[Shader, RID] = {}
 var _depth := 0
@@ -100,6 +102,7 @@ func _ready() -> void:
 func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 0, chamber := false) -> void:
 	for child in get_children():
 		child.free()
+	barrels.clear()
 	_models.clear()
 	_fires.clear()
 	braziers.clear()

@@ -10,6 +10,7 @@ neue Reise im Dorf den bisherigen Fortschritt ersetzt.
 | --- | --- |
 | Neues Spiel | Dorfplatz mit Startausrüstung, Wuchtstoß, 30 Gold, zwei Heiltränken und 100 Mana |
 | Im Dorf | Nach Klassenwechsel, Gespräch, Handel und Änderungen im Inventar oder an der Fähigkeit |
+| Kiste oder Fass zerstört | Außerhalb eines Kampfes sofort, im Kampf zusammen mit dem nächsten sicheren Stand |
 | Raum- oder Ebenenwechsel | Am sicheren Eintrittspunkt des jeweiligen Raums |
 | Während eines laufenden Kampfes | Stand vor dem Kampf, einschließlich der damals vorhandenen Heilmittel |
 | Sieg über die Raumwache | Besiegte Wache, Erfahrung, Gold und gegebenenfalls ein Fund am Boden |
@@ -67,7 +68,7 @@ passende Spielfassung. **Ohne Speichern spielen** lässt die Dateien unberührt.
 
 ## Datenformat
 
-[Version 21](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
+[Version 22](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
 (`pilgrim`, `sentinel` oder `ranger`). Spielstände bis Version 4 führen
 den Pilger fort. Die Klassenfähigkeit und die maximale Lebenszahl müssen
 zur Klasse passen. `quest` bezeichnet den Auftrag (`find_bell`). `completed` hält den Sieg
@@ -76,6 +77,14 @@ Gespräch. `xp` bestimmt die freigeschalteten Fähigkeiten. `active` ist die
 Fähigkeit auf **Q**. `gold` enthält den Goldbestand. Jeder Gegenstand
 speichert Vorlage, Zusatz und Bonus sowie
 Ausrüstungsplatz oder Rasterposition. Kampfwerte werden daraus berechnet.
+
+Seit Version 22 merkt sich `broken_barrels` die vier Fässer im Dorf.
+`village_seed` hält deren Inhalt über alle Abstiege einer Reise hinweg fest.
+In `level.floors` ordnet `broken` jedem betroffenen Raum die zerstörten
+Kisten und Fässer zu. Jedes gesetzte Bit steht für einen festen Platz.
+Die Fässer an der Stollenwand haben eigene Plätze ab Bit 16. Beim Laden
+älterer Spielstände sind alle Behälter intakt. Im aktuellen Format werden
+fehlende oder ungültige Masken und Einträge für unbesuchte Räume abgewiesen.
 
 Seit Version 21 enthält jede Ebene in `level.floors` das Objekt `corners`.
 Es ordnet besuchten Räumen anhand ihrer Raum-ID die erkundeten Ecken zu.

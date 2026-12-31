@@ -93,7 +93,8 @@ func _other_rooms(scene, props, check: Callable) -> void:
 			var stairs: Vector2 = plan.stairs(plan.ENTRY)
 			crypt.build(room, plan.seed_value, stairs, false, depth)
 			props.build(crypt, scene.bursts, room, plan.seed_value, plan.START, stairs)
-			var sites: Array = props.intact.keys()
+			var sites: Array = props.intact.keys().filter(func(p):
+				return props.intact[p].get_meta("slot", -1) < props.WALL_FIRST)
 			check.call(sites.size() >= 4 and sites.all(func(p):
 				return room.walkable(p) and crypt.floor_height(p) == 0 and p.distance_to(stairs) >= 4.1),
 				"Freie Treppe und vier Arten auf Ebene %d, Generator %d" % [depth, version])

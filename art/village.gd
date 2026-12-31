@@ -1,5 +1,6 @@
 extends "res://art/village_parts.gd"
 
+const Shapes = preload("res://art/prop_shapes.gd")
 const Paths = preload("res://game/village_paths.gd")
 const Expedition = preload("res://game/expedition.gd")
 const District = preload("res://art/district.gd")
@@ -23,6 +24,7 @@ const FIRE := Color("ff9e47")
 const LIGHT := Color("ffd889")
 const MOSS := Color("3c5143")
 
+var barrels: Array[Shapes.Cask] = []
 var _rng := RandomNumberGenerator.new()
 var _motes := MultiMeshInstance3D.new()
 var _rise := 0.0
@@ -213,10 +215,10 @@ func _verge() -> void:
 			var blade := p + Vector3(_rng.randf_range(-0.2, 0.2), 0, _rng.randf_range(-0.2, 0.2))
 			var height := _rng.randf_range(0.22, 0.57)
 			_scatter(FLORA, "Grass", blade, Basis.from_scale(Vector3(1, height, 1)))
-	_place(Vector2(-0.8, 5.6), PI / 4)
-	_barrel(Vector3(-0.55, 0, 0))
-	_barrel(Vector3(0.31, 0, -0.1))
-	_barrel(Vector3(-0.1, 0, 0.61))
+	_place(Vector2(-0.8, 5.08), PI / 4)
+	_barrel(Vector3(-0.55, 0, 0), 1)
+	_barrel(Vector3(0.31, 0, -0.1), 1)
+	_barrel(Vector3(-0.1, 0, 0.61), 0)
 	_place(Vector2(4.2, 4.2), PI / 4)
 	Models.place(self, SQUARE, "Fence", _frame.origin, _frame.basis)
 	for side: int in [-1, 1]:
@@ -249,7 +251,7 @@ func _forge() -> void:
 	_light(Vector3(1.4, 1.32, 1.67), Color("ff7122"), 5.2, 5.1)
 	_light(Vector3(-0.54, 2.02, 2.3), FIRE, 2.25, 3.5)
 	Models.place(self, FORGE, "Anvil", _frame * Vector3(-1.12, 0, 1.18), _frame.basis)
-	_barrel(Vector3(-2.05, 0, 0.92))
+	_barrel(Vector3(-2.05, 0, 1.44), 2)
 
 
 func _market() -> void:
@@ -258,10 +260,8 @@ func _market() -> void:
 	_light(Vector3(-0.62, 1.92, 2.12), FIRE, 4.4, 4.5)
 
 
-func _barrel(point: Vector3) -> void:
-	var models = preload("res://art/models.gd")
-	var form := "Barrel2" if point.x < -1 else ("Barrel0" if point.z > 0 else "Barrel1")
-	models.place(self, preload("res://art/barrels.glb"), form, _frame * point, _frame.basis)
+func _barrel(point: Vector3, variant: int) -> void:
+	barrels.append(Shapes.Cask.new(_frame.translated_local(point), variant))
 
 
 func _lantern(point: Vector3) -> void:

@@ -503,7 +503,8 @@ func _enemy_pose(stride: float, lift: float, fatigue: float) -> void:
 
 
 func _armed_pose(stride: float, windup: float, recovery: float) -> void:
-	var grip := _stance.carry(stride) if _peaceful else _stance.grip(
+	var carrying := _peaceful and windup < 0 and recovery < 0
+	var grip := _stance.carry(stride) if carrying else _stance.grip(
 		stride, windup, recovery, _fall, _next_stance, _lead)
 	if _relax > 0.0:
 		grip = grip.interpolate_with(_stance.grip(stride, -1.0, -1.0, 0.0), _relax)

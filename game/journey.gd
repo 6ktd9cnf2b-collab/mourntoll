@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Calling = preload("res://game/calling.gd")
+const ContainerLoot = preload("res://game/container_loot.gd")
 const Descent = preload("res://game/descent.gd")
 const Contract = Descent.Contract
 const Dungeon = preload("res://game/dungeon.gd")
@@ -9,8 +10,10 @@ const Spells = preload("res://game/spells.gd")
 const Skills = preload("res://game/skills.gd")
 
 var seed_value: int
+var village_seed: int
 var inventory := Inventory.new()
 var skills := Skills.new()
+var broken_barrels := 0
 var spoke := false
 var returned := false
 var pending := ""
@@ -31,6 +34,19 @@ var completed := false:
 
 func _init(value: int) -> void:
 	seed_value = value
+	village_seed = value
+
+
+func break_barrel(slot: int) -> Dictionary:
+	if active_run or slot < 0 or slot >= ContainerLoot.VILLAGE_SLOTS or broken_barrels & (1 << slot):
+		return {}
+	# Die negativen Startwerte sind dem Dorf vorbehalten.
+	var result := ContainerLoot.roll(-village_seed - 1, slot, inventory)
+	if result.tonic and not inventory.pickup(Descent.Loot.make("tonic")):
+		return {"full": true}
+	broken_barrels |= 1 << slot
+	inventory.gold += result.gold
+	return result
 
 
 func choose_calling(id: String) -> bool:

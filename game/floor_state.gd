@@ -1,11 +1,13 @@
 extends RefCounted
 
+const ContainerLoot = preload("res://game/container_loot.gd")
 const Dungeon = preload("res://game/dungeon.gd")
 const Loot = preload("res://game/loot.gd")
 const ALL_CORNERS := 0b1111
 
 var plan: Dungeon
 var visited: Array[int] = []
+var broken: Dictionary[int, int] = {}
 var corners: Dictionary[int, int] = {}
 var items: Array[Dictionary] = []
 var _depth: int
@@ -20,6 +22,14 @@ func _init(seed_value: int, depth: int, generator := Dungeon.VERSION, region := 
 	if region.is_empty():
 		var armor := reward(Dungeon.CACHE)
 		items[Dungeon.CACHE][armor] = Dungeon.CACHE_LOOT
+
+
+func container_slots(index: int) -> int:
+	if plan.mill or plan.expedition == Dungeon.Expedition.FROST:
+		return 0
+	if index == Dungeon.CHAMBER and plan.version >= Dungeon.FINAL_ARENA:
+		return 0
+	return ContainerLoot.SALT_SLOTS if _depth == 1 else ContainerLoot.SLOTS
 
 
 func reward(index: int) -> Loot:

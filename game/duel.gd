@@ -98,6 +98,8 @@ func _ready() -> void:
 	$HUD.aim_requested.connect(_aim_wall)
 	for node in [village, hero, warden, sound, menu, threat, volley, eruption, crossing, bursts, props]:
 		add_child(node)
+	props.broken.connect(_container_broken)
+	_town.container_hit.connect(_hit_container)
 	$HUD.add_child(callings)
 	callings.visibility_changed.connect(_pause)
 	callings.chosen.connect(_choose_calling)
@@ -218,6 +220,8 @@ func _town_sound() -> void:
 
 func _show_village() -> void:
 	_clear_remains()
+	props.town(village, bursts)
+	props.restore(journey.broken_barrels)
 	_overview = 0.0
 	threat.fit_floor(null, halo.mesh, goal.mesh)
 	village.commemorate(journey.completed, journey.freed, journey.keepsakes)
@@ -228,7 +232,7 @@ func _show_village() -> void:
 		figure.hide()
 	_target = Vector2.INF
 	_town.warden.hp = 0
-	_town.route.clear()
+	_town.stop_actions()
 	_town.hero_pos = Village.RETURN if journey.returned else Village.START
 	journey.inventory.apply_to(game.hero)
 	game.hero.hp = game.hero.max_hp
@@ -434,7 +438,6 @@ func _win(gold: int, xp: int, explanation: String) -> void:
 func _show_inscription() -> void:
 	var id := descent.inscription()
 	if not id.is_empty():
-		props.clear_loot([descent.inscription_point()])
 		Inscription.build($Crypt, id, descent.inscription_point())
 
 
@@ -471,6 +474,8 @@ func _mill_changed() -> void:
 
 func _enter_room() -> void:
 	_clear_remains()
+	if not game.container_hit.is_connected(_hit_container):
+		game.container_hit.connect(_hit_container)
 	var index := descent.current
 	var plan := descent.plan
 	var chamber := index == Dungeon.CHAMBER
@@ -488,6 +493,7 @@ func _enter_room() -> void:
 	else:
 		props.build($Crypt, bursts, game.room, plan.seed_value + index, game.hero_pos, plan.stairs(index),
 			descent.channel)
+		props.restore(descent.floors[descent.depth].broken.get(index, 0))
 	trace = null
 	mold = null
 	if descent.mold.is_finite():
@@ -501,6 +507,8 @@ func _enter_room() -> void:
 		props.clear_loot(trace.markers)
 	if plan.passages:
 		_waymarks()
+	if descent.has_inscription():
+		props.clear_loot([descent.inscription_point()])
 	_show_inscription()
 	threat.fit_floor(game.room, halo.mesh, goal.mesh)
 	volley.fit_floor(game.room, halo.mesh, goal.mesh)
@@ -673,7 +681,78 @@ func _end_run() -> void:
 func _refresh_loot() -> void:
 	var points := PackedVector2Array(descent.ground().values())
 	props.clear_loot(points)
+	_reserve_containers()
 	$Crypt.set_loot(points, descent.ground().keys())
+
+
+func _reserve_containers() -> void:
+	descent.containers.clear()
+	for point in props.intact:
+		if props.intact[point].has_meta("slot"):
+			descent.containers.append(point)
+
+
+func _approach_container(point: Vector2) -> bool:
+	# Die Fässer am Zaun und vor der Stollenwand stehen knapp außerhalb der Laufzone.
+	if in_village():
+		var approach := point.clamp(Vector2(-4.35, -4.35), Vector2(4.35, 4.35))
+		_target = Vector2.INF
+		game.stop_actions()
+		game.route = Village.path(game.hero_pos, approach)
+	elif not descent.move_to(_container_floor(point)):
+		return false
+	if game.route.is_empty():
+		return false
+	# Nur das letzte gerade Teilstück kürzen. Der Weg um Pfeiler bleibt erhalten.
+	var previous := game.hero_pos if game.route.size() == 1 else game.route[-2]
+	var end := game.route[-1]
+	var reach := minf(game.hero.reach * 0.86, 1.65)
+	var gap := maxf(0, reach - end.distance_to(point))
+	game.route[-1] = end.move_toward(previous, gap)
+	game.container = point
+	return true
+
+
+func _container_floor(point: Vector2) -> Vector2:
+	var floor_area := game.room.bounds.grow(-Encounter.Room.RADIUS - 0.01)
+	return point.clamp(floor_area.position, floor_area.end)
+
+
+func _hit_container(point: Vector2) -> void:
+	if not props.intact.has(point):
+		return
+	if in_village():
+		# Bei voller Tasche bleibt ein Fass mit Trank bis zum nächsten Versuch intakt.
+		var reward := journey.break_barrel(props.intact[point].get_meta("slot"))
+		if reward.has("full"):
+			$HUD.notice("Tasche voll. Schaffe Platz für den Heiltrank.")
+			return
+		_container_reward(reward)
+	props.shatter(point, game.hero_pos)
+
+
+func _container_broken(slot: int, point: Vector2) -> void:
+	if game.container == point:
+		game.stop_actions()
+	sound.play(&"hit", point)
+	if descent:
+		_reserve_containers()
+		_container_reward(descent.break_container(slot, _container_floor(point)))
+
+
+func _container_reward(reward: Dictionary) -> void:
+	if reward.is_empty():
+		return
+	var lines := PackedStringArray()
+	if reward.gold > 0:
+		lines.append("+%d Gold" % reward.gold)
+	if reward.tonic:
+		lines.append("Heiltrank erhalten" if in_village() else "Heiltrank am Boden")
+		$HUD.refresh_quick()
+	if not lines.is_empty():
+		$HUD.notice(" · ".join(lines))
+		sound.play(&"loot", game.hero_pos)
+	_save()
 
 
 func _inspect(item: Loot) -> void:
@@ -1151,6 +1230,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var index := _enemy_at(cursor)
 	var target: Variant = $HUD.target_at(cursor)
+	if index < 0 and target == null:
+		var container := props.container_at(camera, cursor)
+		if container.is_finite():
+			if not _approach_container(container):
+				$HUD.reject(cursor)
+			return
 	if in_village():
 		var goal_point := _floor_point(cursor)
 		if target is Vector2:
@@ -1158,6 +1243,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if not Village.walkable(goal_point):
 			$HUD.reject(cursor)
 			return
+		game.stop_actions()
 		_target = goal_point if target is Vector2 else Vector2.INF
 		game.route = Village.path(game.hero_pos, goal_point)
 	elif target is String and target == descent.inscription():
@@ -1316,7 +1402,7 @@ func _update_view(delta: float) -> void:
 	props.advance(delta)
 	var gate := _world(Village.STAIRS) if journey.visiting else Vector3.INF
 	bursts.advance(delta, descent.magic if descent else null, game.room, _world, gate)
-	_pose(hero, game.hero, game.hero_pos, game.warden_pos, delta)
+	_pose(hero, game.hero, game.hero_pos, game.container if game.container.is_finite() else game.warden_pos, delta)
 	if descent:
 		for i in game.enemies.size():
 			var foe := game.enemies[i]
@@ -1376,7 +1462,7 @@ func _update_view(delta: float) -> void:
 		_preview_wall(mouse)
 		Input.set_default_cursor_shape(Input.CURSOR_CROSS)
 		return
-	var hover := _enemy_at(mouse) >= 0 or $HUD.target_at(mouse) != null
+	var hover := _enemy_at(mouse) >= 0 or $HUD.target_at(mouse) != null or props.container_at(camera, mouse).is_finite()
 	var hand := (in_village() or not descent.finished()) and hover
 	Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if hand else Input.CURSOR_ARROW)
 

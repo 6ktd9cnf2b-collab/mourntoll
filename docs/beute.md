@@ -24,6 +24,23 @@ dann ein freies Feld als neue linke obere Ecke. Ein erneuter Klick auf den
 Gegenstand hebt die Auswahl auf. Für einen Tausch muss die bisherige
 Ausrüstung ins Raster passen. Die frei werdenden Felder zählen dabei mit.
 
+## Kisten und Fässer
+
+Ein Klick mit der linken Maustaste lässt dich zum Behälter laufen und zuschlagen.
+Ein anderes Laufziel bricht den Angriff ab. In den Kampfgebieten können auch
+Treffer in der Nähe und der Glockenzorn mehrere Behälter auf einmal zerschlagen.
+
+Jede Kiste und jedes Fass hat eine Chance von **50 % auf 1 bis 4 Gold** und
+unabhängig davon **15 % auf einen Heiltrank**. Du kannst beides finden oder
+leer ausgehen. Der Seed bestimmt den Inhalt jedes Behälters. Die Reihenfolge
+der Treffer ändert ihn nicht.
+
+Gold wird dir bis zur Obergrenze von 9.999 sofort gutgeschrieben.
+Im Gewölbe und auf den Nebenpfaden kannst du den Heiltrank am Boden anklicken.
+Im Dorf wandert er direkt in den Rucksack. Ist dafür kein Platz, bleibt das
+Fass samt Inhalt stehen. Die vier Dorffässer gibt es einmal pro Spielstand.
+In einem neuen Abstieg kannst du wieder Kisten und Fässer finden.
+
 ## Schnellauswahl
 
 Die Felder am unteren Bildschirmrand funktionieren per Klick und über

@@ -11,6 +11,7 @@ func run(check: Callable) -> void:
 	var trip := Journey.new(42)
 	_checkpoints(trip, check)
 	_homecoming(check)
+	_guardian_reward(check)
 	for region: String in ["fen", "frost"]:
 		_hazard(Journey.new(1873), region, check)
 		var plans := {}
@@ -19,6 +20,41 @@ func run(check: Callable) -> void:
 		check.call(plans.size() > 2, "Unterschiedliche Wege je Seed in " + region)
 		for role: String in ["pilgrim", "sentinel", "ranger"]:
 			_play(Journey.new(1873), region, role, check)
+
+
+func _guardian_reward(check: Callable) -> void:
+	for region in ["fen", "frost", "grove"]:
+		for injured in [false, true]:
+			var trip := Journey.new(1873)
+			trip.choose_calling("sentinel")
+			if region == "grove":
+				trip.returned = true
+				trip.freed.assign(["fen", "frost"])
+			trip.explore(region)
+			var run := trip.run
+			var start := trip.inventory.gold
+			run.restore(Dungeon.EXIT, [Dungeon.ENTRY, Dungeon.HUB], true, 130)
+			if injured:
+				run.game.alert = true
+				run.hazard.advance(1.3, run.game, false)
+				run.hazard.advance(1.64, run.game, false)
+				run.advance(Pilgrim.STEP)
+				check.call(run.game.hero.hp == 121, "Treffer durch die Falle in " + region)
+			run.game.hero_pos = run.game.warden_pos
+			run.game.warden.hp = 1
+			var payments := []
+			run.victory.connect(func(gold, _xp, _info): payments.append(gold))
+			check.call(run.cast().is_empty() and run.game.hero.hp == 130, "Heilender letzter Schlag")
+			var prize := 8 if injured else 12
+			check.call(payments == [prize] and trip.inventory.gold == start + prize,
+				"Vier Bonusmünzen nur ohne Treffer, auch nach Heilung in " + region)
+			var loaded := Checkpoint.decode(Checkpoint.encode(trip))
+			check.call(loaded and not loaded.run.guarded() and loaded.inventory.gold == start + prize,
+				"Sieg und Münzen bleiben gespeichert")
+			if loaded:
+				loaded.run.advance(Pilgrim.STEP)
+				check.call(not loaded.run.cast().is_empty() and loaded.inventory.gold == start + prize,
+					"Keine zweite Auszahlung nach dem Laden")
 
 
 func _routes(trip: Journey, region: String, plans: Dictionary, check: Callable) -> void:

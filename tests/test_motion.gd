@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Duel = preload("res://game/duel.gd")
+const DT := 1.0 / 60.0
 
 
 func run(check: Callable) -> void:
@@ -25,6 +26,7 @@ func run(check: Callable) -> void:
 	scene.halo.get_global_transform_interpolated()
 	await tree.physics_frame
 	scene.set_physics_process(false)
+	_corners(scene, check)
 	scene.journey.explore("fen")
 	scene._start()
 	await tree.process_frame
@@ -57,6 +59,57 @@ func run(check: Callable) -> void:
 				"Kein Bildsprung vom alten Standort bei der Ankunft in " + region)
 	_change_target(scene, check)
 	scene.free()
+
+
+func _corners(scene: Duel, check: Callable) -> void:
+	scene.sound.muted = true
+	var hero := scene.hero
+	var step := Duel.Encounter.HERO_SPEED * DT
+	for direction: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN]:
+		hero.reset(true)
+		hero.transform = Transform3D.IDENTITY
+		var point := Vector2.ZERO
+		for i in 30:
+			point += Vector2.UP * step
+			scene._pose(hero, scene.game.hero, point, Vector2.INF, DT)
+		var foot := hero._feet[0]
+		var planted := foot.global_transform
+		var turn := 0.0
+		var contacts := 0
+		var drift := 0.0
+		var on_path := true
+		for tick in 20:
+			var before := hero.basis.z
+			point += direction * step
+			scene._pose(hero, scene.game.hero, point, Vector2.INF, DT)
+			on_path = on_path and hero.position.is_equal_approx(scene._world(point))
+			turn = maxf(turn, before.angle_to(hero.basis.z))
+			if tick == 2 and direction == Vector2.RIGHT:
+				var gaze := -hero._wardrobe.neck.global_basis.z
+				check.call(gaze.x > -hero.basis.z.x + 0.08 and hero._cloak.rotation.y > 0.16,
+					"Der Blick führt die Drehung an, der Mantel folgt dem Körper")
+			if tick < 6 and foot.global_position.y <= 0.071:
+				contacts += 1
+				for edge in [Vector3(0, -0.068, 0.06), Vector3(0, -0.068, -0.258)]:
+					drift = maxf(drift, (planted * edge).distance_to(foot.to_global(edge)))
+		var aim := Vector3(direction.x, 0, direction.y)
+		check.call(on_path and turn < 0.32 and -hero.basis.z.dot(aim) > 0.999,
+			"Der Pilger folgt sofort dem Weg und dreht über mehrere Bilder (%.1f°)" % rad_to_deg(turn))
+		check.call(contacts > 0 and drift < 0.005,
+			"Absatz und Spitze halten in der Kurve bis zum Abstoß (%.3f m)" % drift)
+
+	# Ein kurzer Klick endet, bevor die Drehung abgeschlossen ist.
+	var foe := scene.warden
+	foe.reset()
+	foe.rotation = Vector3.ZERO
+	foe.position = Vector3.ZERO
+	var actor := Duel.Fighter.new(Duel.Fighter.WARDEN)
+	for tick in 24:
+		scene._pose(foe, actor, Vector2.RIGHT * 0.04, Vector2.INF, DT)
+		if tick == 0:
+			check.call(foe.basis.z.angle_to(Vector3.BACK) < 0.32, "Auch die Wache dreht ohne Sprung")
+	check.call(-foe.basis.z.normalized().dot(Vector3.RIGHT) > 0.999,
+		"Nach einem kurzen Schritt richtet die Wache den Körper zu Ende aus")
 
 
 func _change_target(scene: Duel, check: Callable) -> void:

@@ -47,6 +47,8 @@ func run(check: Callable) -> void:
 	_click(tree.root, duel.panel.get_node("Close").get_global_rect().get_center())
 	check.call(not duel.panel.visible and duel.sound.is_processing() and duel.game.route.is_empty(),
 		"Kein Laufbefehl aus dem Inventar, Glocke wieder aktiv")
+	_ground_hold(duel, tree.root, check)
+	duel._restart()
 	for resolution in [Vector2i(1280, 800), Vector2i(720, 1080), Vector2i(960, 540)]:
 		tree.root.size = resolution
 		await tree.process_frame
@@ -242,3 +244,32 @@ func _click(window: Window, point: Vector2) -> void:
 	window.push_input(event)
 	event.pressed = false
 	window.push_input(event)
+
+
+func _ground_hold(duel, window: Window, check: Callable) -> void:
+	var start: Vector2 = duel.game.hero_pos
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = window.get_final_transform() * duel.camera.unproject_position(
+		duel._world(start + Vector2.UP * 2))
+	window.push_input(press)
+	for tick in 8:
+		duel._physics_process(1.0 / 60)
+	check.call(not duel.game.holding and duel.game.hero_pos != start, "Bodenklick läuft sofort")
+	for tick in 5:
+		duel._physics_process(1.0 / 60)
+	check.call(duel.game.holding, "Halten auf freiem Boden startet den Dauerangriff")
+	var move := InputEventMouseMotion.new()
+	move.position = window.get_final_transform() * duel.camera.unproject_position(
+		duel._world(start + Vector2.RIGHT * 3))
+	window.push_input(move)
+	for tick in 6:
+		duel._physics_process(1.0 / 60)
+	check.call(duel.game.hero_pos.x > start.x + 0.1, "Beim Halten die Laufrichtung ändern")
+	duel._open_pause()
+	press.pressed = false
+	window.push_input(press)
+	duel.pause_menu.close()
+	duel._physics_process(0.25)
+	check.call(not duel.game.holding and duel.game.route.is_empty(), "Kein Nachlaufen nach der Pause")

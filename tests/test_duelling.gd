@@ -12,6 +12,7 @@ const DT := 1.0 / 60.0
 func run(check: Callable) -> void:
 	_footwork(check)
 	_flank(check)
+	_blocked_corner(check)
 	_timing(check)
 	_counters(check)
 	_steps(check)
@@ -68,6 +69,20 @@ func _flank(check: Callable) -> void:
 		guard.pos.distance_to(game.hero_pos)), "Die zweite Wache flankiert während des Hiebs und danach")
 	check.call(game.hero.hp == 100 - game.warden.damage and guard.fighter.phase == Fighter.Phase.IDLE,
 		"Die zweite Wache lässt Zeit für die Parade und den Gegenschlag")
+
+
+func _blocked_corner(check: Callable) -> void:
+	var game := Encounter.new()
+	game.hero_pos = Vector2(-4.2, -3.27)
+	var front := Vector2(2.36, 0.81)
+	game.setup(["skeleton_sword", "skeleton_pike"], Vector2.ZERO, [front, Vector2(3.38, 0.39)])
+	game.alert = true
+	# Die erste Wache hat die Engstelle neben der Wand bereits passiert.
+	game.enemies[0].waypoint = Vector2(2.81, 0.39)
+	for tick in 12:
+		game.advance(DT)
+	check.call(game.warden_pos.distance_to(game.hero_pos) < front.distance_to(game.hero_pos) - 0.4,
+		"Ein blockierter alter Wegpunkt hält die Gruppe nach dem Zielwechsel nicht auf")
 
 
 func _timing(check: Callable) -> void:

@@ -588,6 +588,10 @@ func _trap_first() -> bool:
 
 
 func _combat_tip(right: Vector2) -> void:
+	# Der Ausweichtext einer Salve oder Falle darf die Parade nicht verdecken.
+	var index := _game.parry_target()
+	if index >= 0:
+		_parry_hint(right, _game.enemies[index])
 	if _game.warden.hp > 0:
 		var wait := _game.dash.cooldown
 		var prompt := "[Leertaste]   Spurt zum Zeiger"
@@ -628,7 +632,6 @@ func _combat_tip(right: Vector2) -> void:
 			"owl": hint = "Unter den Flügeln ist es sicher." if foe.inner > 0 else "Verlasse den Frostkreis."
 			"boss": hint = "Weiche seitlich aus." if foe.line else "Verlasse den Kreis."
 		if foe.parryable() and foe.threatens(_game.hero_pos, _game.room):
-			_parry_hint(right, foe)
 			if _game.guarding:
 				hint = "In Deckung"
 			elif foe.parry_attempted:
@@ -655,12 +658,12 @@ func _parry_hint(right: Vector2, foe: Enemy) -> void:
 	var zone := start + Vector2.RIGHT * (length - window)
 	draw_rect(Rect2(start - Vector2(4, 4), Vector2(length + 8, 15)), INK)
 	draw_rect(Rect2(start, Vector2(length, 7)), Color("62554a"))
-	draw_rect(Rect2(zone, Vector2(window, 7)), MINT if not foe.parry_attempted else GOLD)
+	draw_rect(Rect2(zone, Vector2(window, 7)), MINT)
 	draw_line(zone + Vector2.UP * 4, zone + Vector2.DOWN * 11, PAPER, 2)
 	var cursor := start + Vector2(length * foe.fighter.progress(), 3.5)
 	_diamond(cursor, 10, INK)
 	_diamond(cursor, 7, PAPER)
-	if foe.parry_attempted or not foe.parry_open():
+	if not foe.parry_open():
 		return
 	var mark := _screen(_game.hero_pos, PARRY_HEIGHT)
 	draw_circle(mark, 17, INK)

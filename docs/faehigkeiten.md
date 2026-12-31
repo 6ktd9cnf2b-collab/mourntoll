@@ -92,6 +92,8 @@ beim Kontakt ab. Er kontert automatisch oder lenkt den Pfeil zum Schützen
 zurück. Beides kostet keine Kraft. Ein Konter verursacht das Anderthalbfache
 des normalen Schadens, aufgerundet auf ganze Punkte.
 
+Auch bei einer Pfeilsalve zeigt dir **F**, wann du einen Pfeil abwehren
+kannst. Achte weiterhin auf die zweite Schussbahn.
 Für jeden Angriff, der dich treffen würde, hast du einen Parierversuch.
 Hast du zu früh gedrückt, kannst du immer noch ausweichen. Ein Laufbefehl
 oder der Wechsel zu einem anderen Ziel bricht die Parade ab. Bei Angriffen

@@ -199,21 +199,28 @@ func dodge(target: Vector2) -> bool:
 	return true
 
 
-func parry() -> bool:
+func parry_target() -> int:
 	if finished() or guarding:
-		return false
+		return -1
 	for i in enemies.size():
 		var foe := enemies[i]
-		if not foe.parryable() or foe.parry_attempted or not foe.threatens(hero_pos, room):
-			continue
-		foe.parry_attempted = true
-		if not foe.parry_open():
-			return false
-		attack(i)
-		hero.cancel_attack()
-		guarding = true
-		return true
-	return false
+		if foe.parryable() and not foe.parry_attempted and foe.threatens(hero_pos, room):
+			return i
+	return -1
+
+
+func parry() -> bool:
+	var index := parry_target()
+	if index < 0:
+		return false
+	var foe := enemies[index]
+	foe.parry_attempted = true
+	if not foe.parry_open():
+		return false
+	attack(index)
+	hero.cancel_attack()
+	guarding = true
+	return true
 
 
 func ring() -> bool:

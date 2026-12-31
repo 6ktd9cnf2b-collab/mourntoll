@@ -274,8 +274,11 @@ func _sword_hands(check: Callable) -> void:
 	var front := hero._chest.get_node_or_null("LeftFist") as MeshInstance3D
 	check.call(rear != null and front != null, "Die Panzerhandschuhe haben eigene Handgelenke")
 	if rear and front:
+		var relaxed := front.mesh
 		for id in ["", "bronze", "greatsword"]:
 			hero.equip(id, "")
+			check.call((front.mesh != relaxed) == hero._stance.two_handed,
+				"Die freie Hand greift nur beim Zweihänder um den Schaft")
 			var held := true
 			var clearance := INF
 			for village in [true, false]:
@@ -302,6 +305,7 @@ func _sword_hands(check: Callable) -> void:
 				check.call(clearance > 0.11, label + " hält den Knauf beim Tragen vom Unterarm frei")
 			_guard_grip(hero, rear, label, check)
 		_carry(hero, front, check)
+		check.call(front.mesh == relaxed, "Nach dem Zweihänder lockert sich die freie Hand wieder")
 	hero.free()
 
 

@@ -8,7 +8,7 @@ unten. Hinter dem letzten Tor liegt die Glockenkammer.
 | Ebene | In der Umgebung sichtbar | Wachen am Eingang | Wachen am Ausgang | Gold pro Raumkampf |
 | --- | --- | --- | --- | ---: |
 | 1 · Vorkrypta | Steinplatten und goldene Intarsien | Je zwei Knochenwachen, Speerwachen und Hornschützen | Skelettwache, danach teuflischer Magier | 8 |
-| 2 · Salzstollen | Felsinseln, Holzstützen und Schienen | Ascheschütze, Gratspieß, Magier, Grubengnom | Kantor, Magier, Steintroll | 12 |
+| 2 · Salzstollen | Felsinseln, Holzstützen und Schienen | Ascheschütze und Gratspieß als Paar, danach Magier und Grubengnom | Kantor, Magier, Steintroll | 12 |
 | 3 · Glutgießerei | Offene Mittelachse, seitliche Öfen und Gussrinnen | Wegschneider, Hetzer, Magier, Vampir | Skelett mit Grubengnom, danach Skelett mit Vampir | 16 |
 
 Jeder Magier bewacht ein anderes [Zauberbuch](beute.md#zauberbücher).
@@ -23,8 +23,10 @@ die Speerwache und der Hornschütze mit dem Langbogen. Die Reihenfolge
 bleibt beim Laden erhalten. Auch in älteren
 Spielständen gilt die neue Besetzung für noch bewachte Räume.
 
-Die [Wachen](gegner.md) greifen erst an,
-wenn du näher kommst. Nach einem Sieg über eine Gruppe hast du wieder
+Die [Wachen](gegner.md) reagieren auf Annäherung und Angriffe. Im
+Salzstollen kannst du den Gratspieß einzeln anlocken. Auf alten Karten
+ohne große Hallen folgen die beiden Wachen weiter nacheinander.
+Nach einem Sieg über eine Gruppe hast du wieder
 volles Leben und volle Kraft für die nächste. Eine Waffe am Eingang und
 eine Rüstung in der freiwilligen Grabkammer sind garantiert. Besiegte
 Wachen und aufgehobene Funde bleiben bei der Rückkehr verschwunden.

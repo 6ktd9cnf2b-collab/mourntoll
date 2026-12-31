@@ -268,7 +268,8 @@ func _scene(check: Callable) -> void:
 		and scene.descent.fighting() and not scene.journey.portal().is_empty(),
 		"Keine Heilung und kein Tor nach dem ersten Sieg, während der Gratspieß weiter wartet")
 	scene._save()
-	check.call(FileAccess.get_file_as_string(scene.store.path) == saved, "Keine Teilsiege im Spielstand")
+	check.call(not saved.is_empty() and FileAccess.get_file_as_string(scene.store.path) == saved,
+		"Keine Teilsiege im Spielstand")
 	scene.game.hero.take_damage(10)
 	var restart := InputEventKey.new()
 	restart.pressed = true
@@ -286,6 +287,7 @@ func _scene(check: Callable) -> void:
 		scene._physics_process(Pilgrim.STEP)
 	check.call(scene.warden.kind == "mage" and scene.hero._recoil == 0.0 and scene.game.hero.hp == 100,
 		"Die Heilung nach dem Paar löst keine Trefferreaktion aus")
+	DirAccess.remove_absolute(scene.store.path)
 	scene.sound.stop()
 	scene.queue_free()
 	await tree.process_frame

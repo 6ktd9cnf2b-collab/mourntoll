@@ -20,6 +20,20 @@ Gegen ein Paar markiert eine Raute unter dem Lebensbalken dein Ziel.
 Klicke zum Wechseln oder nach einem Sieg auf den anderen Gegner.
 Du kannst jederzeit auf den Boden klicken, um auszuweichen.
 
+Am Eingang zum **Salzstollen** stehen Ascheschütze und Gratspieß in den
+großen Hallen gemeinsam Wache. **Wartet** und **Alarm** zeigen dir über
+jedem Lebensbalken, wer dich bemerkt hat. Eine Wache reagiert bei freier
+Sicht bis einschließlich 5,8 m oder sobald du sie triffst. Eine Explosion
+kann beide auf einmal treffen. Zaubern allein weckt keinen der beiden.
+
+Bleib im Engpass an der mittleren Felsinsel stehen, bis der Gratspieß
+anläuft. Locke ihn ein Stück zurück zur Treppe, damit der Fels dich vor
+dem Schützen verbirgt. Läufst du über die Felsecke hinaus, sehen dich
+beide. Der Dauerangriff lässt einen wartenden Posten in Ruhe. Klicke ihn
+an, um ihn anzugreifen. Erst nach beiden Siegen erholst du dich vor dem
+Magier. Ab dem ersten Alarm bleibt das Tor bis zum Ende des Raumkampfs
+gesperrt. Mit **R** nach einer Niederlage stehen beide wieder am Eingang.
+
 Die Angriffe der ersten sechs Wachen in der Tabelle kannst du auch
 [parieren](faehigkeiten.md#parade-und-konter). Nach ihrem Angriff bleibt
 kurz Zeit zum Kontern. Dann wechseln Knochenwache und Grubengnom mit einem
@@ -73,6 +87,21 @@ in Blutnebel und Fledermäuse auf, Steintrolle in Felsstücke. Gnome
 verlieren ihre Klinge. Die Spuren bleiben bis zum Raumwechsel am Boden.
 
 ## Herkunft und Prüfung
+
+Die [Wegetests](../tests/test_halls.gd) prüfen den gedeckten und den
+offenen Zugang für die Reiseseeds 0 bis 127, 1873 und 999898099. Der
+letzte erzeugt im Salzstollen den Ersatzplan 2828. Die
+[Kampftests](../tests/test_encounter.gd) prüfen Sichtgrenze, Fernwirkung
+und Parade. Die [Wellentests](../tests/test_waves.gd) prüfen den
+gleichzeitigen Sieg, die Gruppenpause und den Neustart. Vor dem Umbau
+meldete der Testlauf elf Fehler, darunter den fehlenden zweiten Posten.
+Danach bestanden diese Prüfungen im [lokalen Testlauf](../README.md#lokal-starten-und-testen).
+
+In der stummen Metal-Probe mit Seed 1873 griff der Pilger mit Startklinge
+und Parade an. Beim Zurücklocken zur Treppe war höchstens eine Wache
+alarmiert, beim Vorstoß über die Felsecke waren es zwei. Die simulierten
+Klicks und Tastendrücke führten bei 1280 × 800 und 960 × 540 auf beiden
+Wegen zum Sieg über das Paar.
 
 Die [Figuren](../art/figure.gd) verbinden [bewegliche Gliedmaßen](../art/sculpture.gd)
 mit 26 eigenen Modellteilen aus Blender. Das [Bestiarium](../art/bestiary.gd)

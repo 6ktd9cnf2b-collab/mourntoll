@@ -394,7 +394,8 @@ func _prepare_enemies(delta: float) -> void:
 			continue
 		var distance := hero_pos.distance_to(enemy.pos)
 		if enemy.waiting:
-			if (distance <= ALERT_DISTANCE or is_equal_approx(distance, ALERT_DISTANCE)) and room.clear(hero_pos, enemy.pos):
+			var close := distance <= ALERT_DISTANCE or is_equal_approx(distance, ALERT_DISTANCE)
+			if close and room.clear(hero_pos, enemy.pos):
 				_wake(i)
 		elif distance <= ALERT_DISTANCE:
 			alert = true

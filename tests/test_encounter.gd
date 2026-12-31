@@ -1,8 +1,8 @@
 extends RefCounted
 
-const Encounter = preload("res://game/encounter.gd")
 const Descent = preload("res://game/descent.gd")
 const Dungeon = preload("res://game/dungeon.gd")
+const Encounter = preload("res://game/encounter.gd")
 const Fighter = preload("res://game/fighter.gd")
 const Inventory = preload("res://game/inventory.gd")
 const Loot = preload("res://game/loot.gd")
@@ -89,6 +89,16 @@ func _ranged_hits(check: Callable) -> void:
 	run.advance(0.1)
 	check.call(game.enemies.all(func(foe): return foe.pos.x < 1.1 and foe.fighter.hp < foe.fighter.max_hp),
 		"Eine Explosion weckt auch das zweite getroffene Ziel außerhalb des Sichtradius")
+
+	run = _salt()
+	game = run.game
+	game.hero_pos = Vector2(-5, 7)
+	game.enemies[0].pos = Vector2(1.1, 7)
+	game.enemies[1].pos = Vector2(4, 7)
+	run.skills.calling = "ranger"
+	check.call(run.skills.select("briar") and run.cast().is_empty() and run.fighting()
+		and not game.enemies[0].waiting and game.enemies[1].waiting,
+		"Der Dornenfächer alarmiert sofort nur die getroffene Wache")
 
 
 func _test_switch(check: Callable) -> void:

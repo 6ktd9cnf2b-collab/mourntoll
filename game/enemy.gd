@@ -52,6 +52,15 @@ var pos: Vector2
 var waiting := false
 var emergence := 0.0
 var waypoint := Vector2.INF
+var deceived := false
+var echo_remaining := 0.0
+var echo := Vector2.INF:
+	set(value):
+		echo = value
+		if not echo.is_finite():
+			echo_remaining = 0.0
+		# Der Umweg um eine Säule gehört immer nur zum aktuellen Ziel.
+		waypoint = Vector2.INF
 var flank := 0
 var circling := false
 var leap := 0.0
@@ -108,6 +117,12 @@ static func chant_target(pair: Array[Enemy]) -> Enemy:
 			if foe.fighter.is_protected():
 				return foe
 	return null
+
+
+func can_follow_echo(distance: float) -> bool:
+	var melee := kind in BLADES or kind in SPEARS or kind in ["hound", "troll"]
+	return (melee and not deceived and not waiting and emergence <= 0.0 and leap <= 0.0
+		and fighter.hp > 0 and fighter.phase == Fighter.Phase.IDLE and distance > fighter.reach)
 
 
 func begin_attack(target: Vector2, goal: Vector2, room: Room) -> void:

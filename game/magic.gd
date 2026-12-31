@@ -17,6 +17,8 @@ const STEPS := 20
 const RAYS := 14
 const FROST_TIME := 1.0
 const FROST_WIDTH := 0.65
+const LURE_REACH := 6.0
+const LURE_LIMIT := 3
 
 
 # Spielregel und Darstellung benutzen dieselben Punkte und dieselbe Zeit.
@@ -29,6 +31,7 @@ class Effect:
 	var axis: Vector2
 	var paths: Array[PackedVector2Array] = []
 	var struck: Array[int] = []
+	var followers: Array[Enemy] = []
 	var step := 0
 	var ticks := 0
 
@@ -92,6 +95,10 @@ func cast(id: String, game: Encounter, skills: Skills, point := Vector2.INF) -> 
 			return "Dein Leben ist schon voll."
 		game.hero.hp = mini(game.hero.max_hp, game.hero.hp + Spells.HEAL)
 		spell.duration = 0.8
+	elif id == "lure":
+		_lure(spell, game)
+		if spell.followers.is_empty():
+			return "Kein laufender Nahkämpfer in Sichtweite."
 	else:
 		if id in ["fireball", "wall"]:
 			var aimed := id == "wall" and point != Vector2.INF
@@ -117,6 +124,45 @@ func cast(id: String, game: Encounter, skills: Skills, point := Vector2.INF) -> 
 	skills.mana -= Spells.COST[id]
 	active.append(spell)
 	return ""
+
+
+func _lure(spell: Effect, game: Encounter) -> void:
+	if not game.alert:
+		return
+	var candidates: Array[int] = []
+	for i in game.enemies.size():
+		var foe := game.enemies[i]
+		var distance := spell.center.distance_to(foe.pos)
+		if distance <= LURE_REACH and foe.can_follow_echo(distance) and game.room.clear(spell.center, foe.pos):
+			candidates.append(i)
+	candidates.sort_custom(func(a: int, b: int):
+		var left := spell.center.distance_squared_to(game.enemies[a].pos)
+		var right := spell.center.distance_squared_to(game.enemies[b].pos)
+		return a < b if left == right else left < right)
+	spell.duration = 2.0
+	for index in candidates.slice(0, LURE_LIMIT):
+		var foe := game.enemies[index]
+		foe.deceived = true
+		foe.echo = spell.center
+		foe.echo_remaining = spell.duration
+		spell.followers.append(foe)
+
+
+func stop_lure() -> void:
+	var index := active.find_custom(func(spell): return spell.id == "lure")
+	if index >= 0:
+		_update_lure(active[index], true)
+		active.remove_at(index)
+
+
+func _update_lure(spell: Effect, finished: bool) -> void:
+	for i in range(spell.followers.size() - 1, -1, -1):
+		var foe := spell.followers[i]
+		if finished or foe.fighter.hp == 0 or not foe.echo.is_finite():
+			foe.echo = Vector2.INF
+			spell.followers.remove_at(i)
+		else:
+			foe.echo_remaining = spell.duration - spell.age
 
 
 func _target(game: Encounter) -> Vector2:
@@ -158,6 +204,10 @@ func advance(delta: float, game: Encounter) -> void:
 			"fireball": _fireball(spell, game)
 			"ring", "wall": _burn(spell, game)
 			"frost": _freeze(spell, game)
+			"lure":
+				_update_lure(spell, is_equal_approx(spell.age, spell.duration))
+				if spell.followers.is_empty():
+					spell.age = spell.duration
 		if spell.age >= spell.duration:
 			active.remove_at(i)
 

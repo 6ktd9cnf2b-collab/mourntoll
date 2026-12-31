@@ -13,6 +13,7 @@ func run(check: Callable) -> void:
 	_homecoming(check)
 	_guardian_reward(check)
 	_guardian_limits(check)
+	_lure_trap(check)
 	for region: String in ["fen", "frost"]:
 		_hazard(Journey.new(1873), region, check)
 		var plans := {}
@@ -21,6 +22,43 @@ func run(check: Callable) -> void:
 		check.call(plans.size() > 2, "Unterschiedliche Wege je Seed in " + region)
 		for role: String in ["pilgrim", "sentinel", "ranger"]:
 			_play(Journey.new(1873), region, role, check)
+
+
+func _lure_trap(check: Callable) -> void:
+	var trip := Journey.new(1873)
+	trip.explore("fen")
+	var run := trip.run
+	run.skills.spells.append("lure")
+	var game := run.game
+	game.hero_pos = Vector2(-2, 4)
+	game.enemies[0].pos = Vector2(-2, -1.8)
+	game.enemies[1].pos = Vector2(-3, -1.7)
+	game.alert = true
+	run.hazard.advance(1.25, game, false)
+	check.call(run.cast_spell("lure").is_empty(), "Lockgeläut im angekündigten Dornenkreis")
+	run.move_to(Vector2(-6, 4))
+	for tick in 100:
+		run.advance(1.0 / 60)
+	check.call(game.hero.hp == 100 and game.enemies[0].fighter.hp == 27 and game.enemies[1].fighter.hp == 21
+		and run.guarded() and run.skills.xp == 0, "Nur die Dornen treffen beide Verfolger und kein Sieg wird ausgelöst")
+	run.restore(Dungeon.ENTRY, [], true, 100)
+	run.game.hero_pos = Vector2(-2, 4)
+	run.game.warden_pos = Vector2(-2, -1.8)
+	run.game.alert = true
+	check.call(run.cast_spell("lure").is_empty(), "Noch ein Echo vor dem Raumwechsel")
+	var previous := run.magic
+	run.restore(Dungeon.HUB, [Dungeon.ENTRY], false, 100)
+	check.call(previous.active.is_empty() and run.magic.active.is_empty(), "Beim Raumwechsel endet das Echo")
+	run.restore(Dungeon.ENTRY, [], true, 1)
+	game = run.game
+	game.hero_pos = Vector2(-2, 4)
+	game.warden_pos = Vector2(-2, -1.8)
+	game.alert = true
+	run.hazard.advance(1.25, game, false)
+	run.hazard.advance(1.6, game, false)
+	check.call(run.cast_spell("lure").is_empty(), "Im neuen Raum ist das Echo wieder möglich")
+	run.advance(0.1)
+	check.call(game.hero.hp == 0 and run.magic.active.is_empty(), "Niederlage entfernt auch ein frisches Echo")
 
 
 func _guardian_reward(check: Callable) -> void:

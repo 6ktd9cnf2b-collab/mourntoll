@@ -24,6 +24,8 @@ func run(check: Callable) -> void:
 		and not trip.run.game.alert, "Gesperrter Zauber verbraucht kein Mana und weckt niemanden")
 	_books(trip, check)
 	_healing(check)
+	_lure(check)
+	_lure_wave(check)
 	_fire(check)
 	_wall(check)
 	_victory(check)
@@ -118,6 +120,69 @@ func _pair() -> Encounter:
 	game.enemies[0].pos = Vector2(0, 1)
 	game.enemies[1].pos = Vector2(1, 1)
 	return game
+
+
+func _lure(check: Callable) -> void:
+	var magic := Magic.new(13)
+	var game := _pair()
+	var skills := Skills.new()
+	skills.spells.append("lure")
+	check.call(not magic.cast("lure", game, skills).is_empty() and not game.alert and skills.mana == 100,
+		"Lockgeläut ohne Alarm weckt niemanden und kostet nichts")
+	game.alert = true
+	game.enemies[0].pos.x = 0.01
+	check.call(not magic.cast("lure", game, skills).is_empty() and magic.active.is_empty() and skills.mana == 100,
+		"Bei 6,01 m bleiben Echo und Manakosten aus")
+	game.enemies[0].pos.x = 0.0
+	skills.mana = 15
+	check.call(not magic.cast("lure", game, skills).is_empty() and skills.mana == 15,
+		"15 Mana reichen für Lockgeläut nicht")
+	skills.mana = 16
+	check.call(magic.cast("lure", game, skills).is_empty() and skills.mana == 0,
+		"Genau 6 m und 16 Mana reichen")
+	if magic.active.is_empty():
+		return
+	skills.mana = 100
+	check.call(not magic.cast("lure", game, skills).is_empty() and skills.mana == 100,
+		"Nur ein Echo gleichzeitig")
+	game.hero_pos = Vector2(-4, 4)
+	game.advance(1.99)
+	magic.advance(1.99, game)
+	check.call(magic.active.size() == 1 and magic.active[0].center == Vector2(-6, 1)
+		and game.warden_pos.y == 1 and game.enemies[1].pos.y > 1, "Das Echo bleibt nur für den nahen Troll stehen")
+	game.advance(0.11)
+	magic.advance(0.11, game)
+	check.call(magic.active.is_empty() and magic.hits.is_empty() and game.warden.hp == 135
+		and game.warden_pos.y > 1, "Nach zwei Sekunden verfolgt der Troll auch im langen Takt die Figur")
+	check.call(game.warden_pos.is_equal_approx(Vector2(-3.8, 1).move_toward(game.hero_pos, 0.19)),
+		"Nur die ersten zwei Sekunden zählen für den Weg zum Echo")
+
+
+func _lure_wave(check: Callable) -> void:
+	var run := Descent.new(1873)
+	run.depth = 2
+	run.restore(Dungeon.ENTRY, [], true, 100)
+	run.skills.spells.append("lure")
+	run.skills.learn("wall")
+	var game := run.game
+	game.hero_pos = Vector2.ZERO
+	game.warden_pos = Vector2(0, -3)
+	game.warden.hp = 1
+	run.cast_spell("wall")
+	run.advance(0.1)
+	run.advance(1.0)
+	game.hero_pos = Vector2.ZERO
+	game.warden_pos = Vector2(0, -3)
+	game.warden.hp = 1
+	game.alert = true
+	check.call(run.cast_spell("lure").is_empty() and run.cast_spell("wall").is_empty(),
+		"Während des Lockgeläuts bleibt die Flammenwand verfügbar")
+	run.advance(0.1)
+	check.call(run.magic.active.size() == 1 and run.magic.active[0].id == "wall",
+		"Schon mit dem letzten Treffer endet nur das Echo")
+	run.advance(1.0)
+	check.call(game.enemies[0].kind == "mage" and run.magic.active.is_empty() and run.skills.xp == 0,
+		"Die nächste Welle beginnt ohne alte Ziele oder verfrühte Belohnung")
 
 
 func _fire(check: Callable) -> void:

@@ -8,13 +8,15 @@ const INITIAL: Array[String] = ["heal", "portal"]
 const NAMES := {
 	"fireball": "Feuerball", "ring": "Flammenring", "wall": "Flammenwand",
 	"frost": "Frostschuss", "heal": "Heilung", "portal": "Tor ins Dorf",
+	"lure": "Lockgeläut",
 }
-const COST := {"fireball": 12, "ring": 20, "wall": 30, "frost": 24, "heal": 18, "portal": 15}
+const COST := {"fireball": 12, "ring": 20, "wall": 30, "frost": 24, "heal": 18, "portal": 15, "lure": 16}
 const HINTS := {
 	"fireball": "Explodiert am Ziel und trifft Gegner in der Nähe.",
 	"ring": "Brennt drei Sekunden lang um dich herum und zieht mit dir.",
 	"wall": "Brennt vier Sekunden. Mit Umschalt + Zaubertaste auf den Boden zielen.",
 	"frost": "Schickt gewundene Eisblitze über den Boden in alle Richtungen.",
+	"lure": "Lenkt bis zu drei verfolgende Nahkämpfer in 6 m für höchstens zwei Sekunden ab.",
 	"heal": "Heilt bis zu %d Leben.",
 	"portal": "Außerhalb des Kampfes ins Dorf reisen. Die Rückkehr ist kostenlos.",
 }

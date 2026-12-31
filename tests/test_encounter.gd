@@ -14,6 +14,8 @@ func run(check: Callable) -> void:
 	_test_duel(check)
 	_test_switch(check)
 	_watch(check)
+	_lure_choice(check)
+	_lure_chase(check)
 	_aimed_wall(check)
 	_ranged_hits(check)
 
@@ -56,6 +58,80 @@ func _watch(check: Callable) -> void:
 	run.attack(0)
 	run.advance(0.1)
 	check.call(game.attacking and game.hero_pos != after, "Ein Klick auf die verbliebene Wache bewegt die Figur")
+
+
+func _lure_choice(check: Callable) -> void:
+	var game := Encounter.new()
+	var magic := Descent.Magic.new(42)
+	var skills := Descent.Skills.new()
+	skills.spells.append("lure")
+	game.hero_pos = Vector2(-1, 2)
+	var kinds := ["lancer", "gnome", "hound", "skeleton_sword", "gnome", "skeleton_pike"]
+	var points := [Vector2(-1, 0.5), Vector2(-1, -3), Vector2(-6, 2), Vector2(-1, 5),
+		Vector2(2, 6), Vector2(-5, 2)]
+	game.setup(kinds, Vector2.ZERO, points)
+	game.alert = true
+	var foes := game.enemies
+	foes[0].begin_attack(game.hero_pos, game.hero_pos, game.room)
+	var tip := foes[0].end
+	check.call(magic.cast("lure", game, skills).is_empty(), "Drei Verfolger trotz Deckung und Schlagbahn")
+	if magic.active.is_empty():
+		return
+	var echo = magic.active[0]
+	check.call(echo.followers == [foes[3], foes[5], foes[2]],
+		"Die nächsten drei sichtbaren Verfolger, bei 5 m zuerst die frühere Wache")
+	game.advance(foes[0].fighter.windup)
+	check.call(foes[0].end == tip and game.hero.hp == 100 - foes[0].fighter.damage,
+		"Die begonnene Schlagbahn trifft unverändert")
+	magic.advance(2.0, game)
+	for i in foes.size():
+		foes[i].pos = points[i]
+	check.call(magic.cast("lure", game, skills).is_empty() and magic.active[0].followers == [foes[4]],
+		"Nur die zuvor überzählige Wache lässt sich in derselben Welle noch täuschen")
+
+
+func _lure_chase(check: Callable) -> void:
+	var game := Encounter.new()
+	var magic := Descent.Magic.new(42)
+	var skills := Descent.Skills.new()
+	skills.spells.append("lure")
+	game.hero_pos = Vector2(-3, 3)
+	var kinds := ["hound", "archer", "skeleton_axe", "mage", "cantor", "stalker", "vampire",
+		"stag", "owl", "moth", "boss", "warden", "gnome", "troll", "lancer", "skeleton_sword", "gnome", "hound"]
+	var points := []
+	points.resize(kinds.size())
+	points.fill(Vector2(2.8, 3))
+	points[0] = Vector2(0, 3)
+	game.setup(kinds, Vector2.ZERO, points, true)
+	for i in range(1, kinds.size()):
+		game.enemies[i].fighter.take_damage(1)
+	game.enemies[12].leap = 0.2
+	game.enemies[13].emergence = 0.2
+	game.enemies[14].fighter.begin_attack()
+	game.enemies[14].fighter.interrupt()
+	game.enemies[15].pos = game.hero_pos + Vector2.UP
+	game.enemies[16].fighter.begin_attack()
+	game.enemies[17].fighter.take_damage(100)
+	check.call(not magic.cast("lure", game, skills).is_empty() and game.enemies[0].waiting
+		and skills.mana == 100, "Ruhende, Fernkämpfer, Hüter und Gegner in anderen Aktionen bleiben frei")
+	game.setup(["hound"], Vector2(4, 1))
+	game.warden_pos = Vector2(0, 3)
+	game.alert = true
+	check.call(magic.cast("lure", game, skills).is_empty(), "Der laufende Hetzer folgt dem Echo")
+	game.move_to(Vector2(-3, 6))
+	game.advance(0.7)
+	magic.advance(0.7, game)
+	check.call(game.warden_pos == Vector2(-3, 3) and game.hero_pos == Vector2(-3, 6),
+		"Die Figur läuft ungehindert weiter und der Hetzer erreicht das Echo")
+	game.advance(0.1)
+	check.call(game.warden_pos.y > 3, "Schon bei Ankunft kehrt der Hetzer zur Verfolgung zurück")
+	magic.advance(2.0, game)
+	check.call(not magic.cast("lure", game, skills).is_empty() and skills.mana == 84,
+		"Der Hetzer lässt sich in derselben Welle kein zweites Mal täuschen")
+	game.setup(["hound"], Vector2(4, 1))
+	game.warden_pos = Vector2(-3, 3)
+	game.alert = true
+	check.call(magic.cast("lure", game, skills).is_empty(), "Neue Welle, neuer Hetzer")
 
 
 func _aimed_wall(check: Callable) -> void:

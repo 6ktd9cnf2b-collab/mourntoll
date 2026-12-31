@@ -13,6 +13,7 @@ const CORE := Color(2.7, 1.65, 0.39)
 const ICE := Color(0.37, 1.47, 2.35)
 const WHITE := Color(1.48, 2.2, 2.6)
 const MINT := Color(0.21, 1.94, 1.11)
+const ECHO := Color("58f5ff")
 
 
 var _count := 0
@@ -63,6 +64,8 @@ func draw(fx, spell: Magic.Effect, room: Room, world: Callable) -> void:
 						_flame(fx, world.call(point), row * 17 + col, spell.age, fade)
 		"frost":
 			_frost(fx, spell, at, world, fade)
+		"lure":
+			_lure(fx, spell, at, world, fade)
 		"heal":
 			_heal(fx, at, spell.age / spell.duration, fade)
 	multimesh.visible_instance_count = _count
@@ -116,6 +119,41 @@ static func _frost(fx, spell: Magic.Effect, at: Vector3, world: Callable, fade: 
 				fx._tri(prev, tip, peak, Color(ICE, power * 0.62))
 				fx.stroke(tip, peak, 0.013, Color(WHITE, power))
 			prev = tip
+
+
+static func _lure(fx, spell: Magic.Effect, at: Vector3, world: Callable, fade: float) -> void:
+	for i in 3:
+		var t := fposmod(spell.age * 1.3 + i / 3.0, 1.0)
+		fx.ring(at, 0.52 + t * 1.32, 0.04, Color(ECHO, (1.0 - t) * fade))
+	# Ein stehengebliebenes Paar und versetzte Schritte zum Echo.
+	for side in [-1, 1]:
+		_footprint(fx, at + Vector3.RIGHT * 0.21 * side, Vector3.FORWARD, 1.25, fade)
+	for foe in spell.followers:
+		if foe.fighter.hp <= 0:
+			continue
+		var axis := foe.pos.direction_to(spell.center)
+		var distance := foe.pos.distance_to(spell.center)
+		var forward := Vector3(axis.x, 0, axis.y)
+		for i in floori(distance / 0.66):
+			var along := 0.81 + i * 0.66
+			if along + 0.28 >= distance:
+				break
+			var point := spell.center - axis * along + axis.orthogonal() * (0.18 if i % 2 else -0.18)
+			var step: Vector3 = world.call(point) + Vector3.UP * 0.1
+			var pulse := 0.72 + 0.28 * cos(spell.age * 9.0 + i * 1.6)
+			_footprint(fx, step, forward, 1.0, fade * pulse)
+
+
+static func _footprint(fx, heel: Vector3, forward: Vector3, size: float, fade: float) -> void:
+	var axis := forward * size
+	var side := forward.cross(SIDE.cross(HIGH)).normalized() * size
+	var tint := Color(ECHO, fade)
+	# Die dunkle Sohle hält den Abdruck auf der hellen Schraffur der Gussrinne lesbar.
+	fx._soft(heel, side, axis * 1.65, 0.28, Color(0.01, 0.07, 0.13, fade))
+	fx.stroke(heel - axis * 0.19, heel - axis * 0.06, 0.064 * size, tint)
+	var toe := heel + axis * 0.17
+	fx.stroke(heel + axis * 0.02, toe, 0.086 * size, tint)
+	fx._tri(toe - side * 0.086, toe + side * 0.086, toe + axis * 0.11, tint)
 
 
 static func _heal(fx, at: Vector3, t: float, fade: float) -> void:

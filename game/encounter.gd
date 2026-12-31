@@ -435,6 +435,9 @@ func _prepare_enemies(delta: float) -> void:
 				enemy.pos = step
 		if enemy.fighter.hp == 0 or enemy.fighter.phase != Fighter.Phase.IDLE:
 			continue
+		if enemy.echo.is_finite():
+			_follow_echo(enemy, delta)
+			continue
 		if horde:
 			if enemy.kind == "troll":
 				_clear_lane(enemy, delta)
@@ -551,20 +554,31 @@ func _reinforce(delta: float) -> void:
 			_arrival += 0.09
 
 
+func _follow_echo(enemy: Enemy, delta: float) -> void:
+	# Läuft die Täuschung im Takt aus, gehört der Rest des Wegs schon der Figur.
+	var time := minf(delta, enemy.echo_remaining)
+	enemy.pos = _pursue(enemy, time)
+	if enemy.pos.is_equal_approx(enemy.echo) or time >= enemy.echo_remaining:
+		enemy.echo = Vector2.INF
+		if delta > time and enemy.pos.distance_to(hero_pos) > enemy.fighter.reach:
+			enemy.pos = _pursue(enemy, delta - time)
+
+
 func _pursue(enemy: Enemy, delta: float) -> Vector2:
 	var speed: float = Enemy.SPEED[enemy.kind]
+	var goal := enemy.echo if enemy.echo.is_finite() else hero_pos
 	# Bei freier Bahn direkt laufen. Eine Ecke bleibt gültig, solange sie
 	# nach einem Ausweichschritt noch erreichbar ist.
-	if room.can_step(enemy.pos, hero_pos):
-		enemy.waypoint = hero_pos
-		if enemy.flank != 0 and enemy.pos.distance_to(hero_pos) > 2.5:
-			var arc := enemy.pos.direction_to(hero_pos).rotated(enemy.flank * 0.46)
+	if room.can_step(enemy.pos, goal):
+		enemy.waypoint = goal
+		if not enemy.echo.is_finite() and enemy.flank != 0 and enemy.pos.distance_to(goal) > 2.5:
+			var arc := enemy.pos.direction_to(goal).rotated(enemy.flank * 0.46)
 			var around := enemy.pos + arc * minf(speed * delta, 1.0)
-			if room.can_step(enemy.pos, around) and room.can_step(around, hero_pos):
+			if room.can_step(enemy.pos, around) and room.can_step(around, goal):
 				enemy.waypoint = around
 	elif (not enemy.waypoint.is_finite() or enemy.pos.is_equal_approx(enemy.waypoint)
 			or not room.can_step(enemy.pos, enemy.waypoint)):
-		var path := room.path(enemy.pos, hero_pos)
+		var path := room.path(enemy.pos, goal)
 		if path.is_empty():
 			return enemy.pos
 		enemy.waypoint = path[0]
@@ -582,7 +596,7 @@ func _pursue(enemy: Enemy, delta: float) -> Vector2:
 		if _spaced(enemy, next) and room.walkable(next) and room.clear(enemy.pos, next):
 			return next
 	# Nur neu planen, wenn die blockierte Ecke vom Ziel wegführt.
-	if step.dot(hero_pos - enemy.pos) < 0:
+	if step.dot(goal - enemy.pos) < 0:
 		enemy.waypoint = Vector2.INF
 	return enemy.pos
 

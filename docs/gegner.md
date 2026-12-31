@@ -107,7 +107,40 @@ Bei einem Treffer fliegen Splitter in Schlagrichtung. Vampire lösen sich
 in Blutnebel und Fledermäuse auf, Steintrolle in Felsstücke. Gnome
 verlieren ihre Klinge. Die Spuren bleiben bis zum Raumwechsel am Boden.
 
+## Lockgeläut
+
+Wirke **Lockgeläut** auf der Stelle, an der die Dornen gleich zuschnappen,
+und lauf zur Seite. Für **16 Mana** bleibt ein Echo deiner Schritte zurück.
+Kreiswellen markieren den Ort. Fußspuren zeigen, welche Wachen ihm folgen.
+Du kannst durch das Echo laufen. Es richtet selbst keinen Schaden an.
+
+Bis zu drei bereits alarmierte Nahkämpfer in freier Sicht und höchstens
+**6 m** Entfernung lassen sich ablenken. Die nächsten haben Vorrang. Das
+gelingt bei Knochenwache, Speerwache, Gratspieß, Hetzer, Grubengnom und
+Steintroll während der Verfolgung, solange sie dich noch nicht erreichen
+können. Ein begonnener Angriff trifft weiterhin die angekündigte Stelle.
+Ohne passenden Verfolger behältst du dein Mana.
+
+Sobald eine Wache das Echo erreicht, spätestens nach **zwei Sekunden**,
+verfolgt sie dich wieder. Jede Wache fällt pro Welle nur einmal darauf
+herein. In der [Glutgießerei](ebenen.md#die-gussrinne) kannst du so
+einen Hetzer auf dem Rost halten, während du selbst die Rinne verlässt.
+Dem Blutkreis des Vampirs musst du weiter ausweichen.
+
 ## Herkunft und Prüfung
+
+Die [Zaubertests](../tests/test_magic.gd) prüfen Reichweite, Kosten und
+Zeitgrenze des Lockgeläuts. Die [Kampftests](../tests/test_encounter.gd)
+decken die Auswahl bei gleichem Abstand und die unveränderte Schlagbahn ab.
+Die [Ausflugstests](../tests/test_expeditions.gd) prüfen außerdem die
+Dornen und den Abbruch bei einer Niederlage oder einem Raumwechsel.
+
+In einer stummen Metal-Probe bei 1280 × 800 mit Seed 1873 starteten
+die Verfolger an festen Punkten. Nach dem Lockgeläut und einem Klick
+zur Seite verloren Hetzer und Grubengnom in der Erlenfurt je 19 Leben.
+In der Vampirwelle folgte ein einzelner nachgerückter Hetzer der Spur
+auf den Rost. Mit dem Hebel fiel er beim Guss. Ohne Betätigung behielt
+er alle zwölf Leben. In allen drei Fällen blieb der Pilger unverletzt.
 
 Die [Wegetests](../tests/test_halls.gd) prüfen den gedeckten und den
 offenen Zugang für die Reiseseeds 0 bis 127, 1873 und 999898099. Der

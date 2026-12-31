@@ -300,7 +300,27 @@ func _sword_hands(check: Callable) -> void:
 			check.call(held, "Finger und Daumen umschließen den Griff von " + label + " bis zum Treffer")
 			if not hero._stance.two_handed:
 				check.call(clearance > 0.11, label + " hält den Knauf beim Tragen vom Unterarm frei")
+			_guard_grip(hero, rear, label, check)
 	hero.free()
+
+
+func _guard_grip(hero: Figure, rear: Node3D, label: String, check: Callable) -> void:
+	hero.reset()
+	hero.pose(0.0, false, -1.0, -1.0, false)
+	var last := rear.quaternion
+	var turn := 0.0
+	var clearance := INF
+	for tick in 12:
+		hero.guard = move_toward(hero.guard, 1.0 if tick < 6 else 0.0, 14.0 / 60.0)
+		hero.pose(1.0 / 60.0, false, -1.0, -1.0, false)
+		var pommel := hero._weapon.transform * (Vector3.BACK * 0.135)
+		var arm := hero._forearms[0].transform
+		var near := Geometry3D.get_closest_point_to_segment(pommel, arm * (Vector3.FORWARD * 0.8), arm.origin)
+		clearance = minf(clearance, near.distance_to(pommel))
+		turn = maxf(turn, last.angle_to(rear.quaternion))
+		last = rear.quaternion
+	check.call(clearance > 0.095 and turn < 0.8,
+		"%s führt den Knauf am Ärmel vorbei in die Deckung (%.3f m, %.1f°)" % [label, clearance, rad_to_deg(turn)])
 
 
 func _holds(fist: Node3D, grip: Transform3D, side: float) -> bool:

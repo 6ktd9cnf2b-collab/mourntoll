@@ -114,7 +114,9 @@ func _equip() -> bool:
 func _won() -> bool:
 	var journey := duel.journey
 	var weapon = journey.inventory.equipped.get("weapon")
-	return journey.completed and journey.inventory.gold == 134 and journey.skills.xp == 500 \
+	# Bei Seed 13 kommen zum Startgeld und den Siegen 28 Münzen aus Kisten und Fässern hinzu.
+	const EXPECTED_GOLD := 134 + 28
+	return journey.completed and journey.inventory.gold == EXPECTED_GOLD and journey.skills.xp == 500 \
 		and weapon != null and weapon.id == "maul" and weapon.damage == 13
 
 
@@ -183,7 +185,8 @@ func _evade(danger: Enemy) -> void:
 		# Freie Sicht allein reicht an der Mauer nicht für den Körper des Pilgers.
 		if not danger.contains(point) and duel.game.room.path(hero, point).size() == 1:
 			var cursor := duel.camera.unproject_position(duel._world(point))
-			if duel._enemy_at(cursor) == -1:
+			# Ein Klick auf einen Fund oder sein Schild öffnet beim Aufheben das Inventar.
+			if duel._enemy_at(cursor) == -1 and hud.target_at(cursor) == null:
 				_click(cursor)
 				return
 

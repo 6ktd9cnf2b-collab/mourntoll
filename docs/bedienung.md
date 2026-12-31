@@ -2,7 +2,7 @@
 
 ## Fenster und Fokus
 
-Das [Glockensiegel](../art/dialog.gd) kennzeichnet die Dialoge von der
+Das [Glockensiegel](../art/tracery.gd) kennzeichnet die Dialoge von der
 Spielauswahl bis zur Niederlage. Messing rahmt Aktionen ein, ein heller
 Doppelstrich zeigt den Tastaturfokus. **Tab** wechselt zwischen Aktionen,
 **Esc** kehrt zurück. Vor dem Überschreiben liegt der Fokus auf „Zurück“.
@@ -14,6 +14,33 @@ Auch die Aktionen im Spiel verwenden diese Gestaltung.
 Zum Wiederholen den Testlauf aus der [README](../README.md) verwenden.
 Die Ansichten wurden mit Godot 4.8 und Metal bei 1280 × 800 und
 960 × 540 verglichen. Der lokale Testläufer misst keine Zeilenabdeckung.
+
+### Gotische Oberfläche prüfen
+
+Drücke im frischen Spiel **2**. Der Hinweis zum Belegen erscheint über der
+Aktionsleiste. Bleibe mit dem Mauszeiger über einem Zauber, um die Erklärung
+im Messingrahmen zu lesen. Die Überschriften verwenden
+[Grenze Gotisch](../art/fonts/README.md). Für Hinweise und Zahlen bleiben
+die vertrauten Systemschriften und Godots Standardschrift erhalten.
+
+Öffne mit **I** das Inventar. Der doppelte Rahmen markiert die Auswahl,
+die Krone kennzeichnet seltene Stücke. Das Spitzbogenfenster zeigt die
+Modelle der Waffen, Rüstungen und Tränke. Salben und Elixiere behalten ihre
+eigenen Zeichen. Beim Belegen bleibt die Schnellauswahl hell. In der Pause
+wird sie mit dem Hintergrund abgedunkelt.
+
+Unter Metal wurden Dorf, Inventar und Kampf bei 1280 × 800, 960 × 540,
+720 × 1080 und 1728 × 800 mit simulierten Eingaben verglichen. Die
+[Anzeigeprüfung](../tests/test_hud_layout.gd) deckte im Breitbild eine
+Überlagerung mit Glockenzorn auf. Lange Hinweise
+lassen jetzt Glockenzorn, Spurt und Fundnamen frei. Alle 19.089 Prüfungen
+mit Godot 4.8 bestanden.
+
+Beim [Offline-Test](../tests/release_check.gd) traf ein Ausweichklick einen
+Fund und öffnete das Inventar. Die Testfigur prüft jetzt vor dem Ausweichen,
+ob der Mauszeiger auf einem Ziel liegt. Bei Seed 13 blieben nach Sieg,
+Neuladen und Heimkehr 500 EP und 162 Gold erhalten, davon 28 Gold aus
+Kisten und Fässern. Seed 42 erreichte im zweiten Profil den ersten Sieg.
 
 ## Inventar und Schnellauswahl prüfen
 

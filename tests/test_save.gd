@@ -29,6 +29,7 @@ func run(check: Callable) -> void:
 	check.call(restored.inventory.bag.values() == [Vector2i(3, 1)]
 		and restored.inventory.bag.keys()[0].id == "tonic", "Gegenstand und Rasterposition bleiben erhalten")
 	_bad_records(data, check)
+	_grips(check)
 	_spell_bar(check)
 	_lesson("lure", "fen", check)
 	_lesson("anchor", "frost", check)
@@ -563,3 +564,31 @@ func _frost_form(check: Callable) -> void:
 	old = Checkpoint.decode(data)
 	check.call(old and old.skills.frost_form == "base" and old.skills.spell_bar == trip.skills.spell_bar
 		and old.skills.spells == trip.skills.spells, "Migration übernimmt auch Unterricht und getauschte Tasten")
+
+
+func _grips(check: Callable) -> void:
+	var trip := Journey.new(1873)
+	trip.returned = true
+	trip.inventory.pickup(Loot.make("cleaver"))
+	trip.inventory.pickup(Loot.make("cleaver"))
+	var data := Checkpoint.encode(trip)
+	var old := data.duplicate(true)
+	old.version = 12
+	var loaded := Checkpoint.decode(old)
+	check.call(loaded and is_equal_approx(loaded.inventory.shortcuts[2].reach(), 1.45),
+		"Altprofile erhalten die ursprüngliche Balance")
+	data.items[0].grip = "long"
+	loaded = Checkpoint.decode(data)
+	check.call(loaded and is_equal_approx(loaded.inventory.shortcuts[2].reach(), 1.70)
+		and is_equal_approx(loaded.inventory.shortcuts[3].reach(), 1.45)
+		and Checkpoint.encode(loaded) == data, "Nur der erste der beiden Spalter trägt den langen Griff")
+	for grip in [1, null, [], "unknown", ""]:
+		var broken := data.duplicate(true)
+		broken.items[0].grip = grip
+		check.call(not Checkpoint.decode(broken), "Unbekannter oder ungültiger Griff wird abgewiesen")
+	var rare := data.duplicate(true)
+	rare.items[0].affix = "sharp"
+	rare.items[0].bonus = 3
+	check.call(not Checkpoint.decode(rare), "Kein Griff an seltenen Waffen")
+	data.returned = false
+	check.call(not Checkpoint.decode(data), "Kein Griff vor der ersten Heimkehr")

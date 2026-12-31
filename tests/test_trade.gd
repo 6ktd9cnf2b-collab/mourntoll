@@ -28,6 +28,7 @@ class ShopProbe extends ShopPanel:
 
 func run(check: Callable) -> void:
 	_test_merchants(check)
+	_test_grips(check)
 	_test_limits(check)
 	_test_consumption(check)
 	_test_controls(check)
@@ -227,3 +228,13 @@ func _click(button: Button) -> void:
 	window.push_input(event)
 	event.pressed = false
 	window.push_input(event)
+
+
+func _test_grips(check: Callable) -> void:
+	var smith := Shop.new(Shop.SMITH)
+	var pack := Inventory.new()
+	var item := Loot.make("cleaver")
+	pack.pickup(item)
+	check.call(smith.has_method("adjust"), "Raban kann gewöhnliche Einhandwaffen ausbalancieren")
+	if smith.has_method("adjust"):
+		check.call(not smith.call("adjust", pack, item, "long"), "Vor der ersten Heimkehr bleibt der Griff unverändert")

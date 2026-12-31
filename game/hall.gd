@@ -38,7 +38,7 @@ func _init(size: Vector2, landing: Vector2, variant: int, chamber: bool,
 		_well(Vector2(7.6, -3.2))
 	elif variant == 0:
 		_well(Vector2(-7.9 - absi(offset) * 1.5, -0.75 + offset * 0.65))
-	elif not landing.is_finite() and size.x > 30:
+	elif not landing.is_finite() and size.x >= 28:
 		var side := 1 if variant == 2 else -1
 		var point := Vector2(9.0 * side, 3.8 + offset * 1.1)
 		_well(point)
@@ -64,16 +64,21 @@ func _well(point: Vector2) -> void:
 func _colonnade(half: Vector2, variant: int) -> void:
 	# Zwei Säulenreihen und ein breiter Querweg. Das Tor und seine Treppe
 	# ersetzen die jeweils überlappenden Joche.
+	var compact := wells.size() == 2 and half.y < 14
 	var outer := half.x - 3.5 + offset * 1.2
-	var back := half.y - 3.5 - offset * 0.9
+	var back := half.y - (3.0 if compact else 3.5) - offset * 0.9
 	for side: int in [-1, 1]:
 		for end: int in [-1, 1]:
 			_pier(Vector2(outer * side, back * end))
-			if half.y >= 14:
+			if compact:
+				# Eine gemeinsame Reihe lässt den Weg zwischen den Brunnen frei.
+				_pier(Vector2(outer * side, 3.5 * end))
+				_pier(Vector2(5.2 * side, back * end))
+			elif half.y >= 14:
 				_pier(Vector2(outer * side, (4.0 + variant * 0.5) * end))
 				_pier(Vector2((5.5 + variant * 0.6) * side, back * end))
-			if wells.size() == 2:
-				_pier(Vector2(5.2 * side, 6.8 * end))
+				if wells.size() == 2:
+					_pier(Vector2(5.2 * side, 6.8 * end))
 	if variant == 0:
 		_pier(Vector2(-4.5, -6.5))
 		_pier(Vector2(7.5, 3.5))

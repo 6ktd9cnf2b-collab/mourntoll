@@ -4,13 +4,14 @@
 
 Eine Godot-Einheit entspricht einem Meter. Im [Grundriss](../game/room.gd)
 sind die beiden Koordinaten X und Z der Szene. Y gibt die Höhe an. Der
-Ursprung liegt in der Mitte der jeweiligen Halle. Mit Generator 3 hängen
+Ursprung liegt in der Mitte der jeweiligen Halle. Ab Generator 3 hängen
 die Abmessungen von der Aufgabe des Raums ab.
 
 | Raum | Breite × Tiefe | Fläche |
 | --- | ---: | ---: |
 | Eingang | 32 × 28 m | 896 m² |
-| Wegscheide | 40 × 32 m | 1.280 m² |
+| Wegscheide ab Generator 5 | 28 × 24 m | 672 m² |
+| Wegscheide in Generator 3 und 4 | 40 × 32 m | 1.280 m² |
 | Glockenschacht und Glockentor | 36 × 28 m | 1.008 m² |
 | Grabkammer | 24 × 20 m | 480 m² |
 | Glockenkammer | 36 × 32 m | 1.152 m² |
@@ -22,6 +23,13 @@ der Seitenschiffe, Brunnen, Treppen und das Glockenjoch. An der Mitte jeder
 verbundenen Außenwand bleiben zwei Meter offen. Der Klickpunkt liegt
 60 Zentimeter vor der Schwelle. Die Steine dahinter zeigen die Richtung
 zum Nachbarraum. Der Übergang erfolgt am Klickpunkt.
+
+Auf der kürzeren Wegscheide bleiben alle drei Türen und beide Brunnen
+erhalten. Der [Hallentest](../tests/test_halls.gd) durchquert die Halle
+vom Eingang zum Ausgang auf allen drei Ebenen mit den Seeds 1873 bis 1904.
+Bei 60 Physikschritten je Sekunde sank die mittlere Laufzeit (Median)
+von 4,63 auf 3,37 Sekunden, die längste von 7,27 auf 4,98 Sekunden
+im Vergleich zu Generator 3. Das Lauftempo ist unverändert.
 
 An den kamerafernen Mauern stehen die hohen Bauten. Vorne lassen niedrige
 Sockel den Blick auf die Wege frei. Verdeckt ein Hindernis eine Figur,

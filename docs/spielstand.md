@@ -102,8 +102,10 @@ Säulen und Trennwände. **v2** verwendet versetzte Felsinseln im Salzstollen
 und einen freien Mittelgang zwischen den Öfen der Glutgießerei. In beiden
 Fällen bleiben die 16 × 14 Meter großen Räume und alle Bodenfunde bis zur
 Rückkehr ins Dorf erhalten. **v3** behält die festen Säulenreihen und Brunnen
-der [großen Hallen](raumteile.md). Neue Abstiege ins Gewölbe verwenden **v4**
-mit wechselnder Deckung. Die Nebenpfade bleiben bei **v3**.
+der [großen Hallen](raumteile.md). **v4** variiert die Deckung und behält
+die 40 × 32 Meter große Wegscheide. Neue Abstiege ins Gewölbe verwenden
+**v5**. Die Deckung variiert wie in **v4**, die Wegscheide misst
+28 × 24 Meter. Die Nebenpfade bleiben bei **v3**.
 
 Spielstände der Versionen 1 und 2 setzen den bisherigen Abstieg auf Ebene
 eins fort. Besuchte Räume und Funde bleiben erhalten. Die beiden tieferen

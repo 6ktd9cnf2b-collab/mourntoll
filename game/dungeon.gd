@@ -3,7 +3,7 @@ extends RefCounted
 const Room = preload("res://game/room.gd")
 const Hall = preload("res://game/hall.gd")
 const Expedition = preload("res://game/expedition.gd")
-const VERSION := 4
+const VERSION := 5
 const EXPEDITION_VERSION := 3
 const MAX_SEED := 999999999
 const ATTEMPTS := 16
@@ -11,7 +11,7 @@ const START := Vector2(-3.7, 2.4)
 const CACHE_LOOT := Vector2(-1, 1)
 const DIRECTIONS := [Vector2i.RIGHT, Vector2i.UP, Vector2i.LEFT, Vector2i.DOWN]
 enum { ENTRY, HUB, EXIT, CACHE, CHAMBER }
-const SIZES := [Vector2(32, 28), Vector2(40, 32), Vector2(36, 28), Vector2(24, 20), Vector2(36, 32)]
+const SIZES := [Vector2(32, 28), Vector2(28, 24), Vector2(36, 28), Vector2(24, 20), Vector2(36, 32)]
 
 var seed_value: int
 var version: int
@@ -95,7 +95,8 @@ func room(index: int) -> Room:
 	elif version >= 3:
 		# Keine weiteren Zufallswürfe für die Raumfolge oder Beute verbrauchen.
 		var offset := (seed_value + index) % 3 - 1 if version >= 4 and not chamber else 0
-		hall = Hall.new(SIZES[index], stairs(index), layout, chamber, offset)
+		var size: Vector2 = Vector2(40, 32) if index == HUB and version < 5 else SIZES[index]
+		hall = Hall.new(size, stairs(index), layout, chamber, offset)
 	_rooms[index] = Room.new(layout, doors(index), depth, hall)
 	return _rooms[index]
 

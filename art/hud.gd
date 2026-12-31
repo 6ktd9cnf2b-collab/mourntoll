@@ -20,6 +20,7 @@ const Inventory = preload("res://game/inventory.gd")
 const Skills = preload("res://game/skills.gd")
 const State = Skills.State
 const Dialog = preload("res://art/dialog.gd")
+const Tracery = Dialog.Tracery
 const Village = preload("res://art/village.gd")
 const Journey = preload("res://game/journey.gd")
 const Descent = preload("res://game/descent.gd")
@@ -54,7 +55,8 @@ const ENEMY_BAR := Rect2(-110, -63, 220, 91)
 
 var _game: Encounter
 var _camera: Camera3D
-var _serif := SystemFont.new()
+var _serif: Font
+var _heading: Font
 var _button: Button
 var _sound: Button
 var _bag: Button
@@ -98,7 +100,9 @@ var _cursor := Vector2.INF
 
 
 func _ready() -> void:
-	_serif.font_names = PackedStringArray(["Palatino", "Georgia", "DejaVu Serif"])
+	theme = Dialog.INTERFACE
+	_serif = get_theme_font("font", "Button")
+	_heading = get_theme_font("heading", "Gothic")
 	_shade.gradient = Gradient.new()
 	_shade.gradient.colors = [Color("04060900"), Color("04060900"), Color("040609cc")]
 	_shade.gradient.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
@@ -261,7 +265,7 @@ func block_controls(blocked: bool, assigning := false) -> void:
 
 func notice(message: String, duration := 2600) -> void:
 	_message = message
-	_message_width = ThemeDB.fallback_font.get_string_size(message, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+	_message_width = _serif.get_string_size(message, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
 	_notice_until = Time.get_ticks_msec() + duration
 	queue_redraw()
 
@@ -415,13 +419,9 @@ func _draw() -> void:
 		var x := size.x - 178 if _run and _run.current == Dungeon.CHAMBER and _run.completed else size.x * 0.5
 		_text(Vector2(x, 40), "Nicht gespeichert", 19, Color("ffac8c"))
 	if aim_hint:
-		var center := Vector2(size.x * 0.5, size.y - 142)
-		draw_rect(Rect2(center - Vector2(264, 22), Vector2(528, 34)), INK)
-		_text(center, aim_hint + "   ·   Esc abbrechen", 18, PAPER)
+		_banner(aim_hint + "   ·   Esc abbrechen", 528, 142)
 	elif now < _notice_until:
-		var center := Vector2(size.x * 0.5, size.y - _notice_height())
-		draw_rect(Rect2(center - Vector2(_message_width * 0.5 + 13, 22), Vector2(_message_width + 26, 34)), INK)
-		_text(center, _message, 18, PAPER)
+		_banner(_message, _message_width + 58, _notice_height())
 	if now - _changed < 230:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.05, 0.65 * (1.0 - (now - _changed) / 230.0)))
 	if now < _until:
@@ -860,16 +860,27 @@ func _arrow(rect: Rect2, point: Vector2, color: Color) -> void:
 	draw_colored_polygon(PackedVector2Array([tail - wing, tip, tail + wing, center - axis * 3]), color)
 
 
+func _banner(message: String, width: float, height: float) -> void:
+	var center := Vector2(size.x * 0.5, size.y - height)
+	var box := Rect2(center - Vector2(width * 0.5, 28), Vector2(width, 42))
+	Tracery.bevel(self, box, 13, Color("421921fa"), Dialog.BASE, Dialog.BRASS, 1.5)
+	for x: float in [box.position.x + 14, box.end.x - 14]:
+		Tracery.gem(self, Vector2(x, box.get_center().y), 5, GOLD)
+	_text(center, message, 20, PAPER, _serif)
+
+
 func _notice_height() -> float:
-	# Lange Meldungen stehen oberhalb von Glockenzorn und Parade.
-	return 211 if _message_width > minf(size.x - 762, 550) else 142
+	# Bei zwei Aktionsreihen steht auch die Spurtanweisung eine Zeile höher.
+	if _message_width + 58 <= size.x - 730:
+		return 142
+	return 263 if _aim.visible or _second.visible else 211
 
 
 func _playfield_bottom() -> float:
 	# Die Meldung über der Aktionsleiste darf keine Fundnamen oder Ziele verdecken.
 	if aim_hint:
-		return size.y - 170
-	return size.y - (_notice_height() + 28 if Time.get_ticks_msec() < _notice_until else 129)
+		return size.y - 176
+	return size.y - (_notice_height() + 34 if Time.get_ticks_msec() < _notice_until else 129)
 
 
 func _label_rect(foot: Vector2, width: float) -> Rect2:
@@ -912,7 +923,7 @@ func _player() -> void:
 	var p := Vector2(_calling.position.x - 306, size.y - 62)
 	var combat := _run != null and _run.guarded() and not _run.finished()
 	var top := 145 if combat else 118
-	Dialog.cloth(self, Rect2(p.x - 52, size.y - top, 343, top - 4))
+	Dialog.inset(self, Rect2(p.x - 52, size.y - top, 343, top - 4))
 	if combat:
 		var energy := _journey.skills.energy / Skills.MAX_ENERGY
 		_meter(p + Vector2(160, -52), 230, 5, energy, GOLD)

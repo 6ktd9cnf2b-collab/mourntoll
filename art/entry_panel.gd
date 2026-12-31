@@ -191,7 +191,7 @@ func _draw() -> void:
 	_line(p + Vector2(4, -182), "D I E   N A M E N   I M   E R Z", 18, GOLD)
 	_line(p + Vector2(-2, -105), "MOURNTOLL", 66, PAPER, _serif)
 	draw_line(p + Vector2(0, -68), p + Vector2(435, -68), EDGE)
-	seal(self, p + Vector2(217, -68))
+	Tracery.crest(self, p + Vector2(217, -68))
 	_line(p + Vector2(1, -14), "Ein Läuten unter dem Dorf.", 28, GOLD, _serif)
 	if _resume.visible:
 		_line(p + Vector2(0, 105), _detail, 17, GOLD)

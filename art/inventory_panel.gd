@@ -227,24 +227,15 @@ func _weapon(id: String, grip: String, center: Vector2, area: Vector2) -> void:
 
 
 func _showcase() -> void:
-	var center := Vector2(620, 381)
-	for i in 12:
-		draw_circle(center, 100 - 7 * i, Color("74dfc909"))
-	for radius in [83, 91]:
-		draw_circle(center, radius, Color("ae845060"), false, 1, true)
-	for i in 36:
-		var ray := Vector2.RIGHT.rotated(TAU * i / 36)
-		draw_line(center + ray * 84, center + ray * (98 if i % 3 == 0 else 91), BRASS, 1, true)
-	for side: int in [-1, 1]:
-		var ray := Vector2.DOWN * side
-		draw_line(center + ray * 91, center + ray * 243, EDGE)
-		_gem(self, center + ray * 243, 4, GOLD)
+	var center := Vector2(616, 398)
+	Tracery.window(self, Rect2(525, 127, 182, 504), Color("4a8684"))
+	Tracery.divider(self, Vector2(616, 641), 91)
 	if _selected and _selected.slot != Loot.WEAPON:
 		_icon(center, _selected, 156)
 	else:
 		var id := _selected.id if _selected else _pack.weapon_id()
 		var grip := _selected.grip if _selected else _pack.weapon_grip()
-		_weapon(id, grip, center, Vector2(178, 432))
+		_weapon(id, grip, center, Vector2(174, 424))
 
 
 func _draw_pack() -> void:
@@ -348,7 +339,7 @@ func _draw_details() -> void:
 		comparison = "Ersetzt " + worn.description() if worn else SLOTS[_selected.slot] + "  ·  Platz frei"
 	_text(578, 247, comparison, 18, MUTED)
 	var action := "Beim Anlegen" if in_bag else "Beim Ablegen"
-	cloth(self, Rect2(565, 260, 451, 243))
+	inset(self, Rect2(565, 260, 451, 243))
 	if _tradeoff:
 		_text(578, 588, _tradeoff, 16, PAPER)
 	if _selected.slot == Loot.WEAPON:

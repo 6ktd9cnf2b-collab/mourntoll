@@ -1,0 +1,37 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="FontFile" path="res://art/fonts/GrenzeGotisch.ttf" id="1_grenze"]
+
+[sub_resource type="FontVariation" id="Heading"]
+base_font = ExtResource("1_grenze")
+variation_opentype = {2003265652: 550.0}
+
+[sub_resource type="SystemFont" id="Serif"]
+font_names = PackedStringArray("Palatino", "Georgia", "Liberation Serif", "DejaVu Serif")
+
+[sub_resource type="StyleBoxFlat" id="Tooltip"]
+content_margin_left = 16.0
+content_margin_top = 9.0
+content_margin_right = 16.0
+content_margin_bottom = 9.0
+bg_color = Color(0.09412, 0.07843, 0.0902, 0.98039)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.76863, 0.60392, 0.37647, 1.0)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+corner_detail = 1
+shadow_color = Color(0.0, 0.0, 0.0, 0.6)
+shadow_size = 5
+
+[resource]
+Button/fonts/font = SubResource("Serif")
+Gothic/fonts/heading = SubResource("Heading")
+TooltipLabel/colors/font_color = Color(1.0, 0.94118, 0.83922, 1.0)
+TooltipLabel/fonts/font = SubResource("Serif")
+TooltipLabel/font_sizes/font_size = 18
+TooltipPanel/styles/panel = SubResource("Tooltip")

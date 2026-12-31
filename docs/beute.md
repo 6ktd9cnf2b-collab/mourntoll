@@ -14,8 +14,8 @@ Ausrüstung ins Raster passen. Die frei werdenden Felder zählen dabei mit.
 
 ## Schnellauswahl
 
-Die fünf Felder am unteren Bildschirmrand funktionieren per Klick und über
-die Zifferntasten. Ein Häkchen zeigt, was du gerade trägst.
+Die Felder am unteren Bildschirmrand funktionieren per Klick und über
+die angezeigten Tasten. Ein Häkchen zeigt, was du gerade trägst.
 
 - **1** wechselt zur Grundwaffe der aktuellen Klasse. Die bisherige Waffe
   muss in den Rucksack passen.
@@ -27,6 +27,9 @@ die Zifferntasten. Ein Häkchen zeigt, was du gerade trägst.
 - **5** verbraucht bei einer Verwundung einen Heiltrank aus dem Rucksack.
   Die Zahl am Fläschchen zeigt, wie viele du noch hast. Andere Heilmittel
   wählst du im Inventar über **Verwenden**.
+- **6** trinkt einen Manatrank. Bei vollem Mana behältst du den Trank.
+- **7**, **8**, **9**, **0**, **H** und **P** sind für die
+  [sechs Zauber](../README.md#magie-und-zauberbücher) reserviert.
 
 Im offenen Inventar änderst du mit den Ziffern nur die Belegung. In der
 Pause und in anderen Menüs sind die Plätze gesperrt. Die Belegung folgt
@@ -36,6 +39,27 @@ Das Inventar zeigt die Startklinge und alle zwölf Waffen aus dem Katalog
 mit ihren 3D-Modellen. Pro Waffentyp entsteht beim ersten Anzeigen eine
 [Aufnahme](../art/portrait.gd) mit 1.152 Pixeln Höhe. Raster, Waffenplatz
 und Großansicht teilen sie. Ohne Auswahl siehst du die aktuelle Waffe.
+
+## Zauberbücher
+
+Die teuflischen Magier hinterlassen beim Tod ein aufgeschlagenes Buch,
+solange du den jeweiligen Zauber noch nicht beherrschst. Klicke auf
+**Lesen** oder auf das Buch. Deine Figur läuft dorthin und lernt den Zauber
+sofort, auch bei vollem Rucksack. Ein Schloss auf der Leiste kennzeichnet
+noch fehlende Bücher.
+
+| Fundort | Buch | Taste |
+| --- | --- | --- |
+| Vorkrypta, Glockenschacht | Feuerball | **7** |
+| Salzstollen, Eingang | Flammenring | **8** |
+| Salzstollen, Glockenschacht | Flammenwand | **9** |
+| Glutgießerei, Eingang | Frostschuss | **0** |
+
+Du kannst das Buch gleich nach dem Tod des Magiers oder nach dem
+Raumkampf lesen. Bei einer Niederlage gilt der Stand vor dem Kampf.
+Ungelesene Bücher bleiben bis zum Ende des Abstiegs liegen. Versäumte
+Bücher kannst du beim nächsten Abstieg finden. Bereits gelernte Zauber
+behältst du auch nach einem Klassenwechsel.
 
 ## Am Pilger sichtbar
 
@@ -119,15 +143,16 @@ Platz, findet kein Tausch statt.
 
 Raban verkauft drei Waffen und drei Rüstungsteile für den Einstieg. Stärkere
 Ausrüstung und seltene Varianten gibt es nur in der Tiefe. Enna verkauft
-sechs Heilmittel. Zwei Heiltränke hast du von Anfang an. Jeder weitere
-kostet bei Enna 8 Gold. Bei einer Verwundung wählst du im Inventar ein Heilmittel
-und klickst auf **Verwenden**. Die Vorschau zeigt die tatsächliche Heilung.
-Bei vollem Leben behältst du den Gegenstand.
+sechs Heilmittel und Manatränke. Ein Manatrank kostet 10 Gold. Zwei
+Heiltränke hast du von Anfang an, jeder weitere kostet bei Enna 8 Gold.
+Bei einer Verwundung wählst du im Inventar ein Heilmittel und klickst
+auf **Verwenden**. Die Vorschau zeigt die tatsächliche Heilung. Bei
+vollem Leben behältst du den Gegenstand.
 
 ## Katalog und Würfe
 
-Der [Katalog](../game/loot.gd) umfasst zwölf Waffen, zwölf Rüstungsteile und
-sechs Heilmittel. Jede Vorlage hat eine feste ID und ein [eigenes Symbol](../art/item_icon.gd).
+Der [Katalog](../game/loot.gd) umfasst zwölf Waffen, zwölf Rüstungsteile,
+sechs Heilmittel und einen Manatrank. Jede Vorlage hat eine feste ID und ein [eigenes Symbol](../art/item_icon.gd).
 Alle Rüstungsteile teilen sich einen Ausrüstungsplatz. Einige Beispiele
 zeigen den Zusammenhang zwischen Platzbedarf und Wirkung.
 
@@ -138,11 +163,13 @@ zeigen den Zusammenhang zwischen Platzbedarf und Wirkung.
 | `mail` | Ringhemd | 2 × 2 | +24 max. Leben | +30 bis +36 |
 | `plate` | Brustpanzer | 2 × 3 | +36 max. Leben | +42 bis +48 |
 | `tonic` | Heiltrank | 1 | heilt 24 Leben | – |
+| `mana` | Manatrank | 1 | füllt bis zu 45 Mana auf | – |
 | `resin` | Mondharz | 2 × 1 | heilt 72 Leben | – |
 
 Der erste Raumkampf jeder Ebene bringt eine Waffe. In der Grabkammer
 liegt eine Rüstung. Am jeweiligen Ausgang bleibt der Wurf mit 25 % Wahrscheinlichkeit
-leer. Alle für den Wurf passenden Vorlagen sind gleich wahrscheinlich.
+leer. Der Manatrank ist nur bei Enna erhältlich. Zauberbücher sind
+unabhängig vom Wurf. Alle für den Wurf passenden Vorlagen sind gleich wahrscheinlich.
 Gefundene Ausrüstung ist mit 25 % Wahrscheinlichkeit selten. Nur Waffen können
 „Scharf“ (`sharp`, +2 bis +4 Schaden) erhalten, nur Rüstung „Gefüttert“
 (`lined`, +6 bis +12 maximales Leben). Die Grenzen sind eingeschlossen.

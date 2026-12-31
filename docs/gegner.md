@@ -35,6 +35,7 @@ Wachen die Angriffsrichtung fest.
 | Ascheschütze | Richtet den Bogen auf dich und spannt die Sehne | Seitlich aus der schmalen Schussbahn treten. |
 | Gratspieß | Richtet die Lanze aus | Neben die breite Stoßbahn laufen, auch an der Spitze Abstand halten. |
 | Grubengnom | Kleine Gestalt mit Zipfelmütze und Dolch, schneller Anlauf | Kurz zurückweichen und die eigene Reichweite nutzen. |
+| Teuflischer Magier | Hörner, roter Mantel und glühender Stab | Aus dem Höllenkreis treten. Nach dem Sieg das [Zauberbuch](beute.md#zauberbücher) lesen. |
 | Kantor | Ein heller Ring breitet sich aus | In den freien Bereich in der Mitte laufen. |
 | Steintroll | Hauer und schwere Keule, weiter Schwung | Früh aus dem großen Kreis laufen. In der Erholung angreifen. |
 | Wegschneider | Legt einen Kreis auf deinen Weg | Nach Beginn der Warnung die Richtung wechseln. |

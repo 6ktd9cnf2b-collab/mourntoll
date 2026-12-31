@@ -17,7 +17,7 @@ Die Ansichten wurden mit Godot 4.8 und Metal bei 1280 × 800 und
 
 ## Inventar und Schnellauswahl prüfen
 
-Die [Bedienung der fünf Plätze](beute.md#schnellauswahl) lässt sich schon
+Die [Bedienung der Schnellplätze](beute.md#schnellauswahl) lässt sich schon
 im Dorf ausprobieren. Kaufe bei Raban den Grabdolch für 14 Gold. Öffne
 mit **I** das Inventar, wähle den Dolch und drücke **4**. Schließe das
 Inventar. **4** legt den Dolch an, **1** wechselt zur Startklinge zurück.
@@ -37,6 +37,21 @@ Die Sichtprüfung unter Metal bei 1280 × 800 zeigte zunächst Überlagerungen
 am unteren Rand. Nach der Korrektur blieben die Plätze auch bei Odo und
 in der Klassenwahl frei. Geprüft wurden außerdem die Waffenansicht bei
 960 × 540 und die Kampfanzeige bei 720 × 1080.
+
+## Magie prüfen
+
+Betritt das Gewölbe und drücke vor dem ersten Angriff **P**. Kaufe bei
+Enna einen Manatrank und lade die Reise neu. Klicke am Brunnen auf
+**Tor · Rückkehr**. Am Ausgangspunkt im Gewölbe hast du 20 Gold und
+85 Mana. **6** füllt den Vorrat auf 100 Mana und verbraucht einen Trank.
+
+Der [Szenentest](../tests/test_magic_scene.gd) prüft den Rückweg auch
+bei leerem Manavorrat, das Lesen per Mausklick sowie alle vier
+Angriffszauber in der Schnellauswahl. Die [Regeltests](../tests/test_magic.gd)
+prüfen unter anderem die Treffer hinter Deckung, die Wirkung über Zeit,
+die Bahnen der Eisblitze und beschädigte Spielstände. Unter Metal wurden
+alle sechs Zauber bei 1280 × 800 geprüft, der Flammenring zusätzlich bei
+960 × 540 und der Frostschuss bei 720 × 1080.
 
 ## Die Aktionsleiste im Kampf
 

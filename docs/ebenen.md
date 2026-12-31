@@ -7,11 +7,12 @@ unten. Hinter dem letzten Tor liegt die Glockenkammer.
 
 | Ebene | In der Umgebung sichtbar | Wachen am Eingang | Wachen am Ausgang | Gold pro Raumkampf |
 | --- | --- | --- | --- | ---: |
-| 1 · Vorkrypta | Steinplatten und goldene Intarsien | Je zwei Knochenwachen, Speerwachen und Hornschützen | Eine Skelettwache | 8 |
-| 2 · Salzstollen | Felsinseln, Holzstützen und Schienen | Ascheschütze, Gratspieß, Grubengnom | Kantor, dann Steintroll | 12 |
-| 3 · Glutgießerei | Offene Mittelachse, seitliche Öfen und Gussrinnen | Wegschneider, Hetzer, Vampir | Skelett mit Grubengnom, danach Skelett mit Vampir | 16 |
+| 1 · Vorkrypta | Steinplatten und goldene Intarsien | Je zwei Knochenwachen, Speerwachen und Hornschützen | Skelettwache, danach teuflischer Magier | 8 |
+| 2 · Salzstollen | Felsinseln, Holzstützen und Schienen | Ascheschütze, Gratspieß, Magier, Grubengnom | Kantor, Magier, Steintroll | 12 |
+| 3 · Glutgießerei | Offene Mittelachse, seitliche Öfen und Gussrinnen | Wegschneider, Hetzer, Magier, Vampir | Skelett mit Grubengnom, danach Skelett mit Vampir | 16 |
 
-Vor dem Boss triffst du auf elf Gegnertypen. In den großen Hallen kommen
+Jeder Magier bewacht ein anderes [Zauberbuch](beute.md#zauberbücher).
+Vor dem Boss triffst du auf zwölf Gegnertypen. In den großen Hallen kommen
 den sechs Skeletten am Eingang zwölf weitere zu Hilfe. Der Grubengnom im
 Salzstollen und der Vampir am Eingang der Glutgießerei bekommen je
 30 Begleiter, der Steintroll zehn. Pro Raum gibt es eine Prämie.

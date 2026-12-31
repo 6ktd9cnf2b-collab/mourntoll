@@ -31,11 +31,45 @@ unten im Bild. Klicke im Spiel auf ein Feld oder drücke die passende Taste.
 | **1** | Zur Grundwaffe deiner Klasse wechseln |
 | **2–4** | Waffe oder Rüstung anlegen. Zum Belegen im Inventar ein Teil auswählen und die Taste drücken. |
 | **5** | Einen Heiltrank trinken und bis zu 24 Leben zurückgewinnen |
+| **6** | Einen Manatrank trinken und bis zu 45 Mana zurückgewinnen |
+| **7–0** | Feuerball, Flammenring, Flammenwand oder Frostschuss einsetzen |
+| **H** | Heilung wirken |
+| **P** | Tor ins Dorf öffnen oder zum Ausgangspunkt zurückkehren |
 
 Du startest mit **30 Gold**, **zwei Heiltränken** und **100 Mana**.
-Raban verkauft Ausrüstung, Enna weitere Heiltränke für je 8 Gold.
-Die blaue Manaleiste ist für spätere Magie vorgesehen. Die Fähigkeiten
-auf **Q** verbrauchen weiter Kraft.
+Raban verkauft Ausrüstung. Bei Enna kosten Heiltränke 8 Gold und
+Manatränke 10 Gold. Die Fähigkeiten auf **Q** verbrauchen weiter Kraft.
+
+## Magie und Zauberbücher
+
+**Heilung** und **Tor ins Dorf** beherrschst du von Beginn an.
+Am ersten Glockenschacht erscheint nach der Skelettwache ein **teuflischer
+Magier**. Weiche seinem Höllenkreis aus und besiege ihn. Klicke auf sein
+Buch, um den Feuerball zu lernen. Sobald du es erreichst, steht der
+Feuerball auf Platz **7** bereit. Die weiteren
+[Zauberbücher](docs/beute.md#zauberbücher) findest du im Salzstollen und
+in der Glutgießerei.
+
+| Taste | Zauber | Mana | Wirkung |
+| --- | --- | ---: | --- |
+| **7** | Feuerball | 12 | Explodiert am ersten Gegner auf seiner Bahn und trifft auch Gegner im Umkreis von 1,85 m. |
+| **8** | Flammenring | 20 | Brennt 3 Sekunden lang im Umkreis von 2,65 m und bewegt sich mit dir. |
+| **9** | Flammenwand | 30 | Setzt am Ziel eine 8 m breite und 3,6 m tiefe Fläche für 4 Sekunden in Brand. |
+| **0** | Frostschuss | 24 | 14 Eisblitze schlängeln sich über den Boden und unterbrechen das Ausholen getroffener Gegner. |
+| **H** | Heilung | 18 | Stellt bis zu 40 Leben wieder her. |
+| **P** | Tor ins Dorf | 15 | Öffnet außerhalb eines laufenden Kampfes den Weg zum Dorfbrunnen. Der Rückweg ist kostenlos. |
+
+Feuerball und Flammenwand zielen während eines Angriffs auf den gewählten
+Gegner. Sonst wählen sie den nächsten sichtbaren Gegner in bis zu 12 m
+Entfernung. Die blaue Zahl am Zauber zeigt seine Kosten. Ein **!** bedeutet,
+dass Mana fehlt. Pro gewonnenem Raumkampf erhältst du bis zu 15 Mana zurück.
+Am Ende eines Abstiegs füllt sich der Vorrat wieder auf 100.
+
+Beim Besuch durch das Tor kannst du einkaufen und Ausrüstung wechseln.
+Drücke im Dorf erneut **P** oder klicke auf **Tor · Rückkehr** am Brunnen.
+Der [Rückweg](docs/spielstand.md) bleibt auch nach dem Laden offen.
+Die Klasse und den nächsten Abstieg kannst du nach der regulären
+Heimkehr wählen.
 
 ## Die drei Nebenpfade
 
@@ -118,7 +152,8 @@ Ist bereits ein Menü offen, schließt **Esc** zuerst dieses Menü.
    Beim Zweihänder tritt aus dem Kreis. Beim Speer oder Langbogen
    achte auf die Zielrichtung und weiche seitlich aus. Beim letzten Treffer
    [zerfällt das Skelett](docs/skelett.md#zerfall-beim-letzten-treffer).
-   Seine Waffe bleibt bei den Knochen liegen. Beute erkennst du am Beutel.
+   Seine Waffe bleibt bei den Knochen liegen. Besiege dann den Magier
+   und lies sein Buch. Weitere Beute erkennst du am Beutel.
    Die Treppe führt in den Salzstollen zu Grubengnomen und einem Steintroll.
    In großen Hallen beim Grubengnom und beim Vampir rücken jeweils
    30 Begleiter nach. Achte bei Pfeilsalven auf beide Schützen.

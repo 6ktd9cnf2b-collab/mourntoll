@@ -14,7 +14,8 @@ neue Reise im Dorf den bisherigen Fortschritt ersetzt.
 | Während eines laufenden Kampfes | Stand vor dem Kampf, einschließlich der damals vorhandenen Heilmittel |
 | Sieg über die letzte Gruppe im Raum | Geräumter Raum, Erfahrung, Gold und gegebenenfalls ein Fund am Boden |
 | Sieg in der Glockenkammer | Abgeschlossener Auftrag und einmalige Goldprämie |
-| Nach einem Kampf | Auch Änderungen an Beute, Ausrüstung, Rucksack, Schnellauswahl und Fähigkeitsauswahl |
+| Nach einem Kampf | Auch Änderungen an Beute, Ausrüstung, Rucksack, Schnellauswahl, Fähigkeiten, Zaubern und Mana |
+| Besuch durchs Tor | Dorf mit offenem Tor, Rückkehrposition und vollständigem Abstieg einschließlich der Funde |
 | Rückkehr | Am Dorfbrunnen mit allem, was du trägst. Der nächste Abstieg hat einen neuen Seed. |
 
 Du kannst das Fenster schließen. Das Spiel schreibt bei den genannten
@@ -26,8 +27,9 @@ mit der ersten Gruppe im Raum.
 
 Auf dem Rückweg durch die drei Ebenen bleiben besiegte Wachen fort.
 Liegen gelassene Funde kannst du später abholen, auch nach dem Laden.
-Erst bei der Rückkehr ins Dorf endet der Abstieg und alle Gegenstände
-am Boden bleiben im alten Gewölbe zurück.
+Ein Besuch durchs Tor unterbricht den Abstieg. Mit **P** gelangst du an
+dieselbe Stelle zurück. Erst die reguläre Heimkehr beendet den Abstieg.
+Gegenstände am Boden bleiben dann im alten Gewölbe zurück.
 
 Nach einer Niederlage in der Glockenkammer beginnt der nächste Versuch
 am sicheren Eingang. Der Erzgießer hat wieder volles Leben. Nach dem Sieg
@@ -58,7 +60,7 @@ passende Spielfassung. **Ohne Speichern spielen** lässt die Dateien unberührt.
 
 ## Datenformat
 
-[Version 9](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
+[Version 10](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
 (`pilgrim`, `sentinel` oder `ranger`). Spielstände bis Version 4 führen
 den Pilger fort. Die Klassenfähigkeit und die maximale Lebenszahl müssen
 zur Klasse passen. `quest` bezeichnet den Auftrag (`find_bell`). `completed` hält den Sieg
@@ -67,6 +69,13 @@ Gespräch. `xp` bestimmt die freigeschalteten Fähigkeiten. `active` ist die
 ID der gewählten Fähigkeit. `gold` enthält den Goldbestand. Jeder Gegenstand
 speichert Vorlage, Zusatz und Bonus sowie
 Ausrüstungsplatz oder Rasterposition. Kampfwerte werden daraus berechnet.
+
+Version 10 speichert in `spells` zuerst `heal` und `portal`, dann die
+gelernten Zauber in der Reihenfolge des Lesens. Jede ID darf nur einmal
+vorkommen. Frühere Spielstände erhalten die beiden Startzauber. Ein
+ungelesenes Buch liegt als `book_<Zauber-ID>` am Boden des zugehörigen
+Raums. Bei einem Besuch durchs Tor bleibt der Abstieg in `level` gespeichert.
+`level.portal` enthält die begehbare Rückkehrposition `x` und `y`.
 
 Ab Version 9 enthält `mana` eine ganze Zahl von 0 bis 100. Das optionale
 Feld `quick` am einzelnen Ausrüstungsteil belegt eine der Tasten 2 bis 4.
@@ -84,7 +93,7 @@ Ohne erste Heimkehr bleibt die Liste leer. Spielstände der Versionen
 1 bis 6 beginnen mit einer leeren Liste. Ist in Version 6 ein Sieg
 noch vor der Rückfahrt gespeichert, zählt er bei der Heimkehr.
 
-Im Dorf ist `level` leer. Unter der Erde bestimmen der Seed und
+Im Dorf ohne offenes Tor ist `level` leer. Unter der Erde bestimmen der Seed und
 `level.generator` die drei Grundrisse. `level.depth` zählt die Ebenen von
 0 bis 2. `room`, `guarded` und `hp` halten den aktuellen Raum, die
 verbleibende Wache und die Lebenspunkte fest. Jeder der drei Einträge in

@@ -67,6 +67,7 @@ und nach der regulären Heimkehr wieder ändern.
 | **0** | Frostschuss | 24 | 14 Eisblitze schlängeln sich über den Boden und unterbrechen das Ausholen getroffener Gegner. |
 | **H** | Heilung | 18 | Stellt bis zu 40 Leben wieder her. |
 | **P** | Tor ins Dorf | 15 | Öffnet außerhalb eines laufenden Kampfes den Weg zum Dorfbrunnen. Der Rückweg ist kostenlos. |
+| Frei wählbar | [Lockgeläut](docs/gegner.md#lockgeläut) | 16 | Jara lehrt dich nach der Rettung des Moorhirschs, bis zu drei Verfolger abzulenken. |
 
 Feuerball und Flammenwand zielen während eines Angriffs auf den gewählten
 Gegner. Sonst wählen sie den nächsten sichtbaren Gegner in bis zu 12 m

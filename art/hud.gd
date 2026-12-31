@@ -438,7 +438,8 @@ func _village() -> void:
 			info = "Moorhirsch befreit" if side < 0 else "Eisuhu befreit"
 		_text(tip + Vector2(0, 30), info, 17, PAPER)
 		if side < 0:
-			_label(Village.MILLER, Village.landmark(Village.MILLER), "Jara  ·  Sprechen", PAPER)
+			var jara := "Jara  ·  Lockgeläut" if _journey.can_study("lure") else "Jara  ·  Sprechen"
+			_label(Village.MILLER, Village.landmark(Village.MILLER), jara, PAPER)
 		else:
 			_label(Village.SEXTON, Village.landmark(Village.SEXTON), "Ivo  ·  Sprechen", PAPER)
 		return

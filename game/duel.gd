@@ -130,6 +130,7 @@ func _ready() -> void:
 	menu.new_game.connect(_new_game)
 	menu.resume_game.connect(_continue)
 	menu.enter_grove.connect(_enter_grove)
+	menu.study_requested.connect(_study)
 	_show_village()
 	$HUD.hide()
 	_resume = store.read()
@@ -264,7 +265,8 @@ func _town_step(delta: float) -> void:
 		Village.MILLER, Village.SEXTON:
 			var mill := destination == Village.MILLER
 			var region := Dungeon.Expedition.FEN if mill else Dungeon.Expedition.FROST
-			menu.visit(mill, journey.completed, region in journey.freed)
+			var lesson := "lure" if mill else ""
+			menu.visit(mill, journey.completed, region in journey.freed, lesson if journey.can_study(lesson) else "")
 		Village.RESIDENT:
 			journey.spoke = true
 			menu.talk(journey.returned, journey.completed, journey.grove_open(),
@@ -485,13 +487,14 @@ func _end_run() -> void:
 	var freed := journey.return_home()
 	_show_village()
 	_town_sound()
+	var note := "Zurück im Dorf. Deine Funde sind gesichert."
 	match freed:
-		Dungeon.Expedition.FEN: $HUD.notice("Der Moorhirsch ist frei. Schau am Mühlensteg vorbei.", 4400)
-		Dungeon.Expedition.FROST: $HUD.notice("Der Eisuhu ist frei. Er wartet im Totengarten.", 4400)
-		Dungeon.Expedition.GROVE: $HUD.notice("Der Nachtpfau begleitet jetzt Odo.", 4400)
-		_: $HUD.notice("Zurück im Dorf. Deine Funde sind gesichert.")
+		Dungeon.Expedition.FEN: note = "Moorhirsch frei · Jara lehrt Lockgeläut"
+		Dungeon.Expedition.FROST: note = "Der Eisuhu ist frei. Er wartet im Totengarten."
+		Dungeon.Expedition.GROVE: note = "Der Nachtpfau begleitet jetzt Odo."
 	if freed in [Dungeon.Expedition.FEN, Dungeon.Expedition.FROST] and journey.grove_open():
-		$HUD.notice("Beide Hüter sind frei. Sprich mit Odo über den Nachtwald.", 4800)
+		note += " · Odo öffnet den Nachtwald"
+	$HUD.notice(note, 5400 if freed else 3200)
 	_save()
 
 
@@ -595,6 +598,15 @@ func _quick(key: int, keyboard := false) -> void:
 			$HUD.notice("Im Rucksack fehlt Platz für den Tausch.")
 			return
 	_change()
+
+
+func _study(id: String) -> void:
+	if not menu.visible or not journey.study(id):
+		return
+	menu.close()
+	_learned(id)
+	skills.open(journey.skills, journey)
+	skills.open_book(id)
 
 
 func _learned(id: String) -> void:

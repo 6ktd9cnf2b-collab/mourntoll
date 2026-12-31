@@ -11,6 +11,7 @@ const Village = preload("res://art/village.gd")
 func run(check: Callable) -> void:
 	var tree: SceneTree = Engine.get_main_loop()
 	await _bindings(tree, check)
+	await _lesson(tree, "lure", "fen", Village.MILLER, check)
 	var path := "user://test-magic-%d.json" % Time.get_ticks_usec()
 	var scene := _launch(tree, path)
 	scene._new_game()
@@ -83,6 +84,67 @@ func run(check: Callable) -> void:
 		_cast(scene, check)
 		await _wall(scene, check)
 		await _wall_limits(scene, check)
+	scene.sound.stop()
+	scene.free()
+	await tree.process_frame
+	for suffix in ["", ".bak", ".audio"]:
+		if FileAccess.file_exists(path + suffix):
+			DirAccess.remove_absolute(path + suffix)
+
+
+func _lesson(tree: SceneTree, id: String, region: String, teacher: Vector2, check: Callable) -> void:
+	var path := "user://test-lesson-%d.json" % Time.get_ticks_usec()
+	var scene := _launch(tree, path)
+	scene._new_game()
+	var trip := scene.journey
+	trip.returned = true
+	for spell: String in Spells.BOOKS:
+		trip.skills.learn(spell)
+	trip.assign_spell(7, "wall")
+	var previous := trip.skills.spell_bar.duplicate()
+	scene._target = teacher
+	scene._town_step(Pilgrim.STEP)
+	var offer := scene.menu.get_node("Study") as Button
+	check.call(scene.menu.visible and not offer.visible, "Kein Angebot vor der Rettung")
+	scene.menu.close()
+	trip.freed.append("frost" if region == "fen" else "fen")
+	trip.explore(region)
+	trip.run.visited.append(Dungeon.EXIT)
+	trip.run.returned = true
+	scene._end_run()
+	var note: String = scene.get_node("HUD")._message
+	check.call(Spells.NAMES[id] in note and "Nachtwald" in note, "Beim zweiten Hüter bleiben beide Hinweise sichtbar")
+	scene._target = teacher
+	scene._town_step(Pilgrim.STEP)
+	check.call(offer.visible and Spells.NAMES[id] in offer.text, "Unterricht beim passenden Dorfbewohner")
+	_click(offer)
+	var book := scene.skills.book
+	check.call(book.visible and book.get_node("Place7").has_focus() and trip.skills.spell_bar == previous
+		and id in scene.store.read().skills.spells, "Unterricht öffnet die volle Leiste ohne eigene Wahl zu ersetzen")
+	_press(tree.root, KEY_7)
+	check.call(trip.skills.spell_at(7) == id and "wall" in trip.skills.spells
+		and scene.store.read().skills.spell_at(7) == id, "Neuer Zauber ersetzt die Wand, sie bleibt erlernt")
+	_press(tree.root, KEY_ESCAPE)
+	_press(tree.root, KEY_ESCAPE)
+	scene._target = teacher
+	scene._town_step(Pilgrim.STEP)
+	check.call(scene.menu.visible and not offer.visible, "Kein zweiter Unterricht")
+	scene.menu.close()
+	scene._new_game()
+	trip = scene.journey
+	trip.returned = true
+	trip.freed.append(region)
+	trip.study(id)
+	for spell in ["fireball", "ring", "frost"]:
+		trip.skills.learn(spell)
+	previous = trip.skills.spell_bar.duplicate()
+	trip.depart()
+	scene._start()
+	trip.skills.learn("wall")
+	scene._learned("wall")
+	note = scene.get_node("HUD")._message
+	check.call("Leiste voll" in note and "[K]" in note and "wall" in scene.store.read().skills.spells
+		and trip.skills.spell_bar == previous, "Auch ein späteres Buch lässt alle vier Plätze unverändert")
 	scene.sound.stop()
 	scene.free()
 	await tree.process_frame

@@ -26,9 +26,11 @@ func run(check: Callable) -> void:
 
 func _lure_trap(check: Callable) -> void:
 	var trip := Journey.new(1873)
+	trip.returned = true
+	trip.freed.append("fen")
+	trip.study("lure")
 	trip.explore("fen")
 	var run := trip.run
-	run.skills.spells.append("lure")
 	var game := run.game
 	game.hero_pos = Vector2(-2, 4)
 	game.enemies[0].pos = Vector2(-2, -1.8)

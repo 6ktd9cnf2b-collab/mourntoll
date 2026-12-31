@@ -30,6 +30,7 @@ func run(check: Callable) -> void:
 		and restored.inventory.bag.keys()[0].id == "tonic", "Gegenstand und Rasterposition bleiben erhalten")
 	_bad_records(data, check)
 	_spell_bar(check)
+	_lesson("lure", "fen", check)
 	_files(data, check)
 	_old_levels(data, check)
 	_old_generator(check)
@@ -37,6 +38,33 @@ func run(check: Callable) -> void:
 	_bad_levels(check)
 	_finale(check)
 	_journey(trip, check)
+
+
+func _lesson(id: String, region: String, check: Callable) -> void:
+	var trip := Journey.new(1873)
+	trip.returned = true
+	check.call(not trip.study(id) and not trip.skills.learn(id), "Kein Unterricht ohne Hüter und kein Lehrbuch")
+	trip.freed.append(region)
+	var old := Checkpoint.encode(trip)
+	old.version = 10
+	old.erase("spell_bar")
+	trip = Checkpoint.decode(old)
+	trip.depart()
+	check.call(not trip.study(id) and trip.portal().is_empty() and not trip.study(id),
+		"Weder unterwegs noch beim Torbesuch lernen")
+	trip = Checkpoint.decode(old)
+	var gold := trip.inventory.gold
+	check.call(trip.study(id) and not trip.study(id) and trip.inventory.gold == gold
+		and trip.skills.spell_at(7) == id, "Altprofil erhält einmal kostenlosen Unterricht und einen freien Platz")
+	trip.depart()
+	var data := Checkpoint.encode(trip)
+	var restored := Checkpoint.decode(data)
+	check.call(restored and restored.skills.spell_at(7) == id, "Unterricht beim Laden im Gewölbe bewahren")
+	var forged := data.duplicate(true)
+	forged.freed.clear()
+	check.call(not Checkpoint.decode(forged), "Unterricht setzt den passenden Hüter voraus")
+	data.level.floors[0].ground.append({"id": "book_" + id, "affix": "", "bonus": 0, "place": "entry", "x": 0, "y": 0})
+	check.call(not Loot.make("book_" + id) and not Checkpoint.decode(data), "Kein Buchfund für Unterricht")
 
 
 func _spell_bar(check: Callable) -> void:

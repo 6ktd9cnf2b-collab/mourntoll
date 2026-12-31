@@ -74,9 +74,12 @@ Seit Version 11 enthält `spell_bar` genau vier Zeichenketten für die Tasten
 7, 8, 9 und 0. Ein leerer Eintrag steht für einen freien Platz. Nur gelernte
 Kampfzauber sind zulässig, jede ID höchstens einmal. Die Zuordnung von
 Version 10 ergibt sich beim Laden aus den bisherigen Stammplätzen.
+Unterricht setzt die gespeicherte Befreiung des zugehörigen Hüters
+in `freed` voraus (`lure` erfordert `fen`). Das gilt beim Lernen und
+beim Laden. Für diese Zauber gibt es keine Bücher.
 
 Ab Version 10 stehen in `spells` zuerst `heal` und `portal`, dann die
-gelernten Zauber in der Reihenfolge des Lesens. Jede ID darf nur einmal
+gelernten Zauber in der Reihenfolge des Erwerbs. Jede ID darf nur einmal
 vorkommen. Frühere Spielstände erhalten die beiden Startzauber. Ein
 ungelesenes Buch liegt als `book_<Zauber-ID>` am Boden des zugehörigen
 Raums. Bei einem Besuch durchs Tor bleibt der Abstieg in `level` gespeichert.

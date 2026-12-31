@@ -126,7 +126,7 @@ func _lure(check: Callable) -> void:
 	var magic := Magic.new(13)
 	var game := _pair()
 	var skills := Skills.new()
-	skills.spells.append("lure")
+	skills.learn("lure", ["fen"])
 	check.call(not magic.cast("lure", game, skills).is_empty() and not game.alert and skills.mana == 100,
 		"Lockgeläut ohne Alarm weckt niemanden und kostet nichts")
 	game.alert = true
@@ -162,7 +162,7 @@ func _lure_wave(check: Callable) -> void:
 	var run := Descent.new(1873)
 	run.depth = 2
 	run.restore(Dungeon.ENTRY, [], true, 100)
-	run.skills.spells.append("lure")
+	run.skills.learn("lure", ["fen"])
 	run.skills.learn("wall")
 	var game := run.game
 	game.hero_pos = Vector2.ZERO

@@ -40,6 +40,15 @@ func choose_calling(id: String) -> bool:
 	return true
 
 
+func can_study(id: String) -> bool:
+	return (not run and returned and id in Spells.LESSONS and id not in skills.spells
+		and Spells.LESSONS[id].region in freed)
+
+
+func study(id: String) -> bool:
+	return can_study(id) and skills.learn(id, freed)
+
+
 func assign_spell(key: int, id: String) -> bool:
 	var slot := Spells.SLOTS.find(key)
 	if run or slot < 0 or id not in skills.spells or id in Spells.INITIAL:

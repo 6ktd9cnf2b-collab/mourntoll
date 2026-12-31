@@ -27,6 +27,12 @@ erzählen dir, was seitdem im Dorf geschehen ist. Beide Tiere bleiben
 auch nach dem Laden. Auf weiteren Ausflügen kannst du ihre Schatten
 erneut herausfordern. Die Hauptgeschichte bleibt unabhängig davon.
 
+Mit dem Moorhirsch an der Mühle bietet dir Jara kostenlos das
+[Lockgeläut](gegner.md#lockgeläut) an. Sprich nach der regulären Heimkehr
+mit ihr, solange kein Tor offen ist. Nach dem Unterricht öffnet sich die
+Zauberleiste. Ist sie voll, kannst du einen Platz neu belegen oder mit
+**Esc** alle vier Plätze behalten. Auch dann bleibt der Zauber gelernt.
+
 Sind beide Hüter zurück, leuchtet der Wegweiser **Odo · Nachtwald**
 am Dorfplatz golden. Wähle im Gespräch **Zum Nachtwald**. Mit **Zurück**
 oder **Esc** kannst du wie bisher im Dorf bleiben. Besiegst du den

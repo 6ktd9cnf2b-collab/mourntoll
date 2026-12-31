@@ -4,6 +4,7 @@ extends RefCounted
 const SLOTS := [7, 8, 9, 0]
 const KEYS := {7: "fireball", 8: "ring", 9: "wall", 0: "frost", KEY_H: "heal", KEY_P: "portal"}
 const BOOKS := ["fireball", "ring", "wall", "frost"]
+const LESSONS := {"lure": {"region": "fen", "teacher": "Jara", "guardian": "Moorhirsch"}}
 const INITIAL: Array[String] = ["heal", "portal"]
 const NAMES := {
 	"fireball": "Feuerball", "ring": "Flammenring", "wall": "Flammenwand",
@@ -16,7 +17,7 @@ const HINTS := {
 	"ring": "Brennt drei Sekunden lang um dich herum und zieht mit dir.",
 	"wall": "Brennt vier Sekunden. Mit Umschalt + Zaubertaste auf den Boden zielen.",
 	"frost": "Schickt gewundene Eisblitze über den Boden in alle Richtungen.",
-	"lure": "Lenkt bis zu drei verfolgende Nahkämpfer in 6 m für höchstens zwei Sekunden ab.",
+	"lure": "Lenkt bis zu drei Nahkämpfer im Umkreis von 6 m bis zu 2 s ab.",
 	"heal": "Heilt bis zu %d Leben.",
 	"portal": "Außerhalb des Kampfes ins Dorf reisen. Die Rückkehr ist kostenlos.",
 }

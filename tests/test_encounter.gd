@@ -64,7 +64,7 @@ func _lure_choice(check: Callable) -> void:
 	var game := Encounter.new()
 	var magic := Descent.Magic.new(42)
 	var skills := Descent.Skills.new()
-	skills.spells.append("lure")
+	skills.learn("lure", ["fen"])
 	game.hero_pos = Vector2(-1, 2)
 	var kinds := ["lancer", "gnome", "hound", "skeleton_sword", "gnome", "skeleton_pike"]
 	var points := [Vector2(-1, 0.5), Vector2(-1, -3), Vector2(-6, 2), Vector2(-1, 5),
@@ -94,7 +94,7 @@ func _lure_chase(check: Callable) -> void:
 	var game := Encounter.new()
 	var magic := Descent.Magic.new(42)
 	var skills := Descent.Skills.new()
-	skills.spells.append("lure")
+	skills.learn("lure", ["fen"])
 	game.hero_pos = Vector2(-3, 3)
 	var kinds := ["hound", "archer", "skeleton_axe", "mage", "cantor", "stalker", "vampire",
 		"stag", "owl", "moth", "boss", "warden", "gnome", "troll", "lancer", "skeleton_sword", "gnome", "hound"]

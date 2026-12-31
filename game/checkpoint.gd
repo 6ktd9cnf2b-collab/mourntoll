@@ -121,7 +121,12 @@ static func decode(source: Variant) -> Journey:
 		if data.spells.slice(0, 2) != Spells.INITIAL:
 			return null
 		for id in data.spells.slice(2):
-			if not id is String or not trip.skills.learn(id):
+			if not id is String:
+				return null
+			if id in Spells.LESSONS:
+				if data.version < 11 or not trip.study(id):
+					return null
+			elif not trip.skills.learn(id):
 				return null
 	if data.version >= 11 and not _restore_bar(trip.skills, data.get("spell_bar")):
 		return null

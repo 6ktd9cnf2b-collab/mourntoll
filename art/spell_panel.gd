@@ -18,7 +18,7 @@ var _message := ""
 func _ready() -> void:
 	super()
 	_back = _action("Back", "Zurück   [Esc]", Vector2(172, 46), close)
-	for id: String in Spells.BOOKS:
+	for id: String in Spells.BOOKS + Spells.LESSONS.keys():
 		_choices[id] = _action(id, "", Vector2(166, 46), _select.bind(id))
 	for key: int in Spells.SLOTS:
 		_keys[key] = _action("Place%d" % key, "", Vector2(240, 58), assign.bind(key))
@@ -49,7 +49,7 @@ func open(trip: Journey, selected := "") -> void:
 	if trip.run:
 		_message = "Die Belegung lässt sich nach der Heimkehr im Dorf ohne offenes Tor ändern."
 	elif trip.skills.spells == Spells.INITIAL:
-		_message = "Besiege die Magier im Gewölbe und lies ihre Bücher, um die ersten Kampfzauber zu lernen."
+		_message = "Lies die Bücher der Magier im Gewölbe oder befreie die Hüter für Unterricht im Dorf."
 	_present()
 	_refresh()
 	if trip.run or trip.skills.spells == Spells.INITIAL:
@@ -71,6 +71,8 @@ func _select(id: String) -> void:
 		return
 	_selected = id
 	_message = "Wohin mit %s? Wähle einen Platz oder drücke die passende Ziffer." % Spells.NAMES[id]
+	if _trip.skills.spell_key(id) < 0:
+		_message = "Leiste voll · Wähle einen Platz für %s. Der bisherige Zauber bleibt gelernt." % Spells.NAMES[id]
 	_refresh()
 	_keys[7].grab_focus()
 
@@ -95,6 +97,8 @@ func _refresh() -> void:
 		var known := id in skills.spells
 		button.disabled = not known or _trip.run != null
 		button.text = "Buch fehlt" if not known else ("Gelernt" if key < 0 else "Platz [%d]" % key)
+		if not known and id in Spells.LESSONS:
+			button.text = "Bei " + Spells.LESSONS[id].teacher
 		if id == _selected:
 			button.text = "Ausgewählt"
 		button.accessibility_name = "%s · %d Mana · %s · %s" % [
@@ -127,7 +131,10 @@ func _draw() -> void:
 		var tint := MINT if chosen else (GOLD if id in _trip.skills.spells else MUTED)
 		draw_rect(Rect2(36, y, 1008, 58), Color("18413e") if chosen else Color("131e26"))
 		draw_string(_serif, Vector2(54, y + 36), Spells.NAMES[id], HORIZONTAL_ALIGNMENT_LEFT, 193, 22, tint)
-		draw_string(font, Vector2(252, y + 24), "%d Mana" % Spells.COST[id], HORIZONTAL_ALIGNMENT_LEFT, 580, 16, tint)
+		var cost := "%d Mana" % Spells.COST[id]
+		if id in Spells.LESSONS and id not in _trip.skills.spells:
+			cost += "   ·   Nach der Rettung · " + Spells.LESSONS[id].guardian
+		draw_string(font, Vector2(252, y + 24), cost, HORIZONTAL_ALIGNMENT_LEFT, 580, 16, tint)
 		draw_string(font, Vector2(252, y + 46), Spells.HINTS[id], HORIZONTAL_ALIGNMENT_LEFT, 592, 16, PAPER)
 		y += 62
 	draw_string(font, Vector2(44, 650), "Heilung [H] und Tor [P] behalten ihre Tasten. Beim Tauschen bleiben alle Zauber gelernt.",

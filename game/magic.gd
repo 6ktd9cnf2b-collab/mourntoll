@@ -47,6 +47,8 @@ func _init(value: int) -> void:
 
 func unavailable(id: String, game: Encounter, skills: Skills) -> String:
 	if id not in skills.spells or id not in Spells.COST:
+		if id in Spells.LESSONS:
+			return "Lerne den Zauber bei %s im Dorf." % Spells.LESSONS[id].teacher
 		return "Finde zuerst das Zauberbuch eines teuflischen Magiers."
 	if skills.mana < Spells.COST[id]:
 		return "Du brauchst %d Mana." % Spells.COST[id]

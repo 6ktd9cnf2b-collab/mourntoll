@@ -3,8 +3,10 @@ extends "res://art/dialog.gd"
 signal new_game
 signal resume_game
 signal enter_grove
+signal study_requested(id: String)
 
 const Portrait = preload("res://art/portrait.gd")
+const Spells = preload("res://game/spells.gd")
 
 var _portrait: SubViewport
 var _shade := GradientTexture2D.new()
@@ -12,6 +14,8 @@ var _new: Button
 var _resume: Button
 var _cancel: Button
 var _grove: Button
+var _study: Button
+var _lesson := ""
 var _invited := false
 var _status := ""
 var _detail := ""
@@ -33,6 +37,8 @@ func _ready() -> void:
 	_cancel = _action("Back", "", Vector2(322, 54), close)
 	_grove = _action("Grove", "Zum Nachtwald", Vector2(322, 54), func(): enter_grove.emit())
 	_grove.hide()
+	_study = _action("Study", "", Vector2(322, 54), func(): study_requested.emit(_lesson))
+	_study.hide()
 	resized.connect(_layout)
 
 
@@ -67,14 +73,15 @@ func talk(returned: bool, completed := false, invited := false, moth := false) -
 	_speak("Odo  ·  Laternenwart", lines, invited)
 
 
-func visit(mill: bool, completed: bool, freed := false) -> void:
+func visit(mill: bool, completed: bool, freed := false, lesson := "") -> void:
 	var role := Portrait.Resident.Role.MILLER if mill else Portrait.Resident.Role.SEXTON
 	_portrait = Portrait.resident(self, role)
 	if freed and mill:
 		_speak("Jara  ·  Müllerin", [
 			"„Der Moorhirsch kam bei Sonnenaufgang. Die Schelle an seinem Hals",
 			"blieb stumm. Jetzt frisst er mir das Korn aus der Hand.“",
-			"Im Erlenbruch kann dich sein Schatten erneut herausfordern."])
+			"Dein Echo lenkt Verfolger ab." if lesson else "Im Erlenbruch kann dich sein Schatten erneut herausfordern."],
+			false, lesson)
 	elif freed:
 		_speak("Ivo  ·  Totengräber", [
 			"„Der Eisuhu saß die ganze Nacht auf dem kleinsten Grab.",
@@ -94,7 +101,12 @@ func visit(mill: bool, completed: bool, freed := false) -> void:
 			"Drüben im Frostchor schützt dich der Schrein vor den Eisspuren."])
 
 
-func _speak(speaker: String, lines: Array[String], invited := false) -> void:
+func _speak(speaker: String, lines: Array[String], invited := false, lesson := "") -> void:
+	_lesson = lesson
+	if lesson:
+		_study.text = "%s lernen · gratis" % Spells.NAMES[lesson]
+		_study.tooltip_text = Spells.HINTS[lesson]
+		_study.accessibility_name = _study.text + ". " + _study.tooltip_text
 	_invited = invited
 	_story = true
 	_speaker = speaker
@@ -129,15 +141,17 @@ func _layout() -> void:
 	_new.visible = not _story
 	_cancel.visible = _story or _confirm
 	_grove.visible = _story and _invited
+	_study.visible = _story and not _lesson.is_empty()
 	_resume.text = "Fortsetzen"
 	_new.text = "Neues Spiel" if not _locked else "Ohne Speichern spielen"
 	_cancel.text = "Zurück   [Esc]"
 	_resume.position = p + Vector2(0, 20)
 	_new.position = p + Vector2(0, 137 if _resume.visible else 20)
 	if _story:
-		var offset := 334 if _invited else 161
+		var offset := 334 if _invited or _study.visible else 161
 		_cancel.position = Vector2(size.x * 0.5 + 92 - offset, _story_box().end.y - 87)
 		_grove.position = _cancel.position + Vector2(346, 0)
+		_study.position = _grove.position
 	elif _confirm:
 		_new.text = "Spielstand ersetzen"
 		_cancel.position = (size * 0.5).round() + Vector2(-334, 47)

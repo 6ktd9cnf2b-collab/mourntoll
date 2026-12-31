@@ -64,8 +64,10 @@ func copy() -> Skills:
 	return other
 
 
-func learn(id: String) -> bool:
-	if id not in Spells.BOOKS or id in spells:
+func learn(id: String, freed: Array[String] = []) -> bool:
+	if id not in Spells.BOOKS and (id not in Spells.LESSONS or Spells.LESSONS[id].region not in freed):
+		return false
+	if id in spells:
 		return false
 	spells.append(id)
 	var slot := Spells.BOOKS.find(id)

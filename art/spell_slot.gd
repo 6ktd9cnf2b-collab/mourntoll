@@ -94,6 +94,12 @@ func _draw() -> void:
 				draw_line(CENTER, CENTER + ray * 16, ICE, 2, true)
 				for side in [-1, 1]:
 					draw_line(CENTER + ray * 8, CENTER + ray.rotated(side * 0.32) * 13, ICE, 1.5, true)
+		"lure":
+			for radius in [7, 11, 15]:
+				draw_arc(CENTER, radius, -2.7, -0.44, 20, CORE, 2, true)
+			draw_circle(CENTER, 3.5, Dialog.MINT, true, -1, true)
+			for side in [-1, 1]:
+				draw_line(CENTER + Vector2(side * 3, 6), CENTER + Vector2(side * 6, 14), Dialog.MINT, 3, true)
 		"heal":
 			for axis in [Vector2.RIGHT, Vector2.UP]:
 				draw_line(CENTER - axis * 12, CENTER + axis * 12, Dialog.MINT, 7)

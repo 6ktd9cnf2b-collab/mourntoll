@@ -34,6 +34,7 @@ func run(check: Callable) -> void:
 	_anchor_lifetime(check)
 	_both_lessons(check)
 	_anchor_interactions(check)
+	_steam(check)
 	_portal(check)
 	_save(check)
 
@@ -506,3 +507,29 @@ func _anchor_interactions(check: Callable) -> void:
 		"Rückkehr ist auch ohne Abstand erlaubt")
 	run.advance(Pilgrim.STEP)
 	check.call(run.ground().has(item) and game.route.is_empty(), "Der vorgemerkte Fund bleibt liegen")
+
+
+func _steam(check: Callable) -> void:
+	var trip := Journey.new(1873)
+	trip.skills.learn("fireball")
+	trip.skills.learn("frost")
+	var save := Checkpoint.encode(trip)
+	save.frost_form = "steam"
+	trip = Checkpoint.decode(save)
+	var game := Encounter.new()
+	game.hero_pos = Vector2(-4, 2)
+	game.setup(["vampire", "hound"], Vector2(4, 2))
+	game.enemies[0].pos = Vector2(-3, 2)
+	game.enemies[1].pos = Vector2(-3, 6)
+	var magic := Magic.new(13)
+	magic.cast("frost", game, trip.skills)
+	magic.advance(0.25, game)
+	var hound := game.enemies[1]
+	var before := hound.fighter.hp
+	hound.pos = Vector2(-3, 4)
+	magic.cast("fireball", game, trip.skills)
+	magic.advance(0.1, game)
+	check.call(hound.pos == Vector2(-3, 6) and hound.fighter.hp == before and trip.skills.mana == 64,
+		"Dampfschlag stößt einen Hetzer ohne weiteren Schaden zwei Meter zurück")
+	magic.advance(0.1, game)
+	check.call(hound.pos == Vector2(-3, 6), "Der Druckring stößt nur einmal")

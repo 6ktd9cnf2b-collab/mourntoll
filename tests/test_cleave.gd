@@ -1,11 +1,14 @@
 extends RefCounted
 
+const Checkpoint = preload("res://game/checkpoint.gd")
+const Journey = preload("res://game/journey.gd")
 const Encounter = preload("res://game/encounter.gd")
 const Loot = preload("res://game/loot.gd")
 
 
 func run(check: Callable) -> void:
 	_chain(check)
+	_steel(check)
 	_around_wall(check)
 	for id in ["bronze", "greatsword", "hatchet", "maul", "dirk", "pike"]:
 		var game := Encounter.new()
@@ -92,3 +95,31 @@ func _chain(check: Callable) -> void:
 		game.advance(game.hero.windup)
 		check.call(game.combo == step, "Kombo erreicht Schritt %d" % step)
 		game.advance(game.hero.recovery)
+
+
+func _steel(check: Callable) -> void:
+	var trip := Journey.new(1873)
+	trip.skills.learn("frost")
+	var save := Checkpoint.encode(trip)
+	save.frost_form = "steel"
+	trip = Checkpoint.decode(save)
+	trip.depart()
+	var run := trip.run
+	var game := Encounter.new()
+	run.game = game
+	game.hero_pos = Vector2(-4, 2)
+	game.setup(["troll", "troll"], Vector2(4, 2))
+	game.enemies[0].pos = Vector2(0, 2)
+	game.enemies[1].pos = Vector2(-3, 2)
+	game.hero.set_attack(10, Loot.STRIKES.greatsword)
+	run.cast_spell("frost")
+	run.magic.advance(0.25, game)
+	game.enemies[0].pos = Vector2(-4, 3)
+	run.attack(0)
+	run.advance(game.hero.windup)
+	check.call(game.hits == [0, 1] and run.skills.mana == 76,
+		"Ein markiertes Nebenziel spendet beim Streiftreffer kein Mana")
+	run.advance(game.hero.recovery)
+	run.attack(1)
+	run.advance(game.hero.windup)
+	check.call(game.hits[0] == 1 and run.skills.mana == 84, "Kalter Stahl gibt beim Haupttreffer acht Mana")

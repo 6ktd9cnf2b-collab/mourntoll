@@ -32,6 +32,7 @@ func run(check: Callable) -> void:
 	_spell_bar(check)
 	_lesson("lure", "fen", check)
 	_lesson("anchor", "frost", check)
+	_frost_form(check)
 	_files(data, check)
 	_old_levels(data, check)
 	_old_generator(check)
@@ -418,3 +419,28 @@ func _write(path: String, text: String) -> void:
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	file.store_string(text)
 	file.close()
+
+
+func _frost_form(check: Callable) -> void:
+	var trip := Journey.new(1873)
+	var data := Checkpoint.encode(trip)
+	check.call(data.get("frost_form") == "base", "Neue Reisen beginnen mit dem normalen Frostschuss")
+	for value in [null, 1, [], "unknown", "steel", "steam"]:
+		var broken := data.duplicate(true)
+		broken.frost_form = value
+		check.call(not Checkpoint.decode(broken), "Keine ungültigen Frostformen oder Formen ohne Buch")
+	trip.skills.learn("frost")
+	data = Checkpoint.encode(trip)
+	data.frost_form = "steam"
+	check.call(not Checkpoint.decode(data), "Dampfschlag setzt das Feuerballbuch voraus")
+	trip.skills.learn("fireball")
+	data = Checkpoint.encode(trip)
+	data.frost_form = "steam"
+	var loaded := Checkpoint.decode(data)
+	check.call(loaded and loaded.choose_calling("ranger") and Checkpoint.encode(loaded).get("frost_form") == "steam"
+		and loaded.skills.spells == trip.skills.spells, "Klassenwechsel erhält Bücher und Frostform")
+	data.version = 11
+	data.erase("frost_form")
+	var old := Checkpoint.decode(data)
+	check.call(old and Checkpoint.encode(old).get("frost_form") == "base",
+		"Version 11 behält beide Bücher und erhält die Grundform")

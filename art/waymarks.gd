@@ -1,10 +1,8 @@
-extends "res://art/village_parts.gd"
+extends Node3D
 
 const Room = preload("res://game/room.gd")
-const ASH := Color("231a1b")
-const COAL := Color("fc7a39")
-const HONEY := Color("ffdb83")
-const LIGHT := Color("b7efff")
+const Models = preload("res://art/models.gd")
+const GATES = preload("res://art/gates.glb")
 
 var markers := PackedVector2Array()
 
@@ -19,49 +17,27 @@ func tracks(door: Vector2, room: Room) -> void:
 		if not room.walkable(at):
 			continue
 		markers.append(at)
-		_place(at, -axis.angle() - PI * 0.5 + foot * 0.10)
-		_box(Vector3(0, 0.03, 0.025), Vector3(0.25, 0.03, 0.47), ASH)
-		_box(Vector3(0, 0.05, 0.16), Vector3(0.15, 0.015, 0.11), COAL, Basis.IDENTITY, true)
-		for row in 3:
-			_box(Vector3(0, 0.05, -0.06 * row), Vector3(0.18, 0.012, 0.038), COAL, Basis.IDENTITY, true)
-	_place(door - axis * 0.98, -axis.angle() - PI * 0.5)
-	for side in [-1, 1]:
-		var tilt := Basis(Vector3.UP, side * 0.65)
-		_box(Vector3.UP * 0.04, Vector3(0.17, 0.03, 1.65), ASH, tilt)
-		_box(Vector3.UP * 0.06, Vector3(0.067, 0.02, 1.64), HONEY, tilt, true)
-		_box(Vector3.UP * 0.06 + tilt.z * 0.48, Vector3(0.44, 0.02, 0.08), COAL, tilt, true)
-	_finish(1.6)
+		_sign("Boot", at, -axis.angle() - PI * 0.5 + foot * 0.10)
+	_sign("Crossed", door - axis * 0.98, -axis.angle() - PI * 0.5)
 
 
 func fissure(at: Vector2) -> void:
 	name = "LightSeam"
 	markers.append(at)
-	_place(at, -at.angle() - PI * 0.5)
-	# Der Lichtspalt liegt bündig im Boden vor der noch geschlossenen Wand.
-	var last := Vector3(0, 0.04, -1.65)
-	for i in 12:
-		var end := Vector3(sin(i * 5.2) * 0.19, 0.04, -1.38 + i * 0.27)
-		var basis := Basis.looking_at(end - last)
-		var length := last.distance_to(end)
-		var center := (last + end) / 2
-		_box(center, Vector3(0.18, 0.036, length + 0.12), ASH, basis)
-		_box(center + Vector3.UP * 0.025, Vector3(0.072, 0.02, length + 0.05), LIGHT, basis, true)
-		last = end
-	for i in 8:
-		var tilt := Basis(Vector3.UP, i * PI / 4)
-		_box(tilt.z * 0.75 + Vector3.UP * 0.05, Vector3(0.34, 0.025, 0.087), HONEY, tilt, true)
-	_finish(2.0)
+	_sign("Seam", at, -at.angle() - PI * 0.5, 2.0)
 
 
 func shrine(at: Vector2) -> void:
 	name = "StarInlay"
 	markers.append(at)
-	_place(at)
-	for i in 24:
-		var tilt := Basis(Vector3.UP, i * PI / 12)
-		_box(tilt.z * 1.35 + Vector3.UP * 0.03, Vector3(0.33, 0.035, 0.1), HONEY, tilt, true)
-		if i % 3 == 0:
-			_box(tilt.z * 0.88 + Vector3.UP * 0.03, Vector3(0.08, 0.03, 0.66), LIGHT, tilt, true)
-			_box(tilt.z * 1.65 + Vector3.UP * 0.03, Vector3(0.17, 0.03, 0.17), HONEY,
-				tilt * Basis(Vector3.UP, PI / 4), true)
-	_finish(1.6)
+	_sign("Star", at, 0.0)
+
+
+func _sign(part: String, at: Vector2, angle: float, gain := 1.6) -> void:
+	var light := StandardMaterial3D.new()
+	light.vertex_color_use_as_albedo = true
+	light.vertex_color_is_srgb = true
+	light.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	light.albedo_color = Color(gain, gain, gain)
+	var mark := Models.place(self, GATES, part, Vector3(at.x, 0, at.y), Basis(Vector3.UP, angle), light)
+	mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

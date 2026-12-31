@@ -18,6 +18,7 @@ const Foundry = preload("res://art/foundry.gd")
 const Architecture = preload("res://art/architecture.gd")
 const Outcrop = preload("res://art/outcrop.gd")
 const Models = preload("res://art/models.gd")
+const GATES = preload("res://art/gates.glb")
 const HALLS = preload("res://art/halls.glb")
 const SLATE := Color("736655")
 const TRIM := Color("988771")
@@ -730,8 +731,6 @@ func _portal(origin: Vector3, angle: float, tall: bool) -> void:
 		if tall:
 			_stone(jamb + frame * Vector3(0, 0.95, 0.34), Vector3(0.39, 0.11, 0.53), IRON, frame)
 		_brazier(jamb + offset, false)
-		var strip := origin + frame * Vector3(side * 0.8, 0.004, 0.58)
-		_box(strip, Vector3(0.045, 0.01, 1.85), BRASS, angle)
 	if tall:
 		if _depth == 0:
 			Architecture.new(self, origin, frame).arch(Vector3(0, 2.45, -0.18), "PortalArch")
@@ -739,7 +738,7 @@ func _portal(origin: Vector3, angle: float, tall: bool) -> void:
 			_stone(origin + frame * Vector3(0, 2.69, -0.18), Vector3(3.12, 0.38, 0.77),
 				Color("a46a3c") if _depth == SALT else COPPER, frame)
 	_light(origin + frame * Vector3(0, 1.45, 0.28))
-	_box(origin + frame * Vector3(0, 0.004, 0.02), Vector3(1.95, 0.012, 0.1), BRASS, angle)
+	_model(GATES, "Threshold", origin, frame)
 
 
 func _tread(center: Vector3, size: Vector3, color: Color) -> void:

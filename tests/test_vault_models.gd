@@ -6,6 +6,7 @@ const Descent = preload("res://game/descent.gd")
 
 
 func run(check: Callable) -> void:
+	_gates(check)
 	_halls(check)
 
 
@@ -47,3 +48,38 @@ func _halls(check: Callable) -> void:
 				check.call(crypt._ashlar == Models.mesh(source, "Ashlar"),
 					"Boden, Sockel und Mauern nutzen denselben Werkstein")
 	crypt.free()
+
+
+func _gates(check: Callable) -> void:
+	var source := _library("gates", ["Threshold", "Tread", "Trap", "StoneLeaf", "OakLeaf",
+		"IronLeaf", "PitGate", "BlastGate", "Vestibule", "Boot", "Crossed", "Seam", "Star"], check)
+	if not source:
+		return
+	var crypt := Crypt.new()
+	var plan := Descent.new(13).floors[0].plan
+	var room := plan.room(Descent.Dungeon.ENTRY)
+	crypt.build(room, 13, plan.stairs(Descent.Dungeon.ENTRY), false)
+	for step in room.hall.treads:
+		var p := step.get_center()
+		p.z = step.end.z - 0.16
+		p.y = step.end.y
+		var ray := Vector3(-12, -9.8, -12).normalized()
+		var floor_point: Vector3 = Plane(Vector3.UP).intersects_ray(p, ray)
+		var aim := crypt.pick_floor(Vector2(floor_point.x, floor_point.z), ray)
+		check.call(aim.is_equal_approx(Vector2(p.x, p.z)), "Jede einzelne Trittkante ist anwählbar")
+	crypt.free()
+	for depth in 3:
+		var hatch := preload("res://art/hatches.gd").new()
+		hatch.breach(Vector3.ZERO, depth)
+		hatch.advance(0.13)
+		var model := Models.mesh(source, ["StoneLeaf", "OakLeaf", "IronLeaf"][depth])
+		var leaves := false
+		for child in hatch.get_children():
+			if child is MultiMeshInstance3D and child.multimesh.mesh == model:
+				leaves = child.multimesh.visible_instance_count == 2
+		check.call(leaves, "Beide Lukenflügel auf Ebene %d sind sichtbar" % depth)
+		hatch.advance(1.0)
+		for child in hatch.get_children():
+			if child is MultiMeshInstance3D:
+				check.call(child.multimesh.visible_instance_count == 0, "Lukenflügel vollständig versenkt")
+		hatch.free()

@@ -51,19 +51,21 @@ func _defeat_and_restart(trip: Journey, check: Callable) -> Journey:
 		rings.clear()
 		for tick in 240:
 			scene._physics_process(Pilgrim.STEP)
-			if scene.threat.visible:
+			if scene._warning:
 				break
 		for tick in 12:
 			scene._physics_process(Pilgrim.STEP)
 			crypt._process(Pilgrim.STEP)
-		check.call(scene.threat.visible and rings.size() == 1 and sound.playing != muted
+		check.call(scene._warning == scene.game.enemies[0] and rings.size() == 1 and sound.playing != muted
 			and not is_zero_approx(bell.rotation.z) and trip.run.game.warden.phase == Fighter.Phase.WINDUP,
-			"Genau ein Glockenschlag und eine sichtbare Warnung beim Ausholen, stumm = %s" % muted)
+			"Die Glocke schwingt bei jedem Ausholen genau einmal, stumm = %s" % muted)
+		check.call(scene.threat.visible != scene.game.enemies[0].line,
+			"Die Bodenwarnung zeigt den Kreis und lässt die gerade Schlagbahn frei")
 		for tick in 90:
 			scene._physics_process(Pilgrim.STEP)
-			if not scene.threat.visible:
+			if not scene._warning:
 				break
-		check.call(not scene.threat.visible and rings.size() == 1,
+		check.call(not scene._warning and not scene.threat.visible and rings.size() == 1,
 			"Die Warnung endet mit dem Treffer ohne zweites Läuten")
 		crypt._process(4.0)
 	scene.sound.muted = false

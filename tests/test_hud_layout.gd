@@ -76,16 +76,16 @@ func _horde(hud: Probe, trip: Journey, viewport: SubViewport, camera: Camera3D,
 	var game := trip.run.game
 	camera.size = Duel.HALL_VIEW.y
 	hud.reset(trip, game, camera)
-	for remaining in [12, 11]:
+	for remaining in [6, 5]:
 		hud.lines.clear()
 		hud.queue_redraw()
 		await viewport.get_tree().process_frame
 		await viewport.get_tree().process_frame
 		check.call(hud._enemy_bars.size() == 1 and hud.lines.has("Skeletthorde   ·   %d übrig" % remaining)
 			and hud.lines.has(hud._score(game.warden)), "Ein gemeinsamer Zähler und Leben des aktuellen Ziels")
-		if remaining == 12:
+		if remaining == 6:
 			game.warden.take_damage(game.warden.hp)
-			game.attack(5)
+			game.attack(2)
 	check.call(hud.lines.has("Speerwache"), "Die Anzeige folgt der ausgewählten Waffe")
 
 

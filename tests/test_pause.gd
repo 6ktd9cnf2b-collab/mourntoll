@@ -45,17 +45,18 @@ func run(check: Callable) -> void:
 	scene.descent.attack()
 	for i in 200:
 		scene._physics_process(1.0 / 60)
-		if scene.threat.visible:
+		if scene._warning:
 			break
-	check.call(scene.threat.visible, "Angriff vor der Pause angekündigt")
-	var before := [scene.game.hero_pos, scene.game.warden.progress(), scene.game.hero.hp, scene.journey.skills.energy]
+	check.call(scene._warning != null, "Angriff vor der Pause angekündigt")
+	var attacker = scene._warning.fighter
+	var before := [scene.game.hero_pos, attacker.progress(), scene.game.hero.hp, scene.journey.skills.energy]
 	button.pressed.emit()
 	_key(tree.root, KEY_I)
 	_key(tree.root, KEY_Q)
 	for i in 100:
 		scene._physics_process(1.0 / 60)
 	check.call(menu.visible and not scene.panel.visible and not scene.sound.is_processing()
-		and before == [scene.game.hero_pos, scene.game.warden.progress(), scene.game.hero.hp, scene.journey.skills.energy],
+		and before == [scene.game.hero_pos, attacker.progress(), scene.game.hero.hp, scene.journey.skills.energy],
 		"Keine Bewegung, Fähigkeit oder Treffer in der Pause")
 	back.pressed.emit()
 	for i in 100:

@@ -11,9 +11,8 @@ const Fighter = preload("res://game/fighter.gd")
 const Checkpoint = preload("res://game/checkpoint.gd")
 const WAVES := [
 	{Dungeon.ENTRY: [[
-		"skeleton_sword", "skeleton_sword", "skeleton_sword", "skeleton_sword", "skeleton_sword",
-		"skeleton_pike", "skeleton_pike", "skeleton_pike", "skeleton_pike",
-		"skeleton_axe", "skeleton_axe", "skeleton_axe",
+		"skeleton_sword", "skeleton_sword", "skeleton_pike", "skeleton_pike",
+		"skeleton_axe", "skeleton_axe",
 	]], Dungeon.EXIT: [["skeleton_pike"]]},
 	{Dungeon.ENTRY: [["archer"], ["lancer"], ["gnome"]], Dungeon.EXIT: [["cantor"], ["troll"]]},
 	{Dungeon.ENTRY: [["stalker"], ["hound"], ["vampire"]],
@@ -85,7 +84,8 @@ func _horde(check: Callable) -> void:
 				"%s hat am Eingang %d Leben und fällt mit einem Treffer der Startklinge" % [foe.kind, hp])
 			positions.append(foe.pos)
 		run.advance(1.0)
-		check.call(positions.size() == 12 and not game.alert, "Alle zwölf Skelette warten auf Abstand")
+		check.call(positions.size() == 6 and not game.alert, "Sechs Skelette warten am Eingang")
+		check.call(game.reserve == (12 if game.room.hall else 0), "Nur in der großen Halle rücken zwölf nach")
 		_charge(run, positions, check)
 
 
@@ -122,8 +122,8 @@ func _charge(run: Descent, positions: Array[Vector2], check: Callable) -> void:
 	check.call(not reversal, "Die hintere Reihe pendelt bei blockiertem Weg nicht hin und her")
 	if game.room.hall:
 		var living := game.enemies.filter(func(e): return e.fighter.hp > 0)
-		check.call(living.size() >= 30 and living.size() <= 60,
-			"Nachschub während des ersten Ansturms, %d Gegner am Leben" % living.size())
+		check.call(game.enemies.size() == 18 and game.reserve == 0,
+			"Der vollständige Ansturm umfasst genau 18 Skelette einschließlich besiegter Wachen")
 		check.call(living.all(func(e): return not game.room.path(game.hero_pos, e.pos).is_empty()),
 			"Alle Nachzügler erreichen den Pilger")
 	check.call(warnings == 1 and closest >= 0.8, "Ansturm mit Abstand und einer Warnung zugleich")
@@ -228,8 +228,8 @@ func _scene(check: Callable) -> void:
 	scene.game.hero_pos = scene.descent.plan.stairs(Dungeon.ENTRY)
 	scene.game.warden_pos = scene.game.hero_pos + Vector2.RIGHT * 2.8
 	scene._physics_process(Pilgrim.STEP)
-	check.call(scene.threat.visible and scene.threat.position.y > scene.hero.position.y,
-		"Die Warnung vor dem Pfeil bleibt auch auf der Treppe ohne Ton sichtbar")
+	check.call(scene._warning == scene.game.enemies[0] and not scene.threat.visible,
+		"Der Schütze auf der Treppe holt ohne Schusslinie am Boden aus")
 	scene.game.warden_pos = scene.game.hero_pos + Vector2.RIGHT
 	scene.game.warden.hp = 1
 	scene.game.hero.hp = 10

@@ -11,6 +11,7 @@ const DT := 1.0 / 60.0
 
 func run(check: Callable) -> void:
 	_footwork(check)
+	_flank(check)
 	_timing(check)
 	_counters(check)
 	_steps(check)
@@ -49,6 +50,24 @@ func _footwork(check: Callable) -> void:
 	for i in 155:
 		corner.advance(DT)
 	check.call(corner.room.walkable(corner.warden_pos), "Der Rückschritt respektiert den Raumrand")
+
+
+func _flank(check: Callable) -> void:
+	var game := Encounter.new()
+	game.hero_pos = Vector2(-4, 2)
+	game.setup(["skeleton_sword", "skeleton_pike"], Vector2.ZERO, [Vector2(-4, 0.5), Vector2(-2, 2)])
+	var guard := game.enemies[1]
+	var start := guard.pos
+	var moving := true
+	for tick in 60:
+		var before := guard.pos
+		game.advance(DT)
+		moving = moving and guard.pos != before and game.room.can_step(before, guard.pos) \
+			and guard.pos.distance_to(game.warden_pos) >= Encounter.HORDE_SPACING
+	check.call(moving and guard.pos.distance_to(start) > 0.5 and guard.fighter.in_reach(
+		guard.pos.distance_to(game.hero_pos)), "Die zweite Wache flankiert während des Hiebs und danach")
+	check.call(game.hero.hp == 100 - game.warden.damage and guard.fighter.phase == Fighter.Phase.IDLE,
+		"Die zweite Wache lässt Zeit für die Parade und den Gegenschlag")
 
 
 func _timing(check: Callable) -> void:
@@ -333,6 +352,45 @@ func _scene(check: Callable) -> void:
 		check.call(absf(diverted.x - direct.x) > 0.4 and scene.game.hero.hp == 100
 			and scene.game.warden.hp == scene.game.warden.max_hp,
 			"Die Parade lenkt die Waffe vor dem Gegentreffer seitlich ab bei " + kind)
+	_heavy_hit(scene, check)
+	_volley(scene, check)
 	scene.sound.stop()
 	scene.queue_free()
 	await tree.process_frame
+
+
+func _heavy_hit(scene, check: Callable) -> void:
+	var game: Encounter = scene.game
+	var pack: Inventory = scene.journey.inventory
+	var maul := Loot.make("maul")
+	pack.pickup(maul)
+	pack.equip(maul)
+	scene._change()
+	game.hero_pos = Vector2(-4, 2)
+	game.setup(["skeleton_axe", "skeleton_sword", "skeleton_pike"], Vector2.ZERO,
+		[Vector2(-4, -2), Vector2(-3, 2), Vector2(-4, 6)])
+	scene._spawn()
+	game.attack(1)
+	for tick in roundi(game.hero.windup / DT):
+		scene._physics_process(DT)
+	check.call(game.enemies[1].fighter.hp == 0 and scene._shock > 0.0, "Schwerer Treffer löst Kamerabeben aus")
+	var shooter := game.enemies[0].fighter
+	var start := shooter.progress()
+	var before := game.enemies[2].pos
+	for tick in 3:
+		scene._physics_process(DT)
+	check.call(is_equal_approx((shooter.progress() - start) * shooter.windup, 3 * DT)
+		and is_equal_approx(game.hero.progress() * game.hero.recovery, 3 * DT),
+		"Ausholen und eigene Erholung laufen nach dem Hammertreffer in Echtzeit weiter")
+	check.call(is_equal_approx(before.distance_to(game.enemies[2].pos),
+		Encounter.Enemy.SPEED.skeleton_pike * 3 * DT), "Ein Verfolger läuft beim Treffer mit voller Geschwindigkeit")
+
+
+func _volley(scene, check: Callable) -> void:
+	var game: Encounter = scene.game
+	game.hero_pos = Vector2(-4, 2)
+	game.setup(["skeleton_axe", "skeleton_axe"], Vector2.ZERO, [Vector2(-4, -1), Vector2(-2, -1)])
+	scene._spawn()
+	scene._physics_process(DT)
+	check.call(game.enemies[1].volley and scene._warning == game.enemies[0]
+		and not scene.threat.visible and not scene.volley.visible, "Eine Salve zeigt keine roten Schussbahnen")

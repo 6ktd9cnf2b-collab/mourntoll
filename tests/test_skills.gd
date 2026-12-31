@@ -130,6 +130,8 @@ func _shapes(check: Callable) -> void:
 		fx.cast(id, Vector3.ZERO, Vector3.RIGHT, [Vector3.RIGHT], Skills.ACTIONS[id].reach)
 		fx.advance(0.13)
 		check.call(fx.mesh.get_surface_count() == 1, "Effekt sichtbar für " + id)
+		if id == "drain":
+			check.call(fx.mesh.get_aabb().size.x < 1.0, "Entzug zeigt einen Blutstropfen ohne Verbindungslinie")
 		fx.advance(0.7)
 		check.call(fx.mesh.get_surface_count() == 0, "Effekt endet für " + id)
 	fx.free()

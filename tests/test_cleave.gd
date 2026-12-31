@@ -45,8 +45,12 @@ func _chain(check: Callable) -> void:
 	game.attack(0)
 	game.hold(Vector2.RIGHT)
 	game.advance(0.15)
-	game.advance(0.41)
+	var start := game.hero_pos
+	game.advance(1.0 / 60)
 	check.call(game.attacking and game.target_index == 2, "Beim Halten zählt die Angriffsrichtung")
+	check.call(game.hero_pos.x > start.x and game.hero.phase == Encounter.Fighter.Phase.RECOVERY,
+		"Beim Halten läuft die Figur nach dem Treffer schon während der Erholung zum nächsten Ziel")
+	game.advance(0.39)
 	game.release()
 	for i in 60:
 		game.advance(1.0 / 60)

@@ -13,13 +13,14 @@ func run(check: Callable) -> void:
 	scene.journey.depart()
 	scene._begin()
 	scene.game.alert = true
+	var first: int = scene.game.enemies.size()
 	var seen := false
 	for i in 45:
 		scene._physics_process(Pilgrim.STEP)
-		if scene.game.enemies.size() <= 12:
+		if scene.game.enemies.size() <= first:
 			continue
 		seen = true
-		var point: Vector3 = scene._figures[12].get_global_transform_interpolated().origin
+		var point: Vector3 = scene._figures[first].get_global_transform_interpolated().origin
 		check.call(point.y < -1.0, "Verstärkung beginnt unter der Klappe statt auf dem Boden")
 		break
 	check.call(seen, "Horde erhält Verstärkung")

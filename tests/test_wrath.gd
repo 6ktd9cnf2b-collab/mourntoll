@@ -10,10 +10,10 @@ func run(check: Callable) -> void:
 	check.call(wrath != null, "Die Horde lädt den Glockenzorn")
 	if not wrath:
 		return
-	game.reserve = 0
 	game.warden.take_damage(100)
 	check.call(wrath.charge == 1 and not game.ring(), "Ein Abschuss reicht nicht")
-	run.advance(3.1)
+	for tick in 186:
+		run.advance(1.0 / 60)
 	check.call(wrath.charge == 0, "Eine lange Pause beendet die Serie")
 	for i in 8:
 		game.warden.take_damage(100)
@@ -44,6 +44,9 @@ func _scene(check: Callable) -> void:
 	scene.journey.depart()
 	scene._begin()
 	scene._save()
+	scene.game.alert = true
+	for tick in 60:
+		scene._physics_process(1.0 / 60)
 	for i in 8:
 		scene.game.warden.take_damage(100)
 	var key := InputEventKey.new()

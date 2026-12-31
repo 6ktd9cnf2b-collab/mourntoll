@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Room = preload("res://game/room.gd")
+const BURIAL = preload("res://art/burial.glb")
 const OAK := Color("966342")
 const IRON := Color("544f4a")
 const BRONZE := Color("bb864d")
@@ -54,20 +55,8 @@ static func _ring(f, site: Transform3D, low: float, high: float, base: float, ri
 
 static func _votive(f, site: Transform3D, altar: bool, rng: RandomNumberGenerator) -> void:
 	if altar:
-		# Auf dem Lesepult liegt noch das aufgeschlagene Totenbuch.
+		f._model(BURIAL, "Lectern", site.origin, site.basis)
 		for side: int in [-1, 1]:
-			_part(f, site, Vector3(0.39 * side, 0.35, 0), Vector3(0.073, 0.7, 0.19), OAK)
-			_part(f, site, Vector3(0.39 * side, 0.07, 0), Vector3(0.106, 0.14, 0.26), BRONZE)
-		_part(f, site, Vector3(0, 0.14, 0), Vector3(0.8, 0.074, 0.087), OAK)
-		_part(f, site, Vector3(0, 0.74, 0), Vector3(1.04, 0.085, 0.28), OAK)
-		for side: int in [-1, 1]:
-			var page := site.translated_local(Vector3(0.134 * side, 0.821, 0))
-			page = page.rotated_local(Vector3.BACK, side * 0.12)
-			_part(f, page, Vector3.ZERO, Vector3(0.27, 0.039, 0.27), Color("803933"))
-			_part(f, page, Vector3.UP * 0.036, Vector3(0.255, 0.035, 0.253), ASH)
-			for line in 5:
-				_part(f, page, Vector3(0, 0.055, line * 0.034 - 0.07),
-					Vector3(0.174 if line else 0.123, 0.003, 0.01), IRON)
 			_candles(f, site.translated_local(Vector3(side * 0.393, 0.784, 0)), rng, 3)
 		_urn(f, site.translated_local(Vector3(-0.74, 0, 0)), BRONZE)
 	else:
@@ -78,23 +67,12 @@ static func _votive(f, site: Transform3D, altar: bool, rng: RandomNumberGenerato
 	# Reste herausgerissener Blätter in der Nähe des Pults.
 	for i in rng.randi_range(3, 6):
 		var leaf := Vector3(rng.randf_range(-0.9, 0.8), 0.005 + i * 0.001, rng.randf_range(0.31, 0.91))
-		_part(f, site, leaf, Vector3(0.159, 0.003, 0.219), ASH.darkened(rng.randf_range(0.08, 0.46)),
-			Basis(Vector3.UP, rng.randf_range(-1.3, 1.3)))
+		var shade := Color.WHITE.darkened(rng.randf_range(0.08, 0.46))
+		f._model(BURIAL, "Leaf", site * leaf, site.basis * Basis(Vector3.UP, rng.randf_range(-1.3, 1.3)), shade)
 
 
 static func _urn(f, site: Transform3D, clay: Color) -> void:
-	_ring(f, site, 0, 0.05, 0.094, 0.084, BRONZE)
-	_ring(f, site, 0.05, 0.245, 0.08, 0.127, clay)
-	_ring(f, site, 0.245, 0.31, 0.127, 0.122, ASH)
-	_ring(f, site, 0.31, 0.41, 0.122, 0.061, clay)
-	_ring(f, site, 0.41, 0.48, 0.063, 0.063, clay)
-	_ring(f, site, 0.48, 0.511, 0.076, 0.081, BRONZE)
-	_part(f, site, Vector3.UP * 0.451, Vector3(0.103, 0.009, 0.103), Color("251b18"))
-	for side: int in [-1, 1]:
-		var grip := Vector3(side * 0.102, 0.419, 0)
-		_part(f, site, grip, Vector3(0.113, 0.035, 0.034), BRONZE)
-		_part(f, site, grip + Vector3(side * 0.036, -0.05, 0), Vector3(0.027, 0.119, 0.029),
-			BRONZE, Basis(Vector3.BACK, side * -0.29))
+	f._model(BURIAL, "Urn", site.origin, site.basis, clay.lightened(0.55))
 
 
 static func _candles(f, site: Transform3D, rng: RandomNumberGenerator, count: int) -> void:

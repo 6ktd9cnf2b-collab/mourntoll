@@ -34,8 +34,14 @@ func run(check: Callable) -> void:
 func _arrangement(crypt: Crypt, room: Room, room_seed: int) -> Array[Transform3D]:
 	crypt._boxes.clear()
 	crypt._colors.clear()
+	crypt._models.clear()
 	Relics.arrange(crypt, room, crypt._depth, room_seed)
 	var shapes := crypt._boxes.duplicate()
+	for model in crypt._models:
+		var bounds: AABB = model.get_aabb()
+		var shape := Transform3D(Basis.from_scale(bounds.size), bounds.get_center())
+		for at in crypt._models[model].transforms:
+			shapes.append(at * shape)
 	for node in crypt.get_children():
 		if node is MeshInstance3D:
 			var bounds: AABB = node.get_aabb()

@@ -6,6 +6,7 @@ const Descent = preload("res://game/descent.gd")
 
 
 func run(check: Callable) -> void:
+	_burial(check)
 	_wells(check)
 	_bells(check)
 	_fixtures(check)
@@ -153,4 +154,19 @@ func _wells(check: Callable) -> void:
 						"Die Oberfläche des Aufbaus erhält die Gebrauchsspuren des Brunnens")
 					count += 1
 		check.call(count == 2, "Beide Brunnen an der Wegscheide haben den Aufbau für Ebene %d" % depth)
+	crypt.free()
+
+
+func _burial(check: Callable) -> void:
+	var source := _library("burial", ["Coffin", "Urn", "Lectern", "Leaf"], check)
+	if not source:
+		return
+	var crypt := Crypt.new()
+	crypt.build(Crypt.Room.new(0), 13, Vector2.INF, false)
+	var group := crypt.get_node("Sarcophagus")
+	for part in ["Coffin", "Urn", "Candle"]:
+		var mesh := Models.mesh(Crypt.FIXTURES if part == "Candle" else source, part)
+		check.call(group.get_children().any(func(node):
+			return node is MultiMeshInstance3D and node.multimesh.mesh == mesh and node.material_override == crypt._cover),
+			"Beigaben und Sarg blenden gemeinsam aus, auch " + part)
 	crypt.free()

@@ -14,7 +14,7 @@ const WAVES := [
 		"skeleton_sword", "skeleton_sword", "skeleton_pike", "skeleton_pike",
 		"skeleton_axe", "skeleton_axe",
 	]], Dungeon.EXIT: [["skeleton_pike"], ["mage"]]},
-	{Dungeon.ENTRY: [["archer"], ["lancer"], ["mage"], ["gnome"]],
+	{Dungeon.ENTRY: [["archer", "lancer"], ["mage"], ["gnome"]],
 		Dungeon.EXIT: [["cantor"], ["mage"], ["troll"]]},
 	{Dungeon.ENTRY: [["stalker"], ["hound"], ["mage"], ["vampire"]],
 		Dungeon.EXIT: [["skeleton_axe", "gnome"], ["skeleton_sword", "vampire"]]},
@@ -207,23 +207,36 @@ func _second_entry(trip: Journey) -> bool:
 
 
 func _intermission(check: Callable) -> void:
+	for version in [1, 2]:
+		var legacy := Descent.new(42, Inventory.new(), Skills.new(), version)
+		legacy.depth = 1
+		legacy.restore(Dungeon.ENTRY, [], true, 100)
+		check.call(legacy._roster() == [["archer"], ["lancer"], ["mage"], ["gnome"]],
+			"Auf kleinen Altkarten bleiben die beiden Wachen getrennt")
 	var trip := Journey.new(42)
 	check.call(_second_entry(trip), "Die zweite Ebene ist erreichbar")
 	var run := trip.run
 	var game := run.game
 	var start := game.hero_pos
-	game.warden_pos = start + Vector2.UP
-	game.warden.hp = 1
-	run.attack()
-	run.advance(game.hero.windup)
+	if game.enemies.size() != 2:
+		check.call(false, "Die Wachen teilen sich eine Welle")
+		return
+	game.hero.hp = 35
+	game.enemies[0].pos = start + Vector2.RIGHT
+	game.enemies[1].pos = start + Vector2.RIGHT * 2
+	for foe in game.enemies:
+		foe.fighter.hp = 1
+	check.call(run.cast().is_empty() and game.enemies.all(func(foe): return foe.fighter.hp == 0)
+		and game.hero.hp == 35 and run.guarded(), "Ein Wuchtstoß besiegt beide vor der Gruppenpause")
 	var item := Loot.make("tonic")
 	var goal := Vector2(6.5, 1)
 	run.ground()[item] = goal
 	run.collect(item)
 	for tick in 68:
 		run.advance(Pilgrim.STEP)
-	check.call(game.hero.phase == Fighter.Phase.IDLE and game.hero_pos != start,
-		"Die Figur erholt sich und läuft während der Atempause weiter")
+	check.call(game.hero.phase == Fighter.Phase.IDLE and game.hero_pos != start
+		and game.hero.hp == 100 and game.enemies[0].kind == "mage",
+		"Die Figur läuft während der Pause weiter und erholt sich vor dem Magier")
 	check.call(run.ground().has(item) and not game.route.is_empty() and game.route[-1] == goal,
 		"Die nächste Welle erhält den Laufweg und erlaubt keine Aufnahme aus der Ferne")
 
@@ -238,6 +251,8 @@ func _scene(check: Callable) -> void:
 	scene.sound.muted = true
 	check.call(_second_entry(scene.journey), "Die Szene startet vor dem Schützen")
 	scene._begin()
+	scene._save()
+	var saved := FileAccess.get_file_as_string(scene.store.path)
 	scene.game.hero_pos = scene.descent.plan.stairs(Dungeon.ENTRY)
 	scene.game.warden_pos = scene.game.hero_pos + Vector2.RIGHT * 2.8
 	scene._physics_process(Pilgrim.STEP)
@@ -249,10 +264,28 @@ func _scene(check: Callable) -> void:
 	scene._cast()
 	for tick in 62:
 		scene._physics_process(Pilgrim.STEP)
-	check.call(scene.warden.kind == "lancer" and scene.hero._recoil == 0.0 and scene.game.hero.hp == 100,
-		"Der Gratspieß ersetzt den Schützen und die Heilung löst keine Trefferreaktion aus")
+	check.call(scene.warden.kind == "lancer" and scene.game.hero.hp == 10
+		and scene.descent.fighting() and not scene.journey.portal().is_empty(),
+		"Keine Heilung und kein Tor nach dem ersten Sieg, während der Gratspieß weiter wartet")
 	scene._save()
-	check.call(not FileAccess.file_exists(scene.store.path), "Keine Teilsiege im Spielstand")
+	check.call(FileAccess.get_file_as_string(scene.store.path) == saved, "Keine Teilsiege im Spielstand")
+	scene.game.hero.take_damage(10)
+	var restart := InputEventKey.new()
+	restart.pressed = true
+	restart.keycode = KEY_R
+	scene._input(restart)
+	check.call(scene.game.enemies.size() == 2 and not scene.game.alert and scene.game.hero.hp == 100
+		and scene.game.enemies.all(func(foe): return foe.fighter.hp == foe.fighter.max_hp),
+		"R holt beide Wachposten und die Spielfigur unversehrt zurück")
+	scene.game.hero.hp = 10
+	for foe in scene.game.enemies:
+		foe.pos = scene.game.hero_pos + Vector2.RIGHT
+		foe.fighter.hp = 1
+	scene._cast()
+	for tick in 62:
+		scene._physics_process(Pilgrim.STEP)
+	check.call(scene.warden.kind == "mage" and scene.hero._recoil == 0.0 and scene.game.hero.hp == 100,
+		"Die Heilung nach dem Paar löst keine Trefferreaktion aus")
 	scene.sound.stop()
 	scene.queue_free()
 	await tree.process_frame

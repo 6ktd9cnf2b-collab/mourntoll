@@ -1,6 +1,8 @@
 extends RefCounted
 
 const Encounter = preload("res://game/encounter.gd")
+const Descent = preload("res://game/descent.gd")
+const Dungeon = preload("res://game/dungeon.gd")
 const Fighter = preload("res://game/fighter.gd")
 const Inventory = preload("res://game/inventory.gd")
 const Loot = preload("res://game/loot.gd")
@@ -11,6 +13,82 @@ func run(check: Callable) -> void:
 	_test_chase(check)
 	_test_duel(check)
 	_test_switch(check)
+	_watch(check)
+	_ranged_hits(check)
+
+
+func _salt() -> Descent:
+	var run := Descent.new(1873)
+	run.depth = 1
+	run.restore(Dungeon.ENTRY, [], true, 100)
+	return run
+
+
+func _watch(check: Callable) -> void:
+	var run := _salt()
+	var game := run.game
+	if game.enemies.size() != 2:
+		check.call(false, "Zwei einzelne Wachposten im Salzstollen")
+		return
+	var archer := game.enemies[0]
+	var lancer := game.enemies[1]
+	game.hero_pos = Vector2(-1.3, 1.31)
+	lancer.pos = Vector2(-1.3, -4.5)
+	check.call(game.hero_pos.distance_to(archer.pos) < Encounter.ALERT_DISTANCE
+		and not game.room.clear(game.hero_pos, archer.pos), "Fels deckt nur gegen den Schützen")
+	run.advance(0.1)
+	check.call(not game.alert, "5,81 m bei Sicht und weniger als 5,8 m in Deckung sind sicher")
+	game.hero_pos.y = 1.3
+	run.advance(0.1)
+	check.call(game.alert and lancer.pos.y > -4.5 and game.warden == lancer.fighter
+		and archer.fighter.phase == Fighter.Phase.IDLE, "Bei genau 5,8 m bemerkt nur der Gratspieß den Pilger")
+	lancer.pos = game.hero_pos + Vector2.UP
+	run.advance(0.6)
+	check.call(game.parry(), "Der einzeln angelockte Spieß lässt sich parieren")
+	lancer.fighter.hp = 1
+	game.hold(Vector2.UP)
+	run.advance(0.5)
+	var after := game.hero_pos
+	run.advance(0.2)
+	check.call(lancer.fighter.hp == 0 and game.warden == archer.fighter and not game.attacking
+		and game.hero_pos == after and run.fighting(), "Dauerangriff läuft der wartenden Wache nicht nach")
+	run.attack(0)
+	run.advance(0.1)
+	check.call(game.attacking and game.hero_pos != after, "Ein Klick auf die verbliebene Wache bewegt die Figur")
+
+
+func _ranged_hits(check: Callable) -> void:
+	var run := _salt()
+	var game := run.game
+	if game.enemies.size() != 2:
+		return
+	var first := game.enemies[0]
+	var second := game.enemies[1]
+	game.hero_pos = Vector2(-5, 7)
+	first.pos = Vector2(2, 7)
+	second.pos = Vector2(7, 7)
+	run.skills.learn("ring")
+	run.skills.learn("fireball")
+	check.call(run.cast_spell("ring").is_empty(), "Flammenring ohne Gegner in der Nähe")
+	run.advance(0.2)
+	check.call(not game.alert and run.cast_spell("fireball").is_empty()
+		and not game.alert, "Leerer Ring und fliegender Feuerball lösen keinen Alarm aus")
+	run.advance(0.6)
+	run.advance(0.1)
+	check.call(game.alert and first.pos.x < 2 and second.pos == Vector2(7, 7),
+		"Ein Treffer jenseits von 5,8 m weckt nur das Opfer")
+
+	run = _salt()
+	game = run.game
+	game.hero_pos = Vector2(-5, 7)
+	game.enemies[0].pos = Vector2(1.1, 7)
+	game.enemies[1].pos = Vector2(1.1, 8.2)
+	run.skills.learn("fireball")
+	run.cast_spell("fireball")
+	run.advance(0.6)
+	run.advance(0.1)
+	check.call(game.enemies.all(func(foe): return foe.pos.x < 1.1 and foe.fighter.hp < foe.fighter.max_hp),
+		"Eine Explosion weckt auch das zweite getroffene Ziel außerhalb des Sichtradius")
 
 
 func _test_switch(check: Callable) -> void:

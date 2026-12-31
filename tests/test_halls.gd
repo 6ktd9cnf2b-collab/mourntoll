@@ -28,7 +28,35 @@ func run(check: Callable) -> void:
 					"Der Aufbau bei %s liegt in der Halle und sperrt den Weg" % block.get_center())
 		_entrance(run.plan, depth, check)
 	_crossings(check)
+	_salt_approaches(check)
 	await _camera(check)
+
+
+func _salt_approaches(check: Callable) -> void:
+	for seed_value in range(128) + [1873, 999898099]:
+		var run := Descent.new(seed_value)
+		run.depth = 1
+		for covered in [true, false]:
+			run.restore(Dungeon.ENTRY, [], true, 100)
+			var game := run.game
+			var posts := game.enemies
+			if posts.size() != 2:
+				check.call(false, "Im Salzstollen stehen beide Wachen gleichzeitig am Eingang")
+				return
+			run.advance(0.1)
+			var safe := not game.alert and posts.all(func(foe):
+				return not game.room.path(foe.pos, game.hero_pos).is_empty())
+			# Erst am mittleren Fels stehen bleiben, dann über seine Ecke hinausgehen.
+			var end := Vector2(-1.3, 0.4 if covered else -2.6)
+			var walking := run.move_to(end)
+			for tick in 120:
+				run.advance(1.0 / 60)
+				if game.route.is_empty():
+					break
+			check.call(safe and walking and game.hero_pos.is_equal_approx(end)
+				and game.alert and posts[0].waiting == covered and not posts[1].waiting
+				and game.room.clear(end, posts[0].pos) != covered,
+				"Seed %d im Salzstollen, gedeckter Zugang %s" % [seed_value, covered])
 
 
 func _crossings(check: Callable) -> void:

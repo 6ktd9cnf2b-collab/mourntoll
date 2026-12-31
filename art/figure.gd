@@ -34,6 +34,7 @@ const HEIGHTS := {
 }
 const ELBOW := Vector3(0.06, -0.15, -0.31)
 const GRIP := Vector3(0, -0.39, -0.27)
+const TURN_SPEED := 14.0
 
 var crest: MeshInstance3D
 var _calling := Calling.PILGRIM
@@ -382,9 +383,9 @@ func _prepare_next(delta: float, windup: float, recovery: float, dead: bool) -> 
 		_lead = move_toward(_lead, target, delta * 4.5)
 
 
-func face(direction: Vector3, delta: float, speed: float) -> void:
+func face(direction: Vector3, delta: float, angular_speed := TURN_SPEED) -> void:
 	direction.y = 0.0
-	if delta == 0.0 or speed == 0.0:
+	if delta == 0.0 or angular_speed == 0.0:
 		_remaining_turn = 0.0
 		_bank = 0.0
 		if not direction.is_zero_approx():
@@ -395,10 +396,11 @@ func face(direction: Vector3, delta: float, speed: float) -> void:
 		_remaining_turn = angle_difference(rotation.y, atan2(-direction.x, -direction.z))
 	elif _remaining_turn != 0.0:
 		# Beide Füße stehen nach zwei Nachstellschritten wieder fest.
-		speed = maxf(speed, PI / (2.0 * Gait.SETTLE))
-	if _remaining_turn != 0.0:
-		var turn := clampf(_remaining_turn, -speed * delta, speed * delta)
-		rotation.y += turn
+		angular_speed = maxf(angular_speed, PI / (2.0 * Gait.SETTLE))
+	if _remaining_turn != 0.0 or not is_zero_approx(rotation.x):
+		var limit := angular_speed * delta
+		var turn := clampf(_remaining_turn, -limit, limit)
+		rotation = Vector3(0, wrapf(rotation.y + turn, -PI, PI), 0)
 		_remaining_turn -= turn
 
 
@@ -461,7 +463,7 @@ func pose(delta: float, walking: bool, windup: float, recovery: float, dead: boo
 	var stride := _gait.move(self, delta, moving, distance, lift, fatigue, windup, recovery)
 	# Blick und Schultern führen die Kurve an. Der Saum schwingt außen nach.
 	var bend := clampf(_remaining_turn, -1.0, 1.0) if moving and windup < 0.0 else 0.0
-	_bank = move_toward(_bank, bend, delta * 14.0)
+	_bank = move_toward(_bank, bend, delta * TURN_SPEED)
 	if _cloak:
 		var swing := -0.118 - _gait.drive * 0.082 + stride * 0.036 + sin(_time * 3.0) * 0.05
 		_cloak.rotation.x = lerpf(swing - sprint * 0.42, 0.24, _fall)

@@ -32,10 +32,10 @@ func run(check: Callable) -> void:
 				figure.reset()
 				figure.equip(id, "")
 				_motion(figure, speed * DT, check)
+			figure.equip("", "")
 		else:
 			_transfer(figure, kind, check)
 		if kind in ["hero", "warden", "troll"]:
-			figure.equip("", "")
 			_turn(figure, speed * DT, check)
 		figure.free()
 
@@ -69,6 +69,13 @@ func _sole(foot: Node3D) -> PackedVector3Array:
 	return vertices
 
 
+func _clearance(foot: Transform3D, sole: PackedVector3Array) -> float:
+	var bottom := INF
+	for point in sole:
+		bottom = minf(bottom, (foot * point).y)
+	return bottom
+
+
 func _motion(f: Figure, distance: float, check: Callable) -> void:
 	var label := f.weapon_id if f.weapon_id else f.kind
 	var soles := [_sole(f._feet[0]), _sole(f._feet[1])]
@@ -91,9 +98,7 @@ func _motion(f: Figure, distance: float, check: Callable) -> void:
 			var low := current.origin - f._boots[i].global_position
 			knees_forward = knees_forward and high.cross(low).x < 0
 			flex = maxf(flex, high.angle_to(low))
-			var bottom := INF
-			for point: Vector3 in soles[i]:
-				bottom = minf(bottom, (current * point).y)
+			var bottom := _clearance(current, soles[i])
 			lowest = minf(lowest, bottom)
 			if moving and bottom <= 0.003 and planted[i]:
 				contacts[i] += 1
@@ -122,13 +127,11 @@ func _turn(f: Figure, distance: float, check: Callable) -> void:
 			var direction := Vector3.FORWARD if tick < 33 else Vector3.BACK
 			var before := [f._feet[0].global_transform, f._feet[1].global_transform]
 			f.position += direction * distance if moving else Vector3.ZERO
-			f.face(direction if moving else Vector3.ZERO, DT, 14.0)
+			f.face(direction if moving else Vector3.ZERO, DT)
 			f.pose(DT, moving, -1.0, -1.0, false, distance if moving else 0.0)
 			for i in 2:
 				var foot := f._feet[i].global_transform
-				var bottom := INF
-				for v: Vector3 in soles[i]:
-					bottom = minf(bottom, (foot * v).y)
+				var bottom := _clearance(foot, soles[i])
 				if tick >= 33 and planted[i] and bottom <= 0.003:
 					contacts += 1
 					var toe := Vector3(0, -0.068, -0.258)

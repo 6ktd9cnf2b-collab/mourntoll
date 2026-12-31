@@ -1512,8 +1512,11 @@ func _pose(figure: Figure, actor: Fighter, point: Vector2, rival: Vector2, delta
 	elif repositioning and figure.kind != "stag":
 		direction = hero.position - figure.position
 		direction.y = 0.0
-	var turn_speed := 14.0
-	if figure == hero and game.attacking and not defending and delta > 0.0:
+	var turn_speed := Figure.TURN_SPEED
+	if actor.hp == 0:
+		direction = Vector3.ZERO
+		turn_speed = 0.0
+	elif figure == hero and game.attacking and not defending and delta > 0.0:
 		# Selbst die halbe Drehung zum nächsten Gegner endet vor dem
 		# schnellsten Dolchkontakt. Bei einem Konter folgt der Blick dem Ziel.
 		if hero.chaining and actor.phase == Fighter.Phase.RECOVERY:

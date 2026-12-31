@@ -17,13 +17,18 @@ var _wide_stance := false
 var _ankles: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _frame := Transform3D.IDENTITY
 var _tracking := false
-var _supports := [Support.new(), Support.new()]
+var _supports: Array[Support] = [Support.new(), Support.new()]
 
 
 class Support:
 	var yaw := 0.0
 	var offset := Vector3.ZERO
 	var weight := 0.0
+
+	func reset() -> void:
+		yaw = 0.0
+		offset = Vector3.ZERO
+		weight = 0.0
 
 	func plant(previous: Vector3, target: Vector3, hip: Vector3, frame: Transform3D,
 			turn: float, delta: float, stop: float) -> Vector3:
@@ -32,19 +37,18 @@ class Support:
 			# kommt weiterhin vom Boden unter der Figur.
 			var anchor := frame * previous
 			anchor.y = SOLE
+			weight = 1.0
 			# Vor einem Überkreuzen der Beine oder Verdrehen des Knies abstoßen.
 			if anchor.x * hip.x > 0.0 and absf(yaw + turn) < 0.95 \
 					and Vector2(anchor.x - hip.x, anchor.z - hip.z).length() < 0.39:
 				offset = anchor - target
 				yaw += turn
-				weight = 1.0
 				return anchor
-			weight = 1.0
 		# Beim Abheben den Versatz weich in die normale Flugbahn zurückführen.
 		weight = minf(2.0 - stop, move_toward(weight, 0.0, delta / SETTLE))
 		if weight == 0.0:
-			yaw = 0.0
-			offset = Vector3.ZERO
+			reset()
+			return target
 		return target + offset * smoothstep(0.0, 1.0, weight) + Vector3.UP * 0.055 * sin(PI * weight)
 
 
@@ -54,7 +58,8 @@ func reset() -> void:
 	_resume = 1.0
 	_resting = false
 	_tracking = false
-	_supports = [Support.new(), Support.new()]
+	for support in _supports:
+		support.reset()
 	stepped = false
 	drive = 0.0
 
@@ -112,20 +117,9 @@ func move(f, delta: float, walking: bool, distance: float, lift: float, fatigue:
 		var travel := (_steps - previous_steps) * length
 		left = _blend(_ankles[0], left, travel)
 		right = _blend(_ankles[1], right, travel)
-	var track: bool = _stop < 2.0 and delta > 0.0 and f._fall == 0.0 and f.sprint == 0.0 \
-		and f.shuffle.is_zero_approx()
-	if track and _tracking:
-		var turn: float = f.basis.z.signed_angle_to(_frame.basis.z, Vector3.UP)
-		if not is_zero_approx(turn) or _supports[0].weight > 0.0 or _supports[1].weight > 0.0:
-			var relative: Transform3D = f.transform.affine_inverse() * _frame
-			left = _supports[0].plant(_ankles[0], left, f._legs[0].position, relative, turn, delta, _stop)
-			right = _supports[1].plant(_ankles[1], right, f._legs[1].position, relative, turn, delta, _stop)
-	elif _tracking:
-		_supports = [Support.new(), Support.new()]
-	_tracking = track
-	_frame = f.transform
-	_ankles[0] = left
-	_ankles[1] = right
+	_plant_feet(f, left, right, delta)
+	left = _ankles[0]
+	right = _ankles[1]
 	hips.y = minf(hips.y, minf(_limit(f, 0, left, hips), _limit(f, 1, right, hips)))
 	_bend(f, 0, left, hips)
 	_bend(f, 1, right, hips)
@@ -142,6 +136,25 @@ func move(f, delta: float, walking: bool, distance: float, lift: float, fatigue:
 	f._hips.rotation = Vector3(f._fall * PI / 2.0, spin, 0.0)
 	# Die Waffenhand schwingt mit dem gegenüberliegenden Bein nach vorn.
 	return sin(PI * (0.24 - _steps)) * drive * (0.2 if f.kind == "cantor" else 1.0)
+
+
+func _plant_feet(f, left: Vector3, right: Vector3, delta: float) -> void:
+	var track: bool = _stop < 2.0 and delta > 0.0 and f._fall == 0.0 and f.sprint == 0.0 \
+		and f.shuffle.is_zero_approx()
+	if track and _tracking:
+		var turn: float = f.basis.z.signed_angle_to(_frame.basis.z, Vector3.UP)
+		if not is_zero_approx(turn) or _supports[0].weight > 0.0 or _supports[1].weight > 0.0:
+			var relative: Transform3D = f.transform.affine_inverse() * _frame
+			left = _supports[0].plant(_ankles[0], left, f._legs[0].position, relative, turn, delta, _stop)
+			right = _supports[1].plant(_ankles[1], right, f._legs[1].position, relative, turn, delta, _stop)
+	elif _tracking:
+		for support in _supports:
+			support.reset()
+	_tracking = track
+	if track:
+		_frame = f.transform
+	_ankles[0] = left
+	_ankles[1] = right
 
 
 func _advance(f, delta: float, walking: bool, distance: float, lift: float, fatigue: float) -> float:

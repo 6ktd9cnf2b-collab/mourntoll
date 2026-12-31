@@ -328,6 +328,21 @@ Versatz von Absatz oder Spitze zwischen zwei aufeinanderfolgenden Bildern
 mit Bodenkontakt von 213,3 auf 1,94 mm. Als Kontakt gelten höchstens 3 mm
 Bodenabstand. Die Messung gilt für ebenen Boden und gleichbleibende Richtung.
 
+Beim Abbiegen folgt der Pilger dem neuen Weg sofort. Blick und Schultern
+leiten die Drehung ein, der Mantel schwingt nach. Der Standfuß bleibt
+am Boden, bis er sich abstößt. Bei einer engen Kehre hebt er früher ab,
+damit sich die Beine nicht kreuzen. Ein Spurt oder eine Parade richtet
+den Pilger sofort aus.
+
+Für den Vergleich bog der Pilger mit der Startklinge bei 5,2 m/s nach
+27 bis 53 Physikschritten auf ebenem Boden um 90° nach rechts ab.
+In zwölf der 27 Läufe hatte derselbe Fuß unmittelbar vor und nach dem
+Richtungswechsel Bodenkontakt. Sein Knöchel sprang vorher um bis zu
+50,1 cm, danach um weniger als 1 mm. Bei 60 Hz verteilt sich die Drehung
+auf sieben Schritte der Simulation. Der [Szenentest](../tests/test_motion.gd)
+prüft auch Anhalten und Ausholen in der Kehre. Der [Schritttest](../tests/test_gait.gd)
+prüft die Stiefelspitzen von Pilger, Glockenhüter und Steintroll.
+
 Das Modell des Glockenhüters bleibt vorerst außerhalb der Karte. Beim
 [Hammerschlag](../art/hammer.gd) holt er über Kopf aus, der Erzgießer
 weiter seitlich. Steht der Pilger nah, führen beide

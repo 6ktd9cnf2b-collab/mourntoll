@@ -217,7 +217,7 @@ func _foundations(room: Room) -> void:
 			_wall_base(rect)
 		blocks.append(Vector4(rect.get_center().x, rect.get_center().y, rect.size.x * 0.5, rect.size.y * 0.5))
 	if not rubble.transforms.is_empty():
-		rubble.build(self, Outcrop.mesh(), _masonry)
+		rubble.build(self, Models.mesh(Mine.MINING, "Rock"), _masonry)
 	while blocks.size() < 3:
 		blocks.append(Vector4(30, 30, 0, 0))
 	_masonry.set_shader_parameter("blocks", blocks)
@@ -269,13 +269,13 @@ func _obstacle_models(room: Room) -> void:
 		elif landmark:
 			match _depth:
 				0: Tomb.sarcophagus(self, pivot)
-				SALT: Mine.cart(self, pivot)
+				SALT: Mine.cart(self, pivot, rect.size.x / 1.5)
 				FOUNDRY: Foundry.pour(self, pivot)
 		else:
 			_pillar(rect.get_center())
 		var group := _obstacle(rect)
 		if _depth == SALT and not landmark:
-			group.multimesh.mesh = Outcrop.mesh()
+			group.multimesh.mesh = Models.mesh(Mine.MINING, "Rock")
 			group.set_instance_shader_parameter("ashlar", false)
 		if landmark:
 			group.name = ["Sarcophagus", "Minecart", "Ladle"][_depth]
@@ -522,12 +522,10 @@ func _mine_track(room: Room) -> void:
 		var base := Vector3(start.x, 0, start.y)
 		for i in ceili(length / 0.56):
 			var cross := base + frame.z * (0.18 + i * 0.56)
-			_stone(cross, Vector3(1.06, 0.006, 0.16), Color("8c603f"),
-				frame * Basis(Vector3.UP, _rng.randf_range(-0.05, 0.05)))
+			_model(Mine.MINING, "Sleeper", cross, frame * Basis(Vector3.UP, _rng.randf_range(-0.05, 0.05)))
 		for side: int in [-1, 1]:
-			var rail := base + frame * Vector3(0.33 * side, 0.007, length * 0.5)
-			_stone(rail, Vector3(0.105, 0.006, length), IRON, frame)
-			_stone(rail + Vector3.UP * 0.005, Vector3(0.048, 0.004, length), Color("aaa597"), frame)
+			var rail := base + frame * Vector3(0.33 * side, 0, length * 0.5)
+			_model(Mine.MINING, "Rail", rail, frame * Basis.from_scale(Vector3(1, 1, length)))
 		start = finish
 
 
@@ -547,6 +545,7 @@ func _inlay(origin: Vector2) -> void:
 
 # Flache Einlagen bleiben unter den Markierungen für Bewegung und Angriff.
 func _salt_veins(room: Room) -> void:
+	var salt := Architecture.Parts.new()
 	for block in room.pillars:
 		for i in 7:
 			var angle := TAU * i / 7.0
@@ -557,11 +556,13 @@ func _salt_veins(room: Room) -> void:
 				if not _area.has_point(finish) or absf(finish.y) < 0.5:
 					break
 				var mid := (start + finish) * 0.5
-				_box(Vector3(mid.x, 0, mid.y), Vector3(start.distance_to(finish), 0.004, 0.06 - j * 0.006),
-					ICE.darkened(0.32), -angle)
+				var scale := Basis.from_scale(Vector3(start.distance_to(finish), 1, 0.06 - j * 0.006))
+				var frame := Basis(Vector3.UP, -angle) * scale
+				salt.add(Transform3D(frame, Vector3(mid.x, 0, mid.y)), ICE.darkened(0.32))
 				start = finish
-	if not _boxes.is_empty():
-		var veins := _batch()
+	if not salt.transforms.is_empty():
+		var veins := salt.build(self, Models.mesh(Mine.MINING, "Vein"), _masonry)
+		veins.set_instance_shader_parameter("carved", true)
 		veins.name = "SaltVeins"
 		veins.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -695,7 +696,7 @@ func _foreground(start: Vector3, frame: Basis, width: int) -> void:
 			var size := Vector3(span, h, _rng.randf_range(0.74, 1.6))
 			var tint := TRIM.darkened(_rng.randf_range(0.1, 0.7))
 			rocks.add(Transform3D(frame * Outcrop.cut(_rng, size), p), tint)
-		rocks.build(self, Outcrop.mesh(), _masonry)
+		rocks.build(self, Models.mesh(Mine.MINING, "Rock"), _masonry)
 	elif _depth == FOUNDRY:
 		# Hinter der Brüstung ist der Höhenunterschied zum flüssigen Erz sichtbar.
 		var center := start + frame.x * width * 0.5
@@ -797,7 +798,7 @@ func _salt_stack(base: Vector3) -> void:
 		var p := base + offset + Vector3.UP * (rise * 0.5 + 0.7)
 		var size := Vector3(0.57, rise, 0.58)
 		var tint := Color("658884").lightened(_rng.randf_range(0.0, 0.42))
-		_stone(p, Vector3.ONE, tint, Outcrop.cut(_rng, size))
+		_model(Mine.MINING, "Crystal", p, Outcrop.cut(_rng, size), tint)
 
 
 func _crucible(base: Vector3) -> void:

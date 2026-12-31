@@ -47,11 +47,14 @@ func _deposits(check: Callable) -> void:
 	var closed := not points.is_empty()
 	var unit := AABB(-Vector3.ONE * 0.501, Vector3.ONE * 1.002)
 	var edges := {}
-	for i in points.size():
-		closed = closed and unit.has_point(points[i]) and normals[i].dot(points[i]) > 0
-		var target := points[i - 2 if i % 3 == 2 else i + 1]
-		if not edges.erase([target, points[i]]):
-			edges[[points[i], target]] = true
+	var indices: PackedInt32Array = surface[Mesh.ARRAY_INDEX]
+	closed = closed and not indices.is_empty()
+	for i in indices.size():
+		var origin := points[indices[i]]
+		closed = closed and unit.has_point(origin) and normals[indices[i]].dot(origin) > 0
+		var target := points[indices[i - 2 if i % 3 == 2 else i + 1]]
+		if not edges.erase([target, origin]):
+			edges[[origin, target]] = true
 	check.call(closed and edges.is_empty(),
 		"Die Bruchflächen schließen den Fels, zeigen nach außen und halten das Maß des Sockels ein")
 	wall.free()

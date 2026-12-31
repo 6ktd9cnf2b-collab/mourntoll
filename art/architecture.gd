@@ -61,7 +61,7 @@ func build(length: int) -> void:
 		shaft.height = 1.0
 		_profiles.build(_room, shaft, _room._masonry)
 	if not _rocks.transforms.is_empty():
-		_rocks.build(_room, Outcrop.mesh(), _room._masonry)
+		_rocks.build(_room, _room.Models.mesh(_room.Mine.MINING, "Rock"), _room._masonry)
 
 
 func _block(at: Vector3, size: Vector3, tint: Color, tilt := 0.0) -> void:
@@ -143,7 +143,8 @@ func _tunnel(length: int) -> void:
 		for j in _rng.randi_range(2, 6):
 			var foot := Vector3(x + _rng.randf_range(-0.16, 0.16), _rng.randf_range(0.32, 1.28), -0.42)
 			var size := Vector3(0.67, _rng.randf_range(0.42, 0.99), 0.95)
-			_rocks.add(_wall * Transform3D(Outcrop.cut(_rng, size), foot), Color("98aaa4"))
+			_room._model(_room.Mine.MINING, "Crystal", _wall * foot,
+				_wall.basis * Outcrop.cut(_rng, size), Color("baccce"))
 	var bays := roundi(length / 3.8)
 	for i in bays:
 		_support((i + 0.5) * length / bays, float(length) / bays)
@@ -156,7 +157,9 @@ func _support(x: float, span: float) -> void:
 	_block(top, Vector3(span - 0.07, 0.32, 0.42), OAK)
 	for i in 4:
 		var plank := top + Vector3(0, -0.25 * i - 0.27, -0.39)
-		_block(plank, Vector3(span - 0.43, 0.21, 0.08), OAK.darkened(_rng.randf_range(0.18, 0.46)))
+		var scale := Basis.from_scale(Vector3(1.39, span - 0.43, 1.9))
+		_room._model(_room.Mine.MINING, "Plank", _wall * plank,
+			_wall.basis * Basis(Vector3.BACK, PI / 2) * scale, Color.WHITE.darkened(_rng.randf_range(0.18, 0.46)))
 	for side: int in [-1, 1]:
 		var post := top + Vector3.RIGHT * side * half
 		var angle := -side * _rng.randf_range(0.016, 0.06)

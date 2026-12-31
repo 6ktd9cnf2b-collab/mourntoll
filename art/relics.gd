@@ -2,10 +2,8 @@ extends RefCounted
 
 const Room = preload("res://game/room.gd")
 const BURIAL = preload("res://art/burial.glb")
-const OAK := Color("966342")
 const IRON := Color("544f4a")
 const BRONZE := Color("bb864d")
-const STEEL := Color("a39c90")
 const ASH := Color("c3ad83")
 
 
@@ -33,24 +31,6 @@ static func arrange(f, room: Room, depth: int, seed_value: int) -> void:
 				0: _votive(f, site, side == primary, rng)
 				1: _pit(f, site, side == primary, rng)
 				2: _smithy(f, site, side == primary, rng)
-
-
-static func _part(f, site: Transform3D, at: Vector3, size: Vector3, color: Color,
-		basis := Basis.IDENTITY) -> void:
-	f._stone(site * at, size, color, site.basis * basis)
-
-
-# Der Mantel eines Gefäßes besteht aus geneigten Segmenten. Die Unterkante
-# liegt an der Oberkante des vorherigen Rings, auch am Bauch der Urnen.
-static func _ring(f, site: Transform3D, low: float, high: float, base: float, rim: float,
-		color: Color, sides := 10) -> void:
-	var tilt := atan2(rim - base, high - low)
-	var length := Vector2(rim - base, high - low).length()
-	var width := 2.0 * maxf(base, rim) * tan(PI / sides)
-	for i in sides:
-		var turn := Basis(Vector3.UP, i * TAU / sides)
-		var center := turn * Vector3(0, (high + low) * 0.5, (rim + base) * 0.5)
-		_part(f, site, center, Vector3(width, length, 0.019), color, turn * Basis(Vector3.RIGHT, tilt))
 
 
 static func _votive(f, site: Transform3D, altar: bool, rng: RandomNumberGenerator) -> void:
@@ -89,31 +69,21 @@ static func _candles(f, site: Transform3D, rng: RandomNumberGenerator, count: in
 
 static func _pit(f, site: Transform3D, winch: bool, rng: RandomNumberGenerator) -> void:
 	if winch:
-		# Über der Welle läuft das Seil aus. Die Kurbel hängt an der Stirnseite.
-		for side: int in [-1, 1]:
-			var post := Vector3(0.36 * side, 0.41, 0)
-			_part(f, site, post, Vector3(0.11, 0.82, 0.2), OAK)
-			_part(f, site, post + Vector3.UP * 0.28, Vector3(0.137, 0.17, 0.229), IRON)
-		_part(f, site, Vector3(0, 0.68, 0), Vector3(1.05, 0.092, 0.092), STEEL)
-		var spindle := site.translated_local(Vector3.UP * 0.68).rotated_local(Vector3.BACK, PI / 2)
-		for i in range(-5, 6):
-			_ring(f, spindle, i * 0.049 - 0.022, i * 0.049 + 0.022, 0.106, 0.107,
-				ASH.darkened(0.04 * absi(i)), 8)
-		_part(f, site, Vector3(0.15, 0.33, 0.109), Vector3(0.031, 0.67, 0.032), ASH)
-		_part(f, site, Vector3(0.49, 0.54, 0), Vector3(0.065, 0.36, 0.068), BRONZE)
-		_part(f, site, Vector3(0.59, 0.39, 0), Vector3(0.26, 0.065, 0.069), OAK)
+		f._model(f.Mine.MINING, "Winch", site.origin, site.basis)
 	else:
 		for i in 4:
 			var height := rng.randf_range(0.81, 1.16)
 			var plank := Vector3(0.164 * i - 0.29, height * 0.49, 0)
 			var lean := Basis(Vector3.RIGHT, -0.22 / height) * Basis(Vector3.BACK, -0.1)
-			_part(f, site, plank, Vector3(0.151, height, 0.042), OAK.lightened(i * 0.047), lean)
+			var frame := site.basis * lean * Basis.from_scale(Vector3(1, height, 1))
+			f._model(f.Mine.MINING, "Plank", site * plank, frame, Color.WHITE.darkened(i * 0.06))
 		_cask(f, site.translated_local(Vector3(0.55, 0, 0)))
 	_cask(f, site.translated_local(Vector3(-0.68, 0, 0)))
 	for i in 5:
 		var splinter := Vector3(rng.randf_range(-0.68, 0.61), 0.007 + i * 0.002, rng.randf_range(0.32, 0.76))
-		_part(f, site, splinter, Vector3(rng.randf_range(0.12, 0.55), 0.012, 0.053), OAK,
-			Basis(Vector3.UP, rng.randf_range(-0.9, 0.9)))
+		var size := Basis.from_scale(Vector3(rng.randf_range(0.12, 0.55), 1, 1))
+		var frame := site.basis * Basis(Vector3.UP, rng.randf_range(-0.9, 0.9))
+		f._model(f.Mine.MINING, "Splinter", site * splinter, frame * size)
 
 
 static func _cask(f, site: Transform3D) -> void:

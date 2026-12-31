@@ -6,6 +6,7 @@ const Descent = preload("res://game/descent.gd")
 
 
 func run(check: Callable) -> void:
+	_mining(check)
 	_burial(check)
 	_wells(check)
 	_bells(check)
@@ -169,4 +170,37 @@ func _burial(check: Callable) -> void:
 		check.call(group.get_children().any(func(node):
 			return node is MultiMeshInstance3D and node.multimesh.mesh == mesh and node.material_override == crypt._cover),
 			"Beigaben und Sarg blenden gemeinsam aus, auch " + part)
+	crypt.free()
+
+
+class WheelProbe extends Crypt:
+	var wheels: Array[Transform3D] = []
+
+	func _model(source: PackedScene, part: StringName, at: Vector3,
+			frame := Basis.IDENTITY, tint := Color.WHITE) -> void:
+		if part == &"Wheel":
+			wheels.append(Transform3D(frame, at))
+		super._model(source, part, at, frame, tint)
+
+
+func _mining(check: Callable) -> void:
+	var source := _library("mining", ["Cart", "Wheel", "Rock", "Crystal", "Vein", "Rail",
+		"Sleeper", "Winch", "Pickaxe", "Plank", "Splinter"], check)
+	if not source:
+		return
+	var crypt := WheelProbe.new()
+	for seed_value in [13, 42, 1873, 1874]:
+		crypt.wheels.clear()
+		var room := Crypt.Room.new(seed_value % 4, [], 1)
+		crypt.build(room, seed_value, Vector2.INF, false, 1)
+		var cart := crypt.get_node("Minecart")
+		var track := crypt._landmark(room).get_center()
+		for wheel in crypt.wheels:
+			var at: Transform3D = cart.transform * wheel
+			var offset := absf(at.origin.z - track.y)
+			check.call(is_equal_approx(at.basis.x.length(), at.basis.y.length()) and
+				is_equal_approx(offset, cart.scale.z * 0.5) and is_equal_approx(at.origin.y - 0.266, 0.464),
+				"Auf jeder Felsinsel steht das runde Rad auf der Schiene")
+		check.call(crypt.wheels.size() == 4, "Vier Räder unter der Lore")
+	check.call(Models.mesh(source, "Rail").get_aabb().end.y < 0.02, "Gleise liegen unter den Warnzeichen")
 	crypt.free()

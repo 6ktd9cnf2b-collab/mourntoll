@@ -36,9 +36,12 @@ func _init(value: int, depth := 0, generator := VERSION, region := "") -> void:
 		# Im Bruch knickt der Hauptweg ab. Im Frostchor liegen Eingang und
 		# Ausgang auf einer Achse. Die Richtung der Abzweigung wechselt.
 		var turn := Vector2i(forward.y, -forward.x) * (1 if rng.randi() % 2 else -1)
-		var winding := expedition == Expedition.FEN
-		cells = [Vector2i.ZERO, forward, forward + (turn if winding else forward),
-			forward + (forward if winding else turn)]
+		var exit := forward if expedition == Expedition.FROST else turn
+		var shrine := forward if expedition == Expedition.FEN else turn
+		if expedition == Expedition.GROVE:
+			# Die beiden Äste des Waldpfads liegen einander gegenüber.
+			shrine = -turn
+		cells = [Vector2i.ZERO, forward, forward + exit, forward + shrine]
 		variants = [ENTRY, HUB, EXIT, CACHE]
 		return
 	for i in ATTEMPTS:

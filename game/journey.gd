@@ -36,8 +36,14 @@ func choose_calling(id: String) -> bool:
 	return true
 
 
+func grove_open() -> bool:
+	return Dungeon.Expedition.FEN in freed and Dungeon.Expedition.FROST in freed
+
+
 func explore(region: String) -> bool:
 	if run or region not in Dungeon.Expedition.IDS:
+		return false
+	if region == Dungeon.Expedition.GROVE and not grove_open():
 		return false
 	_start(Dungeon.VERSION, region)
 	return true

@@ -8,7 +8,7 @@ const Inventory = preload("res://game/inventory.gd")
 const Journey = preload("res://game/journey.gd")
 const Loot = preload("res://game/loot.gd")
 const Skills = preload("res://game/skills.gd")
-const VERSION := 7
+const VERSION := 8
 const MAX_GROUND := 64
 const ROOMS := ["entry", "junction", "shaft", "tomb", "chamber"]
 
@@ -92,6 +92,8 @@ static func decode(source: Variant) -> Journey:
 				return null
 			if region not in Dungeon.Expedition.IDS or region in trip.freed:
 				return null
+			if region == Dungeon.Expedition.GROVE and (data.version < 8 or not trip.grove_open()):
+				return null
 			trip.freed.append(region)
 	trip.spoke = data.spoke
 	trip.inventory.gold = int(data.gold)
@@ -162,7 +164,10 @@ static func _restore_level(trip: Journey, level: Variant, version: int) -> bool:
 		depth = int(level.depth)
 		floors = level.floors
 	if level.has("expedition"):
-		trip.explore(level.expedition)
+		if version < 8 and level.expedition == Dungeon.Expedition.GROVE:
+			return false
+		if not trip.explore(level.expedition):
+			return false
 	else:
 		trip.depart(int(level.generator))
 	var run := trip.run

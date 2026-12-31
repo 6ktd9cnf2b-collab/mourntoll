@@ -12,6 +12,7 @@ const Wardrobe = preload("res://art/wardrobe.gd")
 const Anatomy = preload("res://art/anatomy.gd")
 const Collapse = preload("res://art/collapse.gd")
 const Bestiary = preload("res://art/bestiary.gd")
+const Moth = preload("res://art/moth.gd")
 const Guardian = preload("res://art/guardian.gd")
 const Gait = preload("res://art/gait.gd")
 const Fighter = preload("res://game/fighter.gd")
@@ -36,7 +37,7 @@ const HEIGHTS := {
 	"hero": 1.89, "warden": 2.31, "archer": 2.03, "lancer": 2.44,
 	"cantor": 2.40, "stalker": 2.03, "hound": 1.25, "boss": 3.04,
 	"skeleton_sword": 1.92, "skeleton_axe": 1.98, "skeleton_pike": 1.95,
-	"gnome": 1.36, "troll": 2.73, "vampire": 2.18, "stag": 3.64, "owl": 2.71,
+	"gnome": 1.36, "troll": 2.73, "vampire": 2.18, "stag": 3.64, "owl": 2.71, "moth": 2.64,
 }
 const ELBOW := Vector3(0.06, -0.15, -0.31)
 const GRIP := Vector3(0, -0.39, -0.27)
@@ -90,6 +91,7 @@ var _jaw: Node3D
 var _tail: Node3D
 var _time := 0.0
 var _guardian: Guardian
+var _moth: Moth
 var _gait := Gait.new()
 var target_distance := INF
 var _windup := -1.0
@@ -106,6 +108,8 @@ func _init(is_warden: bool, enemy_kind := "warden", grouped := false) -> void:
 	add_child(_hips)
 	if kind == "hound":
 		_hound()
+	elif kind == "moth":
+		_moth = Moth.new(self)
 	elif kind in ["stag", "owl"]:
 		_guardian = Guardian.new(self)
 	elif kind in Bestiary.ROLES:
@@ -404,6 +408,9 @@ func pose(delta: float, walking: bool, windup: float, recovery: float, dead: boo
 	var fatigue := (1.0 - smoothstep(0.16, 0.92, recovery)) if recovery >= 0.0 else strike
 	lift *= 1.0 - _relax
 	fatigue *= 1.0 - _relax
+	if _moth:
+		_moth.pose(self, delta, moving, lift, fatigue)
+		return
 	if _guardian:
 		_guardian.pose(self, delta, moving, distance, lift, fatigue)
 		return

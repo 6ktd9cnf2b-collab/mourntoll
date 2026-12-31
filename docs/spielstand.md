@@ -58,7 +58,7 @@ passende Spielfassung. **Ohne Speichern spielen** lässt die Dateien unberührt.
 
 ## Datenformat
 
-[Version 7](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
+[Version 8](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
 (`pilgrim`, `sentinel` oder `ranger`). Spielstände bis Version 4 führen
 den Pilger fort. Die Klassenfähigkeit und die maximale Lebenszahl müssen
 zur Klasse passen. `quest` bezeichnet den Auftrag (`find_bell`). `completed` hält den Sieg
@@ -69,8 +69,10 @@ speichert Vorlage, Zusatz und Bonus sowie
 Ausrüstungsplatz oder Rasterposition. Kampfwerte werden daraus berechnet.
 
 Die Liste `freed` hält fest, welche Hüter nach einem Sieg ins Dorf
-zurückgefunden haben. Sie enthält höchstens einmal `fen` und einmal
-`frost`. Ohne erste Heimkehr bleibt sie leer. Spielstände der Versionen
+zurückgefunden haben. Jeder Pfad darf nur einmal vorkommen. Seit Version 7
+sind `fen` und `frost` in beliebiger Reihenfolge erlaubt. Ab Version 8
+darf `grove` folgen, sobald beide anderen Einträge vorhanden sind.
+Ohne erste Heimkehr bleibt die Liste leer. Spielstände der Versionen
 1 bis 6 beginnen mit einer leeren Liste. Ist in Version 6 ein Sieg
 noch vor der Rückfahrt gespeichert, zählt er bei der Heimkehr.
 
@@ -86,7 +88,9 @@ dritten Ebene betreten. Bis zum Sieg muss die Figur nach Betreten der
 Kammer dort bleiben.
 
 Nur auf [Nebenpfaden](ebenen.md#nebenpfade) enthält `level.expedition`
-ab Version 6 den Wert `fen` oder `frost`. Dort gibt es eine Ebene mit
+ab Version 6 den Wert `fen` oder `frost`. Ab Version 8 ist auch `grove`
+möglich, wenn `freed` bereits `fen` und `frost` enthält. Jeder Nebenpfad
+hat genau eine Ebene mit
 Generator 3 und Tiefe 0. Die Glockenkammer ist ausgeschlossen. Ist der
 Schrein besucht und seine Wache besiegt, gilt der Schutz bis zur Rückkehr.
 Ein geladener Kampf beginnt vor der ersten Fallenwarnung. Version 5

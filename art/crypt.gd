@@ -2,6 +2,7 @@ extends Node3D
 
 const Room = preload("res://game/room.gd")
 const Hall = preload("res://game/hall.gd")
+const Nightwood = preload("res://art/nightwood.gd")
 const Wilderness = preload("res://art/wilderness.gd")
 const Gallery = preload("res://art/gallery.gd")
 const Figure = preload("res://art/figure.gd")
@@ -113,7 +114,7 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 	if _hall and not _hall.expedition.is_empty():
 		_treads.assign(_hall.treads)
 		_foundations(room)
-		_land = Wilderness.new()
+		_land = Nightwood.new() if _hall.expedition == Hall.Expedition.GROVE else Wilderness.new()
 		add_child(_land)
 		_land.build(self, room, room_seed, is_exit)
 		return

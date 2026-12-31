@@ -63,6 +63,7 @@ var _shock := 0.0
 var threat := WarningArea.new()
 var volley := WarningArea.new()
 var eruption := WarningArea.new()
+var crossing := WarningArea.new()
 var bursts := preload("res://art/battle_effects.gd").new()
 var props := preload("res://art/breakables.gd").new()
 @onready var effect := _mark(1.0, Color("ffe6a5"))
@@ -78,7 +79,8 @@ func _ready() -> void:
 	hero.footfall.connect(func(): sound.play(&"step", game.hero_pos))
 	warden.name = "Warden"
 	eruption.name = "Eruption"
-	for node in [village, hero, warden, sound, menu, threat, volley, eruption, bursts, props]:
+	crossing.name = "Crossing"
+	for node in [village, hero, warden, sound, menu, threat, volley, eruption, crossing, bursts, props]:
 		add_child(node)
 	$HUD.add_child(callings)
 	callings.visibility_changed.connect(_pause)
@@ -115,6 +117,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_resize)
 	menu.new_game.connect(_new_game)
 	menu.resume_game.connect(_continue)
+	menu.enter_grove.connect(_enter_grove)
 	_show_village()
 	$HUD.hide()
 	_resume = store.read()
@@ -209,6 +212,14 @@ func _show_village() -> void:
 	_update_view(0.0)
 
 
+func _enter_grove() -> void:
+	if not menu.visible or not journey.explore(Dungeon.Expedition.GROVE):
+		return
+	menu.close()
+	_start()
+	_save()
+
+
 func _town_step(delta: float) -> void:
 	game.advance(delta)
 	if not game.route.is_empty() or not _target.is_finite():
@@ -230,7 +241,8 @@ func _town_step(delta: float) -> void:
 			menu.visit(mill, journey.completed, region in journey.freed)
 		Village.RESIDENT:
 			journey.spoke = true
-			menu.talk(journey.returned, journey.completed)
+			menu.talk(journey.returned, journey.completed, journey.grove_open(),
+				Dungeon.Expedition.GROVE in journey.freed)
 			_save()
 		Village.SMITH, Village.MERCHANT:
 			shop.open(journey.inventory, 0 if destination == Village.SMITH else 1)
@@ -265,6 +277,14 @@ func _start() -> void:
 
 func _erupt(hazard: Descent.Hazard) -> void:
 	sound.play(&"heavy", (hazard.start + hazard.end) * 0.5)
+	if hazard.cross:
+		for i in 18:
+			var p := hazard.start.lerp(hazard.end, i / 17.0)
+			var q := hazard.across_start.lerp(hazard.across_end, i / 17.0)
+			for point: Vector2 in [p, q]:
+				if game.room.walkable(point):
+					bursts.add("pollen", _world(point), Vector3.ZERO, 0.77)
+		return
 	for i in 16:
 		var at := hazard.start.lerp(hazard.end, i / 15.0)
 		var ray := Vector2.from_angle(2.4 * i) * (0.25 + 0.66 * (i % 5) / 4.0)
@@ -276,6 +296,13 @@ func _erupt(hazard: Descent.Hazard) -> void:
 func _guardian_impact(foe: Enemy) -> void:
 	var ice := foe.kind == "owl"
 	sound.play(&"heavy", foe.center)
+	if foe.kind == "moth":
+		for center: Vector2 in [foe.center, foe.end]:
+			for i in 12:
+				var p := center + Vector2.from_angle(i * TAU / 12) * foe.radius
+				if game.room.walkable(p):
+					bursts.add("pollen", _world(p), Vector3.ZERO, 0.71)
+		return
 	if not ice:
 		bursts.add("dust", _world(foe.pos), Vector3.ZERO, 0.41)
 	var count := 11 if foe.line else 20
@@ -317,7 +344,12 @@ func _enter_room() -> void:
 	volley.fit_floor(game.room.hall, halo.mesh, goal.mesh)
 	if not plan.expedition.is_empty():
 		eruption.fit_floor(game.room.hall, halo.mesh, goal.mesh)
-		eruption.tint(Color("63ddba") if plan.expedition == Dungeon.Expedition.FEN else Color("9587ff"))
+		if plan.expedition == Dungeon.Expedition.GROVE:
+			crossing.fit_floor(game.room.hall, halo.mesh, goal.mesh)
+			eruption.tint(Color("ffb64e"))
+			crossing.tint(Color("ffb64e"))
+		else:
+			eruption.tint(Color("63ddba") if plan.expedition == Dungeon.Expedition.FEN else Color("9587ff"))
 	_pulse = 0
 	_follow_weight = 0.55 if descent.guarded() else 0.28
 	hero.reset()
@@ -382,7 +414,7 @@ func _buried(foe: Enemy) -> float:
 func _add_figures() -> void:
 	while _figures.size() < game.enemies.size():
 		var foe := game.enemies[_figures.size()]
-		if foe.kind in ["stag", "owl"]:
+		if foe.kind in ["stag", "owl", "moth"]:
 			foe.struck.connect(_guardian_impact)
 		var figure := Figure.new(true, foe.kind, game.horde)
 		figure.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_ON
@@ -411,7 +443,10 @@ func _end_run() -> void:
 	match freed:
 		Dungeon.Expedition.FEN: $HUD.notice("Der Moorhirsch ist frei. Schau am Mühlensteg vorbei.", 4400)
 		Dungeon.Expedition.FROST: $HUD.notice("Der Eisuhu ist frei. Er wartet im Totengarten.", 4400)
+		Dungeon.Expedition.GROVE: $HUD.notice("Der Nachtpfau begleitet jetzt Odo.", 4400)
 		_: $HUD.notice("Zurück im Dorf. Deine Funde sind gesichert.")
+	if freed in [Dungeon.Expedition.FEN, Dungeon.Expedition.FROST] and journey.grove_open():
+		$HUD.notice("Beide Hüter sind frei. Sprich mit Odo über den Nachtwald.", 4800)
 	_save()
 
 
@@ -951,9 +986,12 @@ func _update_marks() -> void:
 		if goal.position.y > 0.04:
 			goal.position.y += 0.1
 	eruption.visible = descent != null and not descent.finished() and descent.hazard != null and descent.hazard.warning
+	crossing.visible = eruption.visible and descent.hazard.cross
 	if eruption.visible:
 		var trap := descent.hazard
 		eruption.update_area(trap.start, trap.radius, 0, trap.line, trap.end, trap.progress, 0)
+		if trap.cross:
+			crossing.update_area(trap.across_start, trap.radius, 0, true, trap.across_end, trap.progress, 0)
 	var active: Enemy
 	volley.hide()
 	if descent and not descent.finished():
@@ -974,5 +1012,8 @@ func _update_marks() -> void:
 	threat.visible = active != null
 	if active:
 		var floor_y := maxf(_world(active.center).y, hero.position.y)
+		if active.kind == "moth":
+			volley.show()
+			volley.update_area(active.end, active.radius, 0, false, active.end, active.fighter.progress(), floor_y)
 		threat.update_area(active.center, active.radius, active.inner, active.line, active.end,
 			active.fighter.progress(), floor_y)

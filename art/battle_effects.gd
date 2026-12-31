@@ -78,8 +78,9 @@ func impact(kind: String, origin: Vector3, direction: Vector3, killed: bool) -> 
 	if not killed or kind.begins_with("skeleton"):
 		add("shards", origin, direction, 0.31)
 		return
-	if kind in ["stag", "owl"]:
-		add("feathers" if kind == "owl" else "leaves", origin, direction, 1.53)
+	if kind in ["stag", "owl", "moth"]:
+		var particles := "scales" if kind == "moth" else ("feathers" if kind == "owl" else "leaves")
+		add(particles, origin, direction, 1.53)
 		add("soul", origin, Vector3.ZERO, 1.87)
 	if kind in ["vampire", "troll", "gnome", "hound"]:
 		add(kind, origin, direction, 1.15)
@@ -165,8 +166,11 @@ func _draw_event(event: Dictionary, t: float) -> void:
 				var edge := SIDE.rotated(SIDE.cross(HIGH), i + 9 * t) * 0.082
 				_tri(point + edge, point - edge, point + HIGH * 0.136, Color(0.69, 0.6, 0.49, 1.0 - t))
 		return
-	if event.kind in ["feathers", "leaves"]:
-		_scatter(origin, event.kind == "feathers", t)
+	if event.kind == "pollen":
+		_bloom(origin, t)
+		return
+	if event.kind in ["feathers", "leaves", "scales"]:
+		_scatter(origin, event.kind, t)
 		return
 	if event.kind == "soul":
 		var point := origin + Vector3.UP * (0.32 + t * 3.8) + SIDE * sin(t * 9 + origin.x) * 0.24
@@ -252,9 +256,25 @@ func _spike(base: Vector3, ray: Vector3, t: float, ice: bool) -> void:
 		stroke(thorn, joint, 0.014 * rise, Color(pale, alpha))
 
 
-func _scatter(origin: Vector3, frost: bool, t: float) -> void:
+func _bloom(origin: Vector3, t: float) -> void:
+	var angle := origin.x * 2.45 + origin.z
+	for i in 5:
+		var ray := Vector3.RIGHT.rotated(Vector3.UP, angle + i * 2.4 + t)
+		var point := origin + ray * (0.12 + 0.66 * t)
+		point.y += 0.12 + t * (1.84 + 0.88 * sin(i + angle) - 0.67 * t)
+		var axis := SIDE.rotated(SIDE.cross(HIGH), i + t * 9.0) * 0.082
+		var petal := axis.cross(SIDE.cross(HIGH)) * 0.62
+		_soft(point, SIDE, HIGH, 0.24, Color(1.82, 0.36, 0.13, (1.0 - t) * 0.65))
+		_tri(point + axis, point - axis, point + petal, Color(1.78, 0.79, 0.21, 1.0 - t))
+		_tri(point + axis, point - axis, point - petal, Color(1.34, 0.35, 0.32, 1.0 - t))
+
+
+func _scatter(origin: Vector3, kind: String, t: float) -> void:
+	var frost := kind == "feathers"
 	var tint := Color("acd9ff") if frost else Color("8dba51")
 	for i in 28:
+		if kind == "scales":
+			tint = Color("ed6389") if i % 2 else OCHRE
 		var angle := 2.4 * i + t * (1.2 + sin(i))
 		var ray := Vector3.RIGHT.rotated(Vector3.UP, angle)
 		var point := origin + ray * (0.25 + 2.1 * t + 0.61 * t * cos(i))

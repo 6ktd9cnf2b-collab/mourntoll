@@ -40,6 +40,7 @@ des Ausholens am Ort.
 | Hetzer | Schneller Anlauf und kurzer Biss | Einen Schritt zurückweichen und sofort kontern. |
 | Moorhirsch | Senkt sein Geweih und stürmt geradeaus. Als Nächstes bäumt er sich auf. | Seitlich aus der Bahn treten, dann Abstand zu den Hufen halten. Ein rechtzeitiger Bannschlag oder Eisenchor stoppt den Ansturm. |
 | Eisuhu | Spreizt die Flügel und schlägt Eis aus dem Boden. Erst trifft er deinen Standort, dann einen Ring um sich selbst. | Aus dem Frostkreis laufen. Beim nächsten Schlag in die freie Mitte unter den Flügeln wechseln. |
+| Nachtpfau | Hebt die Vorderflügel. Zwei überlappende Kreise liegen erst quer, beim nächsten Schlag längs zu seiner Blickrichtung. | Laufe auf dem kurzen Weg aus beiden Augenflecken. Greife an, bevor er zur Seite schwenkt. |
 | Vampir | Breitet den Mantel aus und legt den Blutkreis an deinen Standort | Aus dem Kreis laufen. Ein Treffer heilt den Vampir um bis zu 10 Lebenspunkte. |
 
 Die helle Kante begrenzt die gefährliche Fläche. Wenn die wandernde Linie
@@ -74,12 +75,17 @@ und Trefferlicht bleiben für jede Figur unabhängig. Die Schulterplatten
 folgen der Drehung der Oberarme und behalten ihre Größe. Beim Übergang
 vom Ausholen zur Erholung erreicht die Waffe die Trefferpose.
 
-Die beiden [Hüter der Nebenpfade](../art/guardian.gd) bestehen aus
+[Moorhirsch und Eisuhu](../art/guardian.gd) bestehen aus
 13 weiteren [Modellteilen](../art/guardians.glb). Im Trab setzt der Hirsch
 jeweils die diagonalen Hufpaare gemeinsam auf. Unter- und Oberschenkel
 beugen sich zum Fußpunkt. Die Armschwingen des Uhus heben sich kurz vor
 den Handschwingen. Der [Kampftest](../tests/test_guardians.gd) prüft
 Bodenkontakt, Fluchtwege, Unterbrechung und die Reihenfolge der Warnungen.
+
+Beim [Nachtpfau](../art/moth.gd) bewegen sich beide Flügelpaare leicht
+zeitversetzt. Die Augenflecken, Flügeladern und gekämmten Fühler sind
+Teil des [Modells](../art/nightwood.glb). Es enthält auch den Pilz mit
+gewelltem Hut und Lamellen, der in Gruppen am Waldrand wächst.
 
 [Gesichter und Schädelmasken](../tools/faces.py), [Platten und Wams](../tools/harness.py),
 [Helme, Kapuze und Mäntel](../tools/headgear.py) sowie die
@@ -90,12 +96,14 @@ Bodenkontakt, Fluchtwege, Unterbrechung und die Reihenfolge der Warnungen.
 blender -b --factory-startup --python-exit-code 1 --python tools/characters.py
 blender -b --factory-startup --python-exit-code 1 --python tools/bestiary.py
 blender -b --factory-startup --python-exit-code 1 --python tools/guardians.py
+blender -b --factory-startup --python-exit-code 1 --python tools/nightwood.py
 "$GODOT" --headless --path . --import
 ```
 
 Der [erste Export](../tools/characters.py) ersetzt [characters.glb](../art/characters.glb),
 der [zweite](../tools/bestiary.py) ersetzt [bestiary.glb](../art/bestiary.glb)
 und der [dritte](../tools/guardians.py) erzeugt Hirsch und Uhu.
+Der [vierte](../tools/nightwood.py) erstellt Nachtpfau und Pilz.
 Jedes Teil hat sein lokales Gelenk im Ursprung. Die Quellen verwenden Meter,
 Y nach oben und −Z nach vorn. Der Export rechnet für Blender nach Z oben um.
 Eckpunktfarben liefern den Grundton, die UV-Koordinaten nach dem Import

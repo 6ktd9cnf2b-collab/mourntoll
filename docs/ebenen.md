@@ -51,7 +51,8 @@ der Rückkehr ins Dorf blieb der Stand bei 134 Münzen und 500 EP.
 
 ## Nebenpfade
 
-Zwei Fähren im [Dorf](dorf.md) bringen dich in die Wildnis. Nach dem
+Zwei Fähren im [Dorf](dorf.md) bringen dich in die Wildnis. Sobald beide
+Hüter im Dorf angekommen sind, öffnet Odo den dritten Pfad. Nach dem
 ersten Kampf kannst du am Eingang umkehren oder den goldenen Wegweiser
 zur Weggabelung wählen. Von dort führen zwei Wege weiter.
 
@@ -59,14 +60,16 @@ zur Weggabelung wählen. Von dort führen zwei Wege weiter.
 | --- | --- | --- | --- | --- |
 | Erlenbruch | Erlenfurt mit Hetzer und Grubengnom | Drei Stege | Dornenschrein mit Wegschneider | Im Faulgrund bewacht der Moorhirsch die seltene Gruftgabel. |
 | Frostchor | Eisbruch mit Gratspieß und danach Kantor | Windkluft | Sternenschrein mit Speerwache und Grubengnom | Im Blauen Dom trägt der Eisuhu den seltenen Trauerflor. |
+| Nachtwald | Rotlaub mit Ascheschütze und Wegschneider | Pilzring | Blütenschrein mit Hetzer und Vampir | In der Purpurkrone bewacht der Nachtpfau eine seltene Hellebarde. |
 
 **Nutze die Fallen gegen die Wachen.** Der Dornenkreis schließt sich am
-Ort deiner Figur. Die Eisspur wechselt zwischen zwei Richtungen. Die
-Warnung bleibt 1,65 Sekunden an derselben Stelle. Laufe aus der Markierung
+Ort deiner Figur. Die Eisspur wechselt zwischen zwei Richtungen.
+Das Sporenkreuz dreht sich von einem Angriff zum nächsten um 45 Grad.
+Die Warnung bleibt 1,65 Sekunden an derselben Stelle. Laufe aus der Markierung
 und locke deine Verfolger hinein. Ein Treffer kostet dich 9 und einen
 Gegner 19 Lebenspunkte. Außerhalb des Kampfes bleiben die Fallen still.
 
-Der [Moorhirsch und der Eisuhu](gegner.md) wechseln jeweils zwischen
+Die [drei Hüter](gegner.md) wechseln jeweils zwischen
 zwei Angriffen. Achte auf die roten Markierungen. Sie bleiben auch
 mit einem Segen gefährlich.
 
@@ -77,14 +80,15 @@ direkt ins Dorf. Nimm die Beute vorher auf. Klassenwahl, Münzen,
 Erfahrung, getragene Ausrüstung und das Ergebnis der Hauptgeschichte
 bleiben bei der Rückkehr erhalten.
 
-Die [Grundrisse](../game/expedition.gd) geben Wasser und Eisspalten in
+Die [Grundrisse](../game/expedition.gd) geben Wasser, Eisspalten und Gruben in
 Metern vor. Die [Landschaft](../art/wilderness.gd) spart diese Flächen
 aus dem Netz aus. Die Wegsuche sperrt dieselben Ausschnitte. Der Seed
 bestimmt die Ausrichtung der Wege, die Spiegelung und den Bewuchs.
 Die Schlehdorne verwenden das [Blender-Modell aus dem Dorf](dorf.md).
 Für die [Quarze](../art/quartz.gd) teilen sich die Kristallgruppen ein Netz.
-Schneefall und Irrlichter werden mit einem gemeinsamen Zeichenaufruf pro
-Feld animiert.
+Im [Nachtwald](../art/nightwood.gd) leuchten die Ränder der Pilzhüte
+über dunklen Gruben. Alle Pilze teilen sich ein Netz. Schneefall,
+Irrlichter und Sporen brauchen je einen Zeichenaufruf pro Feld.
 
 Die [Wege- und Speichertests](../tests/test_expeditions.gd) prüfen sieben
 Seeds, die Vorwarnung, den Schutz und die Rückkehr mit allen drei Klassen.
@@ -92,6 +96,10 @@ Der [Szenentest](../tests/test_landscapes.gd) klickt beide Fähren an,
 prüft den Kampfneustart und besucht die acht Orte. Beim lokalen Abgleich
 unter Godot 4.8 mit Metal bei 1280 × 800 wurden die fernen Ufer abgedunkelt
 und die Rüstung am Schrein erscheint jetzt erst nach dem Sieg.
+Der [Test des Nachtwalds](../tests/test_nightwood.gd) prüft den Zugang
+bei Odo, die vier Waldorte, die Richtung der Sporen und die Augenflecken.
+In der Übersicht bei 960 × 540 haben die fernen Pilze nun dunklere Hüte,
+damit die Ziele am Spielfeldrand lesbar bleiben.
 
 ## Reproduzierbare Wege
 

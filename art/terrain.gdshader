@@ -2,6 +2,7 @@ shader_type spatial;
 
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform bool frost;
+uniform bool grove;
 uniform vec2 shift;
 uniform vec2 half_room;
 uniform vec2 feet[3];
@@ -44,7 +45,17 @@ void fragment() {
 	float rough = ridge * 0.52 + grainy * 0.32 + grit * 0.16;
 	vec2 rim = half_room - abs(world);
 	float shade = 0.51 + 0.49 * smoothstep(0.0, 3.2, min(rim.x, rim.y));
-	if (frost) {
+	if (grove) {
+		// Feine Pilzfäden schimmern durch den Laubteppich am Grubenrand.
+		vec2 bend = vec2(0.09 * grainy, 0.21 * ridge);
+		float web = cracks(p * 0.51 + bend);
+		float leaves = smoothstep(0.48, 0.69, rough + 0.28 * (ridge - 0.5) + 0.12 * coast - trail * 0.13);
+		vec3 bark = mix(vec3(0.048, 0.021, 0.052), vec3(0.197, 0.085, 0.046), rough);
+		vec3 bed = mix(vec3(0.11, 0.012, 0.023), vec3(0.34, 0.085, 0.029), grainy);
+		ALBEDO = mix(bark, bed, leaves) * (0.32 + rough);
+		EMISSION = vec3(0.29, 0.064, 0.022) * web * (0.13 + coast) * (1.0 - leaves);
+		ROUGHNESS = 0.93 - 0.23 * leaves;
+	} else if (frost) {
 		float ice = cracks(p * 0.33 + vec2(0.033 * grainy, 0.095 * ridge));
 		float snow = smoothstep(0.28, 0.68, rough * 0.9 + (ridge - 0.55) - trail * 0.32 + coast * 0.26);
 		vec3 rock = mix(vec3(0.03, 0.016, 0.078), vec3(0.092, 0.246, 0.33), loam * rough * 1.84);

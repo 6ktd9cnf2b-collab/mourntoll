@@ -20,10 +20,12 @@ const Dungeon = preload("res://game/dungeon.gd")
 const Loot = preload("res://game/loot.gd")
 const NAMES := ["Eingang", "Wegscheide", "Glockenschacht", "Grabkammer", "Glockenkammer"]
 const Expedition = preload("res://game/expedition.gd")
-const REGIONS := {Expedition.FEN: "Erlenbruch", Expedition.FROST: "Frostchor"}
+const REGIONS := {Expedition.FEN: "Erlenbruch", Expedition.FROST: "Frostchor",
+	Expedition.GROVE: "Nachtwald"}
 const PATHS := {
 	Expedition.FEN: ["Erlenfurt", "Drei Stege", "Faulgrund", "Dornenschrein"],
 	Expedition.FROST: ["Eisbruch", "Windkluft", "Blauer Dom", "Sternenschrein"],
+	Expedition.GROVE: ["Rotlaub", "Pilzring", "Purpurkrone", "Blütenschrein"],
 }
 const FLOORS := ["Vorkrypta", "Salzstollen", "Glutgießerei"]
 const TECHNIQUES := ["Klingenwirbel", "Tiefstich", "Sichelhieb", "Sprungschlag", "Fächerstoß"]
@@ -321,7 +323,8 @@ func _village() -> void:
 	_label(Village.STAIRS, Village.landmark(Village.STAIRS), "↓   Ins Gewölbe", GOLD)
 	_label(Village.SMITH, Village.landmark(Village.SMITH), "Schmied Raban", PAPER)
 	_label(Village.MERCHANT, Village.landmark(Village.MERCHANT), "Krämerin Enna", PAPER)
-	_label(Village.RESIDENT, Village.landmark(Village.RESIDENT), "Odo  ·  Sprechen", PAPER)
+	var odo := "Odo  ·  Nachtwald" if _journey.grove_open() else "Odo  ·  Sprechen"
+	_label(Village.RESIDENT, Village.landmark(Village.RESIDENT), odo, GOLD if _journey.grove_open() else PAPER)
 	_label(Village.MILLER, Village.MILLER, "Mühlensteg", MINT)
 	_label(Village.SEXTON, Village.SEXTON, "Totengarten", MINT)
 
@@ -522,7 +525,7 @@ func _player() -> void:
 			tip = "Klicke auf den Fund."
 		elif not _run.plan.expedition.is_empty():
 			if _run.current == Dungeon.EXIT:
-				tip = "Die Fähre wartet."
+				tip = "Heimweg zu Odo." if _run.plan.expedition == Expedition.GROVE else "Die Fähre wartet."
 			elif _run.warded:
 				tip = "Der Schrein schützt dich."
 			elif _run.current == Dungeon.HUB:
@@ -580,6 +583,10 @@ func _combat_tip(right: Vector2) -> void:
 	if _trap_first():
 		var title := "Eisspur" if _run.hazard.line else "Dornenkreis"
 		var hint := "Locke Gegner ins Zeichen." if _run.warded else "Verlasse die Markierung!"
+		if _run.hazard.cross:
+			title = "Sporenkreuz"
+			if not _run.warded:
+				hint = "Zwischen die Linien!"
 		_text(right, title + ("  ·  Geschützt" if _run.warded else ""), 18, GOLD)
 		_text(right + Vector2(0, 26), hint, 18, PAPER)
 		return
@@ -603,6 +610,7 @@ func _combat_tip(right: Vector2) -> void:
 			"hound", "gnome": hint = "Geh einen Schritt zurück."
 			"vampire": hint = "Raus aus dem Blutkreis."
 			"stag": hint = "Weiche dem Geweih seitlich aus." if foe.line else "Weg von den Hufen!"
+			"moth": hint = "Verlasse beide Augenflecken."
 			"owl": hint = "Unter den Flügeln ist es sicher." if foe.inner > 0 else "Verlasse den Frostkreis."
 			"boss": hint = "Weiche seitlich aus." if foe.line else "Verlasse den Kreis."
 		if foe.parryable() and foe.threatens(_game.hero_pos, _game.room):
@@ -649,7 +657,7 @@ func _parry_hint(right: Vector2, foe: Enemy) -> void:
 func _bar_height(kind: String) -> float:
 	if kind in ["hound", "gnome"]:
 		return 1.8
-	if kind in ["stag", "owl"]:
+	if kind in ["stag", "owl", "moth"]:
 		return 4.65
 	return 3.8 if kind in ["boss", "troll"] else 3.1
 

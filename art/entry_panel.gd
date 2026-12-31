@@ -2,11 +2,14 @@ extends "res://art/dialog.gd"
 
 signal new_game
 signal resume_game
+signal enter_grove
 
 var _shade := GradientTexture2D.new()
 var _new: Button
 var _resume: Button
 var _cancel: Button
+var _grove: Button
+var _invited := false
 var _status := ""
 var _detail := ""
 var _story := false
@@ -25,6 +28,8 @@ func _ready() -> void:
 	_new = _action("New", "", Vector2(322, 54), _begin)
 	_resume = _action("Continue", "", Vector2(322, 54), func(): resume_game.emit())
 	_cancel = _action("Back", "", Vector2(322, 54), close)
+	_grove = _action("Grove", "Zum Nachtwald", Vector2(322, 54), func(): enter_grove.emit())
+	_grove.hide()
 	resized.connect(_layout)
 
 
@@ -40,7 +45,7 @@ func show_title(detail: String, status: String, locked: bool) -> void:
 	(_new if detail.is_empty() else _resume).grab_focus()
 
 
-func talk(returned: bool, completed := false) -> void:
+func talk(returned: bool, completed := false, invited := false, moth := false) -> void:
 	var lines: Array[String] = ["„Seit hundert Jahren ist der Glockenstuhl leer. Heute hat es geläutet.",
 		"Der Brunnen ist aufgesprungen. Auf den Stufen liegt Bronzestaub.“"]
 	if completed:
@@ -49,7 +54,13 @@ func talk(returned: bool, completed := false) -> void:
 	elif returned:
 		lines = ["„Früher stand über dem Schacht unser Gießerhaus.",
 			"Die Glocke muss noch tiefer liegen. Folge ihrem Klang.“"]
-	_speak("Odo  ·  Laternenwart", lines)
+	if moth:
+		lines = ["„Wenn ich die Laterne ausblase, bleiben zwei Lichter in der Luft.",
+			"Der Nachtpfau leuchtet mir jetzt den Heimweg.“",
+			"Du kannst den Nachtwald noch einmal durchqueren."]
+	elif invited:
+		lines.append("Hirsch und Uhu haben einen Pfad freigelegt. Folge meiner Laterne.")
+	_speak("Odo  ·  Laternenwart", lines, invited)
 
 
 func visit(mill: bool, completed: bool, freed := false) -> void:
@@ -77,7 +88,8 @@ func visit(mill: bool, completed: bool, freed := false) -> void:
 			"Drüben im Frostchor schützt dich der Schrein vor den Eisspuren."])
 
 
-func _speak(speaker: String, lines: Array[String]) -> void:
+func _speak(speaker: String, lines: Array[String], invited := false) -> void:
+	_invited = invited
 	_story = true
 	_speaker = speaker
 	_lines = lines
@@ -110,13 +122,16 @@ func _layout() -> void:
 	_resume.visible = not _story and not _confirm and not _detail.is_empty()
 	_new.visible = not _story
 	_cancel.visible = _story or _confirm
+	_grove.visible = _story and _invited
 	_resume.text = "Fortsetzen"
 	_new.text = "Neues Spiel" if not _locked else "Ohne Speichern spielen"
 	_cancel.text = "Zurück   [Esc]"
 	_resume.position = p + Vector2(0, 20)
 	_new.position = p + Vector2(0, 137 if _resume.visible else 20)
 	if _story:
-		_cancel.position = Vector2(size.x * 0.5 - 161, size.y - 113)
+		var offset := 334 if _invited else 161
+		_cancel.position = Vector2(size.x * 0.5 - offset, size.y - 113)
+		_grove.position = _cancel.position + Vector2(346, 0)
 	elif _confirm:
 		_new.text = "Spielstand ersetzen"
 		_cancel.position = (size * 0.5).round() + Vector2(-334, 47)

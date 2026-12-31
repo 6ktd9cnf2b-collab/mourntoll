@@ -19,7 +19,7 @@ Schmied Raban und Krämerin Enna. Die Wegweiser **Mühlensteg** und
 **Totengarten** führen über zwei Brücken zu Jara und Ivo. Über **Dorfplatz**
 kommst du mit einem Klick zurück.
 
-## Die beiden Nebenpfade
+## Die drei Nebenpfade
 
 - **Mühlensteg → Erlenbruch** führt über die Fähre ins Moor. Tritt aus dem
   Dornenkreis, sobald er am Boden erscheint. Die Dornen treffen auch Gegner.
@@ -27,12 +27,16 @@ kommst du mit einem Klick zurück.
 - **Totengarten → Frostchor** führt in die Eisklüfte. Verlasse die gestrichelte
   Spur zur Seite, bevor das Eis aufbricht. Beim Eisuhu schützt dich die
   Mitte des Rings vor seinem zweiten Flügelschlag.
+- **Odo → Zum Nachtwald** wird nach der Heimkehr mit beiden Hütern
+  freigeschaltet. Laufe schräg aus dem Sporenkreuz und weiche in der
+  Purpurkrone beiden Augenflecken des Nachtpfaus aus.
 
-Beide [Nebenpfade](docs/ebenen.md#nebenpfade) stehen schon zu Beginn offen.
+Die Fähren zu den ersten beiden [Nebenpfaden](docs/ebenen.md#nebenpfade)
+stehen schon zu Beginn bereit.
 Klicke nach dem Gespräch auf **Zurück** und dann auf den Gebietsnamen am
 Boot. Der Schrein auf dem Seitenweg schützt dich bis zur Heimkehr vor
 den Fallen. Nach deiner Heimkehr leben die [befreiten Hüter](docs/dorf.md#die-rückkehr-der-hüter)
-am Mühlensteg und im Totengarten. Der Brunnen bleibt der Einstieg in die
+an der Mühle, im Totengarten und bei Odo. Der Brunnen bleibt der Einstieg in die
 Hauptgeschichte.
 
 ## In den Hallen
@@ -193,7 +197,7 @@ Abnahme, den isolierten Export und die Offline-Prüfung mit zwei Seeds.
 - [Pilger und Fähigkeiten](docs/faehigkeiten.md) und [Wachen im Gewölbe](docs/gegner.md)
 - [Skelett mit 206 Einzelknochen und drei Waffen](docs/skelett.md)
 - [Beute, Handel und Inventar](docs/beute.md)
-- [Drei Ebenen, Glockenkammer und zwei Nebenpfade](docs/ebenen.md)
+- [Drei Ebenen, Glockenkammer und drei Nebenpfade](docs/ebenen.md)
 - [Bedienung und Spieltest ohne Anleitung](docs/bedienung.md)
 - [Klänge und Richtungsprüfung](docs/klang.md)
 - [Dorf und dauerhafter Fortschritt in M3](docs/m3-pruefung.md)

@@ -3,6 +3,7 @@ extends RefCounted
 const MODELS = preload("res://art/characters.glb")
 const BESTIARY = preload("res://art/bestiary.glb")
 const GUARDIANS = preload("res://art/guardians.glb")
+const NIGHT = preload("res://art/nightwood.glb")
 const ARMS = preload("res://art/skeleton_weapons.glb")
 const SETS := {"hero": "Pilgrim", "warden": "Warden", "boss": "Sovereign"}
 const SUITS := {"jerkin": "Jerkin", "plate": "Plate", "mail": "Mail"}
@@ -20,16 +21,20 @@ var shoulders: Array[MeshInstance3D] = []
 
 # Die Blender-Szene ist ein Baukasten. Nur die Netze werden geteilt, die
 # Gelenke und das Trefferlicht gehören jeweils zu einer einzelnen Figur.
-static func attach(parent: Node3D, part: String, material: ShaderMaterial) -> MeshInstance3D:
+static func part_mesh(part: String) -> Mesh:
 	if _parts.is_empty():
-		for library: PackedScene in [MODELS, BESTIARY, ARMS, GUARDIANS]:
+		for library: PackedScene in [MODELS, BESTIARY, ARMS, GUARDIANS, NIGHT]:
 			var models := library.instantiate()
 			for node: MeshInstance3D in models.get_children():
 				_parts[node.name] = node.mesh
 			models.free()
+	return _parts[part]
+
+
+static func attach(parent: Node3D, part: String, material: ShaderMaterial) -> MeshInstance3D:
 	var piece := MeshInstance3D.new()
 	piece.name = part
-	piece.mesh = _parts[part]
+	piece.mesh = part_mesh(part)
 	piece.material_override = material
 	piece.layers = SHADOW_LAYER
 	parent.add_child(piece)

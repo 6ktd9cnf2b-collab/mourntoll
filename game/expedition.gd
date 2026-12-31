@@ -2,13 +2,15 @@ extends RefCounted
 
 const FEN := "fen"
 const FROST := "frost"
-const IDS := [FEN, FROST]
+const GROVE := "grove"
+const IDS := [FEN, FROST, GROVE]
 
 # Reihenfolge wie in Dungeon. Rechtecke mit ganzzahligen Kanten beschreiben
 # Wasser und Klüfte sowohl für die Bodenplatten als auch für die Wegsuche.
 const SIZES := {
 	FEN: [Vector2(26, 22), Vector2(30, 20), Vector2(26, 26), Vector2(18, 18)],
 	FROST: [Vector2(24, 26), Vector2(22, 30), Vector2(30, 26), Vector2(20, 16)],
+	GROVE: [Vector2(28, 24), Vector2(26, 26), Vector2(28, 28), Vector2(22, 22)],
 }
 const GAPS := {
 	FEN: [
@@ -25,6 +27,15 @@ const GAPS := {
 			Rect2(4, -4, 2, 13), Rect2(9, -2, 3, 2), Rect2(-2, 7, 4, 2)],
 		[Rect2(-6, -6, 2, 9), Rect2(-2, -4, 8, 2), Rect2(4, 0, 2, 6)],
 	],
+	GROVE: [
+		[Rect2(-11, -7, 7, 3), Rect2(-7, -4, 3, 3), Rect2(4, -7, 3, 6),
+			Rect2(4, 1, 7, 4), Rect2(-2, 6, 4, 3)],
+		[Rect2(-9, -9, 7, 3), Rect2(6, -9, 3, 7), Rect2(2, 6, 7, 3),
+			Rect2(-9, 2, 3, 7), Rect2(-2, -2, 4, 4)],
+		[Rect2(-10, -10, 5, 5), Rect2(-11, 5, 4, 6), Rect2(5, 5, 5, 5),
+			Rect2(-2, -10, 4, 2), Rect2(-2, 8, 4, 2), Rect2(8, -2, 2, 4)],
+		[Rect2(-8, -7, 5, 3), Rect2(3, -7, 5, 3), Rect2(-8, 4, 5, 3), Rect2(3, 4, 5, 3)],
+	],
 }
 const PILLARS := {
 	FEN: [
@@ -38,6 +49,12 @@ const PILLARS := {
 		[Vector2(-3, -6), Vector2(-3, 6), Vector2(3, -6), Vector2(3, 6)],
 		[Vector2(-1, -4), Vector2(1, 4), Vector2(9, 4), Vector2(-9, -9)],
 		[Vector2(-2, 4), Vector2(2.6, 1)],
+	],
+	GROVE: [
+		[Vector2(1, 4), Vector2(-1, -6), Vector2(-10, -1), Vector2(9, -5)],
+		[Vector2(-4, 4), Vector2(4, 4), Vector2(4, -4), Vector2(-4, -4)],
+		[Vector2(-4, 4), Vector2(4, 4), Vector2(4, -4), Vector2(-4, -4)],
+		[Vector2(-5, 0), Vector2(5, 0), Vector2(-2, -3), Vector2(2, 3)],
 	],
 }
 

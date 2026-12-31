@@ -30,6 +30,13 @@ func run(check: Callable) -> void:
 		check.call(not Checkpoint.decode(broken), "Kein Nachtwald ohne vorherige Befreiungen")
 	saved.version = 7
 	check.call(not Checkpoint.decode(saved), "In Version 7 gab es noch keinen Nachtwald")
+	var home := old.duplicate(true)
+	home.freed = ["frost", "fen", "grove"]
+	check.call(not Checkpoint.decode(home), "Version 7 kennt den Nachtpfau auch im Dorf nicht")
+	home.version = 8
+	check.call(Checkpoint.decode(home) != null, "Die Reihenfolge der beiden ersten Siege ist frei")
+	home.freed = ["fen", "grove", "frost"]
+	check.call(not Checkpoint.decode(home), "Der Nachtpfau kann erst nach beiden anderen Hütern heimkehren")
 	_paths(check)
 	_cross(trip, check)
 	if "moth" in Enemy.STATS:
@@ -155,6 +162,21 @@ func _trip(check: Callable) -> void:
 			descent = trip.run
 		elif index == Dungeon.EXIT:
 			check.call(descent.game.enemies[0].kind == "moth" and descent.warded, "Mit Segen zum Nachtpfau")
+			var foe: Enemy = descent.game.enemies[0]
+			var target := foe.pos + Vector2.UP
+			foe.begin_attack(target, target, descent.game.room)
+			scene._update_view(0.0)
+			check.call(scene.threat.visible and scene.volley.visible, "Zwei sichtbare Augenflecken")
+			foe.advance_attack(foe.fighter.windup, descent.game.hero, foe.pos + Vector2.DOWN * 3,
+				descent.game.room)
+			scene._update_view(0.0)
+			check.call(not scene.threat.visible and not scene.volley.visible, "Die Warnungen erlöschen zusammen")
+			check.call(scene.bursts.active.any(func(event): return event.kind == "pollen"),
+				"Auf die Ankündigung folgen goldene Pollen")
+			scene._restart()
+			trip = scene.journey
+			descent = trip.run
+			check.call(descent.warded and not scene.crossing.visible, "Segen und Pause der Falle beim Neuladen")
 		if descent.guarded() and not Pilgrim.fight(descent):
 			check.call(false, "Kampf im Nachtwald")
 			break
@@ -166,5 +188,14 @@ func _trip(check: Callable) -> void:
 		and "grove" in scene.store.read().freed and not trip.completed, "Rückkehr unabhängig vom Brunnen")
 	check.call(scene.village.has_node("Moth") and scene.village.get_node("Moth").visible,
 		"Der Nachtpfau findet zu Odos Laterne")
+	var moth := scene.village.get_node_or_null("Moth") as Node3D
+	if moth:
+		var start: Vector3 = moth.position
+		scene.village.commemorate(true, trip.freed)
+		scene.village._process(0.27)
+		check.call(scene.village.is_processing() and moth.position != start,
+			"Der Falter fliegt auch nach Abschluss der Hauptgeschichte")
+		scene.village.commemorate(true)
+		check.call(not moth.visible and not scene.village.is_processing(), "Eine neue Reise übernimmt keine Gäste")
 	scene.free()
 	await tree.process_frame

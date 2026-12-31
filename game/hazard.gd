@@ -7,10 +7,13 @@ const RESET := 3.2
 const DAMAGE := 9
 const FOE_DAMAGE := 19
 
+var cross: bool
 var line: bool
 var radius: float
 var start: Vector2
 var end: Vector2
+var across_start: Vector2
+var across_end: Vector2
 var warning := false
 var progress: float:
 	get: return 1.0 - _time / WARNING if warning else 0.0
@@ -19,12 +22,18 @@ var _axis := Vector2.RIGHT
 
 
 func _init(region: String) -> void:
-	line = region == Expedition.FROST
-	radius = 1.05 if line else 2.15
+	cross = region == Expedition.GROVE
+	line = region == Expedition.FROST or cross
+	radius = 0.79 if cross else (1.05 if line else 2.15)
 
 
 func contains(point: Vector2) -> bool:
 	var closest := Geometry2D.get_closest_point_to_segment(point, start, end) if line else start
+	if point.distance_squared_to(closest) <= radius * radius:
+		return true
+	if not cross:
+		return false
+	closest = Geometry2D.get_closest_point_to_segment(point, across_start, across_end)
 	return point.distance_squared_to(closest) <= radius * radius
 
 
@@ -40,7 +49,12 @@ func advance(delta: float, game: Encounter, warded: bool) -> bool:
 		var reach := _axis * 4.5 if line else Vector2.ZERO
 		start = game.hero_pos - reach
 		end = game.hero_pos + reach
-		_axis = _axis.orthogonal()
+		if cross:
+			across_start = game.hero_pos - reach.orthogonal()
+			across_end = game.hero_pos + reach.orthogonal()
+			_axis = _axis.rotated(PI / 4.0)
+		else:
+			_axis = _axis.orthogonal()
 		warning = true
 		_time = WARNING
 		return false

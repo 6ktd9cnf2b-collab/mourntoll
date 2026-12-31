@@ -15,6 +15,7 @@ const CURRENT := preload("res://art/current.gdshader")
 
 var soil := ShaderMaterial.new()
 var _frost := false
+var _grove := false
 var _tint: Color
 var _rng := RandomNumberGenerator.new()
 var _half: Vector2
@@ -25,6 +26,10 @@ func build(crypt, room: Room, value: int, is_exit: bool) -> void:
 	_frost = room.hall.expedition == Dungeon.Expedition.FROST
 	name = "Frost" if _frost else "Fen"
 	_tint = Color("80bfff") if _frost else Color("81edb0")
+	_grove = room.hall.expedition == Dungeon.Expedition.GROVE
+	if _grove:
+		name = "Grove"
+		_tint = Color("ffbf76")
 	_half = room.bounds.end
 	_ground(room)
 	_water(room.bounds.size)
@@ -76,6 +81,7 @@ func _ground(room: Room) -> void:
 	soil.shader = preload("res://art/terrain.gdshader")
 	soil.set_shader_parameter("grain", Ashlar.grain())
 	soil.set_shader_parameter("frost", _frost)
+	soil.set_shader_parameter("grove", _grove)
 	soil.set_shader_parameter("half_room", _half)
 	soil.set_shader_parameter("shift", Vector2(_rng.randf(), _rng.randf()) * 88.0)
 	land.material_override = soil
@@ -363,15 +369,16 @@ func _cover(crypt, rect: Rect2) -> void:
 
 func _weather(bounds: Rect2) -> void:
 	var snow := MultiMeshInstance3D.new()
-	snow.name = "Snow" if _frost else "Fireflies"
+	snow.name = "Spores" if _grove else ("Snow" if _frost else "Fireflies")
 	var field := MultiMesh.new()
 	field.transform_format = MultiMesh.TRANSFORM_3D
 	field.use_custom_data = true
-	field.instance_count = 860 if _frost else 196
+	field.instance_count = 416 if _grove else (860 if _frost else 196)
 	var plane := QuadMesh.new()
 	var flakes := ShaderMaterial.new()
 	flakes.shader = preload("res://art/flurries.gdshader")
 	flakes.set_shader_parameter("frost", _frost)
+	flakes.set_shader_parameter("grove", _grove)
 	plane.material = flakes
 	field.mesh = plane
 	for i in field.instance_count:

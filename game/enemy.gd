@@ -7,7 +7,7 @@ const NAMES := {
 	"cantor": "Kantor", "stalker": "Wegschneider", "hound": "Hetzer",
 	"skeleton_sword": "Knochenwache", "skeleton_axe": "Hornschütze", "skeleton_pike": "Speerwache",
 	"gnome": "Grubengnom", "troll": "Steintroll", "vampire": "Vampir",
-	"boss": "Erzgießer", "stag": "Moorhirsch", "owl": "Eisuhu",
+	"boss": "Erzgießer", "stag": "Moorhirsch", "owl": "Eisuhu", "moth": "Nachtpfau",
 }
 const STATS := {
 	"warden": Fighter.WARDEN,
@@ -24,13 +24,14 @@ const STATS := {
 	"vampire": {"max_hp": 75, "damage": 24, "reach": 4.5, "windup": 1.0, "recovery": 1.55},
 	"stag": {"max_hp": 154, "damage": 32, "reach": 4.2, "windup": 1.08, "recovery": 1.64},
 	"owl": {"max_hp": 168, "damage": 34, "reach": 4.8, "windup": 1.22, "recovery": 1.53},
+	"moth": {"max_hp": 186, "damage": 31, "reach": 4.5, "windup": 1.12, "recovery": 1.64},
 	"boss": {"max_hp": 210, "damage": 44, "reach": 2.5, "windup": 1.15, "recovery": 1.55},
 }
 const SPEED := {
 	"warden": 2.6, "archer": 2.0, "lancer": 2.9, "cantor": 1.7, "stalker": 3.3, "hound": 4.4,
 	"skeleton_sword": 3.1, "skeleton_axe": 2.4, "skeleton_pike": 2.7,
 	"gnome": 4.6, "troll": 1.9, "vampire": 3.5,
-	"boss": 2.4, "stag": 3.2, "owl": 2.55,
+	"boss": 2.4, "stag": 3.2, "owl": 2.55, "moth": 2.9,
 }
 const STOMP := 2.18
 const DRAIN := 10
@@ -104,6 +105,13 @@ func begin_attack(target: Vector2, goal: Vector2, room: Room) -> void:
 		inner = 2.28 if fighter.follow_up else 0.0
 		radius = fighter.reach if fighter.follow_up else 1.52
 		center = pos if fighter.follow_up else target
+	elif kind == "moth":
+		# Die Augenflecken liegen erst quer, dann längs zur Blickachse.
+		var axis := pos.direction_to(target) if target != pos else Vector2.RIGHT
+		var offset := (axis if fighter.follow_up else axis.orthogonal()) * 1.12
+		center = target - offset
+		end = target + offset
+		radius = 1.48
 	if line:
 		var length := 4.8 if kind == "boss" else fighter.reach
 		if kind in ["skeleton_pike", "skeleton_axe", "stag"]:
@@ -177,6 +185,10 @@ func recovery_step(target: Vector2, delta: float) -> Vector2:
 		return pos
 	var offset := pos - target
 	var distance := offset.length()
+	if kind == "moth":
+		# Nach einem kurzen Gegenangriffsfenster schwenkt der Falter
+		# seitlich um die Figur. Die Wegsuche prüft jeden Teilschritt.
+		return target + offset.rotated(weight * (0.86 if fighter.follow_up else -0.86))
 	if kind in BLADES and distance <= fighter.reach + 0.5:
 		var angle := 0.78 if kind == "gnome" else 0.54
 		return target + offset.rotated(weight * (-angle if fighter.follow_up else angle))
@@ -194,5 +206,7 @@ func contains(point: Vector2) -> bool:
 		# den fest anvisierten Punkt um wenige Mikrometer verfehlen.
 		var gap := nearest.distance_to(point)
 		return gap <= radius or is_equal_approx(gap, radius)
+	if kind == "moth" and end.distance_to(point) <= radius:
+		return true
 	var distance := center.distance_to(point)
 	return distance >= inner and distance <= radius

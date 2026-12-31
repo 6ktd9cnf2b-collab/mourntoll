@@ -27,6 +27,12 @@ erzählen dir, was seitdem im Dorf geschehen ist. Beide Tiere bleiben
 auch nach dem Laden. Auf weiteren Ausflügen kannst du ihre Schatten
 erneut herausfordern. Die Hauptgeschichte bleibt unabhängig davon.
 
+Sind beide Hüter zurück, leuchtet der Wegweiser **Odo · Nachtwald**
+am Dorfplatz golden. Wähle im Gespräch **Zum Nachtwald**. Mit **Zurück**
+oder **Esc** kannst du wie bisher im Dorf bleiben. Besiegst du den
+Nachtpfau in der Purpurkrone und kehrst heim, flattert er in der Nähe
+von Odos Laterne. Odo bringt dich auf Wunsch erneut in den Wald.
+
 Der [Szenentest](../tests/test_landscapes.gd) spielt beide Ausflüge
 bis zur Heimkehr, lädt den Dorfstand und beginnt eine neue Reise.
 Der [Speichertest der Nebenpfade](../tests/test_expeditions.gd)

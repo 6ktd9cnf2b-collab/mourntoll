@@ -27,6 +27,9 @@ const MOSS := Color("3c5143")
 var _rng := RandomNumberGenerator.new()
 var _motes := Node3D.new()
 var _memorial := Node3D.new()
+var _moth: District.Figure
+var _lamp_spot: Vector3
+var _flight := 0.0
 
 
 static func walkable(point: Vector2) -> bool:
@@ -73,21 +76,45 @@ func _ready() -> void:
 
 
 func _sync_visibility() -> void:
-	set_process(is_visible_in_tree() and not _memorial.visible)
+	set_process(is_visible_in_tree() and (_motes.visible or (_moth and _moth.visible)))
 
 
 func commemorate(completed: bool, freed: Array[String] = []) -> void:
 	$Mill.shelter(Expedition.FEN in freed)
 	$Churchyard.shelter(Expedition.FROST in freed)
+	var visiting := Expedition.GROVE in freed
+	if visiting and not _moth:
+		_moth = District.Figure.new(true, "moth")
+		_moth.name = "Moth"
+		_moth.reset(true)
+		_moth.scale = Vector3.ONE * 0.19
+		add_child(_moth)
+	if _moth:
+		_moth.visible = visiting
+		if visiting:
+			_flutter(0.0)
 	_memorial.visible = completed
 	_motes.visible = not completed
 	_sync_visibility()
 
 
 func _process(delta: float) -> void:
+	if _moth and _moth.visible:
+		_flutter(delta)
+	if not _motes.visible:
+		return
 	for mote: Node3D in _motes.get_children():
 		mote.position.y = fmod(mote.position.y + 0.23 * delta, 1.5)
 		mote.scale = Vector3.ONE * (0.004 + 0.046 * sin(mote.position.y * PI / 1.5))
+
+
+func _flutter(delta: float) -> void:
+	_flight += delta * 1.48
+	var arm := Vector3.RIGHT.rotated(Vector3.UP, _flight)
+	_moth.position = _lamp_spot + arm * (0.87 + 0.19 * sin(1.7 * _flight))
+	_moth.position.y += 0.21 + 0.27 * sin(2.4 * _flight)
+	_moth.rotation.y = _flight
+	_moth.pose(delta, true, -1.0, -1.0, false)
 
 
 func _square() -> void:
@@ -372,6 +399,7 @@ func _person(role: Vector2, angle: float, cloth: Color) -> void:
 	add_child(person)
 	if role == RESIDENT:
 		var lamp := Resident.STAFF + Vector3.UP * 1.443
+		_lamp_spot = _frame * lamp
 		_post(lamp - Vector3.UP * 0.122, 0.089, 0.101, 0.242, LIGHT, 8, true)
 		_post(lamp - Vector3.UP * 0.158, 0.062, 0.121, 0.058, BRONZE)
 		_post(lamp + Vector3.UP * 0.121, 0.136, 0.04, 0.09, SHADE)

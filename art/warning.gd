@@ -1,6 +1,8 @@
 extends Node3D
 
 const Hall = preload("res://game/hall.gd")
+const Room = preload("res://game/room.gd")
+const MAX_BLOCKS := 32
 const CODE := """
 shader_type spatial;
 render_mode unshaded, shadows_disabled, cull_disabled;
@@ -13,11 +15,40 @@ uniform float radius;
 uniform float inner_radius;
 uniform float half_length;
 uniform float charge;
+uniform vec2 attacker;
+uniform vec2 half_room;
+uniform vec4 blocks[MAX_BLOCKS];
+uniform int block_count;
+uniform bool trap;
+uniform bool warded;
 varying vec2 point;
+varying vec2 world;
 
 void vertex() {
 	point = VERTEX.xz;
-	VERTEX.y += floor_offset((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
+	vec3 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	world = p.xz;
+	VERTEX.y += floor_offset(p);
+}
+
+// Strecke gegen Rechteck auf beiden Raumachsen und der Streckennormalen.
+// Bei Fallen zählt nur der Boden am Punkt selbst.
+bool blocked(vec2 p) {
+	if (any(greaterThanEqual(abs(p), half_room))) {
+		return true;
+	}
+	vec2 ray = trap ? vec2(0.0) : (p - attacker) * 0.5;
+	vec2 normal = vec2(-ray.y, ray.x);
+	for (int i = 0; i < block_count; i++) {
+		vec4 rect = blocks[i];
+		vec2 extent = (rect.zw - rect.xy) * 0.5;
+		vec2 delta = p - ray - (rect.xy + extent);
+		if (all(lessThanEqual(abs(delta), extent + abs(ray)))
+				&& abs(dot(delta, normal)) <= dot(extent, abs(normal))) {
+			return true;
+		}
+	}
+	return false;
 }
 
 void fragment() {
@@ -37,11 +68,19 @@ void fragment() {
 		marks = (1.0 - smoothstep(0.26, 0.31, dash)) * (1.0 - smoothstep(0.025, 0.045, abs(point.y)));
 	}
 	float aa = max(fwidth(d), 0.001);
+	if (inside <= 0.0 || blocked(world)) {
+		discard;
+	}
 	float rim = 1.0 - smoothstep(0.045, 0.045 + aa, inside);
 	float pulse = 1.0 - smoothstep(0.02, 0.02 + aa, abs(pos - front));
 	float highlight = max(max(marks, rim), pulse * 0.8);
 	ALBEDO = mix(ink.rgb, light_edge.rgb, highlight);
-	ALPHA = smoothstep(0.0, aa, inside) * mix(0.2 + 0.3 * step(pos, front), 1.0, highlight);
+	float fill = 0.2 + 0.3 * step(pos, front);
+	if (trap) {
+		fill *= warded ? 0.15 : 0.55;
+		highlight *= warded ? 0.48 : 1.0;
+	}
+	ALPHA = smoothstep(0.0, aa, inside) * mix(fill, 1.0, highlight);
 }
 """
 
@@ -53,8 +92,9 @@ var _material := ShaderMaterial.new()
 func _init() -> void:
 	if not _shader:
 		_shader = Shader.new()
-		_shader.code = CODE
+		_shader.code = CODE.replace("MAX_BLOCKS", str(MAX_BLOCKS))
 	_material.shader = _shader
+	_material.render_priority = 1
 	_material.set_shader_parameter("ink", Color("c6aa76"))
 	_material.set_shader_parameter("light_edge", Color("ffe6a5"))
 	_plane.material = _material
@@ -64,12 +104,25 @@ func _init() -> void:
 	add_child(area)
 
 
-func tint(color: Color) -> void:
+func tint(color: Color, warded: bool) -> void:
+	_material.render_priority = 0
+	_material.set_shader_parameter("trap", true)
+	_material.set_shader_parameter("warded", warded)
 	_material.set_shader_parameter("ink", color)
 	_material.set_shader_parameter("light_edge", Color.WHITE)
 
 
-func fit_floor(hall: Hall, halo: PlaneMesh, goal: PlaneMesh) -> void:
+func fit_floor(room: Room, halo: PlaneMesh, goal: PlaneMesh) -> void:
+	if room:
+		var blocks := PackedVector4Array()
+		for rect in room.obstacles():
+			blocks.append(Vector4(rect.position.x, rect.position.y, rect.end.x, rect.end.y))
+		assert(blocks.size() <= MAX_BLOCKS)
+		_material.set_shader_parameter("half_room", room.bounds.size * 0.5)
+		_material.set_shader_parameter("block_count", blocks.size())
+		blocks.resize(MAX_BLOCKS)
+		_material.set_shader_parameter("blocks", blocks)
+	var hall := room.hall if room else null
 	var stairs := hall != null and not hall.treads.is_empty()
 	for plane: PlaneMesh in [_plane, halo, goal]:
 		var divisions := 63 if plane == _plane else 15
@@ -87,7 +140,8 @@ func fit_floor(hall: Hall, halo: PlaneMesh, goal: PlaneMesh) -> void:
 
 
 func update_area(center: Vector2, radius: float, inner: float, line: bool, end: Vector2,
-		charge: float, height: float) -> void:
+		charge: float, height: float, attacker := Vector2.ZERO) -> void:
+	_material.set_shader_parameter("attacker", attacker)
 	var span := end - center if line else Vector2.ZERO
 	var middle := center + span * 0.5
 	position = Vector3(middle.x, height + (0.12 if height > 0 else 0.025), middle.y)

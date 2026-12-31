@@ -340,16 +340,17 @@ func _enter_room() -> void:
 	$Crypt.build(game.room, plan.seed_value + index, plan.stairs(index), index == Dungeon.EXIT,
 		descent.depth, chamber)
 	props.build($Crypt, bursts, game.room, plan.seed_value + index, game.hero_pos, plan.stairs(index))
-	threat.fit_floor(game.room.hall, halo.mesh, goal.mesh)
-	volley.fit_floor(game.room.hall, halo.mesh, goal.mesh)
+	threat.fit_floor(game.room, halo.mesh, goal.mesh)
+	volley.fit_floor(game.room, halo.mesh, goal.mesh)
 	if not plan.expedition.is_empty():
-		eruption.fit_floor(game.room.hall, halo.mesh, goal.mesh)
+		eruption.fit_floor(game.room, halo.mesh, goal.mesh)
 		if plan.expedition == Dungeon.Expedition.GROVE:
-			crossing.fit_floor(game.room.hall, halo.mesh, goal.mesh)
-			eruption.tint(Color("ffb64e"))
-			crossing.tint(Color("ffb64e"))
+			crossing.fit_floor(game.room, halo.mesh, goal.mesh)
+			for arm in [eruption, crossing]:
+				arm.tint(Color("bd92ff"), descent.warded)
 		else:
-			eruption.tint(Color("63ddba") if plan.expedition == Dungeon.Expedition.FEN else Color("9587ff"))
+			var color := Color("63ddba") if plan.expedition == Dungeon.Expedition.FEN else Color("9587ff")
+			eruption.tint(color, descent.warded)
 	_pulse = 0
 	_follow_weight = 0.55 if descent.guarded() else 0.28
 	hero.reset()
@@ -1033,6 +1034,7 @@ func _update_marks() -> void:
 		var floor_y := maxf(_world(active.center).y, hero.position.y)
 		if active.kind == "moth":
 			volley.show()
-			volley.update_area(active.end, active.radius, 0, false, active.end, active.fighter.progress(), floor_y)
+			volley.update_area(active.end, active.radius, 0, false, active.end,
+				active.fighter.progress(), floor_y, active.pos)
 		threat.update_area(active.center, active.radius, active.inner, false, active.center,
-			active.fighter.progress(), floor_y)
+			active.fighter.progress(), floor_y, active.pos)

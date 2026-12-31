@@ -45,6 +45,9 @@ Wachen die Angriffsrichtung fest.
 | Vampir | Breitet den Mantel aus und legt den Blutkreis an deinen Standort | Aus dem Kreis laufen. Ein Treffer heilt den Vampir um bis zu 10 Lebenspunkte. |
 
 Bei runden Angriffen zeigt ein goldener Kreis die gefährliche Fläche.
+Hinter Deckung und über Abgründen bleibt die Fläche frei. Fallen wirken
+auf beiden Seiten einer Kluft. Mit Schreinschutz erscheinen ihre Markierungen
+schwächer, damit du den Angriff des Hüters klar erkennen kannst.
 Sobald der innere Lichtsaum den Rand erreicht, trifft der Angriff.
 Bei Schüssen und geraden Stößen bleibt der Boden frei. Achte auf die
 Waffe und den Ausweichhinweis rechts unten. Bei einer Salve holt ein

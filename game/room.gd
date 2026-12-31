@@ -45,13 +45,18 @@ func _init(layout := 0, passages: Array[Vector2i] = [], depth := 0, extension: H
 	if not hall or hall.expedition.is_empty():
 		_crypt(depth)
 	# AABB unterstützt Streckenschnitte. Alle Wege liegen in der Ebene y = 0.
-	var obstacles := pillars + walls
 	if hall:
 		bounds = hall.bounds
-		obstacles.append_array(hall.blocks())
-	for rect in obstacles:
+	for rect in obstacles():
 		var origin := Vector3(rect.position.x, -1, rect.position.y)
 		_blocks.append(AABB(origin, Vector3(rect.size.x, 2, rect.size.y)))
+
+
+func obstacles() -> Array[Rect2]:
+	var result := pillars + walls
+	if hall:
+		result.append_array(hall.blocks())
+	return result
 
 
 func _crypt(depth: int) -> void:

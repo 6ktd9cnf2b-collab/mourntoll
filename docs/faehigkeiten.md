@@ -33,6 +33,11 @@ als JSON geladen und die Klasse geprüft.
 ## Spurt
 
 Zeige im Kampf auf eine freie Stelle und drücke die **Leertaste**.
+Halte während des Spurts die linke Maustaste weiter gedrückt, um nach
+der Landung den nächsten Hieb in Zeigerrichtung auszuführen. Ist der
+zweite Hieb schon gelandet, folgt der dritte. Ein unterbrochener Hieb
+zählt nicht. Loslassen, ein neuer Befehl und die Pause beenden die Folge.
+
 Die Figur löst sich vom Ziel und spurtet geradlinig zum Zeiger, höchstens
 2,7 m als Eisenwacht, 3 m als Pilger und 3,6 m als Dornläufer. Wände
 und Gegner stoppen den Spurt. Plane den Weg so, dass du die Gefahrenzone

@@ -1115,7 +1115,7 @@ func _input(event: InputEvent) -> void:
 				return
 	if _aiming and event is InputEventMouseMotion:
 		_preview_wall(event.position)
-	if descent and game.steering and event is InputEventMouseMotion:
+	if descent and (game.steering or game.dash_aim.is_finite()) and event is InputEventMouseMotion:
 		_held_cursor = event.position
 	elif descent and game.holding and event is InputEventMouseMotion:
 		var point := _floor_point(event.position)
@@ -1180,6 +1180,7 @@ func _input(event: InputEvent) -> void:
 
 func _dodge(cursor: Vector2) -> void:
 	if descent.dodge(_floor_point(cursor)):
+		_held_cursor = cursor
 		bursts.add("grit", hero.position, Vector3.ZERO, 0.32)
 		sound.play(&"step", game.hero_pos)
 	elif game.dash.cooldown == 0.0:
@@ -1325,6 +1326,10 @@ func _physics_process(delta: float) -> void:
 		# Beim Nachrücken kann dieselbe Begegnung eine neue Glocke erhalten.
 		var wave := game.wrath
 		var elapsed := wave.elapsed
+		if game.dash_aim.is_finite():
+			var aim := _floor_point(_held_cursor)
+			if aim.is_finite():
+				game.dash_aim = aim
 		if game.steering:
 			game.steer(_floor_point(_held_cursor), delta)
 		descent.advance(delta)

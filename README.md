@@ -148,7 +148,9 @@ Ist bereits ein Menü offen, schließt **Esc** zuerst dieses Menü.
    markiert dein Ziel, das Ausrufezeichen den Angreifer. **Klicke auf den
    Boden**, um aus dem Kreis zu treten oder einem Stoß oder Pfeil seitlich
    auszuweichen. Für einen schnellen Spurt richte den Zeiger auf
-   freien Boden und drücke die **Leertaste**. Greife danach erneut an.
+   freien Boden und drücke die **Leertaste**. Halte beim Angreifen die
+   linke Maustaste durchgehend gedrückt, um nach dem Spurt in
+   Zeigerrichtung weiterzuschlagen. Lass los, um auf Abstand zu bleiben.
    Erscheint **F** über dem
    Pilger, kannst du auch mit **F** oder **Rechtsklick** [parieren und
    kontern](docs/faehigkeiten.md#parade-und-konter). So lenkst du sogar

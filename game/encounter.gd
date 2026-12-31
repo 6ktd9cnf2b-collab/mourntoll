@@ -34,6 +34,8 @@ var dash := Dash.new()
 var combo := 0
 var holding := false
 var steering := false
+var dash_aim := Vector2.INF
+var _resume_ground := false
 var _hold_time := 0.0
 const HOLD_DELAY := 0.18
 var _direction := Vector2.ZERO
@@ -282,6 +284,7 @@ func release() -> void:
 		if not guarding and not hero.counter:
 			hero.cancel_attack()
 			attacking = false
+	dash_aim = Vector2.INF
 	steering = false
 	_hold_time = 0.0
 	holding = false
@@ -323,7 +326,7 @@ func _continue_chain() -> void:
 func attack(index := -1) -> void:
 	if finished():
 		return
-	if container.is_finite():
+	if container.is_finite() or dash_aim.is_finite():
 		stop_actions()
 	if index != -1 and index != target_index:
 		if index < 0 or index >= enemies.size() or enemies[index].fighter.hp == 0:
@@ -339,8 +342,35 @@ func attack(index := -1) -> void:
 func dodge(target: Vector2) -> bool:
 	if finished() or not dash.begin(room, enemies, hero_pos, target, hero.pace):
 		return false
+	var resume := holding
+	_resume_ground = steering
+	var confirmed := hero.sequence
 	stop_actions()
+	if resume:
+		dash_aim = target
+		_direction = hero_pos.direction_to(target)
+		hero.sequence = confirmed
 	return true
+
+
+func _land() -> void:
+	var direction := dash_aim - hero_pos
+	dash_aim = Vector2.INF
+	if finished():
+		release()
+		return
+	# Nur in Zeigerrichtung wieder einsteigen. Das alte Ziel kann inzwischen
+	# hinter der Figur stehen oder bereits gefallen sein.
+	steering = true
+	_hold_time = HOLD_DELAY
+	hold(direction if not direction.is_zero_approx() else _direction)
+	_continue_chain()
+	if not _resume_ground:
+		steering = false
+		if not attacking:
+			release()
+	if attacking:
+		_approach_target(0.0)
 
 
 func stop_actions() -> void:
@@ -435,6 +465,8 @@ func advance(delta: float) -> void:
 		toll.advance(delta, hero, hero_pos)
 	if hero.hp == 0:
 		release()
+	elif dash_aim.is_finite() and not dash.active():
+		_land()
 
 
 func _swing_at_container(delta: float, available: float) -> void:

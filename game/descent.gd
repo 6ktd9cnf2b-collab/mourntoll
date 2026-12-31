@@ -703,6 +703,8 @@ func cast_spell(id: String, point := Vector2.INF) -> String:
 	if id == "anchor" and (not fighting() or _delay > 0.0):
 		return "Der Reifanker braucht einen laufenden Kampf."
 	var failure := magic.cast(id, game, skills, point)
+	if failure.is_empty() and game.dash_aim.is_finite():
+		game.release()
 	if id == "anchor" and not failure and magic.anchor_remaining() == 0.0:
 		_destination = NONE
 		_target = null
@@ -722,12 +724,16 @@ func prepare_portal() -> void:
 
 func cast(second := false) -> String:
 	var failure := skills.use(game, second)
+	if failure.is_empty() and game.dash_aim.is_finite():
+		game.release()
 	if failure.is_empty() and not guarded():
 		_finish_wave()
 	return failure
 
 
 func _finish_wave() -> void:
+	if game.dash_aim.is_finite():
+		game.release()
 	skills.clear_mark()
 	magic.end_wave()
 	hazard = null

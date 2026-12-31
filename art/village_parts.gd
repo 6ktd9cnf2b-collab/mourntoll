@@ -17,13 +17,13 @@ func _place(point: Vector2, angle := 0.0) -> void:
 	_frame = Transform3D(Basis(Vector3.UP, angle), Vector3(point.x, 0, point.y))
 
 
-func _finish() -> void:
+func _finish(gain := 2.4) -> void:
 	var masonry := Ashlar.material()
 	masonry.set_shader_parameter("depth", -1)
 	var light := StandardMaterial3D.new()
 	light.vertex_color_use_as_albedo = true
 	light.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	light.albedo_color = Color(2.4, 2.4, 2.4)
+	light.albedo_color = Color(gain, gain, gain)
 	for glowing in _posts:
 		var surface := _posts[glowing]
 		var part := MeshInstance3D.new()
@@ -81,3 +81,14 @@ func _light(point: Vector3, color: Color, energy: float, radius: float) -> void:
 	lamp.light_energy = energy
 	lamp.omni_range = radius
 	add_child(lamp)
+
+
+func _leaded_panes(center: Vector3, color: Color) -> void:
+	for x in [-0.2, 0.2]:
+		for y in [-0.24, 0.24]:
+			var pane := center + Vector3(x, y, 0.07)
+			var tint := color.lerp(Color("ff8943"), 0.52 if y > 0 else 0.12)
+			_box(pane, Vector3(0.33, 0.4, 0.04), tint, Basis.IDENTITY, true)
+			for side in [-1, 1]:
+				_box(pane + Vector3.BACK * 0.038, Vector3(0.019, 0.53, 0.022),
+					Color("3d2c24"), Basis(Vector3.BACK, side * 0.683))

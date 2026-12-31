@@ -32,7 +32,13 @@ Ein Klick am anderen Ufer setzt automatisch die nötigen Zwischenziele
 auf die Stege. Auch unterwegs lässt sich das Ziel ändern. Die Kamera
 bleibt auf dem Dorfplatz ruhig und folgt der Figur über die Brücken.
 Beim Abstieg verschwinden die Lichter des Dorfs. Die Bewegung von
-Bronzestaub und Wasserrad pausiert.
+Bronzestaub, Wasserrad und Gischt pausiert.
+
+In der Kapelle bilden Bleiruten und farbige Scheiben eine
+[Fensterrose und zwei Spitzbögen](../art/stained_glass.gd). Auf dem
+[Wasser](../art/current.gdshader) spiegeln sich die Laternen am Kai und
+am Boot. Während die Schaufeln ins Gerinne eintauchen, spritzt
+[Gischt](../art/mill_spray.gdshader) in kurzen Bögen über den Schaum.
 
 Das [Modell des Schlehdorns](../art/blackthorn.glb) entsteht aus einem
 [eigenen Blender-Skript](../tools/blackthorn.py). Die Verzweigung folgt
@@ -46,7 +52,8 @@ blender --background --factory-startup --python-exit-code 1 --python tools/black
 
 Der [Vierteltest](../tests/test_districts.gd) prüft 289 Wege zwischen
 Zielen, Brücken und Ufern. Er prüft auch Kamerafahrt, Rückkehr, Wegweiser
-und das Wasserrad. Die beiden Ufer und ihre Übergänge wurden mit Godot 4.8
+sowie die Fenster, Spiegelungen und die Bewegung von Rad und Gischt.
+Die beiden Ufer und ihre Übergänge wurden mit Godot 4.8
 und Metal bei 1280 × 800 und 960 × 540 geprüft.
 
 Der [Dorftest](../tests/test_village.gd) prüft die Wege zwischen den sechs

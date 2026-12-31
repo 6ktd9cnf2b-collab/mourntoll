@@ -7,6 +7,10 @@ uniform vec3 shallow : source_color = vec3(0.21, 0.55, 0.54);
 uniform float flow = 1.0;
 uniform vec2 shore = vec2(0.0);
 uniform bool frozen = false;
+uniform vec4 reflections = vec4(0.0);
+uniform vec3 shore_light : source_color;
+uniform vec3 boat_light : source_color;
+uniform bool millrace = false;
 varying vec2 river;
 
 void vertex() {
@@ -24,6 +28,22 @@ void fragment() {
 	float refraction = texture(grain, current * 2.4 + vec2(0., light * 0.17)).r;
 	ALBEDO = mix(deep, shallow, 0.26 * swell * refraction + glitter * 0.78);
 	ALBEDO += vec3(0.27, 0.58, 0.69) * pow(glitter, 3.0);
+	if (reflections.w > 0.0 && p.y > 0.5) {
+		// In der zerrissenen Lichtspur wechseln sich kurze Kämme und
+		// längere dunkle Wellentäler ab. Die beiden inneren Lichter
+		// gehören zur Fähre, die äußeren zu den Pfosten am Kai.
+		vec4 d = vec4(p.y) - vec4(0.53, 1.37, 1.37, 0.53);
+		vec4 across = abs(vec4(p.x) - reflections + (light - 0.5) * (0.38 + d * 0.32));
+		vec4 beam = 1.0 - smoothstep(vec4(0.), 0.36 + d * 0.15, across);
+		beam *= smoothstep(vec4(-0.15), vec4(0.15), d) * (1. - smoothstep(vec4(0.), vec4(4.6), d));
+		float flash = 0.028 + 0.5 * smoothstep(0.42, 0.78, light) * smoothstep(0.4, 0.71, swell);
+		ALBEDO += flash * (shore_light * (beam.x + beam.w) + boat_light * (beam.y + beam.z));
+	}
+	if (millrace) {
+		vec2 foot = vec2(abs(p.x) - 0.65, p.y - 0.37);
+		float foam = 1. - smoothstep(0.14, 0.85, length(foot * vec2(1.47, 0.92)));
+		ALBEDO += vec3(0.28, 0.59, 0.59) * foam * smoothstep(0.34, 0.75, light + 0.17 * swell);
+	}
 	if (shore.x > 0.0) {
 		// In der Ferne verschwimmen die Umrisse im Nebel, bis über den
 		// Rand der Übersichtskamera hinaus. Im Eis glimmt die Kluft.

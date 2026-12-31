@@ -4,8 +4,8 @@ const Paths = preload("res://game/village_paths.gd")
 const District = preload("res://art/district.gd")
 const MILLER := Paths.MILLER
 const SEXTON := Paths.SEXTON
-const FEN := -15.34 * Paths.EAST + 3.43 * Paths.FRONT
-const FROST := 15.34 * Paths.EAST + 3.43 * Paths.FRONT
+const FEN := -District.FERRY_X * Paths.EAST + 3.43 * Paths.FRONT
+const FROST := District.FERRY_X * Paths.EAST + 3.43 * Paths.FRONT
 const START := Vector2(2.4, 2.4)
 const RETURN := Vector2(-0.35, -0.35)
 const SMITH := Vector2(-4.3, 2.4)
@@ -61,7 +61,7 @@ func _ready() -> void:
 	_person(SMITH, PI / 2, Color("8c4533"))
 	_person(MERCHANT, 0, Color("a93649"))
 	_person(RESIDENT, -0.8, Color("495873"))
-	_finish()
+	_finish(1.29)
 	for side in [-1, 1]:
 		var district := District.new()
 		district.rotation.y = PI / 4
@@ -212,10 +212,7 @@ func _house(front: Vector2, angle: float, roof: Color) -> void:
 		_beam(Vector3(0, 2.49, 0.09), Vector3(1.35 * side, 3.13, 0.09), 0.12, OAK)
 		var window := Vector3(1.76 * side, 1.36, 0.07)
 		_box(window, Vector3(1.06, 1.22, 0.12), SHADE)
-		for x in [-0.2, 0.2]:
-			for y in [-0.24, 0.24]:
-				_box(window + Vector3(x, y, 0.07), Vector3(0.33, 0.4, 0.04), FIRE,
-					Basis.IDENTITY, true)
+		_leaded_panes(window, Color("ffce70"))
 		_box(window - Vector3.UP * 0.63, Vector3(1.24, 0.14, 0.4), WOOD)
 	_box(Vector3(0, 0.99, 0.09), Vector3(1.34, 2.0, 0.18), SHADE)
 	for i in 5:

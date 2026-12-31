@@ -143,7 +143,7 @@ func _setup_wave(formation: Array = []) -> void:
 		return
 	match game.enemies[0].kind:
 		"gnome", "vampire": game.reserve = 30
-		"troll": game.reserve = 10
+		"troll": game.reserve = 9  # Einer der zehn Begleiter wacht schon beim Kantor.
 
 
 func _salt_hall() -> bool:
@@ -177,7 +177,8 @@ func _roster() -> Array:
 			return [["archer", "lancer"], ["mage"], ["gnome"]]
 		if current == Dungeon.ENTRY:
 			return [["archer"], ["lancer"], ["mage"], ["gnome"]]
-		return [["cantor"], ["mage"], ["troll"]]
+		var first_guard := ["cantor", "gnome"] if game.room.hall else ["cantor"]
+		return [first_guard, ["mage"], ["troll"]]
 	if current == Dungeon.ENTRY:
 		return [["stalker"], ["hound"], ["mage"], ["vampire"]]
 	return [[SKELETONS[(first + 1) % SKELETONS.size()], "gnome"],

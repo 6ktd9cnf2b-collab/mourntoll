@@ -8,14 +8,17 @@ unten. Hinter dem letzten Tor liegt die Glockenkammer.
 | Ebene | In der Umgebung sichtbar | Wachen am Eingang | Wachen am Ausgang | Gold pro Raumkampf |
 | --- | --- | --- | --- | ---: |
 | 1 · Vorkrypta | Steinplatten und goldene Intarsien | Je zwei Knochenwachen, Speerwachen und Hornschützen | Skelettwache, danach teuflischer Magier | 8 |
-| 2 · Salzstollen | Felsinseln, Holzstützen und Schienen | Ascheschütze und Gratspieß als Paar, danach Magier und Grubengnom | Kantor, Magier, Steintroll | 12 |
+| 2 · Salzstollen | Felsinseln, Holzstützen und Schienen | Ascheschütze und Gratspieß als Paar, danach Magier und Grubengnom | Kantor mit Grubengnom, danach Magier und Steintroll | 12 |
 | 3 · Glutgießerei | Offene Mittelachse, seitliche Öfen und Gussrinnen | Wegschneider, Hetzer, Magier, Vampir | Skelett mit Grubengnom, danach Skelett mit Vampir | 16 |
 
 Jeder Magier bewacht ein anderes [Zauberbuch](beute.md#zauberbücher).
 Vor dem Boss triffst du auf zwölf Gegnertypen. In den großen Hallen kommen
 den sechs Skeletten am Eingang zwölf weitere zu Hilfe. Der Grubengnom im
 Salzstollen und der Vampir am Eingang der Glutgießerei bekommen je
-30 Begleiter, der Steintroll zehn. Pro Raum gibt es eine Prämie.
+30 Begleiter. Am zweiten Glockenschacht wacht einer der zehn Begleiter
+des Steintrolls schon beim [Kantor](gegner.md#der-schutzgesang-des-kantors).
+Die anderen neun rücken beim Troll nach. Auf alten Karten ohne große
+Hallen bleibt der Kantor allein. Pro Raum gibt es eine Prämie.
 Der Seed bestimmt, welches Skelett
 am ersten Glockenschacht Wache hält. Bei Seed 1873 ist es die
 Knochenwache mit dem Zweihänder. Am Glockentor folgen

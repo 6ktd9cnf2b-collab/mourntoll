@@ -42,12 +42,13 @@ func advance(delta: float, enemies: Array[Enemy]) -> void:
 		return
 	var next := minf(elapsed + delta, DURATION)
 	var radius := RANGE * next / DURATION
+	var ward := Enemy.chant_target(enemies)
 	for i in enemies.size():
 		var foe := enemies[i]
 		if foe.fighter.hp == 0 or i in _struck or foe.pos.distance_to(origin) > radius:
 			continue
 		_struck[i] = true
 		hits.append(i)
-		foe.fighter.take_damage(POWER)
+		foe.fighter.take_damage(POWER, foe == ward)
 	# Erst nach dem letzten Todessignal darf eine neue Serie beginnen.
 	elapsed = next

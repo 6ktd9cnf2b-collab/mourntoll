@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Enemy = preload("res://game/enemy.gd")
 const Fighter = preload("res://game/fighter.gd")
 const Room = preload("res://game/room.gd")
 const NAMES := {
@@ -35,6 +36,7 @@ const SPEED := {
 	"boss": 2.4, "stag": 3.2, "owl": 2.55, "moth": 2.9,
 }
 const STOMP := 2.18
+const CHANT_REACH := 6.0
 const DRAIN := 10
 const PARRY_WINDOW := 0.32
 const BOWS := ["archer", "skeleton_axe"]
@@ -45,6 +47,7 @@ signal struck(attacker)
 
 var kind: String
 var fighter: Fighter
+var cantor: Enemy
 var pos: Vector2
 var waiting := false
 var emergence := 0.0
@@ -87,6 +90,24 @@ func _init(type: String, spawn: Vector2, in_horde := false) -> void:
 			radius = 1.65
 		"vampire":
 			radius = 1.35
+
+
+func receive_chant(singer: Enemy, room: Room) -> void:
+	cantor = singer
+	fighter.protection = _in_chant.bind(room)
+
+
+func _in_chant(room: Room) -> bool:
+	return (fighter.hp > 0 and cantor.fighter.hp > 0 and not cantor.fighter.interrupted
+		and pos.distance_to(cantor.pos) <= CHANT_REACH and room.clear(cantor.pos, pos))
+
+
+static func chant_target(pair: Array[Enemy]) -> Enemy:
+	if pair.size() == 2:
+		for foe in pair:
+			if foe.fighter.is_protected():
+				return foe
+	return null
 
 
 func begin_attack(target: Vector2, goal: Vector2, room: Room) -> void:

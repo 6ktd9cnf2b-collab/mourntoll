@@ -44,11 +44,12 @@ func advance(delta: float, game: Encounter) -> void:
 	heat = 1.0
 	# Beim selben Guss zählen alle Opfer, auch bei tödlichem Eigenschaden.
 	# Den Vorrang der Niederlage vor der Prämie entscheidet der Abstieg.
+	var ward := game.chant_target()
 	if contains(game.hero_pos):
 		game.hero.take_damage(Hazard.DAMAGE)
 	for i in game.enemies.size():
 		var foe := game.enemies[i]
 		if foe.fighter.hp > 0 and contains(foe.pos):
-			foe.fighter.take_damage(Hazard.FOE_DAMAGE)
+			foe.fighter.take_damage(Hazard.FOE_DAMAGE, foe == ward)
 			if i not in game.hits:
 				game.hits.append(i)

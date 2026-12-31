@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Encounter = preload("res://game/encounter.gd")
+const Enemy = preload("res://game/enemy.gd")
 const Room = preload("res://game/room.gd")
 const Skills = preload("res://game/skills.gd")
 const Spells = preload("res://game/spells.gd")
@@ -182,10 +183,11 @@ func _fireball(spell: Effect, game: Encounter) -> void:
 		return
 	spell.ticks = 1
 	spell.duration = spell.age + 0.32
+	var ward := game.chant_target()
 	for i in game.enemies.size():
 		var foe := game.enemies[i]
 		if point.distance_to(foe.pos) <= BLAST and game.room.clear(point, foe.pos):
-			_hit(game, i, 34)
+			_hit(game, i, 34, ward)
 
 
 func _burn(spell: Effect, game: Encounter) -> void:
@@ -193,13 +195,14 @@ func _burn(spell: Effect, game: Encounter) -> void:
 		spell.center = game.hero_pos
 	while spell.ticks * INTERVAL < spell.age:
 		spell.ticks += 1
+		var ward := game.chant_target()
 		for i in game.enemies.size():
 			var foe := game.enemies[i]
 			if spell.id == "wall":
 				if wall_contains(spell, foe.pos, game.room):
-					_hit(game, i, 12)
+					_hit(game, i, 12, ward)
 			elif foe.pos.distance_to(spell.center) <= RADIUS and game.room.clear(spell.center, foe.pos):
-				_hit(game, i, 9)
+				_hit(game, i, 9, ward)
 
 
 func _freeze(spell: Effect, game: Encounter) -> void:
@@ -207,6 +210,7 @@ func _freeze(spell: Effect, game: Encounter) -> void:
 	var limit := mini(STEPS, floori(spell.age * STEPS / FROST_TIME))
 	while spell.step < limit:
 		spell.step += 1
+		var ward := game.chant_target()
 		for path in spell.paths:
 			if path.size() <= spell.step:
 				continue
@@ -219,12 +223,12 @@ func _freeze(spell: Effect, game: Encounter) -> void:
 				if point.distance_to(foe.pos) <= FROST_WIDTH and game.room.clear(point, foe.pos):
 					spell.struck.append(i)
 					foe.fighter.interrupt()
-					_hit(game, i, 32)
+					_hit(game, i, 32, ward)
 
 
-func _hit(game: Encounter, i: int, damage: int) -> void:
+func _hit(game: Encounter, i: int, damage: int, ward: Enemy) -> void:
 	var foe := game.enemies[i]
 	if foe.fighter.hp > 0:
-		foe.fighter.take_damage(damage)
+		foe.fighter.take_damage(damage, foe == ward)
 		if i not in hits:
 			hits.append(i)

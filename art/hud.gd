@@ -830,6 +830,10 @@ func _combat_tip(right: Vector2) -> void:
 			_text(right, "Zwei Wachposten", 18, GOLD)
 			_text(right + Vector2(0, 26), "Nutze die Felsen als Deckung.", 17, PAPER)
 		return
+	if _game.chant_target():
+		_text(right, "Kantor schützt den Gnom", 18, GOLD)
+		_text(right + Vector2(0, 26), "Trenne sie an einem Pfeiler.", 17, PAPER)
+		return
 	_text(right, "Gegner zum Angriff anklicken", 18, PAPER)
 	_text(right + Vector2(0, 26), "Boden zum Ausweichen · [F] Parade", 17, PAPER)
 
@@ -952,6 +956,13 @@ func _enemy() -> void:
 	if _game.horde:
 		_horde()
 		return
+	var thread := _chant_thread()
+	if not thread.is_empty():
+		draw_polyline(thread, INK, 5, true)
+		draw_polyline(thread, MINT, 2, true)
+		for i in [0, 6, 12]:
+			_diamond(thread[i], 6, INK)
+			_diamond(thread[i], 4, MINT)
 	var points := _bar_positions()
 	for i in _game.enemies.size():
 		var foe := _game.enemies[i]
@@ -983,10 +994,31 @@ func _enemy() -> void:
 			_diamond(p + Vector2(0, 18), 6, GOLD)
 		_text(p + Vector2(0, -35), message, 22, color, _serif)
 		_health(p, 154, 9, enemy, BLOOD)
-		var score := _score(enemy)
-		if _game.sentries:
-			score = ("Wartet" if foe.waiting else "Alarm") + "   ·   " + score
-		_text(p + Vector2(0, -12), score, 15, PAPER)
+		_text(p + Vector2(0, -12), _enemy_score(foe), 15, PAPER)
+
+
+func _chant_thread() -> PackedVector2Array:
+	var points := PackedVector2Array()
+	var gnome := _game.chant_target()
+	if not gnome:
+		return points
+	# Der Faden verläuft auf Schulterhöhe. Die Ringgrenzen bleiben am Boden frei.
+	var source := _screen(gnome.cantor.pos, 1.65)
+	var end := _screen(gnome.pos, 0.94)
+	var rise := clampf(source.distance_to(end) * 0.18, 12, 34)
+	for i in 13:
+		var t := i / 12.0
+		points.append(source.lerp(end, t) + Vector2.UP * (4 * rise * t * (1 - t)))
+	return points
+
+
+func _enemy_score(foe: Enemy) -> String:
+	var score := _score(foe.fighter)
+	if _game.sentries:
+		return ("Wartet" if foe.waiting else "Alarm") + "   ·   " + score
+	if foe.fighter.is_protected():
+		return "Geschützt   ·   " + score
+	return score
 
 
 func _score(actor: Fighter) -> String:

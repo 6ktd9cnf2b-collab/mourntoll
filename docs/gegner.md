@@ -34,6 +34,27 @@ an, um ihn anzugreifen. Erst nach beiden Siegen erholst du dich vor dem
 Magier. Ab dem ersten Alarm bleibt das Tor bis zum Ende des Raumkampfs
 gesperrt. Mit **R** nach einer Niederlage stehen beide wieder am Eingang.
 
+## Der Schutzgesang des Kantors
+
+Im großen Glockenschacht des Salzstollens verbindet ein heller Faden
+den Kantor mit einem Grubengnom. Solange **Geschützt** über dem
+Lebensbalken steht, verliert der Gnom nur die Hälfte des Schadens,
+aufgerundet. Mit der Startklinge ziehst du ihm 8 seiner 12 Leben ab.
+Trifft ein Hieb beide, zählt der Schutz zu Beginn des Treffers.
+
+- Lauf in die freie Mitte des Rings und greife den Kantor an. Nach seinem
+  Tod bleibt der Gnom ungeschützt. Achte auch in der Mitte auf seinen Dolch.
+- Locke den schnelleren Gnom hinter einen Pfeiler oder mehr als sechs Meter
+  vom Kantor weg. Sobald der Faden abreißt, genügt ein Hieb der Startklinge.
+  Kommen sich beide wieder nah genug und haben freie Sicht, kehrt der Schutz zurück.
+- Unterbrich das Ausholen des Kantors mit dem Bannschlag. Bis zum Ende
+  seiner Erholung hast du 1,5 Sekunden für einen ungeschützten Treffer.
+
+Erst nach beiden Siegen erscheint der Magier mit dem Buch der Flammenwand.
+Im Frostchor hat der Kantor keinen Begleiter.
+
+## Angriffe und Ausweichwege
+
 Die Angriffe der ersten sechs Wachen in der Tabelle kannst du auch
 [parieren](faehigkeiten.md#parade-und-konter). Nach ihrem Angriff bleibt
 kurz Zeit zum Kontern. Dann wechseln Knochenwache und Grubengnom mit einem
@@ -102,6 +123,22 @@ und Parade an. Beim Zurücklocken zur Treppe war höchstens eine Wache
 alarmiert, beim Vorstoß über die Felsecke waren es zwei. Die simulierten
 Klicks und Tastendrücke führten bei 1280 × 800 und 960 × 540 auf beiden
 Wegen zum Sieg über das Paar.
+
+Für den Schutzgesang prüfen die [Gegnertests](../tests/test_enemies.gd)
+Reichweite, Deckung, Unterbrechung und Schaden in beiden Trefferreihenfolgen.
+Der [Szenentest](../tests/test_warning.gd) prüft den Faden zusammen mit
+dem Ring. In der stummen Metal-Probe unter Godot 4.8 lief der Pilger mit
+Startklinge bei beiden Auflösungen und Seed 1873 zwei Wege. Die Zeit
+läuft vom ersten simulierten Klick bis zum Sieg über das Paar.
+
+| Weg | Dauer | Übriges Leben vor der Erholung |
+| --- | ---: | ---: |
+| In die Ringmitte laufen und zuerst den Kantor besiegen | 6,23 s | 58 von 100 |
+| Den Gnom hinter einen Pfeiler locken und zuerst besiegen | 9,60 s | 79 von 100 |
+
+Beim zweiten Weg riss der Faden bei verdeckter Sicht ab. Unmittelbar vor
+dem Angriff trennten die Gegner nur 5,75 m. Ein Test mit zwei Personen
+zur Verständlichkeit des Hinweises steht noch aus.
 
 Die [Figuren](../art/figure.gd) verbinden [bewegliche Gliedmaßen](../art/sculpture.gd)
 mit 26 eigenen Modellteilen aus Blender. Das [Bestiarium](../art/bestiary.gd)

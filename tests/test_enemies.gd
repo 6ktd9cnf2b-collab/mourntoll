@@ -1,8 +1,10 @@
 extends RefCounted
 
+const Channel = preload("res://game/channel.gd")
 const Encounter = preload("res://game/encounter.gd")
 const Enemy = preload("res://game/enemy.gd")
 const Fighter = preload("res://game/fighter.gd")
+const Hazard = preload("res://game/hazard.gd")
 const Magic = preload("res://game/magic.gd")
 const Room = preload("res://game/room.gd")
 const Skills = preload("res://game/skills.gd")
@@ -20,6 +22,7 @@ func run(check: Callable) -> void:
 	_chant(check)
 	_chant_strikes(check)
 	_chant_magic(check)
+	_chant_areas(check)
 
 
 func _duel(kind: String) -> Encounter:
@@ -221,8 +224,9 @@ func _chant(check: Callable) -> void:
 	for amount: int in [1, 5, 20]:
 		var game := _duet()
 		var gnome := game.enemies[1].fighter
+		game.enemies[1].receive_chant(game.enemies[0], game.room)
 		gnome.take_damage(amount)
-		check.call(gnome.hp == 12 - ceili(amount * 0.5), "Geschützter Treffer mit %d Schaden" % amount)
+		check.call(gnome.hp == 12 - ceili(amount * 0.5), "Einfacher Schutz bei %d Schaden" % amount)
 	var game := _duet()
 	var cantor := game.enemies[0]
 	var gnome := game.enemies[1]
@@ -315,7 +319,8 @@ func _chant_magic(check: Callable) -> void:
 		var gnome := game.enemies[1]
 		game.warden.hp = 1
 		# Für große Treffer den Lebensvorrat erhöhen, damit die Halbierung messbar ist.
-		gnome.fighter.hp = 100
+		gnome.fighter.max_hp = 100
+		gnome.fighter.hp = gnome.fighter.max_hp
 		if id == "wrath":
 			game.wrath.charge = game.wrath.REQUIRED
 			game.ring()
@@ -335,3 +340,36 @@ func _chant_magic(check: Callable) -> void:
 		var damage: int = {"ring": 5 + 9, "wall": 6, "fireball": 17, "frost": 16, "wrath": 30}[id]
 		check.call(game.enemies[0].fighter.hp == 0 and gnome.fighter.hp == 100 - damage,
 			"Schutz vor dem ersten Flächentreffer zählt, danach voller Schaden · " + id)
+
+
+func _chant_areas(check: Callable) -> void:
+	# Die beiden Umweltgefahren gibt es in anderen Räumen. Ihre gemeinsame
+	# Trefferregel lässt sich am Paar unabhängig von der Raumfolge prüfen.
+	for reverse in [false, true]:
+		for source in ["channel", "hazard", "wrath"]:
+			var game := _duet()
+			var singer := game.enemies[0]
+			var gnome := game.enemies[1]
+			singer.fighter.hp = 1
+			if reverse:
+				game.enemies.reverse()
+			var remaining := 2
+			match source:
+				"channel":
+					var channel := Channel.new()
+					channel.pull()
+					channel.advance(2.0, game)
+				"hazard":
+					var hazard := Hazard.new("fen")
+					game.alert = true
+					hazard.advance(2.0, game, false)
+					hazard.advance(2.0, game, false)
+				"wrath":
+					gnome.fighter.max_hp = 60
+					gnome.fighter.hp = 60
+					remaining = 30
+					game.wrath.charge = game.wrath.REQUIRED
+					game.ring()
+					game.wrath.advance(0.2, game.enemies)
+			check.call(singer.fighter.hp == 0 and gnome.fighter.hp == remaining,
+				"Der Schutz gilt unabhängig von der Reihenfolge · %s, umgekehrt %s" % [source, reverse])

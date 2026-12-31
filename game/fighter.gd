@@ -27,6 +27,8 @@ var technique := Loot.Move.SPIN
 var circle := false
 var follow_up := false
 var counter := false
+var interrupted := false
+var protection: Callable
 var _next_follow_up := false
 var _elapsed := 0.0
 var _rest := 0.0
@@ -87,6 +89,7 @@ func prepare_counter() -> void:
 
 func interrupt() -> void:
 	if phase == Phase.WINDUP:
+		interrupted = true
 		phase = Phase.RECOVERY
 		_elapsed = 0.0
 
@@ -120,18 +123,26 @@ func advance_attack(delta: float, target: Fighter, hits: bool) -> void:
 	if phase == Phase.RECOVERY and _finished(_rest):
 		phase = Phase.IDLE
 		counter = false
+		interrupted = false
 
 
 func _finished(duration: float) -> bool:
 	return _elapsed > duration or is_equal_approx(_elapsed, duration)
 
 
-func take_damage(amount: int) -> void:
+func is_protected() -> bool:
+	return protection.is_valid() and protection.call()
+
+
+# Bei einem Flächentreffer gilt für alle Opfer der Schutz vor dem ersten Schaden.
+func take_damage(amount: int, guarded := is_protected()) -> int:
 	if hp == 0 or amount <= 0:
-		return
-	hp = maxi(0, hp - amount)
+		return 0
+	var lost := mini(hp, ceili(amount * 0.5) if guarded else amount)
+	hp -= lost
 	damaged.emit()
 	if hp == 0:
 		phase = Phase.IDLE
 		reset_chain()
 		died.emit()
+	return lost

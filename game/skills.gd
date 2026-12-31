@@ -229,6 +229,7 @@ func _apply(game: Encounter, power: int) -> void:
 		_radial_targets(game, game.hits)
 	else:
 		_directed_targets(game)
+	var ward := game.chant_target()
 	if active == "smash":
 		game.push_wave(game.hits)
 	var stolen := 0
@@ -236,8 +237,7 @@ func _apply(game: Encounter, power: int) -> void:
 		var foe := game.enemies[i]
 		if active in ["banish", "bastion"]:
 			foe.fighter.interrupt()
-		stolen += mini(power, foe.fighter.hp)
-		foe.fighter.take_damage(power)
+		stolen += foe.fighter.take_damage(power, foe == ward)
 	if active == "bastion":
 		game.hero.hp = mini(game.hero.max_hp, game.hero.hp + ACTIONS.bastion.heal)
 	elif active == "drain":

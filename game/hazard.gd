@@ -64,13 +64,14 @@ func advance(delta: float, game: Encounter, warded: bool) -> bool:
 		return false
 	warning = false
 	_time = RESET
+	var ward := game.chant_target()
 	if not warded and contains(game.hero_pos):
 		game.hero.take_damage(DAMAGE)
 	if game.hero.hp > 0:
 		for i in game.enemies.size():
 			var foe := game.enemies[i]
 			if foe.fighter.hp > 0 and contains(foe.pos):
-				foe.fighter.take_damage(FOE_DAMAGE)
+				foe.fighter.take_damage(FOE_DAMAGE, foe == ward)
 				if i not in game.hits:
 					game.hits.append(i)
 	return true

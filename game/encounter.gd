@@ -72,11 +72,19 @@ func setup(kinds: Array, spawn: Vector2, formation: Array = [], posted := false)
 	counter_stepped = false
 	alert = false
 	hero.reset_chain()
+	var duet := not horde and kinds == ["cantor", "gnome"]
 	for i in kinds.size():
-		_add_enemy(kinds[i], formation[i] if horde or sentries else _spawn_position(spawn))
+		var point: Vector2 = formation[i] if horde or sentries else _spawn_position(spawn)
+		_add_enemy(kinds[i], point, duet and i == 1)
 		if sentries:
 			enemies[i].waiting = true
 			enemies[i].fighter.damaged.connect(_wake.bind(i), CONNECT_ONE_SHOT)
+	if duet:
+		enemies[1].receive_chant(enemies[0], room)
+
+
+func chant_target() -> Enemy:
+	return Enemy.chant_target(enemies)
 
 
 func alert_group() -> void:
@@ -95,8 +103,8 @@ func _wake(index: int) -> void:
 		target_index = index
 
 
-func _add_enemy(kind: String, spawn: Vector2) -> void:
-	var enemy := Enemy.new(kind, spawn, horde)
+func _add_enemy(kind: String, spawn: Vector2, from_reserve := false) -> void:
+	var enemy := Enemy.new(kind, spawn, horde or from_reserve)
 	if horde and kind == "skeleton_sword":
 		enemy.flank = enemies.size() % 3 - 1
 	enemy.fighter.died.connect(_enemy_defeated)
@@ -310,6 +318,7 @@ func _advance_strike(delta: float) -> void:
 	var primary := target_index
 	var target := warden
 	var before := target.hp
+	var ward := chant_target()
 	var reflected := reflecting()
 	var power := ceili(hero.damage * Fighter.COUNTER_FACTOR) if hero.counter else hero.damage
 	hero.advance_attack(delta, target, _can_hit())
@@ -327,7 +336,7 @@ func _advance_strike(delta: float) -> void:
 			continue
 		if _swept(axis, foe.pos - hero_pos) and room.clear(hero_pos, foe.pos):
 			hits.append(i)
-			foe.fighter.take_damage(power)
+			foe.fighter.take_damage(power, foe == ward)
 
 
 func _swept(axis: Vector2, offset: Vector2) -> bool:

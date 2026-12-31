@@ -6,6 +6,7 @@ const Loot = preload("res://game/loot.gd")
 
 func run(check: Callable) -> void:
 	_chain(check)
+	_around_wall(check)
 	for id in ["bronze", "greatsword", "hatchet", "maul", "dirk", "pike"]:
 		var game := Encounter.new()
 		game.hero_pos = Vector2(-4, 2)
@@ -34,6 +35,26 @@ func run(check: Callable) -> void:
 	blocked.hero.begin_attack()
 	blocked._advance_strike(1.0)
 	check.call(blocked.warden.hp > 0, "Der Rundumschlag endet an der Wand")
+
+
+func _around_wall(check: Callable) -> void:
+	var game := Encounter.new()
+	game.hero_pos = Vector2(2.7, -3)
+	game.setup(["skeleton_pike", "skeleton_sword"], Vector2.ZERO,
+		[Vector2(4.3, -3), Vector2(2.7, -4.64)])
+	game.hold(Vector2(1, -1))
+	game.advance(1.0 / 60)
+	check.call(game.target_index == 1 and game.hero.phase == Encounter.Fighter.Phase.WINDUP,
+		"Die freie Wache in Reichweite hat Vorrang vor dem Umweg um die Mauer")
+	game.release()
+	game.attack(0)
+	game.advance(1.0 / 60)
+	check.call(game.target_index == 0 and game.hero_pos.y > -3, "Ein Klick wählt auch den Umweg")
+	game.attack(1)
+	game.hold(Vector2.UP)
+	game.warden.take_damage(100)
+	game.advance(1.0 / 60)
+	check.call(game.target_index == 0 and game.attacking, "Das letzte Ziel bleibt um die Ecke erreichbar")
 
 
 func _chain(check: Callable) -> void:

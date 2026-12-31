@@ -69,6 +69,8 @@ func run(check: Callable) -> void:
 		_drink(scene, check)
 		await _read(scene, check)
 		_cast(scene, check)
+		await _wall(scene, check)
+		await _wall_limits(scene, check)
 	scene.sound.stop()
 	scene.free()
 	await tree.process_frame
@@ -150,6 +152,117 @@ func _cast(scene: Duel, check: Callable) -> void:
 		check.call(not scene.in_village(), "Kein Tor im Kampf mit " + spell)
 
 
+func _wall(scene: Duel, check: Callable) -> void:
+	var root := scene.get_window()
+	var hud := scene.get_node("HUD")
+	var run := scene.descent
+	run.restore(Dungeon.EXIT, [Dungeon.ENTRY, Dungeon.HUB], true, 100)
+	run.skills.mana = 100
+	run.game.hero_pos = Vector2(-4, 1)
+	run.game.warden_pos = Vector2(-3, 1)
+	scene._update_view(0.0)
+	await _draw(scene.get_tree(), hud)
+	var aim := hud.get_node("AimWall") as Button
+	var wall := hud.get_node("Spell_wall") as Button
+	check.call(aim.visible and "Umschalt" in aim.accessibility_name and not aim.get_rect().intersects(wall.get_rect()),
+		"Zielen ist neben dem automatischen Zauber erreichbar")
+	_click(aim)
+	check.call(scene._aiming and run.magic.active.is_empty() and not run.game.alert,
+		"Zielen wartet auf einen Bodenklick")
+	_press(root, KEY_ESCAPE)
+	check.call(not scene._aiming and not scene.pause_menu.visible, "Esc bricht nur das Zielen ab")
+	_press(root, KEY_9, true)
+	_click(hud.get_node("Pause"))
+	check.call(scene.pause_menu.visible and not scene._aiming and aim.disabled, "Pause beendet die Vorschau")
+	_press(root, KEY_ESCAPE)
+	_press(root, KEY_9, true)
+	_press(root, KEY_I)
+	check.call(scene.panel.visible and not scene._aiming and not scene.wall_preview.visible,
+		"Inventar beendet das Zielen")
+	_press(root, KEY_I)
+	_press(root, KEY_9, true)
+	_click(hud.get_node("Spell_ring"))
+	check.call(not scene._aiming and run.magic.active.is_empty(), "Andere Symbole brechen das Zielen ab")
+	_press(root, KEY_9, true)
+	_click_at(root, Vector2(150, 70))
+	check.call(not scene._aiming and run.magic.active.is_empty() and run.skills.mana == 100
+		and run.game.route.is_empty(), "Kein Einsatz und kein Laufbefehl auf dem HUD")
+	_press(root, KEY_9, true)
+	scene._physics_process(Pilgrim.STEP)
+	scene._physics_process(run.game.warden.windup - 0.12)
+	var target := Vector2(0, 1)
+	var cursor: Vector2 = hud._screen(target)
+	_click_at(root, cursor, MOUSE_BUTTON_RIGHT)
+	check.call(run.game.guarding and scene._aiming, "Kampf und Rechtsklick-Parade laufen beim Zielen weiter")
+	var motion := InputEventMouseMotion.new()
+	motion.position = root.get_final_transform() * (hud.size + Vector2(400, 1500))
+	root.push_input(motion)
+	check.call(scene._aiming and not scene.wall_preview.visible and not hud.rejected_wall.is_finite(),
+		"Maus außerhalb des Fensters hat kein Bodenziel")
+	motion.position = root.get_final_transform() * cursor
+	root.push_input(motion)
+	var preview := scene.wall_preview.position
+	check.call(scene.wall_preview.visible and Vector2(preview.x, preview.z).distance_to(target) < 0.001
+		and scene.wall_preview._plane.size == Vector2(3.6, 8), "Vorschau am freien Zielpunkt")
+	_click_at(root, cursor)
+	_click_at(root, cursor, MOUSE_BUTTON_LEFT, true)
+	check.call(not scene._aiming and not scene.wall_preview.visible and run.game.route.is_empty()
+		and run.magic.active.size() == 1 and run.magic.active[0].center.distance_to(target) < 0.001
+		and run.skills.mana == 70, "Doppelklick setzt die Wand einmal, ohne zu laufen")
+	_press(root, KEY_9, true)
+	check.call(not scene._aiming and run.skills.mana == 70, "Kein Zielen während des Brands")
+	run.restore(Dungeon.EXIT, [Dungeon.ENTRY, Dungeon.HUB], true, 100)
+	run.game.warden_pos = run.game.hero_pos + Vector2.UP
+	run.game.warden.hp = 1
+	_press(root, KEY_9, true)
+	scene._cast()
+	scene._physics_process(Pilgrim.STEP)
+	_press(root, KEY_9, true)
+	check.call(not scene._aiming and run.game.finished() and run.guarded() and run.skills.mana == 70,
+		"Die Pause vor der zweiten Welle beendet und sperrt das Zielen")
+	scene._physics_process(1.0)
+	run.game.warden_pos = run.game.hero_pos + Vector2.UP
+	_click(wall)
+	check.call(run.magic.active.size() == 1 and run.magic.active[0].center == run.game.warden_pos
+		and run.skills.mana == 40, "Ein Klick auf das Symbol zielt nach dem Wechsel wieder automatisch")
+
+
+func _wall_limits(scene: Duel, check: Callable) -> void:
+	var root := scene.get_window()
+	var hud := scene.get_node("HUD")
+	var run := scene.descent
+	run.restore(Dungeon.EXIT, [Dungeon.ENTRY, Dungeon.HUB], true, 100)
+	var pillar := run.game.room.pillars[0].get_center()
+	run.game.hero_pos = pillar + Vector2.UP * 2
+	run.game.warden_pos = pillar + Vector2.LEFT * 3
+	scene._update_view(0.0)
+	await _draw(scene.get_tree(), hud)
+	run.skills.mana = 29
+	_press(root, KEY_9, true)
+	check.call(not scene._aiming and "30 Mana" in hud._message, "Fehlendes Mana vor dem Zielen erklären")
+	run.skills.mana = 30
+	_press(root, KEY_9, true)
+	var behind: Vector2 = hud._screen(pillar + Vector2.DOWN * 2)
+	scene._preview_wall(behind)
+	check.call(hud.rejected_wall.is_finite() and "Deckung" in hud.aim_hint and not scene.wall_preview.visible,
+		"Unterbrochene Kontur und Hinweis hinter dem Pfeiler")
+	_click_at(root, behind)
+	check.call(not scene._aiming and run.skills.mana == 30 and run.game.route.is_empty()
+		and not run.game.alert, "Klick hinter Deckung verbraucht weder Mana noch alarmiert er Gegner")
+	run.game.hero_pos = Vector2(-6, 1)
+	run.game.warden_pos = Vector2(-5, 1)
+	scene._overview = 0.6
+	scene._resize()
+	scene._update_view(0.0)
+	await _draw(scene.get_tree(), hud)
+	_press(root, KEY_9, true)
+	_click_at(root, hud._screen(Vector2(6.01, 1)))
+	check.call(run.skills.mana == 30 and "Reichweite" in hud._message, "12,01 m bleiben außer Reichweite")
+	_press(root, KEY_9, true)
+	_click_at(root, hud._screen(Vector2(6, 1)))
+	check.call(run.skills.mana == 0 and run.magic.active.size() == 1, "12 m per Bodenklick kosten genau 30 Mana")
+
+
 func _draw(tree: SceneTree, hud: Node) -> void:
 	hud.queue_redraw()
 	await tree.process_frame
@@ -160,19 +273,21 @@ func _click(button: Button) -> void:
 	_click_at(button.get_window(), button.get_global_rect().get_center())
 
 
-func _click_at(window: Window, point: Vector2) -> void:
+func _click_at(window: Window, point: Vector2, button := MOUSE_BUTTON_LEFT, twice := false) -> void:
 	var event := InputEventMouseButton.new()
 	event.position = window.get_final_transform() * point
-	event.button_index = MOUSE_BUTTON_LEFT
+	event.button_index = button
+	event.double_click = twice
 	event.pressed = true
 	window.push_input(event)
 	event.pressed = false
 	window.push_input(event)
 
 
-func _press(root: Window, key: Key) -> void:
+func _press(root: Window, key: Key, shift := false) -> void:
 	var event := InputEventKey.new()
 	event.keycode = key
+	event.shift_pressed = shift
 	event.pressed = true
 	root.push_input(event)
 	event.pressed = false

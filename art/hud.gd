@@ -5,6 +5,7 @@ signal bag_requested
 signal sound_requested
 signal skills_requested
 signal cast_requested
+signal aim_requested
 signal wrath_requested
 signal calling_requested
 signal pause_requested
@@ -13,6 +14,7 @@ signal quick_requested(key: int)
 const ActionButton = preload("res://art/action_button.gd")
 const SpellSlot = preload("res://art/spell_slot.gd")
 const Spells = preload("res://game/spells.gd")
+const Magic = preload("res://game/magic.gd")
 const QuickSlot = preload("res://art/quick_slot.gd")
 const Inventory = preload("res://game/inventory.gd")
 const Skills = preload("res://game/skills.gd")
@@ -53,6 +55,9 @@ var _sound: Button
 var _bag: Button
 var _skills: Button
 var _cast: ActionButton
+var _aim: ActionButton
+var aim_hint := ""
+var rejected_wall := Vector2.INF
 var _wrath: Button
 var _calling: Button
 var _pause: Button
@@ -97,6 +102,12 @@ func _ready() -> void:
 	_cast = _control("Cast", "", Vector2(200, 46))
 	_cast.add_theme_font_size_override("font_size", 15)
 	_cast.pressed.connect(func(): cast_requested.emit())
+	_aim = _control("AimWall", "Zielen", Vector2(94, 40))
+	_aim.add_theme_font_size_override("font_size", 17)
+	_aim.tooltip_text = "Flammenwand zielen · Umschalt + 9 · Linksklick setzt die Wand · Esc bricht ab"
+	_aim.accessibility_name = _aim.tooltip_text
+	_aim.pressed.connect(func(): aim_requested.emit())
+	_aim.hide()
 	_wrath = _control("Wrath", "[G]   Glockenzorn", Vector2(231, 44))
 	_wrath.pressed.connect(func(): wrath_requested.emit())
 	_calling = _control("Calling", "", _cast.size)
@@ -124,6 +135,8 @@ func _layout() -> void:
 	start.x += 8
 	for slot in _spells:
 		slot.position = start + Vector2.RIGHT * 5
+		if slot.id == "wall":
+			_aim.position = slot.position + Vector2(roundf((slot.size.x - _aim.size.x) / 2), -48)
 		start = slot.position + Vector2.RIGHT * slot.size.x
 
 
@@ -189,7 +202,8 @@ func refresh_quick() -> void:
 
 
 func block_controls(blocked: bool, assigning := false) -> void:
-	for button in [_bag, _skills, _cast, _wrath, _sound, _pause, _calling]:
+	_aim.disabled = blocked
+	for button in [_bag, _skills, _cast, _wrath, _sound, _pause, _calling, _aim]:
 		button.focus_mode = FOCUS_NONE if blocked else FOCUS_ALL
 	for slot in _spells:
 		slot.focus_mode = FOCUS_NONE if blocked else FOCUS_ALL
@@ -207,6 +221,18 @@ func notice(message: String, duration := 2600) -> void:
 
 func ring() -> void:
 	_rang = Time.get_ticks_msec()
+
+
+func over_hud(cursor: Vector2) -> bool:
+	if cursor.y >= size.y - 110 or (cursor.y < 158 and (cursor.x <= 320 or cursor.x >= size.x - 280)):
+		return true
+	if _wrath.visible and _wrath.get_rect().has_point(cursor):
+		return true
+	if cursor.y >= size.y - 230 and (cursor.x <= 350 or cursor.x >= size.x - 360):
+		return true
+	if cursor.y >= size.y - 165 and absf(cursor.x - size.x * 0.5) <= 265:
+		return true
+	return target_at(cursor) != null or _enemy_bars.any(func(r: Rect2): return r.has_point(cursor))
 
 
 func target_at(cursor: Vector2) -> Variant:
@@ -265,6 +291,9 @@ func _draw() -> void:
 	if not _journey:
 		return
 	draw_texture_rect(_shade, Rect2(Vector2.ZERO, size), false)
+	_aim.visible = _run != null and not _game.finished() and "wall" in _journey.skills.spells
+	if rejected_wall.is_finite():
+		_invalid_wall()
 	if _run and _game.wrath.elapsed < _game.wrath.DURATION and _game.hero.hp > 0:
 		var phase := _game.wrath.elapsed / _game.wrath.DURATION
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.025, 0.018, 0.075, 0.32 * sin(PI * phase)))
@@ -291,7 +320,11 @@ func _draw() -> void:
 	if save_failed:
 		var x := size.x - 178 if _run and _run.current == Dungeon.CHAMBER and _run.completed else size.x * 0.5
 		_text(Vector2(x, 40), "Nicht gespeichert", 19, Color("ffac8c"))
-	if now < _notice_until:
+	if aim_hint:
+		var center := Vector2(size.x * 0.5, size.y - 142)
+		draw_rect(Rect2(center - Vector2(264, 22), Vector2(528, 34)), INK)
+		_text(center, aim_hint + "   ·   Esc abbrechen", 18, PAPER)
+	elif now < _notice_until:
 		var center := Vector2(size.x * 0.5, size.y - _notice_height())
 		draw_rect(Rect2(center - Vector2(_message_width * 0.5 + 13, 22), Vector2(_message_width + 26, 34)), INK)
 		_text(center, _message, 18, PAPER)
@@ -300,6 +333,22 @@ func _draw() -> void:
 	if Time.get_ticks_msec() < _until:
 		for d in [Vector2(9, 9), Vector2(-9, 9)]:
 			draw_line(_miss - d, _miss + d, PAPER, 3, true)
+
+
+func _invalid_wall() -> void:
+	var axis := Magic.direction(_game.hero_pos, rejected_wall)
+	var side := axis.orthogonal() * Magic.WALL_HALF_WIDTH
+	var depth := axis * Magic.WALL_HALF_DEPTH
+	var corners := [side + depth, side - depth, -side - depth, -side + depth]
+	for i in 4:
+		var a := _screen(rejected_wall + corners[i - 1])
+		var b := _screen(rejected_wall + corners[i])
+		draw_dashed_line(a, b, INK, 6, 12, true, true)
+		draw_dashed_line(a, b, PAPER, 3, 12, true, true)
+	var p := _screen(rejected_wall)
+	draw_circle(p, 18, INK)
+	for d in [Vector2(9, 9), Vector2(-9, 9)]:
+		draw_line(p - d, p + d, PAPER, 3, true)
 
 
 func place(run: Descent) -> String:
@@ -633,7 +682,7 @@ func _player() -> void:
 		_text(right, tip, 19, GOLD)
 		_text(right + Vector2(0, 26), "Klicke auf ein Ziel, um weiterzugehen.", 16, PAPER)
 	else:
-		_combat_tip(right)
+		_combat_tip(right + Vector2.UP * (51 if _aim.visible else 0))
 
 
 func _skill_status(at: Vector2) -> void:

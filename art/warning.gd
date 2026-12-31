@@ -1,6 +1,7 @@
 extends Node3D
 
 const Hall = preload("res://game/hall.gd")
+const Magic = preload("res://game/magic.gd")
 const Room = preload("res://game/room.gd")
 const MAX_BLOCKS := 32
 const CODE := """
@@ -21,6 +22,8 @@ uniform vec4 blocks[MAX_BLOCKS];
 uniform int block_count;
 uniform bool trap;
 uniform bool warded;
+uniform float wall_margin;
+uniform vec2 wall_half;
 varying vec2 point;
 varying vec2 world;
 
@@ -34,7 +37,7 @@ void vertex() {
 // Strecke gegen Rechteck auf beiden Raumachsen und der Streckennormalen.
 // Bei Fallen zählt nur der Boden am Punkt selbst.
 bool blocked(vec2 p) {
-	if (any(greaterThanEqual(abs(p), half_room))) {
+	if (any(greaterThanEqual(abs(p), half_room - vec2(wall_margin)))) {
 		return true;
 	}
 	vec2 ray = trap ? vec2(0.0) : (p - attacker) * 0.5;
@@ -42,6 +45,10 @@ bool blocked(vec2 p) {
 	for (int i = 0; i < block_count; i++) {
 		vec4 rect = blocks[i];
 		vec2 extent = (rect.zw - rect.xy) * 0.5;
+		// Wie Room.walkable am Ziel, aber Room.clear ohne Puffer entlang des Strahls.
+		if (wall_margin > 0.0 && all(lessThanEqual(abs(p - (rect.xy + extent)), extent + vec2(wall_margin)))) {
+			return true;
+		}
 		vec2 delta = p - ray - (rect.xy + extent);
 		if (all(lessThanEqual(abs(delta), extent + abs(ray)))
 				&& abs(dot(delta, normal)) <= dot(extent, abs(normal))) {
@@ -68,6 +75,11 @@ void fragment() {
 		marks = (1.0 - smoothstep(0.26, 0.31, dash)) * (1.0 - smoothstep(0.025, 0.045, abs(point.y)));
 	}
 	float aa = max(fwidth(d), 0.001);
+	if (wall_margin > 0.0) {
+		vec2 edge = wall_half - abs(point);
+		inside = min(edge.x, edge.y);
+		aa = max(fwidth(inside), 0.001);
+	}
 	if (inside <= 0.0 || blocked(world)) {
 		discard;
 	}
@@ -76,6 +88,10 @@ void fragment() {
 	float highlight = max(max(marks, rim), pulse * 0.8);
 	ALBEDO = mix(ink.rgb, light_edge.rgb, highlight);
 	float fill = 0.2 + 0.3 * step(pos, front);
+	if (wall_margin > 0.0) {
+		highlight = max(rim, 1.0 - smoothstep(0.08, 0.08 + aa, length(point)));
+		fill = 0.32;
+	}
 	if (trap) {
 		fill *= warded ? 0.15 : 0.55;
 		highlight *= warded ? 0.48 : 1.0;
@@ -137,6 +153,19 @@ func fit_floor(room: Room, halo: PlaneMesh, goal: PlaneMesh) -> void:
 		surface.set_shader_parameter("landing", Vector4(p.x, p.z, top.size.x * 0.5, top.size.z * 0.5))
 		surface.set_shader_parameter("landing_height", top.end.y)
 		surface.set_shader_parameter("gradient", Hall.RISE / Hall.RUN)
+
+
+func preview_wall(center: Vector2, axis: Vector2) -> void:
+	position = Vector3(center.x, 0.035, center.y)
+	rotation.y = -axis.angle()
+	var extent := Vector2(Magic.WALL_HALF_DEPTH, Magic.WALL_HALF_WIDTH)
+	if _plane.size != extent * 2:
+		_plane.size = extent * 2
+		_material.set_shader_parameter("wall_half", extent)
+		_material.set_shader_parameter("wall_margin", Room.RADIUS)
+		_material.set_shader_parameter("ink", Color("ff782e"))
+		_material.set_shader_parameter("light_edge", Color("ffedc4"))
+	_material.set_shader_parameter("attacker", center)
 
 
 func update_area(center: Vector2, radius: float, inner: float, line: bool, end: Vector2,

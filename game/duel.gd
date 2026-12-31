@@ -7,6 +7,7 @@ const Encounter = preload("res://game/encounter.gd")
 const Journey = preload("res://game/journey.gd")
 const Inventory = preload("res://game/inventory.gd")
 const Spells = preload("res://game/spells.gd")
+const Magic = preload("res://game/magic.gd")
 const SaveStore = preload("res://game/save_store.gd")
 const Fighter = preload("res://game/fighter.gd")
 const WarningArea = preload("res://art/warning.gd")
@@ -50,6 +51,9 @@ var callings := preload("res://art/calling_panel.gd").new()
 var village := Village.new()
 var _town := Encounter.new()
 var _target := Vector2.INF
+var _aiming := false
+var _wall_click := false
+var wall_preview := WarningArea.new()
 var _resume: Journey
 var _safe := {}
 var _falls: Array[float] = [0.0]
@@ -82,6 +86,9 @@ func _ready() -> void:
 	warden.name = "Warden"
 	eruption.name = "Eruption"
 	crossing.name = "Crossing"
+	wall_preview.hide()
+	add_child(wall_preview)
+	$HUD.aim_requested.connect(_aim_wall)
 	for node in [village, hero, warden, sound, menu, threat, volley, eruption, crossing, bursts, props]:
 		add_child(node)
 	$HUD.add_child(callings)
@@ -394,6 +401,7 @@ func _enter_room() -> void:
 
 
 func _clear_remains() -> void:
+	_cancel_aim()
 	_shock = 0.0
 	bursts.reset()
 	props.reset()
@@ -421,6 +429,7 @@ func _warn_trap(point: Vector2) -> void:
 
 
 func _spawn() -> void:
+	_cancel_aim()
 	bursts.silence()
 	if descent.hazard and not descent.hazard.primed.is_connected(_warn_trap):
 		descent.hazard.primed.connect(_warn_trap)
@@ -522,6 +531,7 @@ func _paused() -> bool:
 
 func _pause() -> void:
 	if _paused() and descent:
+		_cancel_aim()
 		game.release()
 	sound.suspend(_paused() and not mixer.visible)
 	$HUD.block_controls(_paused(), panel.visible)
@@ -535,6 +545,9 @@ func _quick(key: int) -> void:
 		return
 	var pack := journey.inventory
 	if key in Spells.KEYS:
+		if _aiming:
+			_cancel_aim()
+			return
 		_spell(Spells.KEYS[key])
 		return
 	if key in [Inventory.TONIC_KEY, Inventory.MANA_KEY]:
@@ -595,7 +608,46 @@ func _portal() -> void:
 	_save()
 
 
-func _spell(id: String) -> void:
+func _aim_wall() -> void:
+	if _aiming:
+		_cancel_aim()
+		return
+	if _paused() or in_village() or descent.finished():
+		return
+	var failure := descent.magic.unavailable("wall", game, journey.skills)
+	if failure:
+		$HUD.notice(failure)
+		return
+	_aiming = true
+	wall_preview.fit_floor(game.room, halo.mesh, goal.mesh)
+	_preview_wall(get_viewport().get_mouse_position())
+
+
+func _cancel_aim() -> void:
+	if not _aiming:
+		return
+	_aiming = false
+	wall_preview.hide()
+	$HUD.aim_hint = ""
+	$HUD.rejected_wall = Vector2.INF
+	$HUD.queue_redraw()
+
+
+func _preview_wall(cursor: Vector2) -> void:
+	if game.finished():
+		_cancel_aim()
+		return
+	var point := _wall_point(cursor)
+	var error := Magic.wall_error(game, point) if point.is_finite() else "Freien Boden wählen"
+	wall_preview.visible = error.is_empty()
+	$HUD.aim_hint = error if error else "Flammenwand mit Linksklick setzen"
+	$HUD.rejected_wall = point if error else Vector2.INF
+	if wall_preview.visible:
+		wall_preview.preview_wall(point, Magic.direction(game.hero_pos, point))
+	$HUD.queue_redraw()
+
+
+func _spell(id: String, point := Vector2.INF) -> void:
 	if id == "portal":
 		_portal()
 		return
@@ -603,7 +655,7 @@ func _spell(id: String) -> void:
 		$HUD.notice("Zauber wirken im Gewölbe und auf Nebenpfaden.")
 		return
 	var before := game.hero.hp
-	var failure := descent.cast_spell(id)
+	var failure := descent.cast_spell(id, point)
 	if failure:
 		$HUD.notice(failure)
 		return
@@ -763,12 +815,21 @@ func _hit(index: int, cue: StringName = &"hit", audible := true) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and descent:
+		_cancel_aim()
 		game.release()
 
 
 func _input(event: InputEvent) -> void:
 	if descent and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		game.release()
+		if event.pressed:
+			var repeat: bool = _wall_click and event.double_click
+			_wall_click = false
+			if repeat:
+				get_viewport().set_input_as_handled()
+				return
+	if _aiming and event is InputEventMouseMotion:
+		_preview_wall(event.position)
 	if descent and game.holding and event is InputEventMouseMotion:
 		var ray := camera.project_ray_origin(event.position)
 		var point: Vector3 = Plane(Vector3.UP).intersects_ray(ray, camera.project_ray_normal(event.position))
@@ -781,7 +842,9 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	if event.keycode == KEY_ESCAPE:
-		if not _paused():
+		if _aiming:
+			_cancel_aim()
+		elif not _paused():
 			_open_pause()
 		else:
 			for window in [panel, skills, menu, shop, pause_menu, callings]:
@@ -793,7 +856,11 @@ func _input(event: InputEvent) -> void:
 	elif event.keycode == KEY_I:
 		_toggle_bag()
 	elif event.keycode >= KEY_0 and event.keycode <= KEY_9:
-		_quick(event.keycode - KEY_0)
+		var number: int = event.keycode - KEY_0
+		if event.shift_pressed and Spells.KEYS.get(number) == "wall":
+			_aim_wall()
+		else:
+			_quick(number)
 	elif event.keycode in [KEY_H, KEY_P]:
 		_quick(event.keycode)
 	elif event.keycode == KEY_K:
@@ -823,10 +890,19 @@ func _dodge(cursor: Vector2) -> void:
 		$HUD.reject(cursor)
 
 
+func _wall_point(cursor: Vector2) -> Vector2:
+	if not get_viewport().get_visible_rect().has_point(cursor) or $HUD.over_hud(cursor):
+		return Vector2.INF
+	return _floor_point(cursor)
+
+
 func _floor_point(cursor: Vector2) -> Vector2:
 	var ray := camera.project_ray_origin(cursor)
 	var direction := camera.project_ray_normal(cursor)
-	var point: Vector3 = Plane(Vector3.UP).intersects_ray(ray, direction)
+	# Bei stark herausgezoomter Kamera kann der Strahl unter dem Boden beginnen.
+	var point: Variant = Plane(Vector3.UP).intersects_ray(ray, direction)
+	if point == null:
+		return Vector2.INF
 	var floor_point := Vector2(point.x, point.z)
 	return floor_point if in_village() else $Crypt.pick_floor(floor_point, direction)
 
@@ -855,6 +931,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.button_index != MOUSE_BUTTON_LEFT:
 		return
 	var cursor: Vector2 = event.position
+	if _aiming:
+		_cancel_aim()
+		_wall_click = true
+		get_viewport().set_input_as_handled()
+		var point := _wall_point(cursor)
+		if point.is_finite():
+			_spell("wall", point)
+		return
 	var index := _enemy_at(cursor)
 	var target: Variant = $HUD.target_at(cursor)
 	if in_village():
@@ -1048,6 +1132,10 @@ func _update_view(delta: float) -> void:
 		effect.scale = Vector3.ONE * (1.55 - 3.5 * _pulse)
 	$HUD.queue_redraw()
 	var mouse := get_viewport().get_mouse_position()
+	if _aiming:
+		_preview_wall(mouse)
+		Input.set_default_cursor_shape(Input.CURSOR_CROSS)
+		return
 	var hover := _enemy_at(mouse) >= 0 or $HUD.target_at(mouse) != null
 	var hand := (in_village() or not descent.finished()) and hover
 	Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if hand else Input.CURSOR_ARROW)

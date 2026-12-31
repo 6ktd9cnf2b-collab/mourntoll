@@ -46,6 +46,7 @@ func run(check: Callable) -> void:
 	await _volley(hud, camera, check)
 	var trip := Journey.new(42)
 	trip.depart()
+	trip.skills.learn("wall")
 	await _horde(hud, trip, viewport, camera, check)
 	trip.run.game.setup(["hound"], Vector2(7.4, 6.3))
 	hud.reset(trip, trip.run.game, camera)

@@ -12,7 +12,7 @@ const COST := {"fireball": 12, "ring": 20, "wall": 30, "frost": 24, "heal": 18, 
 const HINTS := {
 	"fireball": "Explodiert am Ziel und trifft Gegner in der Nähe.",
 	"ring": "Brennt drei Sekunden lang um dich herum und zieht mit dir.",
-	"wall": "Setzt eine breite Fläche am Ziel vier Sekunden lang in Brand.",
+	"wall": "Brennt vier Sekunden am Gegner. Mit Umschalt + 9 auf den Boden zielen.",
 	"frost": "Schickt gewundene Eisblitze über den Boden in alle Richtungen.",
 	"heal": "Heilt bis zu %d Leben.",
 	"portal": "Außerhalb des Kampfes ins Dorf reisen. Die Rückkehr ist kostenlos.",

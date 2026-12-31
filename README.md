@@ -33,6 +33,7 @@ unten im Bild. Klicke im Spiel auf ein Feld oder drücke die passende Taste.
 | **5** | Einen Heiltrank trinken und bis zu 24 Leben zurückgewinnen |
 | **6** | Einen Manatrank trinken und bis zu 45 Mana zurückgewinnen |
 | **7–0** | Feuerball, Flammenring, Flammenwand oder Frostschuss einsetzen |
+| **Umschalt + 9** | Flammenwand zielen, mit Linksklick setzen oder mit **Esc** abbrechen |
 | **H** | Heilung wirken |
 | **P** | Tor ins Dorf öffnen oder zum Ausgangspunkt zurückkehren |
 
@@ -64,6 +65,14 @@ Gegner. Sonst wählen sie den nächsten sichtbaren Gegner in bis zu 12 m
 Entfernung. Die blaue Zahl am Zauber zeigt seine Kosten. Ein **!** bedeutet,
 dass Mana fehlt. Pro gewonnenem Raumkampf erhältst du bis zu 15 Mana zurück.
 Am Ende eines Abstiegs füllt sich der Vorrat wieder auf 100.
+
+Mit **Zielen** über der Flammenwand oder **Umschalt + 9** kannst du sie
+quer über einen Laufweg legen. Der Kampf läuft weiter und ein Rechtsklick
+pariert. Klicke bis zu 12 m entfernt auf freien, sichtbaren Boden. Eine
+gestrichelte Umrandung mit Kreuz zeigt ein ungültiges Ziel. Erst das Setzen
+kostet Mana. Hinter Deckung und auf unbetretbarem Boden brennt nichts.
+**Esc** oder ein Menü bricht das Zielen ab. Zwischen zwei Wellen ist die
+Flammenwand gesperrt.
 
 Beim Besuch durch das Tor kannst du einkaufen und Ausrüstung wechseln.
 Drücke im Dorf erneut **P** oder klicke auf **Tor · Rückkehr** am Brunnen.

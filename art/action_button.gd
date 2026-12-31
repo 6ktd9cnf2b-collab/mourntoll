@@ -32,6 +32,10 @@ func _draw() -> void:
 	var p := Vector2(17, size.y * 0.5)
 	draw_set_transform(p)
 	match name:
+		&"AimWall":
+			draw_arc(Vector2.ZERO, 7, 0, TAU, 24, GOLD, 1.6, true)
+			for axis in [Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP]:
+				draw_line(axis * 4, axis * 10, GOLD, 2, true)
 		&"Bag":
 			draw_arc(Vector2(0, -4), 4, PI, TAU, 12, GOLD, 1.5, true)
 			draw_rect(Rect2(-8, -4, 16, 11), GOLD, false, 1.5, true)

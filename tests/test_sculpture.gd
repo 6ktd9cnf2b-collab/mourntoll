@@ -41,6 +41,30 @@ func run(check: Callable) -> void:
 	hero.free()
 	second.free()
 	_bow(check)
+	_weapons(check)
+
+
+func _weapons(check: Callable) -> void:
+	for role: String in ["lancer", "mage", "cantor", "stalker", "archer"]:
+		var f := Figure.new(true, role)
+		var title := role.capitalize()
+		check.call(f._cloak.name == title + "Mantle" and f._chest.has_node(title + "Gear"),
+			"Getrennt schwingender Mantel neben der Ausrüstung für " + role)
+		if role in ["lancer", "mage", "cantor"]:
+			check.call(f._weapon.get_parent() == f._weapon_arm and f._weapon.position == Figure.GRIP
+				and f._weapon.mesh.get_aabb().has_point(Vector3.ZERO),
+				"Schaft am Griffpunkt für " + role)
+		elif role == "stalker":
+			f.pose(0.0, false, 0.75, -1.0, false)
+			check.call(f._orb.visible and f._orb.material_override != f._material,
+				"Der Kristall hat sein eigenes Licht während der Beschwörung")
+			f.pose(0.0, false, -1.0, 1.0, false)
+			check.call(not f._orb.visible, "In der Erholung verschwindet der Kristall")
+		else:
+			check.call(f._weapon_arm.has_node("Bow") and f._string.get_parent() == f._weapon_arm
+				and f._arrow.get_parent() == f._weapon_arm,
+				"Sehne und Pfeil bewegen sich am selben Bogen unabhängig")
+		f.free()
 
 
 func _bow(check: Callable) -> void:

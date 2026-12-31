@@ -16,7 +16,6 @@ const WEAPONS := {
 static func build(f, grouped := false) -> void:
 	var role: String = ROLES[f.kind]
 	f._material.set_shader_parameter("weathered", true)
-	f._trim = f.GOLD
 	if role == "Bone":
 		f.anatomy = f.Anatomy.new(f, grouped)
 		SkeletonArms.equip(f)

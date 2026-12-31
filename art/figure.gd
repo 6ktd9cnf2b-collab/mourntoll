@@ -9,6 +9,7 @@ const Hammer = preload("res://art/hammer.gd")
 const Stance = preload("res://art/stance.gd")
 const Sculpture = preload("res://art/sculpture.gd")
 const Models = preload("res://art/models.gd")
+const GUARD_GEAR = preload("res://art/guard_gear.glb")
 const BODIES = preload("res://art/bodies.glb")
 const Wardrobe = preload("res://art/wardrobe.gd")
 const Anatomy = preload("res://art/anatomy.gd")
@@ -20,16 +21,12 @@ const Gait = preload("res://art/gait.gd")
 const Fighter = preload("res://game/fighter.gd")
 const WeaponTrail = preload("res://art/weapon_trail.gd")
 const IVORY := Color("cbbfa4")
-const SCARF := Color("21464a")
 const RUST := Color("5b2920")
 const DARK := Color("231f1e")
 const STEEL := Color("535b64")
 const GOLD := Color("b78c5c")
 const BRONZE := Color("815b3a")
 const ASH := Color("795239")
-const BLUE := Color("354f77")
-const VIOLET := Color("593859")
-const MOSS := Color("285445")
 const JADE := Color("8bddb6")
 const SILVER := Color("a6adb6")
 const LEATHER := Color("4a3123")
@@ -50,9 +47,6 @@ var anatomy: Anatomy
 var _remains: Collapse
 var kind: String
 var height: float
-var _armor: Color
-var _trim: Color
-var _cloth: Color
 var _material := Sculpture.raiment()
 static var _meshes := {}
 var _sculpture := Sculpture.new()
@@ -148,41 +142,22 @@ func _trousers() -> void:
 		_feet.append(_part(_boots[-1], "Foot", Vector3(0, -0.397, 0.055)))
 
 
+func _gear(parent: Node3D, title: String, pivot := Vector3.ZERO) -> MeshInstance3D:
+	return _part(parent, title, pivot, GUARD_GEAR)
+
+
 func _humanoid() -> void:
-	_armor = STEEL
-	_trim = GOLD
 	match kind:
-		"hero":
-			_armor = SILVER
-			_cloth = SCARF
 		"warden":
 			scale = Vector3(1.34, 1.11, 1.2)
-			_trim = BRONZE
-			_cloth = RUST
 		"boss":
 			scale = Vector3(1.72, 1.31, 1.55)
-			_armor = Color("372c32")
-			_cloth = Color("581c1e")
-		"archer":
-			_armor = Color("604838")
-			_cloth = ASH
 		"lancer":
 			scale = Vector3(1.12, 1.075, 1.1)
-			_trim = SILVER
-			_cloth = BLUE
 		"mage":
 			scale = Vector3(1.14, 1.08, 1.14)
-			_armor = Color("372437")
-			_cloth = Color("7a1723")
-			_trim = BRONZE
 		"cantor":
 			scale = Vector3(1.05, 1.0, 1.05)
-			_armor = VIOLET
-			_cloth = Color("3c244e")
-		"stalker":
-			_armor = Color("213930")
-			_trim = JADE
-			_cloth = MOSS
 	_trousers()
 	_chest = _part(_hips, kind.capitalize() + "Body")
 	if kind in Wardrobe.SETS:
@@ -196,38 +171,38 @@ func _humanoid() -> void:
 			_hood = _wardrobe.hood
 			equip("", "")
 			return
-		_weapon = _joint(_chest, Vector3.ZERO, _forge_hammer if kind == "boss" else _hammer)
+		_weapon = _gear(_chest, "ForgeHammer" if kind == "boss" else "WardHammer")
 		if kind == "boss":
 			for side: int in [-1, 1]:
 				_glow(_weapon, Vector3(side * 0.37, 0, -1.05),
-					Vector3(0.025, 0.14, 0.14), Color("ff5718"))
+					Vector3(0.025, 0.14, 0.14), Color("ff5718"), "Ember")
 		_glow_eyes()
 		return
-	_joint(_chest, Vector3.ZERO, _badges)
-	_cloak = _joint(_chest, Vector3(0, 0.565, 0.128), _mantle)
+	_gear(_chest, kind.capitalize() + "Gear")
+	_cloak = _gear(_chest, kind.capitalize() + "Mantle", Vector3(0, 0.565, 0.128))
 	Wardrobe.attach(_chest, "Revenant", _material).position = Wardrobe.NECK
 	_glow_eyes()
 	_weapon_arm = _part(_chest, kind.capitalize() + "Right", Vector3(-0.26, 0.545, 0))
 	_off_arm = _part(_chest, kind.capitalize() + "Left", Vector3(0.26, 0.545, 0))
 	if kind in ["mage", "stalker", "cantor"]:
 		for arm in [_weapon_arm, _off_arm]:
-			_joint(arm, Vector3.ZERO, _cuff if kind == "cantor" else _claws)
+			_gear(arm, "Cuff" if kind == "cantor" else "Claws")
 	match kind:
 		"archer":
-			_joint(_weapon_arm, Vector3.ZERO, _bow)
-			_string = _joint(_weapon_arm, Vector3(0.28, 0, -0.54), _bowstring)
-			_arrow = _joint(_weapon_arm, Vector3.ZERO, _shaft)
+			_gear(_weapon_arm, "Bow")
+			_string = _gear(_weapon_arm, "String", Vector3(0.28, 0, -0.54))
+			_arrow = _gear(_weapon_arm, "Arrow")
 			_forearm = _part(_off_arm, "Bracer", ELBOW)
 		"lancer":
-			_joint(_off_arm, Vector3.ZERO, _shield)
-			_weapon = _joint(_weapon_arm, GRIP, _lance)
+			_gear(_off_arm, "Shield")
+			_weapon = _gear(_weapon_arm, "Lance", GRIP)
 		"mage":
-			_weapon = _joint(_weapon_arm, GRIP, _hell_staff)
-			_glow(_weapon, Vector3(0, 1.02, 0), Vector3(0.19, 0.26, 0.19), Color("ff722c"))
+			_weapon = _gear(_weapon_arm, "HellStaff", GRIP)
+			_glow(_weapon, Vector3(0, 1.02, 0), Vector3(0.19, 0.26, 0.19), Color("ff722c"), "Ember")
 		"cantor":
-			_weapon = _joint(_weapon_arm, GRIP, _bell_staff)
+			_weapon = _gear(_weapon_arm, "BellStaff", GRIP)
 		"stalker":
-			_orb = _joint(_chest, Vector3(0, 0.62, -0.83), _spell)
+			_orb = _gear(_chest, "Crystal", Vector3(0, 0.62, -0.83))
 			var glow := _material.duplicate() as ShaderMaterial
 			glow.set_shader_parameter("glow", JADE)
 			glow.set_shader_parameter("radiance", 0.65)
@@ -618,263 +593,11 @@ func _conjure(lift: float, fatigue: float, stride: float) -> void:
 	_orb.rotation.y = _time * 4.0
 
 
-func _badges() -> void:
-	match kind:
-		"archer":
-			_quiver()
-		"lancer":
-			_crest()
-		"mage":
-			_infernal_robe()
-		"cantor":
-			_vestments()
-		"stalker":
-			_antlers()
-
-
-func _quiver() -> void:
-	_sculpture.hood(ASH, BRONZE)
-	var rim := Vector3(0.32, 0.69, 0.31)
-	var bottom := Vector3(-0.17, 0.041, 0.39)
-	var axis := (rim - bottom).normalized()
-	_span(bottom, rim, 0.074, 0.108, LEATHER)
-	for t: float in [0.07, 0.152, 0.832, 0.926, 0.968]:
-		var p := bottom.lerp(rim, t)
-		var r := 0.082 + t * 0.036
-		_span(p, p + 0.016 * axis, r, r, GOLD if t > 0.91 else BRONZE)
-	_span(rim, rim + axis * 0.015, 0.096, 0.096, DARK)
-	for i in range(-2, 3):
-		var start := rim + Vector3(0, 0, 0.029 * i)
-		var tip := start + Vector3(0.224 + 0.042 * i, 0.298 - 0.036 * i, 0)
-		_span(start, tip, 0.011, 0.011, ASH)
-		_span(tip, tip + (tip - start) * 0.36, 0.022, 0.038, IVORY, 0.36, 4)
-
-
-func _crest() -> void:
-	_band(0.73, 0.8, 0.118, 0.163, SILVER)
-	# Der Stirnreif steht vor der genieteten Maske.
-	var pivot := Vector3(0, 0, -0.027)
-	_sculpture.lathe(pivot, Vector3.UP, [
-		Vector3(0.889, 0.177, 0.176), Vector3(0.932, 0.164, 0.163),
-		Vector3(0.994, 0.135, 0.137), Vector3(1.047, 0.097, 0.104)], STEEL, Sculpture.METAL, 32)
-	_sculpture.lathe(pivot, Vector3.UP, [Vector3(0.866, 0.189, 0.186),
-		Vector3(0.876, 0.198, 0.191), Vector3(0.893, 0.19, 0.186),
-		Vector3(0.902, 0.174, 0.174)], SILVER, Sculpture.METAL, 32)
-	_sculpture.lathe(pivot, Vector3.UP, [Vector3(1.021, 0.123, 0.126),
-		Vector3(1.052, 0.115, 0.119), Vector3(1.13, 0.057, 0.078)], GOLD, Sculpture.TRIM, 24)
-	for i in range(-4, 5):
-		var rivet := pivot + Vector3(sin(0.345 * i) * 0.193, 0.881, -cos(0.345 * i) * 0.188)
-		_sculpture.oval(rivet, Vector3.ONE * 0.009, BRONZE, Sculpture.TRIM, 8)
-	for feather in range(-2, 3):
-		var quill := Vector3(0.018 * feather, 1.117, 0)
-		for i in range(1, 10):
-			var angle := i * 0.281
-			var plume := Vector3(0.026 * feather, 1.12 + 0.234 * sin(angle * 1.8), 0.369 * (1.0 - cos(angle)))
-			var r := 0.046 - 0.004 * i
-			_span(quill, plume, r + 0.005, r, RUST, 1.6)
-			quill = plume
-
-
-func _infernal_robe() -> void:
-	_sculpture.lathe(Vector3.ZERO, Vector3.UP, [Vector3(-0.77, 0.49, 0.39),
-		Vector3(-0.54, 0.40, 0.32), Vector3(0.12, 0.22, 0.18)], _cloth, Sculpture.CLOTH, 36, 0.09)
-	_band(-0.74, -0.70, 0.50, 0.48, BRONZE)
-	for side: int in [-1, 1]:
-		var root := Vector3(side * 0.11, 0.88, 0.0)
-		var bend := Vector3(side * 0.35, 1.04, 0.04)
-		var tip := Vector3(side * 0.25, 1.29, -0.095)
-		_span(root, bend, 0.105, 0.069, BRONZE)
-		_span(bend, tip, 0.069, 0.003, IVORY)
-		_span(Vector3(side * 0.19, 0.52, 0), Vector3(side * 0.38, 0.77, 0),
-			0.15, 0.01, _armor)
-		_span(Vector3(side * 0.18, 0.57, -0.122), Vector3(0, 0.18, -0.2),
-			0.032, 0.018, GOLD)
-
-
-func _hell_staff() -> void:
-	var crown := Vector3(0, 0.82, 0)
-	_span(Vector3.DOWN * 0.75, crown, 0.035, 0.05, DARK)
-	_span(crown - Vector3.UP * 0.1, crown, 0.055, 0.08, GOLD)
-	for side: int in [-1, 1]:
-		var tine := crown + Vector3(side * 0.17, 0.17, 0)
-		_span(crown, tine, 0.063, 0.038, BRONZE)
-		_span(tine, tine + Vector3(-side * 0.085, 0.21, 0), 0.038, 0.002, GOLD)
-
-
-func _vestments() -> void:
-	_sculpture.lathe(Vector3.ZERO, Vector3.UP, [Vector3(-0.812, 0.43, 0.37),
-		Vector3(-0.27, 0.32, 0.293), Vector3(0.08, 0.217, 0.186)], VIOLET, Sculpture.CLOTH, 40, 0.108)
-	_band(-0.794, -0.759, 0.45, 0.438, GOLD)
-	var pivot := Vector3(0, 0, -0.025)
-	_sculpture.lathe(pivot, Vector3.UP, [Vector3(0.89, 0.18, 0.177),
-		Vector3(1.079, 0.211, 0.193), Vector3(1.091, 0.208, 0.19),
-		Vector3(1.43, 0.01, 0.01)], IVORY, Sculpture.CLOTH, 32, 0.032)
-	_sculpture.lathe(pivot, Vector3.UP, [Vector3(0.875, 0.195, 0.19),
-		Vector3(0.91, 0.196, 0.19)], GOLD, Sculpture.TRIM, 32)
-	for side: int in [-1, 1]:
-		var collar := Vector3(0.156 * side, 0.602, -0.104)
-		var sash := Vector3(0.127 * side, 0.105, -0.179)
-		var hem := Vector3(0.152 * side, -0.655, -0.367)
-		_span(collar, sash, 0.056, 0.053, GOLD, 0.28)
-		_span(sash, hem, 0.053, 0.079, GOLD, 0.28)
-		_span(hem, hem + Vector3.DOWN * 0.033, 0.081, 0.078, BRONZE, 0.28)
-		# Offener Nimbus mit drei Strahlen auf jeder Seite.
-		var center := Vector3(0, 0.9, 0.28)
-		var last := center + Vector3.DOWN * 0.62
-		for i in range(1, 8):
-			var radial := Vector3.DOWN.rotated(Vector3.BACK, i * side * PI / 8.0)
-			var joint := center + radial * 0.62
-			_span(last, joint, 0.045, 0.045, GOLD)
-			if i in [3, 5, 6]:
-				_span(joint, joint + radial * 0.22, 0.065, 0.005, GOLD)
-			last = joint
-
-
-func _antlers() -> void:
-	_sculpture.hood(MOSS, SILVER)
-	for side: int in [-1, 1]:
-		var prev := Vector3(side * 0.111, 0.92, 0)
-		for j in range(1, 9):
-			var t := j * 0.125
-			var p := Vector3(side * (0.111 + 0.54 * sin(t * PI * 0.71)), 0.92 + 0.49 * t * t, -0.165 * t)
-			var r := 0.071 - 0.0086 * j
-			_span(prev, p, r + 0.013, r, IVORY)
-			if j == 4 or j == 6:
-				_span(p, p + Vector3(0.118 * side, 0.164, 0.082), 0.037, 0.002, JADE)
-			prev = p
-
-
-func _glow(parent: Node3D, at: Vector3, size: Vector3, color: Color) -> void:
-	var slit := SphereMesh.new()
-	slit.radius = 0.5
-	slit.height = 1.0
-	slit.radial_segments = 12
-	slit.rings = 5
+func _glow(parent: Node3D, at: Vector3, size: Vector3, color: Color, part := "Eye") -> void:
 	var glow := StandardMaterial3D.new()
 	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	glow.albedo_color = color
-	slit.material = glow
-	var eyes := MeshInstance3D.new()
-	eyes.mesh = slit
-	eyes.scale = size
-	eyes.position = at
-	parent.add_child(eyes)
-
-
-func _cuff() -> void:
-	_span(Vector3.ZERO, Vector3(0, -0.38, -0.2), 0.125, 0.22, VIOLET)
-	_span(Vector3(0, -0.33, -0.18), Vector3(0, -0.37, -0.2), 0.215, 0.227, GOLD)
-
-
-func _hammer() -> void:
-	_span(Vector3.BACK * 0.285, Vector3.FORWARD * 0.94, 0.044, 0.037, LEATHER)
-	for i in 7:
-		var bind := Vector3.FORWARD * (0.126 + 0.11 * i)
-		_span(bind, bind + Vector3.FORWARD * 0.024, 0.048, 0.046, BRONZE)
-	_span(Vector3.BACK * 0.22, Vector3.BACK * 0.289, 0.062, 0.05, _trim)
-	var head := Vector3.FORWARD * 0.97
-	for side: int in [-1, 1]:
-		var edge := head + Vector3.UP * 0.24 * side
-		var axis := Vector3.UP * side
-		_sculpture.lathe(head, axis, [
-			Vector3(0, 0.135, 0.135), Vector3(0.075, 0.14, 0.14),
-			Vector3(0.158, 0.158, 0.158), Vector3(0.196, 0.179, 0.179),
-			Vector3(0.239, 0.18, 0.18)], STEEL, Sculpture.METAL, 16)
-		_span(edge, edge + axis * 0.047, 0.188, 0.189, BRONZE, 1, 16)
-		_span(edge + axis * 0.046, edge + axis * 0.065, 0.191, 0.168, SILVER, 1, 16)
-		for j in 8:
-			var ridge := Vector3.FORWARD.rotated(Vector3.UP, j * TAU / 8.0)
-			_span(head + ridge * 0.133, head + axis * 0.224 + ridge * 0.181, 0.011, 0.017, _trim, 1, 5)
-			var stud := edge + axis * 0.023 + ridge * 0.183
-			_span(stud, stud + ridge * 0.013, 0.014, 0.008, GOLD)
-	_span(head - Vector3.UP * 0.05, head + Vector3.UP * 0.05, 0.166, 0.166, BRONZE)
-	for j in 8:
-		var v := Vector3.FORWARD.rotated(Vector3.UP, TAU * j / 8.0)
-		_span(head + v * 0.149, head + v * 0.192, 0.033, 0.014, GOLD, 1.0, 4)
-
-
-func _forge_hammer() -> void:
-	var head := Vector3.FORWARD * 1.05
-	_span(head, Vector3.BACK * 0.38, 0.068, 0.063, BRONZE)
-	_span(head, head + Vector3.FORWARD * 0.45, 0.24, 0.004, GOLD, 1.0, 4)
-	for side: int in [-1, 1]:
-		var axis := Vector3.UP * side
-		_span(head, head + axis * 0.2, 0.32, 0.27, _armor, 1.0, 6)
-		_span(head + axis * 0.18, head + axis * 0.33, 0.29, 0.36, BRONZE, 1.0, 6)
-		_span(head + axis * 0.33, head + axis * 0.39, 0.36, 0.34, GOLD, 1.0, 6)
-		var boss := head + Vector3.RIGHT * side * 0.29
-		_span(boss, boss + Vector3.RIGHT * side * 0.08, 0.19, 0.13, GOLD, 1.0, 4)
-	_span(head - Vector3.UP * 0.032, head + Vector3.UP * 0.032, 0.325, 0.325, RUST, 1.0, 6)
-
-
-func _bow() -> void:
-	var grip := Vector3(0.28, 0, -0.84)
-	for side: int in [-1, 1]:
-		var bend := grip + Vector3(0, side * 0.53, 0.09)
-		var tip := grip + Vector3(0, side * 0.88, 0.30)
-		_span(grip, bend, 0.056, 0.042, GOLD)
-		_span(bend, tip, 0.045, 0.025, IVORY)
-		_span(tip, tip + Vector3(0, side * 0.12, -0.05), 0.032, 0.008, GOLD)
-
-
-func _bowstring() -> void:
-	for side: int in [-1, 1]:
-		_span(Vector3.UP * side * 0.88, Vector3.BACK * 0.5, 0.012, 0.012, IVORY, 1.0, 4)
-
-
-func _shaft() -> void:
-	_span(Vector3.ZERO, Vector3.FORWARD * 0.98, 0.022, 0.022, IVORY)
-	_span(Vector3.FORWARD * 0.95, Vector3.FORWARD * 1.21, 0.077, 0.003, SILVER, 0.55, 4)
-
-
-func _shield() -> void:
-	var boss := Vector3(0.08, -0.37, -0.38)
-	_span(boss, boss + Vector3.FORWARD * 0.11, 0.35, 0.31, SILVER, 1.42, 6)
-	_span(boss + Vector3.FORWARD * 0.1, boss + Vector3.FORWARD * 0.18, 0.29, 0.24, BLUE, 1.42, 6)
-	_span(boss + Vector3.FORWARD * 0.18, boss + Vector3.FORWARD * 0.29, 0.15, 0.02, GOLD, 1.5, 4)
-
-
-func _lance() -> void:
-	var collar := Vector3.FORWARD * 1.54
-	_span(Vector3.BACK * 0.82, collar, 0.051, 0.039, BRONZE)
-	_span(collar, collar + Vector3.FORWARD * 0.19, 0.076, 0.156, SILVER, 0.6, 4)
-	_span(collar + Vector3.FORWARD * 0.19, collar + Vector3.FORWARD * 0.66,
-		0.156, 0.001, IVORY, 0.6, 4)
-	_span(collar + Vector3.BACK * 0.12, collar + Vector3(0, -0.28, 0.69),
-		0.135, 0.003, BLUE, 1.0, 4)
-
-
-func _bell_staff() -> void:
-	var crown := Vector3(-0.1, 0.9, 0)
-	_span(Vector3(0.07, -0.69, 0), crown, 0.039, 0.059, GOLD)
-	var yoke := crown + Vector3.UP * 0.22 + Vector3.LEFT * 0.17
-	var bell := yoke + Vector3.LEFT * 0.18
-	_span(crown, yoke, 0.065, 0.065, GOLD)
-	_span(yoke, bell, 0.068, 0.068, GOLD)
-	_span(bell, bell + Vector3.DOWN * 0.25, 0.069, 0.16, BRONZE)
-	_span(bell + Vector3.DOWN * 0.25, bell + Vector3.DOWN * 0.31, 0.16, 0.21, GOLD)
-	_span(bell + Vector3.DOWN * 0.31, bell + Vector3.DOWN * 0.4, 0.05, 0.055, DARK)
-
-
-func _claws() -> void:
-	for i in range(-1, 2):
-		var knuckle := Vector3(i * 0.085, -0.41, -0.27)
-		var bend := knuckle + Vector3(i * 0.05, -0.24, -0.13)
-		_span(knuckle, bend, 0.059, 0.044, IVORY)
-		_span(bend, bend + Vector3(0, -0.08, -0.23), 0.046, 0.002, JADE)
-
-
-func _spell() -> void:
-	_band(-0.22, 0.0, 0.01, 0.22, MOSS)
-	_band(0.0, 0.28, 0.22, 0.01, JADE)
-	for i in 4:
-		var axis := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 4.0)
-		_span(axis * 0.24, axis * 0.42, 0.094, 0.01, JADE, 0.5, 4)
-
-
-func _mantle() -> void:
-	var length := 0.83 if kind in ["stalker", "archer"] else 1.13
-	_sculpture.mantle(_cloth, _trim, length, 0.34, 0.225)
+	Models.place(parent, GUARD_GEAR, part, at, Basis.from_scale(size), glow)
 
 
 func _hound() -> void:

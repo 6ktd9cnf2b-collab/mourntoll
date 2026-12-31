@@ -10,6 +10,12 @@ func run(check: Callable) -> void:
 		var foe := Figure.new(true, kind)
 		check.call(foe._weapon != null and foe._forearms.size() == 2, "Eigene Hammergelenke für " + kind)
 		if foe._weapon and foe._forearms.size() == 2:
+			if kind == "boss":
+				var left := foe._weapon.get_child(0) as MeshInstance3D
+				var right := foe._weapon.get_child(1) as MeshInstance3D
+				check.call(left.mesh == right.mesh and left.position.x == -right.position.x
+					and left.material_override != right.material_override,
+					"Die beiden Glutflächen des Hammers sind getrennt steuerbar")
 			_motion(foe, check)
 			for distance: float in [1.15, 1.45, 1.75]:
 				_close(foe, distance, check)

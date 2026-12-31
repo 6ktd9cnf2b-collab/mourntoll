@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Expedition = preload("res://game/expedition.gd")
+
 # Die Stufen laufen an allen vier Seiten um das Podest. So gibt es auch
 # auf dem Weg von hinten zum Tor keine senkrechte, begehbare Kante.
 const RISE := 0.12
@@ -9,6 +11,8 @@ const PIER_SIZE := Vector2(1.48, 1.48)
 const WELL_SIZE := Vector2(2.9, 2.9)
 
 var bounds: Rect2
+var expedition := ""
+var gaps: Array[Rect2] = []
 var piers: Array[Rect2] = []
 var wells: Array[Rect2] = []
 var gate := Rect2()
@@ -16,10 +20,17 @@ var belfry := Rect2()
 var treads: Array[AABB] = []
 
 
-func _init(size: Vector2, landing: Vector2, variant: int, chamber: bool) -> void:
+func _init(size: Vector2, landing: Vector2, variant: int, chamber: bool,
+		region := "", mirror := false) -> void:
 	bounds = Rect2(-size * 0.5, size)
 	if landing.is_finite():
 		_stairs(landing)
+	if not region.is_empty():
+		expedition = region
+		gaps = Expedition.gaps(region, variant, mirror)
+		for point in Expedition.pillars(region, variant, mirror):
+			_pier(point)
+		return
 	if chamber:
 		belfry = Rect2(-9.85, 0.75, 2.4, 4.5)
 		_well(Vector2(7.6, -3.2))
@@ -79,7 +90,7 @@ func _pier(point: Vector2) -> void:
 
 
 func blocks() -> Array[Rect2]:
-	var result := piers + wells
+	var result := piers + wells + gaps
 	if gate.has_area():
 		result.append(gate)
 	if belfry.has_area():

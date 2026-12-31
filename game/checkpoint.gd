@@ -8,7 +8,7 @@ const Inventory = preload("res://game/inventory.gd")
 const Journey = preload("res://game/journey.gd")
 const Loot = preload("res://game/loot.gd")
 const Skills = preload("res://game/skills.gd")
-const VERSION := 5
+const VERSION := 6
 const MAX_GROUND := 64
 const ROOMS := ["entry", "junction", "shaft", "tomb", "chamber"]
 
@@ -35,6 +35,8 @@ static func encode(trip: Journey) -> Dictionary:
 			"generator": run.plan.version, "room": ROOMS[run.current], "depth": run.depth,
 			"guarded": run.guarded(), "hp": run.game.hero.hp, "floors": floors,
 		}
+		if not run.plan.expedition.is_empty():
+			result.level.expedition = run.plan.expedition
 	return result
 
 
@@ -135,14 +137,24 @@ static func _restore_level(trip: Journey, level: Variant, version: int) -> bool:
 	# beiden neuen Ebenen bleiben dann die anfänglichen Funde erhalten.
 	var floors := [level]
 	var depth := 0
-	if version >= 3:
-		if not _int_in(level.get("depth"), 0, Descent.DEPTHS - 1):
+	var count := Descent.DEPTHS
+	if level.has("expedition"):
+		if version < 6 or level.generator != Dungeon.VERSION or not level.expedition is String:
 			return false
-		if not level.get("floors") is Array or level.floors.size() != Descent.DEPTHS:
+		if level.expedition not in Dungeon.Expedition.IDS:
+			return false
+		count = 1
+	if version >= 3:
+		if not _int_in(level.get("depth"), 0, count - 1):
+			return false
+		if not level.get("floors") is Array or level.floors.size() != count:
 			return false
 		depth = int(level.depth)
 		floors = level.floors
-	trip.depart(int(level.generator))
+	if level.has("expedition"):
+		trip.explore(level.expedition)
+	else:
+		trip.depart(int(level.generator))
 	var run := trip.run
 	var reachable := true
 	for i in floors.size():

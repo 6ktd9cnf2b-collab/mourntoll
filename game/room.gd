@@ -42,14 +42,8 @@ func _init(layout := 0, passages: Array[Vector2i] = [], depth := 0, extension: H
 	variant = layout
 	doors = passages
 	hall = extension
-	match depth:
-		1: pillars.assign(SALT_ROCKS[variant])
-		2: pillars.assign(FOUNDRY_FURNACES[variant])
-		_:
-			if variant == 0:
-				walls.assign(WALLS)
-			for center: Vector2 in PILLAR_CENTERS[variant]:
-				pillars.append(Rect2(center - PILLAR.size * 0.5, PILLAR.size))
+	if not hall or hall.expedition.is_empty():
+		_crypt(depth)
 	# AABB unterstützt Streckenschnitte. Alle Wege liegen in der Ebene y = 0.
 	var obstacles := pillars + walls
 	if hall:
@@ -58,6 +52,17 @@ func _init(layout := 0, passages: Array[Vector2i] = [], depth := 0, extension: H
 	for rect in obstacles:
 		var origin := Vector3(rect.position.x, -1, rect.position.y)
 		_blocks.append(AABB(origin, Vector3(rect.size.x, 2, rect.size.y)))
+
+
+func _crypt(depth: int) -> void:
+	match depth:
+		1: pillars.assign(SALT_ROCKS[variant])
+		2: pillars.assign(FOUNDRY_FURNACES[variant])
+		_:
+			if variant == 0:
+				walls.assign(WALLS)
+			for center: Vector2 in PILLAR_CENTERS[variant]:
+				pillars.append(Rect2(center - PILLAR.size * 0.5, PILLAR.size))
 
 
 func _build_graph() -> void:

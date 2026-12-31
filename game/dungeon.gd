@@ -2,6 +2,7 @@ extends RefCounted
 
 const Room = preload("res://game/room.gd")
 const Hall = preload("res://game/hall.gd")
+const Expedition = preload("res://game/expedition.gd")
 const VERSION := 3
 const MAX_SEED := 999999999
 const ATTEMPTS := 16
@@ -13,6 +14,7 @@ const SIZES := [Vector2(32, 28), Vector2(40, 32), Vector2(36, 28), Vector2(24, 2
 
 var seed_value: int
 var version: int
+var expedition: String
 var _depth: int
 var cells: Array[Vector2i]
 var variants: Array[int]
@@ -20,7 +22,8 @@ var fallback := false
 var _rooms: Dictionary[int, Room] = {}
 
 
-func _init(value: int, depth := 0, generator := VERSION) -> void:
+func _init(value: int, depth := 0, generator := VERSION, region := "") -> void:
+	expedition = region
 	seed_value = value
 	version = generator
 	_depth = depth
@@ -29,6 +32,15 @@ func _init(value: int, depth := 0, generator := VERSION) -> void:
 	# Jede Zelle fasst genau einen Raum. Die drei Nachbarn der Wegscheide
 	# müssen verschieden sein. Der nächste Abstieg dreht den ersten Gang.
 	var forward: Vector2i = DIRECTIONS[value % DIRECTIONS.size()]
+	if not expedition.is_empty():
+		# Im Bruch knickt der Hauptweg ab. Im Frostchor liegen Eingang und
+		# Ausgang auf einer Achse. Die Richtung der Abzweigung wechselt.
+		var turn := Vector2i(forward.y, -forward.x) * (1 if rng.randi() % 2 else -1)
+		var winding := expedition == Expedition.FEN
+		cells = [Vector2i.ZERO, forward, forward + (turn if winding else forward),
+			forward + (forward if winding else turn)]
+		variants = [ENTRY, HUB, EXIT, CACHE]
+		return
 	for i in ATTEMPTS:
 		var last: Vector2i = DIRECTIONS[rng.randi_range(0, 3)]
 		var side: Vector2i = DIRECTIONS[rng.randi_range(0, 3)]
@@ -71,18 +83,26 @@ func room(index: int) -> Room:
 	var layout := 1 if chamber else variants[index]
 	# Generator 1 verwendete auf allen Ebenen die Grundrisse der Vorkrypta.
 	var depth := 0 if version == 1 or chamber else _depth
-	var hall := Hall.new(SIZES[index], stairs(index), layout, chamber) if version >= 3 else null
+	var hall: Hall
+	if not expedition.is_empty():
+		var mirror := index in [HUB, CACHE] and seed_value % 2 == 1
+		hall = Hall.new(Expedition.SIZES[expedition][index], stairs(index), layout, false,
+			expedition, mirror)
+	elif version >= 3:
+		hall = Hall.new(SIZES[index], stairs(index), layout, chamber)
 	_rooms[index] = Room.new(layout, doors(index), depth, hall)
 	return _rooms[index]
 
 
 func guarded(index: int) -> bool:
-	return index in [ENTRY, EXIT, CHAMBER]
+	return index in [ENTRY, EXIT, CHAMBER] or (index == CACHE and not expedition.is_empty())
 
 
 func enemy(index: int) -> Vector2:
 	if index in [ENTRY, CHAMBER]:
 		return Vector2(1.25, -3.4)
+	if not expedition.is_empty():
+		return Vector2(cells[HUB] - cells[index]) * 2.45
 	if version >= 3:
 		# Vom Eingang der Ausgangshalle aus bleiben die Wachen in Sichtweite.
 		return Vector2(cells[HUB] - cells[EXIT]) * Vector2(6.5, 5.9)

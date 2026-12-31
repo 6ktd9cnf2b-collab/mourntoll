@@ -35,11 +35,21 @@ func choose_calling(id: String) -> bool:
 	return true
 
 
+func explore(region: String) -> bool:
+	if run or region not in Dungeon.Expedition.IDS:
+		return false
+	_start(Dungeon.VERSION, region)
+	return true
+
+
 func depart(generator := Dungeon.VERSION) -> void:
-	if run:
-		return
+	if not run:
+		_start(generator, "")
+
+
+func _start(generator: int, region: String) -> void:
 	var remembered := completed
-	run = Descent.new(seed_value, inventory, skills, generator)
+	run = Descent.new(seed_value, inventory, skills, generator, region)
 	run.completed = remembered
 
 

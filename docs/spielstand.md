@@ -58,7 +58,7 @@ passende Spielfassung. **Ohne Speichern spielen** lässt die Dateien unberührt.
 
 ## Datenformat
 
-[Version 5](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
+[Version 6](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
 (`pilgrim`, `sentinel` oder `ranger`). Spielstände bis Version 4 führen
 den Pilger fort. Die Klassenfähigkeit und die maximale Lebenszahl müssen
 zur Klasse passen. `quest` bezeichnet den Auftrag (`find_bell`). `completed` hält den Sieg
@@ -79,13 +79,20 @@ Die Glockenkammer (`chamber`) lässt sich nur über das Glockentor auf der
 dritten Ebene betreten. Bis zum Sieg muss die Figur nach Betreten der
 Kammer dort bleiben.
 
+Nur auf [Nebenpfaden](ebenen.md#nebenpfade) enthält `level.expedition`
+ab Version 6 den Wert `fen` oder `frost`. Dort gibt es eine Ebene mit
+Generator 3 und Tiefe 0. Die Glockenkammer ist ausgeschlossen. Ist der
+Schrein besucht und seine Wache besiegt, gilt der Schutz bis zur Rückkehr.
+Ein geladener Kampf beginnt vor der ersten Fallenwarnung. Version 5
+übernimmt die gespeicherte Klasse im Dorf oder in der Hauptgeschichte.
+
 Die Karte zeigt beim Seed die Generatorversion des laufenden Abstiegs.
 Mit **v1** behalten auch der Salzstollen und die Glutgießerei die bisherigen
 Säulen und Trennwände. **v2** verwendet versetzte Felsinseln im Salzstollen
 und einen freien Mittelgang zwischen den Öfen der Glutgießerei. In beiden
 Fällen bleiben die 16 × 14 Meter großen Räume und alle Bodenfunde bis zur
 Rückkehr ins Dorf erhalten. Beim nächsten Aufbruch gilt **v3** mit den
-[großen Hallen](raumteile.md). Der nächste Speichervorgang verwendet Format 5.
+[großen Hallen](raumteile.md). Der nächste Speichervorgang verwendet Format 6.
 
 Spielstände der Versionen 1 und 2 setzen den bisherigen Abstieg auf Ebene
 eins fort. Besuchte Räume und Funde bleiben erhalten. Die beiden tieferen

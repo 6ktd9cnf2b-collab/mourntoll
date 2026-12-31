@@ -1,5 +1,6 @@
 extends Node3D
 
+const Dungeon = preload("res://game/dungeon.gd")
 const Shapes = preload("res://art/prop_shapes.gd")
 const Room = preload("res://game/room.gd")
 const Crypt = preload("res://art/crypt.gd")
@@ -73,6 +74,9 @@ func build(crypt: Crypt, effects: Effects, room: Room, seed_value: int, entry: V
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var limit := 16 if room.hall else 10
+	var wild := room.hall != null and not room.hall.expedition.is_empty()
+	if wild:
+		limit = 6 if room.variant == Dungeon.CACHE else 9
 	for i in 100:
 		var angle := i * 2.4 + rng.randf_range(-0.2, 0.2)
 		var point := Vector2.from_angle(angle) * rng.randf_range(2.0, 8.6 if room.hall else 5.7)
@@ -81,6 +85,8 @@ func build(crypt: Crypt, effects: Effects, room: Room, seed_value: int, entry: V
 		if crypt.floor_height(point) > 0 or intact.keys().any(func(p): return point.distance_to(p) < 1.65):
 			continue
 		var kind: String = Shapes.KINDS[intact.size() % Shapes.KINDS.size()]
+		if wild:
+			kind = _remnant(room.hall.expedition, intact.size())
 		var group := Shapes.new(kind).parts.build(self, Crypt._ashlar, crypt._masonry)
 		group.set_instance_shader_parameter("ashlar", true)
 		group.set_meta("kind", kind)
@@ -89,6 +95,12 @@ func build(crypt: Crypt, effects: Effects, room: Room, seed_value: int, entry: V
 		intact[point] = group
 		if intact.size() == limit:
 			break
+
+
+func _remnant(region: String, index: int) -> String:
+	if region == Dungeon.Expedition.FROST:
+		return ["ice", "bones", "ice", "grave"][index % 4]
+	return ["stump", "barrel", "bones", "stump", "crate"][index % 5]
 
 
 func clear_loot(points: PackedVector2Array) -> void:

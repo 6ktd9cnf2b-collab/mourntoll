@@ -47,7 +47,7 @@ func talk(returned: bool, completed := false) -> void:
 		lines = ["„Mara, Veit, Ilse und Jon. Mein Vater kannte ihre Namen noch.",
 			"Jetzt stehen sie wieder am Brunnen. Der Glöckner darf ruhen.“"]
 	elif returned:
-		lines = ["„Du hast den Schacht gesehen? Früher stand dort unser Gießerhaus.",
+		lines = ["„Früher stand über dem Schacht unser Gießerhaus.",
 			"Die Glocke muss noch tiefer liegen. Folge ihrem Klang.“"]
 	_speak("Odo  ·  Laternenwart", lines)
 
@@ -57,12 +57,14 @@ func visit(mill: bool, completed: bool) -> void:
 		_speak("Jara  ·  Müllerin", [
 			"„Ich habe das Rad gestern angehalten. Das Mehl lief trotzdem weiter.",
 			"Heute fand ich im Sack vier Kornblumen.“" if completed else
-			"Und zwischen den Körnern lagen kleine Zähne aus Erz.“"])
+			"Zwischen den Körnern lagen kleine Zähne aus Erz.“",
+			"Die Fähre bringt dich in den Erlenbruch. Meide die Dornenkreise."])
 	else:
 		_speak("Ivo  ·  Totengräber", [
 			"„Der alte Dorn hat für jeden Vermissten einen Ast verloren.",
 			"Seit die Namen wieder da sind, treibt er aus.“" if completed else
-			"Sieh dir die Stümpfe an. Es sind vier.“"])
+			"Sieh dir die Stümpfe an. Es sind vier.“",
+			"Drüben im Frostchor schützt dich der Schrein vor den Eisspuren."])
 
 
 func _speak(speaker: String, lines: Array[String]) -> void:
@@ -138,7 +140,8 @@ func _dialogue() -> void:
 	var box := Rect2(Vector2(size.x * 0.5 - 448, size.y - 334).round(), Vector2(896, 308))
 	_draw_dialog(box, _speaker, false, Color("03070b70"))
 	for i in _lines.size():
-		_line(Vector2(46, 151 + 34 * i), _lines[i], 20, PAPER)
+		var y := (131 if _lines.size() == 3 else 151) + 32 * i
+		_line(Vector2(46, y), _lines[i], 20, GOLD if i == 2 else PAPER)
 
 
 func _line(p: Vector2, text: String, height: int, color: Color, font: Font = ThemeDB.fallback_font) -> void:

@@ -19,7 +19,21 @@ Schmied Raban und Krämerin Enna. Die Wegweiser **Mühlensteg** und
 **Totengarten** führen über zwei Brücken zu Jara und Ivo. Über **Dorfplatz**
 kommst du mit einem Klick zurück.
 
-Im Gewölbe folgt die Kamera dem Pilger durch die Hallen. **Drehe das
+## Die beiden Nebenpfade
+
+- **Mühlensteg → Erlenbruch** führt über die Fähre ins Moor. Tritt aus dem
+  Dornenkreis, sobald er am Boden erscheint. Die Dornen treffen auch Gegner.
+- **Totengarten → Frostchor** führt in die Eisklüfte. Verlasse die gestrichelte
+  Spur zur Seite, bevor das Eis aufbricht.
+
+Beide [Nebenpfade](docs/ebenen.md#nebenpfade) stehen schon zu Beginn offen.
+Klicke nach dem Gespräch auf **Zurück** und dann auf den Gebietsnamen am
+Boot. Der Schrein auf dem Seitenweg schützt dich bis zur Heimkehr vor
+den Fallen. Der Brunnen bleibt der Einstieg in die Hauptgeschichte.
+
+## In den Hallen
+
+Im Gewölbe folgt die Kamera deiner Figur durch die Hallen. **Drehe das
 Mausrad nach unten**, um die ganze Halle zu sehen, und nach oben für
 den Nahkampf. Pfeile zeigen die Richtung zu Zielen außerhalb des Bildes.
 Klicke zum Laufen auf den Wegweiser oder zum Angreifen auf den mit einem
@@ -175,7 +189,7 @@ Abnahme, den isolierten Export und die Offline-Prüfung mit zwei Seeds.
 - [Pilger und Fähigkeiten](docs/faehigkeiten.md) und [Wachen im Gewölbe](docs/gegner.md)
 - [Skelett mit 206 Einzelknochen und drei Waffen](docs/skelett.md)
 - [Beute, Handel und Inventar](docs/beute.md)
-- [Drei Ebenen, Glockenkammer und geprüfte Wege](docs/ebenen.md)
+- [Drei Ebenen, Glockenkammer und zwei Nebenpfade](docs/ebenen.md)
 - [Bedienung und Spieltest ohne Anleitung](docs/bedienung.md)
 - [Klänge und Richtungsprüfung](docs/klang.md)
 - [Dorf und dauerhafter Fortschritt in M3](docs/m3-pruefung.md)

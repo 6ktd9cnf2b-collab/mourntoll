@@ -64,6 +64,11 @@ func _init() -> void:
 	add_child(area)
 
 
+func tint(color: Color) -> void:
+	_material.set_shader_parameter("ink", color)
+	_material.set_shader_parameter("light_edge", Color.WHITE)
+
+
 func fit_floor(hall: Hall, halo: PlaneMesh, goal: PlaneMesh) -> void:
 	var stairs := hall != null and not hall.treads.is_empty()
 	for plane: PlaneMesh in [_plane, halo, goal]:

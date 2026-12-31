@@ -4,10 +4,12 @@ const Descent = preload("res://game/descent.gd")
 const Dungeon = preload("res://game/dungeon.gd")
 const Encounter = preload("res://game/encounter.gd")
 const Fighter = preload("res://game/fighter.gd")
+const Hazard = preload("res://game/hazard.gd")
 const Inventory = preload("res://game/inventory.gd")
 const Loot = preload("res://game/loot.gd")
 const FloorState = preload("res://game/floor_state.gd")
 const Skills = preload("res://game/skills.gd")
+const Expedition = preload("res://game/expedition.gd")
 const DEPTHS := 3
 const HOME := Dungeon.CHAMBER + 1
 const UP := HOME + 1
@@ -35,6 +37,7 @@ const HORDE := {
 
 signal entered
 signal reinforcements
+signal eruption(hazard: Hazard)
 signal ground_changed
 signal picked_up(item: Loot)
 signal bag_full
@@ -48,6 +51,10 @@ var plan: Dungeon:
 var visited: Array[int]:
 	get: return floors[depth].visited
 var game: Encounter
+var hazard: Hazard
+var warded: bool:
+	get: return not plan.expedition.is_empty() and Dungeon.CACHE in visited and (
+		current != Dungeon.CACHE or not guarded())
 var inventory: Inventory
 var skills: Skills
 var current := Dungeon.ENTRY
@@ -60,16 +67,18 @@ var _wave := 0
 var _delay := 0.0
 
 
-func _init(value: int, carried := Inventory.new(), learned := Skills.new(), generator := Dungeon.VERSION) -> void:
+func _init(value: int, carried := Inventory.new(), learned := Skills.new(),
+		generator := Dungeon.VERSION, region := "") -> void:
 	skills = learned
 	inventory = carried
-	for i in DEPTHS:
-		floors.append(FloorState.new(value, i, generator))
+	for i in (DEPTHS if region.is_empty() else 1):
+		floors.append(FloorState.new(value, i, generator, region))
 	_enter(Dungeon.ENTRY, Dungeon.START, Fighter.new(Fighter.HERO))
 
 
 func _enter(index: int, spawn: Vector2, hero: Fighter) -> void:
 	current = index
+	hazard = null
 	game = Encounter.new(plan.room(index), hero)
 	game.hero_pos = spawn
 	_wave = 0
@@ -79,7 +88,8 @@ func _enter(index: int, spawn: Vector2, hero: Fighter) -> void:
 	var cleared := index in visited or (index == Dungeon.CHAMBER and completed)
 	if not cleared and plan.guarded(index):
 		_waves = _roster()
-		var formation := HORDE.keys() if depth == 0 and index == Dungeon.ENTRY else []
+		var horde := depth == 0 and index == Dungeon.ENTRY and plan.expedition.is_empty()
+		var formation := HORDE.keys() if horde else []
 		_setup_wave(formation)
 		skills.reset()
 		# Vor jedem neuen Kampf einmal erholen, auch mit frisch angelegter Rüstung.
@@ -93,6 +103,9 @@ func _enter(index: int, spawn: Vector2, hero: Fighter) -> void:
 
 func _setup_wave(formation: Array = []) -> void:
 	game.setup(_waves[_wave], plan.enemy(current), formation)
+	if not plan.expedition.is_empty():
+		hazard = Hazard.new(plan.expedition)
+		return
 	if not game.room.hall:
 		return
 	if game.horde:
@@ -104,6 +117,16 @@ func _setup_wave(formation: Array = []) -> void:
 
 
 func _roster() -> Array:
+	if plan.expedition == Expedition.FEN:
+		match current:
+			Dungeon.ENTRY: return [["hound", "gnome"]]
+			Dungeon.CACHE: return [["stalker"]]
+			Dungeon.EXIT: return [["archer"], ["vampire", "hound"]]
+	if plan.expedition == Expedition.FROST:
+		match current:
+			Dungeon.ENTRY: return [["lancer"], ["cantor"]]
+			Dungeon.CACHE: return [["skeleton_pike", "gnome"]]
+			Dungeon.EXIT: return [["troll"]]
 	if current == Dungeon.CHAMBER:
 		return [["boss"]]
 	# Der Startseed bestimmt die Reihenfolge auch nach dem Laden und bei Seed-Überlauf.
@@ -159,6 +182,8 @@ func forward() -> int:
 		Dungeon.HUB:
 			return Dungeon.EXIT
 		Dungeon.EXIT:
+			if not plan.expedition.is_empty():
+				return HOME
 			return DOWN if depth + 1 < DEPTHS else Dungeon.CHAMBER
 		Dungeon.CHAMBER:
 			return HOME
@@ -276,6 +301,8 @@ func advance(delta: float) -> void:
 	skills.advance(delta)
 	var fighting := guarded()
 	game.advance(delta)
+	if hazard and hazard.advance(delta, game, warded):
+		eruption.emit(hazard)
 	if game.hero.hp == 0:
 		ended.emit()
 	elif fighting and not guarded():
@@ -292,6 +319,7 @@ func cast() -> String:
 
 
 func _finish_wave() -> void:
+	hazard = null
 	if _wave + 1 < _waves.size():
 		_delay = 1.0
 		return
@@ -301,15 +329,26 @@ func _finish_wave() -> void:
 		inventory.gold += reward
 		victory.emit(reward, 0, "")
 		return
-	var guarantee := Loot.WEAPON if current == Dungeon.ENTRY else ""
-	var item := Loot.roll(floors[depth].loot_seed(current), guarantee)
+	var item := _reward()
 	if item != null:
-		_place(item, game.warden_pos)
+		_place(item, Dungeon.CACHE_LOOT if current == Dungeon.CACHE else game.warden_pos)
 	var coins := mini(8 + 4 * depth, Inventory.MAX_GOLD - inventory.gold)
 	inventory.gold += coins
 	var xp := mini(Skills.XP_STEP, Skills.MAX_XP - skills.xp)
 	var explanation := skills.gain(xp)
 	victory.emit(coins, xp, explanation)
+
+
+func _reward() -> Loot:
+	var value := floors[depth].loot_seed(current)
+	match current:
+		Dungeon.ENTRY: return Loot.roll(value, Loot.WEAPON)
+		Dungeon.CACHE: return Loot.roll(value, Loot.ARMOR)
+		Dungeon.EXIT:
+			match plan.expedition:
+				Expedition.FEN: return Loot.make("fork", "sharp", 4)
+				Expedition.FROST: return Loot.make("shroud", "lined", 12)
+	return Loot.roll(value)
 
 
 func _arrive() -> void:

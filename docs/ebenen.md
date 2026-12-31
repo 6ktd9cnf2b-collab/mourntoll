@@ -49,6 +49,46 @@ Im Metal-Fenster mit Seed 13 gelang nach einer absichtlichen Niederlage
 der Sieg mit der Startwaffe. Nach dem erneuten Betreten der Kammer und
 der Rückkehr ins Dorf blieb der Stand bei 134 Münzen und 500 EP.
 
+## Nebenpfade
+
+Zwei Fähren im [Dorf](dorf.md) bringen dich in die Wildnis. Nach dem
+ersten Kampf kannst du am Eingang umkehren oder den goldenen Wegweiser
+zur Weggabelung wählen. Von dort führen zwei Wege weiter.
+
+| Gebiet | Eingang | Weggabelung | Freiwilliger Schrein | Ziel und Ausrüstung |
+| --- | --- | --- | --- | --- |
+| Erlenbruch | Erlenfurt mit Hetzer und Grubengnom | Drei Stege | Dornenschrein mit Wegschneider | Im Faulgrund warten ein Ascheschütze und danach ein Vampir mit Hetzer. Du erhältst eine seltene Gruftgabel. |
+| Frostchor | Eisbruch mit Gratspieß und danach Kantor | Windkluft | Sternenschrein mit Speerwache und Grubengnom | Im Blauen Dom bewacht ein Steintroll den seltenen Trauerflor. |
+
+**Nutze die Fallen gegen die Wachen.** Der Dornenkreis schließt sich am
+Ort deiner Figur. Die Eisspur wechselt zwischen zwei Richtungen. Die
+Warnung bleibt 1,65 Sekunden an derselben Stelle. Laufe aus der Markierung
+und locke deine Verfolger hinein. Ein Treffer kostet dich 9 und einen
+Gegner 19 Lebenspunkte. Außerhalb des Kampfes bleiben die Fallen still.
+
+Wer den Schrein befreit, findet eine Rüstung und erhält automatisch
+Schutz vor den Fallen dieses Ausflugs. Die Wachen bleiben verwundbar.
+Das Ziel ist auch ohne Schrein erreichbar. Die Treppe am Ende führt
+direkt ins Dorf. Nimm die Beute vorher auf. Klassenwahl, Münzen,
+Erfahrung, getragene Ausrüstung und das Ergebnis der Hauptgeschichte
+bleiben bei der Rückkehr erhalten.
+
+Die [Grundrisse](../game/expedition.gd) geben Wasser und Eisspalten in
+Metern vor. Die [Landschaft](../art/wilderness.gd) spart diese Flächen
+aus dem Netz aus. Die Wegsuche sperrt dieselben Ausschnitte. Der Seed
+bestimmt die Ausrichtung der Wege, die Spiegelung und den Bewuchs.
+Die Schlehdorne verwenden das [Blender-Modell aus dem Dorf](dorf.md).
+Für die [Quarze](../art/quartz.gd) teilen sich die Kristallgruppen ein Netz.
+Schneefall und Irrlichter werden mit einem gemeinsamen Zeichenaufruf pro
+Feld animiert.
+
+Die [Wege- und Speichertests](../tests/test_expeditions.gd) prüfen sieben
+Seeds, die Vorwarnung, den Schutz und die Rückkehr mit allen drei Klassen.
+Der [Szenentest](../tests/test_landscapes.gd) klickt beide Fähren an,
+prüft den Kampfneustart und besucht die acht Orte. Beim lokalen Abgleich
+unter Godot 4.8 mit Metal bei 1280 × 800 wurden die fernen Ufer abgedunkelt
+und die Rüstung am Schrein erscheint jetzt erst nach dem Sieg.
+
 ## Reproduzierbare Wege
 
 [FloorState](../game/floor_state.gd) leitet für jede Ebene einen eigenen

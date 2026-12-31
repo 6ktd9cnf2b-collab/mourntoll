@@ -137,6 +137,18 @@ func _draw_event(event: Dictionary, t: float) -> void:
 		return
 	var origin: Vector3 = event.origin
 	var direction: Vector3 = event.dir
+	if event.kind in ["ice", "thorn"]:
+		var ice: bool = event.kind == "ice"
+		var crest := maxf(0.001, sin(PI * pow(t, 0.64)))
+		var stem := direction * (0.15 if ice else 0.37)
+		var top := origin + (Vector3.UP * (0.84 + direction.length()) + stem) * crest
+		var tint := Color("85ccff") if ice else Color("8acc7b")
+		var edge := SIDE * (0.148 if ice else 0.084) * crest
+		_tri(origin + edge, origin - edge, top, Color(tint, 0.87 * (1.0 - t)))
+		stroke(origin - edge, top, 0.035, Color(tint.lightened(0.39), 1.0 - t))
+		if not ice:
+			_tri(origin.lerp(top, 0.37), origin.lerp(top, 0.73), top - stem * 1.41, tint)
+		return
 	if event.kind in ["chips", "embers"]:
 		var fire: bool = event.kind == "embers"
 		for i in 12:

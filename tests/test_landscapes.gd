@@ -1,0 +1,85 @@
+extends RefCounted
+
+const Duel = preload("res://game/duel.gd")
+const Village = preload("res://art/village.gd")
+const Pilgrim = preload("res://tests/pilgrim.gd")
+const Descent = preload("res://game/descent.gd")
+
+
+func run(check: Callable) -> void:
+	for district in [Village.MILLER, Village.SEXTON]:
+		await _crossing(district, check)
+
+
+func _crossing(district: Vector2, check: Callable) -> void:
+	var scene: Duel = preload("res://game/duel.tscn").instantiate()
+	var tree: SceneTree = Engine.get_main_loop()
+	scene.store.path = "user://test-ferry-%d.json" % Time.get_ticks_usec()
+	scene.sound.levels.path = scene.store.path + ".audio"
+	tree.root.add_child(scene)
+	scene.set_physics_process(false)
+	scene._begin()
+	scene.game.hero_pos = district
+	scene._update_view(0.0)
+	var mill := district == Village.MILLER
+	var place := "Erlenbruch" if mill else "Frostchor"
+	var hud := scene.get_node("HUD")
+	await tree.process_frame
+	await tree.process_frame
+	var targets: Dictionary = hud.get("_targets")
+	check.call(targets.size() == 3, "Dorfplatz, Gespräch und Fähre nach " + place)
+	for point in targets:
+		if point in [district, Vector2.ZERO]:
+			continue
+		var rect: Rect2 = targets[point]
+		check.call(hud.target_at(rect.get_center()) == point, "Fähre separat anklickbar")
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.position = rect.get_center()
+		click.pressed = true
+		scene._unhandled_input(click)
+		break
+	for i in 180:
+		if not scene.in_village():
+			break
+		scene._physics_process(Pilgrim.STEP)
+	if scene.in_village():
+		check.call(false, "Fährfahrt nach " + place)
+	else:
+		var run: Descent = scene.descent
+		check.call(hud.place(run) == place and not scene.village.visible, "Gebietsname und Szenenwechsel")
+		var original := scene.store.read()
+		check.call(original and original.run.plan.expedition == run.plan.expedition, "Ankunft gespeichert")
+		run.game.alert = true
+		run.hazard.advance(1.3, run.game, false)
+		scene._update_view(0)
+		var area := scene.get_node_or_null("Eruption") as Node3D
+		check.call(area and area.visible, "Falle hat eine sichtbare Vorwarnung")
+		scene._open_pause()
+		var progress := run.hazard.progress
+		scene._physics_process(2.0)
+		check.call(run.hazard.progress == progress, "Pause hält die Warnung an")
+		scene.pause_menu.close()
+		scene._restart()
+		run = scene.descent
+		for index in [0, 1, 3, 1, 2]:
+			if index != 0 and not Pilgrim.visit(run, index):
+				check.call(false, "Raumwechsel " + place)
+				break
+			var crypt := scene.get_node("Crypt")
+			var ground := crypt.get_node_or_null("Fen" if mill else "Frost")
+			check.call(ground and ground.get_child_count() >= 4, "Eigene Landschaft in " + place)
+			check.call(crypt.has_node("Gate") == (index in [0, 2]), "Treppe mit Tor nur an Start und Ziel")
+			check.call(ground and ground.has_node("Fireflies" if mill else "Snow"),
+				"Irrlichter oder Schnee in " + place)
+			if run.guarded() and not Pilgrim.fight(run):
+				check.call(false, "Kampf " + place)
+				break
+			scene._update_view(0.1)
+			await tree.process_frame
+			await tree.process_frame
+			check.call(not area or not area.visible, "Nach dem Kampf keine Gefahrenmarkierung")
+		check.call(Pilgrim.visit(run, Descent.HOME) and scene.in_village() and scene.village.visible,
+			"Rückkehr mit funktionierender Dorfansicht")
+	scene.free()
+	await tree.process_frame

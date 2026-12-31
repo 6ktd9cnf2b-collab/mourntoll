@@ -13,7 +13,10 @@ Die beiden Wegweiser am Bildrand führen zum Mühlensteg im Westen und
 zum Totengarten im Osten. Am Wasser dreht sich das Schaufelrad hinter
 Jara. Auf der anderen Seite wartet Ivo an der Kapelle zwischen Gräbern
 und Schlehdorn. Beide erzählen nach dem Ende der Hauptgeschichte mehr.
-Ein Klick auf **Dorfplatz** führt von beiden Vierteln zurück.
+Ein Klick auf **Dorfplatz** führt von beiden Vierteln zurück. An den
+beiden Kais legen die Fähren zu den [Nebenpfaden](ebenen.md#nebenpfade)
+ab. Ein Klick auf **Erlenbruch** oder **Frostchor** führt automatisch
+zum Boot und startet den Ausflug.
 
 ## Aufbau und lokale Prüfung
 

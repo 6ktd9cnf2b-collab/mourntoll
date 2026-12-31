@@ -12,6 +12,8 @@ const LEAF := Color("416451")
 
 var _rng := RandomNumberGenerator.new()
 var _wheel: Node3D
+var _ferry := Node3D.new()
+var _time := 0.0
 
 
 func build(side: int) -> void:
@@ -33,12 +35,17 @@ func build(side: int) -> void:
 	person.position = Vector3(17.4 * side, 0, -3.36)
 	person.rotation.y = -0.51 * side
 	add_child(person)
+	_boat(side)
 	_finish()
-	set_process(mill)
 
 
 func _process(delta: float) -> void:
-	if is_visible_in_tree() and _wheel:
+	if not is_visible_in_tree():
+		return
+	_time += delta
+	_ferry.position.y = -0.17 + sin(_time * 1.47) * 0.037
+	_ferry.rotation.x = sin(_time * 1.13) * 0.044
+	if _wheel:
 		_wheel.rotate_z(-0.31 * delta)
 
 
@@ -110,6 +117,8 @@ func _shore(side: int) -> void:
 			_beam(at, at + leaf, 0.062, LEAF)
 	for i in 53:
 		var at := Vector3(_rng.randf_range(10.7, 27) * side, -0.35, _rng.randf_range(4.6, 8.6))
+		if absf(at.x - 15.34 * side) < 2.85 and at.z < 6.62:
+			continue
 		if i % 3 == 0:
 			_post(at, 0.31, 0.25, 0.17, LEAF, 9)
 			_post(at + Vector3.UP * 0.17, 0.05, 0.095, 0.078, Color("db9f91"), 6)
@@ -121,11 +130,42 @@ func _shore(side: int) -> void:
 					_post(tip, 0.053, 0.035, 0.23, OAK, 6)
 
 
+func _boat(side: int) -> void:
+	var tint := Color("78f8b8") if side < 0 else Color("96d4ff")
+	_ferry.name = "Ferry"
+	_ferry.position = Vector3(15.34 * side, -0.17, 5.37)
+	add_child(_ferry)
+	var hull := preload("res://art/village_parts.gd").new()
+	_ferry.add_child(hull)
+	# Die Spanten werden am Bug enger und die Bordwand steigt an.
+	for i in range(-10, 11):
+		var raised := (i * 0.1) ** 2
+		var half := 0.71 - 0.58 * raised
+		var base := Vector3(i * 0.201, raised * 0.29, 0)
+		hull._box(base, Vector3(0.2, 0.14, 2 * half), OAK)
+		for edge in [-1, 1]:
+			var rail := base + Vector3(0, 0.15, edge * half)
+			hull._box(rail, Vector3(0.21, 0.39, 0.14), WOOD, Basis(Vector3.UP, edge * i * 0.05))
+			hull._box(rail + Vector3.UP * 0.21, Vector3(0.22, 0.052, 0.17), COPPER)
+		if i in [-5, 0, 5]:
+			hull._box(base + Vector3.UP * 0.27, Vector3(0.27, 0.098, half * 2), WOOD)
+	for i in 7:
+		var step := Vector3(15.34 * side, 0.094 + i * 0.014, 4.12 + i * 0.139)
+		_box(step, Vector3(1.09, 0.094, 0.13), WOOD)
+	for end in [-1, 1]:
+		var root := Vector3(end * 1.95, 0.35, 0)
+		hull._post(root, 0.095, 0.067, 0.68, OAK)
+		hull._post(root + Vector3.UP * 0.68, 0.126, 0.154, 0.33, tint, 6, true)
+		hull._post(root + Vector3.UP * 1.01, 0.18, 0.011, 0.23, ROOF)
+	hull._light(Vector3(0, 1.33, 0), tint, 2.5, 4.0)
+	hull._finish()
+
+
 func _quay(side: int) -> void:
 	var mill := side < 0
 	var tint := AMBER if mill else Color("8bb4ff")
 	# Seile zwischen den Pollern hängen zur Mitte hin durch.
-	for x in [12.28, 14.32, 16.36, 18.4]:
+	for x in [12.28, 16.36, 18.4]:
 		var root := Vector3(x * side, 0.47, 4.55)
 		for j in 8:
 			var a := j * PI / 8.0
@@ -270,6 +310,8 @@ func _border(side: int) -> void:
 		var at := Vector3(_rng.randf_range(10, 29) * side, -0.34, _rng.randf_range(-10, -7))
 		if i > 8:
 			at = Vector3(_rng.randf_range(22.6, 26.3) * side, -0.28, _rng.randf_range(-6, 4))
+			if side > 0 and at.z > -0.6:
+				at.x += 2.4
 		var height := _rng.randf_range(3.1, 6.7)
 		_post(at, 0.28, 0.17, height, OAK)
 		for j in 5:

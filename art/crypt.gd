@@ -2,6 +2,7 @@ extends Node3D
 
 const Room = preload("res://game/room.gd")
 const Hall = preload("res://game/hall.gd")
+const Wilderness = preload("res://art/wilderness.gd")
 const Gallery = preload("res://art/gallery.gd")
 const Figure = preload("res://art/figure.gd")
 const Pouch = preload("res://art/pouch.gd")
@@ -33,6 +34,7 @@ const LIGHT_OFFSET := Vector3(-1.32, 3.2, 0.58)
 var _depth := 0
 var _area := Room.BOUNDS
 var _hall: Hall
+var _land: Wilderness
 var _chamber := false
 var _swing := 0.0
 var _great_bell: Node3D
@@ -76,6 +78,7 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 	_depth = depth
 	_area = room.bounds
 	_hall = room.hall
+	_land = null
 	_masonry.set_shader_parameter("half_room", _area.size * 0.5)
 	_masonry.set_shader_parameter("depth", depth)
 	_masonry.set_shader_parameter("shift", Vector2(room_seed % 37, room_seed % 13) * 0.091)
@@ -107,6 +110,13 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 	_stair_center = stairs
 	_loot = Node3D.new()
 	add_child(_loot)
+	if _hall and not _hall.expedition.is_empty():
+		_treads.assign(_hall.treads)
+		_foundations(room)
+		_land = Wilderness.new()
+		add_child(_land)
+		_land.build(self, room, room_seed, is_exit)
+		return
 	_floor(room)
 	for direction: Vector2i in [Vector2i.UP, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.DOWN]:
 		_edge(direction, direction in room.doors)
@@ -224,11 +234,11 @@ func _obstacle_models(room: Room) -> void:
 		_obstacles.append(_obstacle(rect))
 
 
-func _obstacle(rect: Rect2, bottom := 0.0) -> MultiMeshInstance3D:
+func _obstacle(rect: Rect2, bottom := 0.0, model_height := 0.0) -> MultiMeshInstance3D:
 	# Die Grundfläche kommt aus der Wegsuche, die Höhe aus den gedrehten
 	# Bauteilen. Ein Blickstrahl oberhalb der Lore darf sie nicht ausblenden.
 	var cube := AABB(-Vector3.ONE * 0.5, Vector3.ONE)
-	var height := 0.0
+	var height := model_height
 	for placement in _boxes:
 		height = maxf(height, (placement * cube).end.y)
 	var corner := Vector3(rect.position.x, bottom, rect.position.y)
@@ -276,6 +286,9 @@ func reveal(points: Array[Vector3], camera_direction: Vector3, actors := 0) -> v
 	feet.resize(13)
 	for i in mini(actors, feet.size()):
 		feet[i] = Vector2(points[i].x, points[i].z)
+	if _land:
+		_land.soil.set_shader_parameter("feet", feet.slice(0, 3))
+		_land.soil.set_shader_parameter("actors", mini(actors, 3))
 	_masonry.set_shader_parameter("feet", feet)
 	_masonry.set_shader_parameter("actor_count", mini(actors, feet.size()))
 	# Die Sockel bleiben sichtbar. Ein Aufbau weicht nur dann, wenn er eine

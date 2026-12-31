@@ -9,11 +9,9 @@ const Pilgrim = preload("res://tests/pilgrim.gd")
 
 func run(check: Callable) -> void:
 	var trip := Journey.new(42)
-	check.call(trip.has_method("explore"), "Das Dorf öffnet zwei Nebenpfade")
-	if not trip.has_method("explore"):
-		return
 	_checkpoints(trip, check)
 	for region: String in ["fen", "frost"]:
+		_hazard(Journey.new(1873), region, check)
 		var plans := {}
 		for value in [0, 1, 2, 3, 1873, 2828, 999999999]:
 			_routes(Journey.new(value), region, plans, check)
@@ -22,7 +20,7 @@ func run(check: Callable) -> void:
 			_play(Journey.new(1873), region, role, check)
 
 
-func _routes(trip, region: String, plans: Dictionary, check: Callable) -> void:
+func _routes(trip: Journey, region: String, plans: Dictionary, check: Callable) -> void:
 	trip.explore(region)
 	var run: Descent = trip.run
 	var plan := run.plan
@@ -40,7 +38,7 @@ func _routes(trip, region: String, plans: Dictionary, check: Callable) -> void:
 			stops.append(Dungeon.START)
 		if index == Dungeon.CACHE:
 			stops.append(Dungeon.CACHE_LOOT)
-		var reachable: bool = not room.hall.gaps.is_empty()
+		var reachable := not room.hall.gaps.is_empty()
 		for point in stops:
 			reachable = reachable and not room.path(stops[0], point).is_empty()
 		for gap in room.hall.gaps:
@@ -48,7 +46,7 @@ func _routes(trip, region: String, plans: Dictionary, check: Callable) -> void:
 		check.call(reachable, "%s Seed %d Raum %d mit sicheren Übergängen" % [region, trip.seed_value, index])
 
 
-func _play(trip, region: String, role: String, check: Callable) -> void:
+func _play(trip: Journey, region: String, role: String, check: Callable) -> void:
 	trip.choose_calling(role)
 	trip.completed = role == "ranger"
 	trip.explore(region)
@@ -56,13 +54,15 @@ func _play(trip, region: String, role: String, check: Callable) -> void:
 		if index != Dungeon.ENTRY and not Pilgrim.visit(trip.run, index):
 			check.call(false, "Unerreichbarer Raum %d" % index)
 			return
-		var copy = Checkpoint.decode(JSON.parse_string(JSON.stringify(Checkpoint.encode(trip))))
+		var copy := Checkpoint.decode(JSON.parse_string(JSON.stringify(Checkpoint.encode(trip))))
 		check.call(copy and copy.run.plan.expedition == region and copy.run.current == index
 			and copy.inventory.calling == role, "Laden vor dem Kampf erhält Pfad, Raum und Klasse")
 		if not copy:
 			return
 		trip = copy
 		var run: Descent = trip.run
+		if index == Dungeon.CACHE:
+			check.call(run.ground().is_empty() and not run.warded, "Erst Wachen, dann Segen und Rüstung")
 		if run.guarded():
 			check.call(not run.travel(Descent.HOME), "Kein Überspringen der Wache")
 			if not Pilgrim.fight(run):
@@ -71,7 +71,11 @@ func _play(trip, region: String, role: String, check: Callable) -> void:
 		var back := Checkpoint.decode(Checkpoint.encode(trip))
 		check.call(back and not back.run.guarded() and back.run.visited == run.visited,
 			"Gelöste Räume bleiben gelöst")
+		if index == Dungeon.CACHE:
+			check.call(back.run.warded and back.run.ground().size() == 1
+				and back.run.ground().keys()[0].slot == "armor", "Gesicherte Belohnung am Schrein")
 		if index == Dungeon.EXIT:
+			check.call(run.warded, "Der Schrein schützt in der letzten Schlacht")
 			check.call(run.ground().size() == 1 and run.ground().keys()[0].rare and run.forward() == Descent.HOME,
 				"Seltene Beute und direkter Heimweg")
 	check.call(Pilgrim.visit(trip.run, Descent.HOME), "Zurück ins Dorf")
@@ -82,7 +86,7 @@ func _play(trip, region: String, role: String, check: Callable) -> void:
 	check.call(trip.run.floors.size() == 3 and trip.run.plan.expedition.is_empty(), "Der Brunnen bleibt offen")
 
 
-func _checkpoints(trip, check: Callable) -> void:
+func _checkpoints(trip: Journey, check: Callable) -> void:
 	check.call(not trip.explore("nowhere") and not trip.run, "Unbekanntes Gebiet ablehnen")
 	check.call(trip.explore("fen") and not trip.explore("frost"), "Keine Reise aus laufender Reise")
 	var saved := Checkpoint.encode(trip)
@@ -91,6 +95,12 @@ func _checkpoints(trip, check: Callable) -> void:
 		var broken := saved.duplicate(true)
 		broken.level[pair[0]] = pair[1]
 		check.call(not Checkpoint.decode(broken), "Ungültige Pfaddaten ablehnen " + str(pair))
+	var hidden := saved.duplicate(true)
+	hidden.level.floors[0].visited.append_array(["junction", "shaft", "chamber"])
+	hidden.level.room = "chamber"
+	hidden.level.guarded = false
+	hidden.completed = true
+	check.call(not Checkpoint.decode(hidden), "Keine fremde Kammer auf dem Nebenpfad")
 	saved.version = 5
 	check.call(not Checkpoint.decode(saved), "Kein Nebenpfad im alten Speicherformat")
 	var old := Journey.new(1)
@@ -101,3 +111,30 @@ func _checkpoints(trip, check: Callable) -> void:
 	var copy := Checkpoint.decode(saved)
 	check.call(copy and copy.inventory.calling == "ranger" and copy.run.floors.size() == 3,
 		"Spielstände der Version 5 bleiben lesbar")
+
+
+func _hazard(trip: Journey, region: String, check: Callable) -> void:
+	trip.explore(region)
+	var trap := trip.run.hazard
+	var game := trip.run.game
+	var start := game.hero_pos
+	game.warden_pos = start + Vector2(0.9, 0)
+	var life := game.hero.hp
+	var foe := game.warden.hp
+	trap.advance(10.0, game, false)
+	check.call(not trap.warning and game.hero.hp == life, "Keine Falle vor dem Kampf")
+	game.alert = true
+	trap.advance(1.6, game, false)
+	check.call(trap.warning and trap.contains(start) and game.hero.hp == life,
+		"Warnfläche vor dem Treffer")
+	check.call(trap.contains(start + Vector2(0, 1.8)) == (region == "fen")
+		and trap.contains(start + Vector2(3.2, 0)) == (region == "frost"), "Dornenkreis und Eisspur")
+	game.hero_pos = start + Vector2(0, -3.1)
+	check.call(game.room.walkable(game.hero_pos), "Freier Ausweichpunkt")
+	trap.advance(2, game, false)
+	check.call(not trap.warning and game.hero.hp == life and game.warden.hp < foe,
+		"Ausweichen rettet die Figur und schadet dem Gegner")
+	for shield in [true, false]:
+		trap.advance(3.5, game, shield)
+		trap.advance(2.0, game, shield)
+		check.call((game.hero.hp == life) == shield, "Nur der Segen hält die Falle auf")

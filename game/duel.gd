@@ -62,6 +62,7 @@ var _shock := 0.0
 @onready var goal := _mark(0.32, Color("ffedac"))
 var threat := WarningArea.new()
 var volley := WarningArea.new()
+var eruption := WarningArea.new()
 var bursts := preload("res://art/battle_effects.gd").new()
 var props := preload("res://art/breakables.gd").new()
 @onready var effect := _mark(1.0, Color("ffe6a5"))
@@ -72,7 +73,8 @@ func _ready() -> void:
 	hero.name = "Hero"
 	hero.footfall.connect(func(): sound.play(&"step", game.hero_pos))
 	warden.name = "Warden"
-	for node in [village, hero, warden, sound, menu, threat, volley, bursts, props]:
+	eruption.name = "Eruption"
+	for node in [village, hero, warden, sound, menu, threat, volley, eruption, bursts, props]:
 		add_child(node)
 	$HUD.add_child(callings)
 	callings.visibility_changed.connect(_pause)
@@ -214,6 +216,10 @@ func _town_step(delta: float) -> void:
 			journey.depart()
 			_start()
 			_save()
+		Village.FEN, Village.FROST:
+			journey.explore(Dungeon.Expedition.FEN if destination == Village.FEN else Dungeon.Expedition.FROST)
+			_start()
+			_save()
 		Village.MILLER, Village.SEXTON:
 			menu.visit(destination == Village.MILLER, journey.completed)
 		Village.RESIDENT:
@@ -242,6 +248,7 @@ func _start() -> void:
 	descent.entered.connect(_enter_room)
 	descent.entered.connect(_save)
 	descent.reinforcements.connect(_spawn)
+	descent.eruption.connect(_erupt)
 	descent.ground_changed.connect(_refresh_loot)
 	descent.picked_up.connect(_inspect)
 	descent.bag_full.connect(func(): $HUD.notice("Tasche voll. Der Fund bleibt liegen."))
@@ -250,11 +257,23 @@ func _start() -> void:
 	_enter_room()
 
 
+func _erupt(hazard: Descent.Hazard) -> void:
+	sound.play(&"heavy", (hazard.start + hazard.end) * 0.5)
+	for i in 16:
+		var at := hazard.start.lerp(hazard.end, i / 15.0)
+		var ray := Vector2.from_angle(2.4 * i) * (0.25 + 0.66 * (i % 5) / 4.0)
+		at += ray * hazard.radius
+		if game.room.walkable(at):
+			bursts.add("ice" if hazard.line else "thorn", _world(at), Vector3(ray.x, 0, ray.y), 0.57)
+
+
 func _win(gold: int, xp: int, explanation: String) -> void:
 	var text := "+%d Münzen" % gold
 	if descent.current == Dungeon.CHAMBER:
 		text = "Namenstafel geborgen   ·   " + text
 		sound.enter_room(Vector2.INF, descent.depth)
+	if descent.current == Dungeon.CACHE and descent.warded:
+		text = "Schrein erweckt   ·   " + text
 	if xp > 0:
 		text += "   ·   +%d EP" % xp
 	if not explanation.is_empty():
@@ -273,6 +292,9 @@ func _enter_room() -> void:
 	props.build($Crypt, bursts, game.room, plan.seed_value + index, game.hero_pos, plan.stairs(index))
 	threat.fit_floor(game.room.hall, halo.mesh, goal.mesh)
 	volley.fit_floor(game.room.hall, halo.mesh, goal.mesh)
+	if not plan.expedition.is_empty():
+		eruption.fit_floor(game.room.hall, halo.mesh, goal.mesh)
+		eruption.tint(Color("63ddba") if plan.expedition == Dungeon.Expedition.FEN else Color("9587ff"))
 	_pulse = 0
 	_follow_weight = 0.55 if descent.guarded() else 0.28
 	hero.reset()
@@ -877,6 +899,10 @@ func _update_marks() -> void:
 		goal.position = _world(game.route[-1]) + Vector3.UP * 0.035
 		if goal.position.y > 0.04:
 			goal.position.y += 0.1
+	eruption.visible = descent != null and not descent.finished() and descent.hazard != null and descent.hazard.warning
+	if eruption.visible:
+		var trap := descent.hazard
+		eruption.update_area(trap.start, trap.radius, 0, trap.line, trap.end, trap.progress, 0)
 	var active: Enemy
 	volley.hide()
 	if descent and not descent.finished():

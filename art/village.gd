@@ -4,6 +4,8 @@ const Paths = preload("res://game/village_paths.gd")
 const District = preload("res://art/district.gd")
 const MILLER := Paths.MILLER
 const SEXTON := Paths.SEXTON
+const FEN := -15.34 * Paths.EAST + 3.43 * Paths.FRONT
+const FROST := 15.34 * Paths.EAST + 3.43 * Paths.FRONT
 const START := Vector2(2.4, 2.4)
 const RETURN := Vector2(-0.35, -0.35)
 const SMITH := Vector2(-4.3, 2.4)
@@ -36,6 +38,7 @@ static func path(start: Vector2, finish: Vector2) -> PackedVector2Array:
 
 static func landmark(target: Vector2) -> Vector2:
 	match target:
+		FEN, FROST: return target + Paths.FRONT * 1.94
 		MILLER, SEXTON: return target - Paths.FRONT * 1.16
 		SMITH: return target + Vector2.LEFT
 		MERCHANT: return target + Vector2.UP

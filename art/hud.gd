@@ -16,6 +16,12 @@ const Descent = preload("res://game/descent.gd")
 const Dungeon = preload("res://game/dungeon.gd")
 const Loot = preload("res://game/loot.gd")
 const NAMES := ["Eingang", "Wegscheide", "Glockenschacht", "Grabkammer", "Glockenkammer"]
+const Expedition = preload("res://game/expedition.gd")
+const REGIONS := {Expedition.FEN: "Erlenbruch", Expedition.FROST: "Frostchor"}
+const PATHS := {
+	Expedition.FEN: ["Erlenfurt", "Drei Stege", "Faulgrund", "Dornenschrein"],
+	Expedition.FROST: ["Eisbruch", "Windkluft", "Blauer Dom", "Sternenschrein"],
+}
 const FLOORS := ["Vorkrypta", "Salzstollen", "Glutgießerei"]
 const TECHNIQUES := ["Klingenwirbel", "Tiefstich", "Sichelhieb", "Sprungschlag", "Fächerstoß"]
 
@@ -178,7 +184,7 @@ func target_at(cursor: Vector2) -> Variant:
 			return target
 	if not _run:
 		for point in [Village.STAIRS, Village.SMITH, Village.MERCHANT, Village.RESIDENT,
-				Village.MILLER, Village.SEXTON]:
+				Village.MILLER, Village.SEXTON, Village.FEN, Village.FROST]:
 			var foot := _screen(Village.landmark(point))
 			var nearest := Geometry2D.get_closest_point_to_segment(cursor, foot, foot + Vector2.UP * 100)
 			if cursor.distance_to(nearest) < 52 or cursor.distance_to(_screen(point)) < 36:
@@ -253,12 +259,16 @@ func _draw() -> void:
 
 
 func place(run: Descent) -> String:
+	if not run.plan.expedition.is_empty():
+		return REGIONS[run.plan.expedition]
 	if run.current == Dungeon.CHAMBER:
 		return NAMES[Dungeon.CHAMBER]
 	return "%d  ·  %s" % [run.depth + 1, FLOORS[run.depth]]
 
 
 func _destination(index: int) -> String:
+	if not _run.plan.expedition.is_empty() and index != Descent.HOME:
+		return PATHS[_run.plan.expedition][index]
 	match index:
 		Descent.HOME:
 			return "↑   Zurück ins Dorf"
@@ -292,6 +302,12 @@ func _village() -> void:
 	var side := _district()
 	if side != 0:
 		_label(Vector2.ZERO, Vector2.ZERO, "Dorfplatz", GOLD)
+		var dock := Village.FEN if side < 0 else Village.FROST
+		var route: String = REGIONS[Expedition.FEN if side < 0 else Expedition.FROST]
+		_label(dock, Village.landmark(dock), "↓   " + route, MINT)
+		var tip := Vector2(size.x - 211, 48)
+		_text(tip, "Fähre zum " + route, 22, GOLD, _serif)
+		_text(tip + Vector2(0, 30), "Nebenpfad   ·   Vier Orte", 17, PAPER)
 		if side < 0:
 			_label(Village.MILLER, Village.landmark(Village.MILLER), "Jara  ·  Sprechen", PAPER)
 		else:
@@ -337,6 +353,8 @@ func _map() -> void:
 			draw_circle(point, 4, GOLD)
 	_text(center + Vector2(0, 52), _destination(_run.current), 17, GOLD)
 	_text(center + Vector2(0, 73), "Seed %d  ·  v%d" % [_journey.seed_value, plan.version], 15, PAPER)
+	if _run.warded:
+		_text(center + Vector2(0, 97), "✧  Schreinschutz", 16, MINT)
 
 
 func _finale() -> void:
@@ -372,13 +390,13 @@ func _landmarks() -> void:
 		for index in _run.connections():
 			var text := _destination(index)
 			if index == Dungeon.CACHE and index not in _run.visited:
-				text += "  ·  Rüstung"
+				text += "  ·  Rüstung" if _run.plan.expedition.is_empty() else "  ·  Schutz"
 			_label(index, _run.threshold(index), text, GOLD if index == forward else PAPER)
 
 
 func _label(key: Variant, point: Vector2, caption: String, color: Color) -> void:
 	var foot := _screen(point)
-	var distant := _offscreen(foot)
+	var distant := _offscreen(foot) or (_run and _run.warded and foot.y < 181 and foot.x > size.x - 267)
 	var w := ThemeDB.fallback_font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
 	w += 68 if distant else 40
 	var anchor := foot
@@ -387,7 +405,9 @@ func _label(key: Variant, point: Vector2, caption: String, color: Color) -> void
 	var rect := _label_rect(anchor, w)
 	# Im Dorf endet der Zeiger über dem Kopf der angesprochenen Person.
 	var pin := foot
-	if not _run and key != Village.STAIRS and key != Vector2.ZERO:
+	if not _run and key in [Village.FEN, Village.FROST]:
+		pin = _screen(point, 0.43)
+	elif not _run and key != Village.STAIRS and key != Vector2.ZERO:
 		pin = _camera.unproject_position(Vector3(point.x, 2.1, point.y))
 	elif not _run and key == Village.STAIRS and _journey.completed:
 		# Den Wegweiser über den Querbalken setzen, damit die Namen lesbar bleiben.
@@ -429,6 +449,8 @@ func _label_rect(foot: Vector2, width: float) -> Rect2:
 	var x := clampf(foot.x - width * 0.5, 12, size.x - width - 12)
 	var bottom := _playfield_bottom()
 	var top := 146 if _run else 125
+	if _run and _run.warded and x + width > size.x - 267:
+		top = 184
 	var y := clampf(foot.y - (96 if _run else 165), top, bottom - 38)
 	# Zuerst über dem Ziel, dann in benachbarten Zeilen. Die Figur und
 	# bereits platzierte Namen bleiben frei, auch bei mehreren abgelegten Funden.
@@ -504,6 +526,15 @@ func _player() -> void:
 		var tip := "Die Glocke schweigt." if _run.completed else "Folge dem Läuten."
 		if not _run.ground().is_empty():
 			tip = "Klicke auf den Fund."
+		elif not _run.plan.expedition.is_empty():
+			if _run.current == Dungeon.EXIT:
+				tip = "Die Fähre wartet."
+			elif _run.warded:
+				tip = "Der Schrein schützt dich."
+			elif _run.current == Dungeon.HUB:
+				tip = "Der Schrein bietet Schutz."
+			else:
+				tip = "Folge dem goldenen Zeichen."
 		elif _run.current == Dungeon.HUB:
 			tip = "Zum Glockentor." if _run.depth == Descent.DEPTHS - 1 else "Das Läuten führt zum Schacht."
 		elif _run.current == Dungeon.EXIT:
@@ -515,6 +546,12 @@ func _player() -> void:
 
 
 func _combat_tip(right: Vector2) -> void:
+	if _run.hazard and _run.hazard.warning:
+		var title := "Eisspur" if _run.hazard.line else "Dornenkreis"
+		var hint := "Locke Gegner ins Zeichen." if _run.warded else "Verlasse die Markierung!"
+		_text(right, title + ("  ·  Geschützt" if _run.warded else ""), 18, GOLD)
+		_text(right + Vector2(0, 26), hint, 18, PAPER)
+		return
 	if _game.warden.hp == 0:
 		_text(right, "Verstärkung naht", 19, GOLD)
 		return

@@ -100,11 +100,7 @@ func _route(room: Room) -> void:
 		Dungeon.CACHE:
 			_shrine()
 			_light(Vector3(0, 2.35, 0), _tint, 4.3, 5.3)
-			for i in 128:
-				var angle := TAU * i / 128.0
-				var turn := Basis(Vector3.UP, angle)
-				var p := turn.x * (2.14 + 0.52 * cos(angle * 8))
-				_box(p, Vector3(0.14, 0.023, 0.131), WINE if i % 4 else COPPER, turn)
+			Models.place(self, RUINS, "Petals", Vector3.ZERO)
 		Dungeon.EXIT:
 			_eyes()
 
@@ -117,14 +113,10 @@ func _eyes() -> void:
 		for wing in 2:
 			var span := 2.12 if wing == 0 else 1.54
 			var center := side * span * sign_value + along * (-1.01 if wing == 0 else 1.49)
-			for i in 48:
-				var turn := Basis(Vector3.UP, TAU * i / 48)
-				var ray := turn.x * span
-				_box(center + ray * 0.63, Vector3(0.094, 0.018, 0.154), WINE, turn)
-				_box(center + ray * 0.52, Vector3(0.087, 0.02, 0.141), BRASS, turn)
-				if i % 3 == 0:
-					_box(center + ray * 0.31, Vector3(0.079, 0.026, 0.065), COPPER, turn, true)
-			_post(center - Vector3.UP * 0.022, 0.33, 0.31, 0.034, MULCH, 16)
+			_scatter(RUINS, "Eyes", center, Basis.from_scale(Vector3(span, 1, span)))
+			for i in 16:
+				var ray := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 16)
+				_jewel(center + ray * span * 0.31, Vector3(0.074, 0.034, 0.074), COPPER)
 
 
 func _dress(room: Room) -> void:

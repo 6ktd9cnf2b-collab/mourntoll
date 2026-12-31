@@ -6,7 +6,7 @@ const Waterline = preload("res://art/waterline.gd")
 const Gallery = preload("res://art/gallery.gd")
 const Dungeon = preload("res://game/dungeon.gd")
 const Room = preload("res://game/room.gd")
-const WOOD := Color("a47246")
+const RUINS = preload("res://art/shrines.glb")
 const BARK := Color("543929")
 const STONE := Color("445465")
 const FERN := Color("587641")
@@ -15,6 +15,7 @@ const FOG := preload("res://art/mist.gdshader")
 const CURRENT := preload("res://art/current.gdshader")
 
 var soil := ShaderMaterial.new()
+var _jewels := Architecture.Parts.new()
 var _tide: float
 var _frost := false
 var _grove := false
@@ -42,6 +43,9 @@ func build(crypt, room: Room, value: int, is_exit: bool) -> void:
 	_dress(room)
 	for pier in room.hall.piers:
 		_cover(crypt, pier)
+	if not _jewels.transforms.is_empty():
+		_jewels.build(self, Models.mesh(RUINS, "Jewel"), _luminous(2.4))
+		_jewels = Architecture.Parts.new()
 	_finish()
 	if room.hall.gate.has_area():
 		for step in room.hall.treads:
@@ -177,17 +181,18 @@ func _door(center: Vector2, axis: Vector2) -> void:
 	var turn := Basis(Vector3.UP, -side.angle())
 	for j in 11:
 		var at := center + axis * (0.35 + j * 0.28)
-		_box(Vector3(at.x, -0.09, at.y), Vector3(3.12, 0.15, 0.26),
-			STONE.lightened(0.17) if _frost else WOOD, turn)
+		_scatter(RUINS, "Slate" if _frost else "Sill", Vector3(at.x, -0.09, at.y), turn)
 	for sign_value: int in [-1, 1]:
 		var p := center + side * sign_value * 1.65
 		var post := Vector3(p.x, 0.0, p.y)
-		_post(post, 0.29, 0.235, 1.27, STONE if _frost else BARK)
-		for y in [0.09, 1.14]:
-			_post(post + Vector3.UP * y, 0.315, 0.315, 0.089, BRASS)
+		_scatter(RUINS, "ColdPost" if _frost else "DoorPost", post, turn)
 		_fixture(post + Vector3.UP * 1.51, _tint, turn.scaled(Vector3.ONE * 0.81))
 	var inside := center - axis
 	_light(Vector3(inside.x, 1.73, inside.y), Color("ffac56"), 3.8, 5.4)
+
+
+func _jewel(at: Vector3, size: Vector3, tint: Color) -> void:
+	_jewels.add(Transform3D(Basis.from_scale(size), at), tint)
 
 
 func _route(room: Room) -> void:
@@ -202,11 +207,17 @@ func _route(room: Room) -> void:
 			if not room.walkable(Vector2(center.x, center.z)):
 				continue
 			var spike := i % 5 == 0
-			var size := Vector3(0.54 if spike else 0.112, 0.012, radius * 0.094)
-			_box(center, size, BRASS if cache else Color("8ba3da"), turn)
-			_box(center * 0.89, Vector3(0.041, 0.015, 0.12), _tint, turn, spike)
-			if cache:
-				_box(center * 0.68, Vector3(0.07, 0.013, 0.156), BRASS, turn)
+			var size := Vector3(1.0, 0.3 if spike else 1.0, radius)
+			_scatter(RUINS, "Starpoint" if spike else "Inlay", center,
+				turn * Basis.from_scale(size), BRASS if cache else Color("8ba3da"))
+			var inset := Vector2(center.x, center.z) * 0.89
+			if room.walkable(inset):
+				if spike:
+					_jewel(center * 0.89, Vector3(0.09, 0.023, 0.09), _tint)
+				else:
+					_scatter(RUINS, "Inlay", center * 0.89, turn * Basis.from_scale(Vector3(0.4, 1, 1.3)), _tint)
+			if cache and room.walkable(Vector2(center.x, center.z) * 0.68):
+				_scatter(RUINS, "Inlay", center * 0.68, turn * Basis.from_scale(Vector3(0.62, 1, 1.66)), BRASS)
 		if cache:
 			_light(Vector3(0, 2.42, 0), Color("ffbc6c"), 5.0, 5.9)
 		return
@@ -220,9 +231,13 @@ func _route(room: Room) -> void:
 			var rot := Basis(Vector3.UP, -axis.angle() + _rng.randf_range(-0.02, 0.02))
 			var width := path_width * _rng.randf_range(0.9, 1.07)
 			var p := Vector3(at.x, -0.071, at.y)
-			_box(p, Vector3(0.313, 0.155, width), WOOD.darkened(_rng.randf_range(0.0, 0.38)), rot)
-			for edge in [-1, 1]:
-				_post(p + rot.z * width * 0.39 * edge + Vector3.UP * 0.076, 0.027, 0.031, 0.012, BRASS, 6)
+			var tint := Color.WHITE.darkened(_rng.randf_range(0.0, 0.38))
+			# Auch die seitlichen Enden der gedrehten Bohlen dürfen kein Wasser überdecken.
+			var span := rot.x.abs() * 0.313 + rot.z.abs() * width
+			var size := Vector2(span.x, span.z)
+			var footprint := Rect2(at - size * 0.5, size)
+			if not room.hall.gaps.any(func(gap: Rect2): return gap.intersects(footprint)):
+				_scatter(RUINS, "Plank", p, rot * Basis.from_scale(Vector3(1, 1, width)), tint)
 
 
 func _dress(room: Room) -> void:
@@ -282,7 +297,8 @@ func _dress(room: Room) -> void:
 
 func _shrine() -> void:
 	# Kerzen in einer schmalen Fassung lassen die Fläche am Fund frei.
-	const Library = preload("res://art/models.gd")
+	var motif := "Flower" if _grove else ("SnowStar" if _frost else "Thorns")
+	Models.place(self, RUINS, motif, Vector3.ZERO)
 	const FIXTURES = preload("res://art/fixtures.glb")
 	var candles := Architecture.Parts.new()
 	var flames := Architecture.Parts.new()
@@ -297,17 +313,12 @@ func _shrine() -> void:
 			var scale := Basis.from_scale(Vector3(1.33, height / 0.2, 1.33))
 			candles.add(Transform3D(scale, foot), Color.WHITE)
 			flames.add(Transform3D(turn, foot + Vector3.UP * height), Color.WHITE)
-	candles.build(self, Library.mesh(FIXTURES, "Candle"), Library.Sculpture.raiment())
+	candles.build(self, Models.mesh(FIXTURES, "Candle"), Models.Sculpture.raiment()).name = "Candles"
 	var unlit := StandardMaterial3D.new()
 	unlit.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	unlit.albedo_color = Color(1.89, 0.93, 0.41)
-	flames.build(self, Library.mesh(FIXTURES, "WickLight"), unlit)
-	for i in 8:
-		var basis := Basis(Vector3.UP, TAU * i / 8)
-		for side: int in [-1, 1]:
-			var p := basis.x * 0.88 + basis.z * 0.174 * side
-			_box(p, Vector3(1.21, 0.029, 0.056), BRASS, basis.rotated(Vector3.UP, side * 0.295))
-	_post(Vector3(0, -0.018, 0), 0.3, 0.31, 0.062, _tint, 8, true)
+	flames.build(self, Models.mesh(FIXTURES, "WickLight"), unlit)
+	_jewel(Vector3(0, 0.008, 0), Vector3(0.62, 0.072, 0.62), _tint)
 
 
 func _choir() -> void:
@@ -316,12 +327,11 @@ func _choir() -> void:
 	var width := _half.x * 0.3
 	for i: int in [-2, -1, 1, 2]:
 		var origin := Vector3(i * width, 0, -_half.y - 0.97)
-		var stone := Color("6882aa") if _frost else Color("6b6553")
+		var stone := Color("9db5e8") if _frost else Color("bca68d")
 		var base := 4.93 - 0.72 * absf(i)
 		for side: int in [-1, 1]:
 			var foot := origin + Vector3.RIGHT * side * width * 0.41
-			_post(foot, 0.48, 0.36, base, stone, 8)
-			_post(foot + Vector3.UP * (base - 0.38), 0.52, 0.43, 0.35, BRASS)
+			_scatter(RUINS, "ChoirPillar", foot, Basis.from_scale(Vector3(1, base, 1)), stone)
 			if _frost:
 				Quartz.cluster(self, foot + Vector3.UP * base, 1.8, i)
 		for part in 16:
@@ -329,12 +339,12 @@ func _choir() -> void:
 				continue
 			var frame := Basis(Vector3.BACK, PI * ((part + 0.5) / 16.0 - 0.5))
 			var at := origin + Vector3.UP * base + frame.y * width * 0.41
-			_box(at, Vector3(width * 0.078, 0.55, 0.71), stone, frame)
-			_box(at - frame.y * 0.33, Vector3(width * 0.056, 0.08, 0.64), BRASS, frame)
+			var wedge := frame * Basis.from_scale(Vector3(width * 0.078, 1, 1))
+			_scatter(RUINS, "ArchStone", at, wedge, stone)
 			if part % 3 == 2:
 				var length := _rng.randf_range(0.56, 1.85)
-				_beam(at, at + Vector3.DOWN * length, 0.048, BRASS if _frost else FERN)
-				_post(at + Vector3.DOWN * length, 0.088, 0.018, 0.29, _tint, 6, true)
+				_scatter(RUINS, "Pendant", at, Basis.from_scale(Vector3(1, length, 1)))
+				_jewel(at + Vector3.DOWN * length, Vector3(0.173, 0.29, 0.173), _tint)
 
 
 func _crossing(room: Room) -> void:
@@ -344,19 +354,21 @@ func _crossing(room: Room) -> void:
 			for j in 9:
 				var p := gap.position.y + (j + 0.5) * gap.size.y / 9
 				var beam := Vector3(center.x, -0.35, p)
-				_box(beam, Vector3(gap.size.x + 0.3, 0.29, 0.21), STONE, Basis(Vector3.UP, 0.167 * sin(j)))
-				_box(beam + Vector3.UP * 0.16, Vector3(0.16, 0.05, 0.14), _tint, Basis.IDENTITY, true)
+				var tilt := Basis(Vector3.UP, 0.167 * sin(j))
+				_scatter(RUINS, "Sunken", beam, tilt * Basis.from_scale(Vector3(gap.size.x + 0.3, 1, 1)))
+				_jewel(beam + Vector3.UP * 0.16, Vector3(0.16, 0.05, 0.14), _tint)
 		else:
 			for sign_value in [-1, 1]:
 				var last := Vector3.ZERO
 				for i in 6:
 					var root := Vector3(gap.position.x + gap.size.x * (i + 0.5) / 6, -0.31,
 						center.y + sign_value * 1.24)
-					_post(root, 0.14, 0.13, 1.08, BARK)
-					_post(root + Vector3.UP * 0.93, 0.15, 0.15, 0.08, BRASS)
+					_scatter(RUINS, "RailPost", root)
+					var top := root + Vector3.UP * 0.86
 					if i > 0:
-						_beam(last, root + Vector3.UP * 0.86, 0.064, WOOD)
-					last = root + Vector3.UP * 0.86
+						var width := Basis.from_scale(Vector3(top.x - last.x, 1, 1))
+						_scatter(RUINS, "Handrail", last.lerp(top, 0.5), width)
+					last = top
 
 
 func _cover(crypt, rect: Rect2) -> void:

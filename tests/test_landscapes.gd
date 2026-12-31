@@ -13,6 +13,7 @@ const Pumpworks = preload("res://art/pumpworks.gd")
 
 func run(check: Callable) -> void:
 	_crystals(check)
+	_sites(check)
 	for district in [Village.MILLER, Village.SEXTON]:
 		await _crossing(district, check)
 	for bank: String in Mill.BANKS:
@@ -168,6 +169,49 @@ func _crossing(district: Vector2, check: Callable) -> void:
 			check.call(not visitor.is_visible_in_tree(), "Eine neue Reise beginnt unbeeinflusst")
 	scene.free()
 	await tree.process_frame
+
+
+func _sites(check: Callable) -> void:
+	var crypt := Crypt.new()
+	for seed_value in [42, 1873]:
+		for area: String in Dungeon.Expedition.IDS:
+			var plan := Dungeon.new(seed_value, 0, Dungeon.VERSION, area)
+			for index in [Dungeon.ENTRY, Dungeon.HUB, Dungeon.CACHE, Dungeon.EXIT]:
+				var room := plan.room(index)
+				crypt.build(room, seed_value + index, plan.stairs(index), index == Dungeon.EXIT)
+				var land := crypt._land
+				var frost := area == Dungeon.Expedition.FROST
+				var grove := area == Dungeon.Expedition.GROVE
+				var tag := "%s %d · %d" % [area, index, seed_value]
+				var posts := land.get_node_or_null("ColdPost" if frost else "DoorPost") as MultiMeshInstance3D
+				var steps := land.get_node_or_null("Slate" if frost else "Sill") as MultiMeshInstance3D
+				check.call(posts and steps and posts.multimesh.instance_count == 2 * room.doors.size()
+					and steps.multimesh.instance_count == 11 * room.doors.size(), "Freie Übergänge · " + tag)
+				if index == Dungeon.CACHE:
+					var motif := "Flower" if grove else ("SnowStar" if frost else "Thorns")
+					var candles := land.get_node_or_null("Candles") as MultiMeshInstance3D
+					var start := room.arrival(room.doors[0])
+					check.call(land.has_node(motif) and candles and candles.multimesh.instance_count == 36
+						and (not grove or land.has_node("Petals"))
+						and not room.path(start, Dungeon.CACHE_LOOT).is_empty(), "Schrein und Fund · " + tag)
+				elif index == Dungeon.HUB:
+					if grove:
+						var caps := land.get_node("Caps") as MultiMeshInstance3D
+						check.call(caps.multimesh.mesh == preload("res://art/wardrobe.gd").part_mesh("Cap")
+							and caps.multimesh.instance_count >= 52, "Pilzring · " + tag)
+					elif frost:
+						check.call(land.has_node("Sunken") and land.has_node("Starpoint"), "Versunkener Stern · " + tag)
+					else:
+						check.call(land.has_node("Handrail") and land.has_node("Plank"), "Bohlen mit Geländer · " + tag)
+				elif index == Dungeon.EXIT:
+					if grove:
+						var spots := land.get_node_or_null("Eyes") as MultiMeshInstance3D
+						check.call(spots and spots.multimesh.instance_count == 4, "Vier Augenflecken · " + tag)
+					else:
+						var arch := land.get_node_or_null("ArchStone") as MultiMeshInstance3D
+						check.call(arch and arch.multimesh.instance_count == (64 if frost else 59)
+							and land.has_node("ChoirPillar") and land.has_node("Pendant"), "Offene Chorbögen · " + tag)
+	crypt.free()
 
 
 func _crystals(check: Callable) -> void:

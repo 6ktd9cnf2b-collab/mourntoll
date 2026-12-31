@@ -16,6 +16,7 @@ const WATERFRONT = preload("res://art/waterfront.glb")
 const PIER := Vector2(12.28, 20.44)
 const FERRY_X := 15.34
 const BOAT_LAMP := 1.95
+const MECHANISM = preload("res://art/mill.glb")
 const WHEEL := Vector3(-13.42, 1.55, -4.1)
 const STREAM := Vector3(-13.42, 0.052, -4.25)
 
@@ -213,10 +214,7 @@ func _quay(side: int) -> void:
 	var center := Vector3(16.21 * side, -0.003, 0.21)
 	Models.place(self, WATERFRONT, "Paddles" if mill else "Rosette", center)
 	if mill:
-		# Offene Schütze leitet den Mühlbach bis unter das Rad.
-		for x in [-14.45, -12.38]:
-			_box(Vector3(x, 0.076, -4.25), Vector3(0.17, 0.26, 2.92), OAK)
-		_box(Vector3(-13.42, 0.065, -2.79), Vector3(2.15, 0.15, 0.12), OAK)
+		Models.place(self, MECHANISM, "MillraceFrame", Vector3(WHEEL.x, 0, WHEEL.z))
 		var race := _water(STREAM, Vector2(2.07, 2.92), 2.0)
 		race.set_shader_parameter("millrace", true)
 		_light(Vector3(-13.51, 0.63, -3.01), Color("8acbd3"), 1.49, 2.12)
@@ -230,25 +228,10 @@ func _quay(side: int) -> void:
 
 
 func _mill() -> void:
-	# Mühlhaus und offener Holzschuppen flankieren die Radkammer.
-	_box(Vector3(-18.05, 1.87, -6.1), Vector3(6.4, 3.94, 3.45), Color("b39276"))
-	for x in [-21.2, -19.2, -17.5, -14.9]:
-		_box(Vector3(x, 1.95, -4.32), Vector3(0.19, 4, 0.28), OAK)
-	for y in [0.44, 2.1, 3.8]:
-		_box(Vector3(-18.05, y, -4.32), Vector3(6.5, 0.22, 0.28), WOOD)
-	for i in 4:
-		var x := -20.52 + i * 1.65
-		_beam(Vector3(x - 0.71, 2.1, -4.22), Vector3(x + 0.71, 3.81, -4.22), 0.17, OAK)
-		var window := Vector3(x, 1.22, -4.28)
-		_box(window, Vector3(0.99, 1.12, 0.16), ROOF.darkened(0.34))
-		_leaded_panes(window, AMBER)
-		_box(window + Vector3.DOWN * 0.57, Vector3(1.19, 0.11, 0.37), WOOD)
-	for i in 9:
-		_box(Vector3(-18.1, 3.58 + 0.25 * i, -3.75 - i * 0.38), Vector3(6.94, 0.24, 0.57),
-			ROOF.lightened(0.01 * i), Basis(Vector3.RIGHT, 0.58))
-	for i in 8:
-		_post(Vector3(-19.9 + (i % 3) * 0.47, 0, -3.27 - floorf(i / 3.0) * 0.32),
-			0.27, 0.21, 0.67 + 0.1 * (i % 2), Color("b09062"))
+	var facade := Vector3(-18.05, 0, -4.32)
+	Models.place(self, MECHANISM, "MillHouse", facade)
+	Models.place(self, MECHANISM, "MillGlass", facade, Basis.IDENTITY, _luminous())
+	Models.place(self, MECHANISM, "Shed", Vector3(-22.8, 0, -5.6))
 	_lamp(Vector3(-18.18, 2.29, -3.83), AMBER)
 	_light(Vector3(-13.21, 2.65, -2.37), Color("ffac60"), 3.6, 5.3)
 	_wheel = waterwheel()
@@ -256,8 +239,6 @@ func _mill() -> void:
 	_wheel.position = WHEEL
 	add_child(_wheel)
 	_splashes()
-	_beam(Vector3(-15, 0, -4.9), Vector3(-13.42, 1.55, -4.8), 0.35, OAK)
-	_beam(Vector3(-11.8, 0, -4.9), Vector3(-13.42, 1.55, -4.8), 0.35, OAK)
 
 
 func _splashes() -> void:
@@ -287,19 +268,9 @@ func _splashes() -> void:
 
 
 static func waterwheel() -> Node3D:
-	var wood := preload("res://art/village_parts.gd").new()
-	for i in 24:
-		var turn := Basis(Vector3.BACK, TAU * i / 24)
-		for z: float in [-0.35, 0.35]:
-			var hub := Vector3.BACK * z
-			wood._box(hub + turn.y * 1.54, Vector3(0.42, 0.17, 0.136), WOOD, turn)
-			if i % 3 == 0:
-				wood._box(hub + turn.y * 0.77, Vector3(0.13, 1.54, 0.13), OAK, turn)
-				wood._box(hub * 1.24 + turn.y * 1.54, Vector3(0.085, 0.085, 0.06), COPPER, turn)
-		wood._box(turn.y * 1.68, Vector3(0.088, 0.37, 0.94), WOOD.darkened(0.17), turn)
-	wood._beam(Vector3.FORWARD, Vector3.BACK * 0.52, 0.41, COPPER)
-	wood._finish()
-	return wood
+	var pivot := Node3D.new()
+	Models.place(pivot, MECHANISM, "Rotor", Vector3.ZERO)
+	return pivot
 
 
 func _chapel() -> void:

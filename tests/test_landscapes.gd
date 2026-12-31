@@ -321,6 +321,9 @@ func _weir(scene: Duel, bank: String, check: Callable) -> void:
 	check.call(not panel.visible and mill.bank == bank and not land.lock.visible
 		and not land._channels[bank].visible and land._channels[other].visible and not run.use_mill(),
 		"Nur die bestätigte Rinne fällt trocken · " + bank)
+	var closed := land.get_node_or_null("Gate_" + bank) as MeshInstance3D
+	var open := land.get_node_or_null("Gate_" + other) as MeshInstance3D
+	check.call(closed and open and closed.position.y < open.position.y, "Schütz am trockenen Kanal abgesenkt")
 	if not Pilgrim.visit(run, Dungeon.EXIT):
 		check.call(false, "Maschinenraum nach der Wahl erreichbar")
 		return
@@ -334,6 +337,10 @@ func _weir(scene: Duel, bank: String, check: Callable) -> void:
 		"Modell, Wache und Wasserstand stimmen nach R überein · " + bank)
 	_machine_water(scene, check)
 	land = scene.get_node("Crypt/Pumpworks")
+	var rotor := land.wheel.get_node_or_null("Rotor") as MeshInstance3D
+	var mill_rotor := scene.village.get_node_or_null("Mill/Waterwheel/Rotor") as MeshInstance3D
+	check.call(rotor and mill_rotor and rotor.mesh == mill_rotor.mesh and land.has_node("MachineBed")
+		and land.lock.has_node("WheelStop"), "Das Schöpfwerk nutzt das Modell der Dorfmühle mit eigener Sperre")
 	var still := land.wheel.transform
 	scene._physics_process(0.1)
 	check.call(land.wheel.is_visible_in_tree() and land.wheel.transform == still and land.lock.visible

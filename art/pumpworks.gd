@@ -3,12 +3,12 @@ extends "res://art/wilderness.gd"
 const Mill = Dungeon.Mill
 const Parts = preload("res://art/village_parts.gd")
 const District = preload("res://art/district.gd")
-const COPPER := Color("bd7441")
-const DARK := Color("283541")
+const KIT = District.MECHANISM
 
 var wheel: Node3D
 var lock: Parts
 var _channels := {}
+var _gates: Dictionary[String, MeshInstance3D] = {}
 
 
 func build(crypt, room: Room, value: int, is_exit: bool) -> void:
@@ -24,10 +24,7 @@ func build(crypt, room: Room, value: int, is_exit: bool) -> void:
 	_quay(room)
 	for pier in room.hall.piers:
 		var foot := Vector3(pier.get_center().x, 0, pier.get_center().y)
-		_box(foot + Vector3.UP * 0.85, Vector3(1.38, 1.7, 1.38), STONE)
-		for height in [0.17, 1.37, 1.73]:
-			_box(foot + Vector3.UP * height, Vector3(1.48, 0.12, 1.48), COPPER)
-		_post(foot + Vector3.UP * 1.78, 0.5, 0.34, 0.18, DARK)
+		Models.place(self, KIT, "Pier", foot)
 	lock = Parts.new()
 	add_child(lock)
 	match room.variant:
@@ -52,9 +49,14 @@ func sync(mill: Mill) -> void:
 	lock.visible = mill.bank.is_empty() if _channels else not mill.released
 	for side in _channels:
 		_channels[side].visible = side != mill.bank
+		_gates[side].position.y = 0.0 if side == mill.bank else 0.29
 
 
 func _quay(room: Room) -> void:
+	var masonry := Architecture.Parts.new()
+	var timbers := Architecture.Parts.new()
+	var posts := [Architecture.Parts.new(), Architecture.Parts.new()]
+	var surface := Models.Sculpture.raiment()
 	for direction: Vector2i in Dungeon.DIRECTIONS:
 		var axis := Vector2(direction)
 		var side := axis.orthogonal()
@@ -71,11 +73,14 @@ func _quay(room: Room) -> void:
 			var frame := Basis(Vector3.UP, -side.angle())
 			var rows := 6 if direction in [Vector2i.UP, Vector2i.LEFT] else 2
 			for j in rows:
-				_box(foot + Vector3.UP * (0.44 * j - 0.13), Vector3(0.98, 0.42, 0.86),
-					STONE.darkened(_rng.randf_range(0.0, 0.32)), frame)
+				var pos := foot + Vector3.UP * (0.44 * j - 0.13)
+				var tint := STONE.darkened(_rng.randf_range(0.0, 0.32))
+				masonry.add(Transform3D(frame, pos), tint.linear_to_srgb())
 			if i % 4 == 0:
-				_post(foot, 0.42, 0.34, rows * 0.43, BARK)
-				_post(foot + Vector3.UP * (rows * 0.43), 0.4, 0.4, 0.12, COPPER)
+				posts[int(rows == 6)].add(Transform3D(frame, foot), Color.WHITE)
+	masonry.build(self, Models.mesh(KIT, "QuarryBlock"), surface)
+	for i in 2:
+		posts[i].build(self, Models.mesh(KIT, "HighPost" if i else "LowPost"), surface)
 	# Die Kaimauer folgt genau der Kante zwischen Stein und Wasser.
 	for gap in room.hall.gaps:
 		for direction: Vector2i in Dungeon.DIRECTIONS:
@@ -87,20 +92,21 @@ func _quay(room: Room) -> void:
 				var land := p + Vector2(direction) * 0.25
 				if not room.bounds.has_point(land) or room.hall.gaps.any(func(g): return g.has_point(land)):
 					continue
-				_box(Vector3(p.x, -0.22, p.y), Vector3(0.98, 0.49, 0.25), WOOD, Basis(Vector3.UP, -side.angle()))
+				var turn := Basis(Vector3.UP, -side.angle())
+				timbers.add(Transform3D(turn, Vector3(p.x, 0, p.y)), Color.WHITE)
+	if not timbers.transforms.is_empty():
+		timbers.build(self, Models.mesh(KIT, "BankEdge"), surface)
 
 
 func _bar(direction: Vector2i) -> void:
 	var p := Vector2(direction) * _half
 	var center := Vector3(p.x, 0.68, p.y)
 	var frame := Basis(Vector3.UP, -Vector2(direction).orthogonal().angle())
-	for s in [-1, 1]:
-		lock._box(center, Vector3(3.43, 0.21, 0.16), WOOD, frame * Basis(Vector3.BACK, s * 0.26))
-	lock._box(center, Vector3(0.52, 0.53, 0.21), COPPER, frame)
+	Models.place(lock, KIT, "Barrier", center, frame)
 
 
 func _weir() -> void:
-	_box(Vector3(0, 0.4, 0), Vector3(4.2, 0.8, 3.1), STONE)
+	Models.place(self, KIT, "Sluice", Vector3.ZERO)
 	for side: String in Mill.BANKS:
 		var x := -1.0 if side == Mill.WEST else 1.0
 		var water := Parts.new()
@@ -108,12 +114,8 @@ func _weir() -> void:
 		water._finish(1.4)
 		_channels[side] = water
 		add_child(water)
-		_box(Vector3(x, 0.83, 0), Vector3(1.62, 0.05, 2.92), WOOD)
-		_box(Vector3(x, 1.09, -0.8), Vector3(1.67, 0.57, 0.18), BARK)
-		_post(Vector3(x, 1.32, -0.8), 0.09, 0.09, 0.56, COPPER)
-		_post(Vector3(x, 1.86, -0.8), 0.32, 0.32, 0.12, BRASS)
-	for x in [-1.97, 0.0, 1.97]:
-		_box(Vector3(x, 1.0, 0), Vector3(0.24, 0.44, 3.17), COPPER)
+		_gates[side] = Models.place(self, KIT, "Gate", Vector3(x, 0.29, -0.8))
+		_gates[side].name = "Gate_" + side
 	_light(Vector3(0, 2.7, 0), _tint, 3.0, 6.0)
 
 
@@ -121,20 +123,21 @@ func _machine() -> void:
 	wheel = District.waterwheel()
 	wheel.position = Vector3(0, 1.94, -9.5)
 	add_child(wheel)
-	_box(Vector3(0, 0.1, -9.5), Vector3(4.4, 0.25, 2.45), DARK)
+	Models.place(self, KIT, "MachineBed", Vector3(0, 0, wheel.position.z))
 	for sign_value in [-1, 1]:
-		_beam(Vector3(1.47 * sign_value, 0.16, -8.67), Vector3(0, 2.02, -8.67), 0.24, BARK)
-		_post(Vector3(1.96 * sign_value, 0, -9.5), 0.27, 0.23, 2.85, COPPER)
 		_post(Vector3(1.96 * sign_value, 2.85, -9.5), 0.23, 0.1, 0.33, _tint, 8, true)
-	lock._box(Vector3(0, 1.26, -8.44), Vector3(4.27, 0.28, 0.22), COPPER)
+	Models.place(lock, KIT, "WheelStop", Vector3(0, 1.26, -8.44))
 	lock._box(Vector3(0, 1.26, -8.3), Vector3(0.41, 0.54, 0.09), Color("fc902c"), Basis.IDENTITY, true)
 	_light(Vector3(0, 3.2, -7.7), Color("ffc071"), 5.2, 6.5)
 
 
 func _boardwalk(room: Room) -> void:
+	var planks := Architecture.Parts.new()
 	for i in 25:
-		var wood := WOOD.darkened(_rng.randf_range(0, 0.32))
-		if i >= 5:
-			_box(Vector3(0, -0.04, i * 0.4 - 1.8), Vector3(4, 0.1, 0.38), wood)
-		if i < 10:
-			_box(Vector3(3.5, -0.04, i * 0.4 - 1.8), Vector3(room.bounds.end.x + 2, 0.1, 0.38), wood)
+		var tint := Color.WHITE.darkened(_rng.randf_range(0, 0.18))
+		var z := i * 0.4 - 1.8
+		# L-förmiger Steg. Die fünf Reihen am Knick nur einmal verlegen.
+		var width := room.bounds.end.x + 2.0 if i < 10 else 4.0
+		var point := Vector3(3.5 if i < 10 else 0.0, 0, z)
+		planks.add(Transform3D(Basis.from_scale(Vector3(width, 1, 1)), point), tint.linear_to_srgb())
+	planks.build(self, Models.mesh(KIT, "Plank"), Models.Sculpture.raiment())

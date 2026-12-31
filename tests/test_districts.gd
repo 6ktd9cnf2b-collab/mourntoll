@@ -14,10 +14,20 @@ func run(check: Callable) -> void:
 	check.call(wheel and tree_model and tree_model.get_aabb().size.y > 4,
 		"Wasserrad und knorriger Baum kennzeichnen die Viertel")
 	if wheel:
+		var stand := village.get_node_or_null("Mill/MillraceFrame") as MeshInstance3D
+		var rotor := wheel.get_node_or_null("Rotor") as MeshInstance3D
+		check.call(rotor and stand and village.has_node("Mill/MillHouse") and village.has_node("Mill/Shed"),
+			"Radkammer zwischen Fachwerk und Schuppen")
+		if rotor:
+			var arc := rotor.get_aabb()
+			check.call(arc.position.y + wheel.position.y < Village.District.STREAM.y
+				and arc.end.y > 1.65, "Die Schaufeln tauchen in den Mühlbach")
+		var base := stand.transform if stand else Transform3D.IDENTITY
 		var before := wheel.basis
 		await tree.process_frame
 		await tree.process_frame
-		check.call(before != wheel.basis, "Das Rad läuft")
+		check.call(before != wheel.basis and stand and base == stand.transform,
+			"Das Rad läuft in seinem festen Lager")
 		village.hide()
 		before = wheel.basis
 		await tree.process_frame

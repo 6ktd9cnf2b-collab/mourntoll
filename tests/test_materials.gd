@@ -17,6 +17,19 @@ func run(check: Callable) -> void:
 	check.call(atlas is Texture2D and atlas.get_width() == atlas.get_height(),
 		"Vier Materialfelder teilen sich einen quadratischen Atlas")
 	check.call(crypt._lantern.shadow_enabled, "Der Pilger wirft im eigenen Licht Schatten")
+	check.call(crypt._lantern.spot_range >= 7.5 and crypt._lantern.shadow_opacity < 0.8,
+		"Die Laterne verteilt ihr Licht breiter und lässt im Schatten Zeichnung stehen")
+	var crowd: Array[Vector3] = [Vector3.ZERO]
+	for i in 12:
+		crowd.append(Vector3(4 + i * 0.25, 0, 0))
+	var step := Vector3(1, 0.84, 0)
+	crowd.append(step)
+	crowd.append(Vector3(0, 0, 0.3))
+	crypt.reveal(crowd, Duel.VAULT_OFFSET, 14)
+	var feet: Variant = crypt._masonry.get_shader_parameter("feet")
+	check.call(feet is PackedVector3Array and feet.size() == 13 and feet[0] == Vector3.ZERO
+		and step in feet and crowd[12] not in feet and crowd[14] not in feet,
+		"Die nächsten Figuren werfen Kontaktschatten auf Tritthöhe, ein Fund bleibt außen vor")
 	var monument := crypt._obstacles[0]
 	var hero := Figure.new(false)
 	crypt.reveal([Vector3(-7.6, 0, 2)], Duel.VAULT_OFFSET, 1)

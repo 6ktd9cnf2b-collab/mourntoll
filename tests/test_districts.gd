@@ -8,6 +8,7 @@ func run(check: Callable) -> void:
 	var tree: SceneTree = Engine.get_main_loop()
 	tree.root.add_child(village)
 	_paths(check)
+	_waterfront(village, check)
 	var wheel := village.find_child("Waterwheel", true, false) as Node3D
 	var tree_model := village.find_child("Blackthorn", true, false) as MeshInstance3D
 	check.call(wheel and tree_model and tree_model.get_aabb().size.y > 4,
@@ -24,6 +25,44 @@ func run(check: Callable) -> void:
 		check.call(before == wheel.basis, "Im Gewölbe ruht das Rad")
 	village.free()
 	await _tour(check)
+
+
+func _waterfront(village: Node3D, check: Callable) -> void:
+	var glass := village.get_node_or_null("Churchyard/StainedGlass") as MeshInstance3D
+	check.call(glass and glass.mesh.get_surface_count() == 1, "Kapellenfenster teilen sich ein Netz")
+	if glass:
+		var colors: PackedColorArray = glass.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+		var amber := false
+		var cobalt := false
+		for color in colors:
+			amber = amber or (color.r > 0.6 and color.b < 0.25)
+			cobalt = cobalt or (color.b > 0.6 and color.r < 0.25)
+		check.call(amber and cobalt, "Buntglas mit getrennten warmen und kalten Scheiben")
+	for district in ["Mill", "Churchyard"]:
+		var bank := village.get_node(district)
+		var water := bank.get_node_or_null("River") as MeshInstance3D
+		check.call(water != null, "Wasserfläche vor " + district)
+		if water:
+			var surface := water.get_active_material(0) as ShaderMaterial
+			var lamps: Vector4 = surface.get_shader_parameter("reflections")
+			var ferry := bank.get_node("Ferry") as Node3D
+			var middle := water.position.x + (lamps.y + lamps.z) / 2.0
+			check.call(is_equal_approx(middle, ferry.position.x) and lamps.x < lamps.y
+				and lamps.y < lamps.z and lamps.z < lamps.w, "Zwei Bootslichter zwischen den Uferlichtern")
+	var spray := village.get_node_or_null("Mill/Spray") as MultiMeshInstance3D
+	check.call(spray and spray.multimesh.instance_count > 0
+		and spray.multimesh.instance_count <= 128, "Ein gemeinsames Netz für die Gischt")
+	if spray:
+		var mill := village.get_node("Mill")
+		var water := spray.material_override as ShaderMaterial
+		var before: float = water.get_shader_parameter("elapsed")
+		mill.call("_process", 0.1)
+		var after: float = water.get_shader_parameter("elapsed")
+		check.call(after > before, "Die Gischt bewegt sich mit dem Rad")
+		village.hide()
+		mill.call("_process", 0.1)
+		check.call(after == water.get_shader_parameter("elapsed"), "Im Gewölbe pausiert die Gischt")
+		village.show()
 
 
 func _paths(check: Callable) -> void:

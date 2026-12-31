@@ -921,6 +921,16 @@ func _bar_right(y: float) -> float:
 	return size.x - (330 if y < top else 114)
 
 
+func _frost_mark(at: Vector2) -> void:
+	# Zwei versetzte Hälften unterscheiden die Marke auch ohne Farbe vom Ziel.
+	for side: int in [-1, 1]:
+		var edge := at + Vector2(side * 11, -side * 2)
+		for y: int in [-1, 1]:
+			var tip := at + Vector2(side * 3, y * 10 - side * 2)
+			draw_line(edge, tip, INK, 7, true)
+			draw_line(edge, tip, Color("a9f6ff"), 3, true)
+
+
 func _horde() -> void:
 	var count := 0
 	for i in _game.enemies.size():
@@ -930,9 +940,12 @@ func _horde() -> void:
 		count += 1
 		var selected := i == _game.target_index
 		var warning := foe.fighter.phase == Fighter.Phase.WINDUP
-		if not (selected or warning) or _offscreen(_screen(foe.pos, 1.0)):
+		var frozen := i in _run.magic.frost.targets
+		if not (selected or warning or frozen) or _offscreen(_screen(foe.pos, 1.0)):
 			continue
 		var mark := _screen(foe.pos, 2.3)
+		if frozen:
+			_frost_mark(mark + Vector2.LEFT * 27 if selected or warning else mark)
 		if selected:
 			_diamond(mark, 10, INK)
 			_diamond(mark, 8, GOLD)
@@ -1004,6 +1017,8 @@ func _enemy() -> void:
 			_diamond(p + Vector2(0, 18), 6, GOLD)
 		_text(p + Vector2(0, -35), message, 22, color, _serif)
 		_health(p, 154, 9, enemy, BLOOD)
+		if i in _run.magic.frost.targets:
+			_frost_mark(p + Vector2.LEFT * 94)
 		_text(p + Vector2(0, -12), _enemy_score(foe), 15, PAPER)
 
 

@@ -123,6 +123,7 @@ func _enter(index: int, spawn: Vector2, hero: Fighter) -> void:
 
 
 func _setup_wave(formation: Array = []) -> void:
+	magic.end_wave()
 	magic.active.clear()
 	magic.hits.clear()
 	var spawn := plan.enemy(current)
@@ -447,6 +448,7 @@ func prepare_portal() -> void:
 	game.route.clear()
 	game.dash.stop()
 	game.release()
+	magic.end_wave()
 	magic.active.clear()
 	magic.hits.clear()
 

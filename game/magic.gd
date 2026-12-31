@@ -3,6 +3,7 @@ extends RefCounted
 const Dash = preload("res://game/dash.gd")
 const Encounter = preload("res://game/encounter.gd")
 const Enemy = preload("res://game/enemy.gd")
+const FrostMarks = preload("res://game/frost_marks.gd")
 const Room = preload("res://game/room.gd")
 const Skills = preload("res://game/skills.gd")
 const Spells = preload("res://game/spells.gd")
@@ -37,8 +38,10 @@ class Effect:
 	var followers: Array[Enemy] = []
 	var step := 0
 	var ticks := 0
+	var steam := false
 
 
+var frost := FrostMarks.new()
 var active: Array[Effect] = []
 var hits: Array[int] = []
 var _rng := RandomNumberGenerator.new()
@@ -62,6 +65,7 @@ func anchor_remaining() -> float:
 
 func end_wave() -> void:
 	# Flammen und Geschosse dürfen noch ausklingen, Ziele dieser Welle verfallen.
+	frost.clear()
 	var index := active.find_custom(func(spell): return spell.id == "lure")
 	if index >= 0:
 		_update_lure(active[index], true)
@@ -171,6 +175,7 @@ func cast(id: String, game: Encounter, skills: Skills, point := Vector2.INF) -> 
 		elif id == "ring":
 			spell.duration = 3.0
 		else:
+			frost.begin(skills)
 			spell.duration = FROST_TIME + 0.4
 			_branch(spell, game)
 		game.alert_group()
@@ -243,6 +248,7 @@ func _branch(spell: Effect, game: Encounter) -> void:
 
 func advance(delta: float, game: Encounter) -> void:
 	hits.clear()
+	frost.advance(delta, game.weapon_hit)
 	for i in range(active.size() - 1, -1, -1):
 		var spell := active[i]
 		spell.age = minf(spell.duration, spell.age + delta)
@@ -269,7 +275,9 @@ func _fireball(spell: Effect, game: Encounter) -> void:
 	# Die Kugel explodiert am ersten Gegner auf der Bahn oder am Zielpunkt.
 	var nearest := INF
 	var point := next
-	for foe in game.enemies:
+	var direct := -1
+	for i in game.enemies.size():
+		var foe := game.enemies[i]
 		if foe.fighter.hp <= 0:
 			continue
 		var hit := Geometry2D.get_closest_point_to_segment(foe.pos, spell.center, next)
@@ -277,15 +285,18 @@ func _fireball(spell: Effect, game: Encounter) -> void:
 			if game.room.clear(hit, foe.pos):
 				nearest = spell.center.distance_to(hit)
 				point = hit
+				direct = i
 	spell.center = point
 	if spell.age < flight and is_inf(nearest):
 		return
 	spell.ticks = 1
 	spell.duration = spell.age + 0.32
 	var ward := game.chant_target()
+	spell.steam = frost.impact(direct, game, point, BLAST)
 	for i in game.enemies.size():
 		var foe := game.enemies[i]
-		if point.distance_to(foe.pos) <= BLAST and game.room.clear(point, foe.pos):
+		var distance := point.distance_to(foe.pos)
+		if (distance <= BLAST or is_equal_approx(distance, BLAST)) and game.room.clear(point, foe.pos):
 			_hit(game, i, 34, ward)
 
 
@@ -323,6 +334,7 @@ func _freeze(spell: Effect, game: Encounter) -> void:
 					spell.struck.append(i)
 					foe.fighter.interrupt()
 					_hit(game, i, 32, ward)
+					frost.hit(i, spell.step * FROST_TIME / STEPS, foe.fighter.hp > 0)
 
 
 func _hit(game: Encounter, i: int, damage: int, ward: Enemy) -> void:

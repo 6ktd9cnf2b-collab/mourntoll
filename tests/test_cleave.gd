@@ -1,6 +1,5 @@
 extends RefCounted
 
-const Checkpoint = preload("res://game/checkpoint.gd")
 const Journey = preload("res://game/journey.gd")
 const Encounter = preload("res://game/encounter.gd")
 const Loot = preload("res://game/loot.gd")
@@ -100,9 +99,7 @@ func _chain(check: Callable) -> void:
 func _steel(check: Callable) -> void:
 	var trip := Journey.new(1873)
 	trip.skills.learn("frost")
-	var save := Checkpoint.encode(trip)
-	save.frost_form = "steel"
-	trip = Checkpoint.decode(save)
+	check.call(trip.choose_frost("steel"), "Kalter Stahl benötigt nur das Frostbuch")
 	trip.depart()
 	var run := trip.run
 	var game := Encounter.new()
@@ -114,6 +111,7 @@ func _steel(check: Callable) -> void:
 	game.hero.set_attack(10, Loot.STRIKES.greatsword)
 	run.cast_spell("frost")
 	run.magic.advance(0.25, game)
+	check.call(run.magic.frost.targets == [1], "Nur das Nebenziel trägt vor dem ersten Schlag eine Raute")
 	game.enemies[0].pos = Vector2(-4, 3)
 	run.attack(0)
 	run.advance(game.hero.windup)
@@ -122,4 +120,5 @@ func _steel(check: Callable) -> void:
 	run.advance(game.hero.recovery)
 	run.attack(1)
 	run.advance(game.hero.windup)
-	check.call(game.hits[0] == 1 and run.skills.mana == 84, "Kalter Stahl gibt beim Haupttreffer acht Mana")
+	check.call(not game.hits.is_empty() and game.hits[0] == 1 and run.skills.mana == 84
+		and run.magic.frost.targets.is_empty(), "Kalter Stahl gibt beim Haupttreffer acht Mana")

@@ -13,6 +13,7 @@ func run(check: Callable) -> void:
 	await _bindings(tree, check)
 	await _lesson(tree, "lure", "fen", Village.MILLER, check)
 	await _lesson(tree, "anchor", "frost", Village.SEXTON, check)
+	await _forms(tree, check)
 	var path := "user://test-magic-%d.json" % Time.get_ticks_usec()
 	var scene := _launch(tree, path)
 	scene._new_game()
@@ -485,3 +486,59 @@ func _anchor(scene: Duel, check: Callable) -> void:
 	check.call(scene.descent.magic.anchor_remaining() == 0.0 and scene.game.hero.hp > 0
 		and scene.journey.skills.spell_at(8) == "anchor" and "Zurück" not in slot.accessibility_name,
 		"Der Neustart übernimmt kein Bodenzeichen")
+
+
+func _forms(tree: SceneTree, check: Callable) -> void:
+	var path := "user://test-frost-%d.json" % Time.get_ticks_usec()
+	var scene := _launch(tree, path)
+	scene._new_game()
+	var trip := scene.journey
+	var book := scene.skills.book
+	var forms := book.get_node("FrostPanel")
+	var open := book.get_node("Forms")
+	check.call(not trip.choose_frost("steel"), "Ohne Frostbuch gibt es keine Varianten")
+	trip.skills.learn("frost")
+	scene._learned("frost")
+	check.call("Frostformen" in scene.get_node("HUD")._message, "Frostbuch verweist auf die Formen im Dorf")
+	_press(tree.root, KEY_K)
+	_click(scene.skills.get_node("Spells"))
+	_click(open)
+	check.call(forms.visible and forms.get_node("base").has_focus() and forms.get_node("steam").disabled
+		and not trip.choose_frost("steam"), "Dampfschlag bleibt ohne Feuerball gesperrt")
+	_press(tree.root, KEY_TAB)
+	_press(tree.root, KEY_ENTER)
+	check.call(trip.skills.frost_form == "steel" and scene.store.read().skills.frost_form == "steel"
+		and trip.skills.xp == 0 and trip.skills.active == "smash", "Frostform per Tastatur unabhängig von Q und Stufe")
+	_press(tree.root, KEY_ESCAPE)
+	check.call(book.visible and open.has_focus(), "Esc führt zurück zur Wahl der Frostformen")
+	trip.skills.learn("fireball")
+	_click(open)
+	_click(forms.get_node("steam"))
+	check.call(trip.skills.frost_form == "steam" and scene.store.read().skills.frost_form == "steam"
+		and forms.get_node("steel").text != "Aktiv", "Dampfschlag ersetzt Kalten Stahl per Klick")
+	_click(forms.get_node("base"))
+	check.call(trip.skills.frost_form == "base", "Zur Grundform kann man kostenlos zurückkehren")
+	_press(tree.root, KEY_ESCAPE)
+	# Die Unterrichtszauber können ein Buch von der vollen Leiste verdrängen.
+	trip.skills.spell_bar[0] = ""
+	_click(open)
+	var place := forms.get_node("Place")
+	check.call(place.visible and "Feuerball" in place.accessibility_name, "Fehlender Feuerball führt zur Leiste")
+	_click(place)
+	_press(tree.root, KEY_7)
+	check.call(trip.skills.spell_at(7) == "fireball", "Der Hinweis wählt das fehlende Buch zur Belegung aus")
+	_press(tree.root, KEY_ESCAPE)
+	_press(tree.root, KEY_ESCAPE)
+	trip.depart()
+	scene._start()
+	_press(tree.root, KEY_P)
+	_press(tree.root, KEY_K)
+	_click(scene.skills.get_node("Spells"))
+	check.call(trip.visiting and book.visible and open.disabled and not trip.choose_frost("steam"),
+		"Bei offenem Tor bleiben Frostformen gesperrt")
+	scene.sound.stop()
+	scene.free()
+	await tree.process_frame
+	for suffix in ["", ".bak", ".audio"]:
+		if FileAccess.file_exists(path + suffix):
+			DirAccess.remove_absolute(path + suffix)

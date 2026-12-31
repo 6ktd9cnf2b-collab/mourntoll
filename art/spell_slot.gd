@@ -56,6 +56,8 @@ func refresh(skills: Skills, visiting: bool, remaining := 0.0) -> void:
 	_enough = skills.mana >= _cost
 	var title: String = "Rückkehr durchs Tor" if returning else Spells.NAMES[id]
 	var effect: String = Spells.HINTS[id]
+	if id == "frost" and _known:
+		title += " · " + Spells.FROST_FORMS[skills.frost_form]
 	if returning:
 		effect = "Zurück an den Ausgangspunkt."
 	elif _tenths > 0:

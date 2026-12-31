@@ -613,7 +613,10 @@ func _learned(id: String) -> void:
 	sound.play(&"loot", game.hero_pos)
 	$HUD.refresh_quick()
 	var key := journey.skills.spell_key(id)
-	if key < 0:
+	if id == "frost":
+		var place := "Leiste voll" if key < 0 else "[%d]" % key
+		$HUD.notice("Frostschuss %s · Im Dorf unter [K] Kampfzauber → Frostformen wählen." % place, 5400)
+	elif key < 0:
 		$HUD.notice("%s gelernt · Leiste voll · Im Dorf unter Fähigkeiten [K] wechseln." % Spells.NAMES[id], 5400)
 	else:
 		$HUD.notice("Gelernt   ·   %s   [%d]   ·   %d Mana" % [Spells.NAMES[id], key, Spells.COST[id]], 4200)

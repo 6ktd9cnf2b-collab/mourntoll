@@ -152,3 +152,45 @@ Ein Bodenklick bricht den Angriff ab.
 | Handbeil, Doppelaxt, Spalter | Sichelhieb | Zur Gegenseite treten und die Schneide in einem weiten Bogen führen. |
 | Schlägel, Glockenbrecher, Streitkolben | Sprungschlag | Nach vorn springen und von oben zuschlagen. |
 | Eisenpike, Gruftgabel, Hellebarde | Fächerstoß | Mit einem Rückschritt Platz für die Spitze schaffen. |
+
+## Frostformen
+
+Nach dem Lesen des Frostbuchs findest du im Dorf unter **Fähigkeiten [K] →
+Kampfzauber → Frostformen** drei Möglichkeiten. Das Tor muss geschlossen sein.
+Wechsle nach jeder Heimkehr kostenlos. Du brauchst keine Erfahrungspunkte
+und behältst deine Kraftfähigkeit. Fehlt ein gelernter Zauber auf der Leiste,
+führt **Leiste belegen** direkt zur Platzwahl.
+
+Der Frostschuss kostet immer 24 Mana. Die **Grundform** unterbricht das
+Ausholen und trifft jeden Gegner höchstens einmal. Beide Varianten erhalten
+diese Wirkung. Überlebende tragen eine gebrochene Raute. Ab dem ersten
+Treffer hast du für alle markierten Ziele zusammen zwei Sekunden.
+Ein einziger passender Folgeangriff verbraucht alle Marken. Ein neuer
+Frostschuss, ein Wellenwechsel oder die Niederlage beendet die Frist ebenfalls.
+
+- **Kalter Stahl** gibt beim direkten Waffentreffer auf ein markiertes
+  Hauptziel bis zu 8 Mana zurück. Der Vorrat steigt höchstens auf 100 Mana.
+  Streiftreffer, Brandschaden und Glockenzorn lösen die Wirkung nicht aus.
+- **Dampfschlag** braucht zusätzlich das Feuerballbuch. Triff ein markiertes
+  Ziel direkt. Wird die Kugel abgefangen, zählt der Gegner, der sie abfängt.
+  Außerhalb des Explosionsradius von 1,85 m bis einschließlich 4 m stößt
+  der Druckring Hetzer und Grubengnome bis zu 2 m zurück. Der Ring verursacht
+  keinen Schaden. Ausholende Gegner bleiben stehen. Deckung und Abgründe
+  stoppen den Stoß.
+
+### Spielprobe in der Glutgießerei
+
+Bei Seed 1873 wurden beide Varianten in der stummen Spielszene mit Godot 4.8
+und Metal bei 720 × 480 Pixeln geprüft. Die Wahl erfolgte im Dorf mit Tab
+und Eingabe oder per Mausklick. Vor dem Vergleich wurden der Pilger, der
+Vampir und ein nachgerückter Hetzer in beiden Durchgängen gleich platziert.
+
+| Folgeangriff auf den markierten Vampir | Mana vorher | Nach Frostschuss | Danach |
+| --- | ---: | ---: | ---: |
+| Direkter Waffentreffer per Klick | 100 | 76 | 84 |
+| Feuerball über Taste 7 | 100 | 76 | 64 |
+
+Der Hetzer überlebte mit 12 Leben. Sein Abstand zum Einschlag stieg im
+Treffertakt von 2,69 m auf 4,62 m. Er war im selben Takt noch auf den
+Pilger zugelaufen. Der [Regeltest](../tests/test_magic.gd) prüft den
+vollen Stoß über 2 m ohne Eigenbewegung.

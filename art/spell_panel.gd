@@ -11,6 +11,8 @@ var _trip: Journey
 var _choices: Dictionary[String, Button] = {}
 var _keys: Dictionary[int, Button] = {}
 var _back: Button
+var _forms: Button
+var _frost := preload("res://art/frost_panel.gd").new()
 var _selected := ""
 var _message := ""
 
@@ -22,6 +24,11 @@ func _ready() -> void:
 		_choices[id] = _action(id, "", Vector2(166, 46), _select.bind(id))
 	for key: int in Spells.SLOTS:
 		_keys[key] = _action("Place%d" % key, "", Vector2(240, 58), assign.bind(key))
+	_forms = _action("Forms", "Frostformen", Vector2(168, 46), _open_forms)
+	_frost.name = "FrostPanel"
+	add_child(_frost)
+	_frost.closed.connect(_back_to_book)
+	_frost.changed.connect(changed.emit)
 	resized.connect(_layout)
 	_layout()
 
@@ -33,6 +40,7 @@ func _origin() -> Vector2:
 func _layout() -> void:
 	var start := _origin()
 	_back.position = start + Vector2(864, 38)
+	_forms.position = start + Vector2(684, 38)
 	var y := 161
 	for id in _choices:
 		_choices[id].position = start + Vector2(862, y)
@@ -60,7 +68,33 @@ func open(trip: Journey, selected := "") -> void:
 		_back.find_next_valid_focus().grab_focus()
 
 
+func _open_forms() -> void:
+	if _trip.run or "frost" not in _trip.skills.spells:
+		return
+	_selected = ""
+	for button in get_children():
+		if button is Button:
+			button.hide()
+	_frost.open(_trip)
+	queue_redraw()
+
+
+func _back_to_book(place: String) -> void:
+	for button in get_children():
+		if button is Button:
+			button.show()
+	_message = "Aktive Frostform · " + Spells.FROST_FORMS[_trip.skills.frost_form]
+	_refresh()
+	if place:
+		_select(place)
+	else:
+		_forms.grab_focus()
+
+
 func close() -> void:
+	if _frost.visible:
+		_frost.close()
+		return
 	_dismiss()
 	_trip = null
 	closed.emit()
@@ -112,6 +146,11 @@ func _refresh() -> void:
 		button.disabled = _selected.is_empty()
 		if not button.disabled:
 			focus.append(button)
+	_forms.visible = "frost" in skills.spells
+	_forms.disabled = _trip.run != null
+	_forms.accessibility_name = "Frostformen · " + Spells.FROST_FORMS[skills.frost_form]
+	if _forms.visible and not _forms.disabled:
+		focus.append(_forms)
 	for i in focus.size():
 		var button := focus[i]
 		button.focus_next = button.get_path_to(focus[(i + 1) % focus.size()])
@@ -120,7 +159,7 @@ func _refresh() -> void:
 
 
 func _draw() -> void:
-	if not _trip:
+	if not _trip or _frost.visible:
 		return
 	_draw_dialog(Rect2(_origin(), FRAME), "Kampfzauber")
 	var font := ThemeDB.fallback_font
@@ -134,6 +173,8 @@ func _draw() -> void:
 		var cost := "%d Mana" % Spells.COST[id]
 		if id in Spells.LESSONS and id not in _trip.skills.spells:
 			cost += "   ·   Nach der Rettung · " + Spells.LESSONS[id].guardian
+		if id == "frost" and id in _trip.skills.spells:
+			cost += "   ·   " + Spells.FROST_FORMS[_trip.skills.frost_form]
 		draw_string(font, Vector2(252, y + 24), cost, HORIZONTAL_ALIGNMENT_LEFT, 580, 16, tint)
 		draw_string(font, Vector2(252, y + 46), Spells.HINTS[id], HORIZONTAL_ALIGNMENT_LEFT, 592, 16, PAPER)
 		y += 62

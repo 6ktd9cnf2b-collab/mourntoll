@@ -47,6 +47,7 @@ var active := "smash"
 var energy := float(MAX_ENERGY)
 var mana := MAX_MANA
 var spells: Array[String] = Spells.INITIAL.duplicate()
+var frost_form := "base"
 var spell_bar: Array[String] = ["", "", "", ""]
 var cooldown := 0.0
 
@@ -60,6 +61,7 @@ func copy() -> Skills:
 	other.mana = mana
 	other.spells = spells.duplicate()
 	other.spell_bar = spell_bar.duplicate()
+	other.frost_form = frost_form
 	other.cooldown = cooldown
 	return other
 
@@ -76,6 +78,12 @@ func learn(id: String, freed: Array[String] = []) -> bool:
 	if slot >= 0:
 		spell_bar[slot] = id
 	return true
+
+
+func permits_frost(form: String) -> bool:
+	if form == "base":
+		return true
+	return form in Spells.FROST_FORMS and "frost" in spells and (form != "steam" or "fireball" in spells)
 
 
 func spell_at(key: int) -> String:

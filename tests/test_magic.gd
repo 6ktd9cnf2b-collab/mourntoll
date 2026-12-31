@@ -35,6 +35,10 @@ func run(check: Callable) -> void:
 	_both_lessons(check)
 	_anchor_interactions(check)
 	_steam(check)
+	_marks(check)
+	_mark_limits(check)
+	_pressure(check)
+	_intercepted(check)
 	_portal(check)
 	_save(check)
 
@@ -513,9 +517,7 @@ func _steam(check: Callable) -> void:
 	var trip := Journey.new(1873)
 	trip.skills.learn("fireball")
 	trip.skills.learn("frost")
-	var save := Checkpoint.encode(trip)
-	save.frost_form = "steam"
-	trip = Checkpoint.decode(save)
+	check.call(trip.choose_frost("steam"), "Beide Bücher schalten Dampfschlag frei")
 	var game := Encounter.new()
 	game.hero_pos = Vector2(-4, 2)
 	game.setup(["vampire", "hound"], Vector2(4, 2))
@@ -533,3 +535,159 @@ func _steam(check: Callable) -> void:
 		"Dampfschlag stößt einen Hetzer ohne weiteren Schaden zwei Meter zurück")
 	magic.advance(0.1, game)
 	check.call(hound.pos == Vector2(-3, 6), "Der Druckring stößt nur einmal")
+
+
+func _marks(check: Callable) -> void:
+	var game := _pair()
+	var magic := Magic.new(13)
+	var skills := Skills.new()
+	skills.learn("frost")
+	game.hero_pos = Vector2(0, 1)
+	game.enemies[1].pos = game.hero_pos
+	magic.cast("frost", game, skills)
+	magic.advance(1.5, game)
+	check.call(magic.frost.targets.is_empty(), "Die Grundform erzeugt keine Marken")
+	skills.frost_form = "steel"
+	magic.cast("frost", game, skills)
+	magic.advance(0.05, game)
+	check.call(magic.frost.targets == [0, 1] and game.enemies[1].fighter.hp == 71,
+		"Zwei Ziele im ersten Schritt mit je einer Marke trotz überlappender Strahlen")
+	skills.mana = 99
+	magic.frost.advance(0.0, 0)
+	check.call(skills.mana == 100 and magic.frost.targets.is_empty(),
+		"Auch an der Managrenze verbraucht eine Einlösung alle Marken")
+	magic.advance(1.4, game)
+	game.enemies[1].pos = Vector2(6, 1)
+	magic.cast("frost", game, skills)
+	magic.advance(0.05, game)
+	check.call(magic.frost.targets == [0], "Nur das nahe Ziel ist bereits markiert")
+	magic.frost.advance(0.0, 0)
+	game.enemies[1].pos = game.hero_pos
+	magic.advance(1.35, game)
+	check.call(game.enemies[1].fighter.hp == 39 and magic.frost.targets.is_empty(),
+		"Spätere Strahlen treffen weiter, erzeugen nach der Einlösung aber keine Marke")
+	game.enemies[0].fighter.hp = 135
+	game.enemies[1].fighter.hp = 135
+	game.enemies[1].pos = Vector2(6, 1)
+	magic.cast("frost", game, skills)
+	magic.advance(0.05, game)
+	game.enemies[1].pos = game.hero_pos
+	magic.advance(1.99, game)
+	check.call(magic.frost.targets == [0, 1], "Marken reichen über das Ende der sichtbaren Strahlen hinaus")
+	magic.advance(0.01, game)
+	check.call(magic.frost.targets.is_empty(), "Beide Marken enden genau zwei Sekunden nach dem ersten Treffer")
+	magic.cast("frost", game, skills)
+	magic.advance(1.5, game)
+	check.call(not magic.frost.targets.is_empty() and magic.cast("frost", game, skills).is_empty()
+		and magic.frost.targets.is_empty(), "Neuer Frostschuss verwirft die vorigen Marken sofort")
+	game.enemies[0].fighter.hp = 1
+	magic.advance(0.05, game)
+	check.call(magic.frost.targets == [1], "Nur überlebende Getroffene werden markiert")
+
+
+func _pressure(check: Callable) -> void:
+	var game := Encounter.new()
+	game.hero_pos = Vector2(-4, 1)
+	var skills := Skills.new()
+	skills.learn("frost")
+	skills.learn("fireball")
+	skills.frost_form = "steam"
+	var magic := Magic.new(13)
+	for entry in [["hound", 1.85, 0.0], ["gnome", 1.86, 2.0], ["hound", 4.0, 2.0],
+			["hound", 4.01, 0.0], ["boss", 2.0, 0.0], ["owl", 2.0, 0.0], ["troll", 2.0, 0.0]]:
+		game.setup(["vampire", entry[0]], Vector2(5, 1))
+		game.warden_pos = Vector2(0, 1)
+		var foe := game.enemies[1]
+		var start := Vector2(entry[1], 1)
+		foe.pos = start
+		magic.frost.begin(skills)
+		magic.frost.hit(0, 0, true)
+		magic.frost.impact(0, game, game.warden_pos, Magic.BLAST)
+		check.call(is_equal_approx(foe.pos.distance_to(start), entry[2]), "Stoßweite für %s bei %s m" % [entry[0], entry[1]])
+	game.setup(["vampire", "hound"], Vector2(5, 1))
+	var hound := game.enemies[1]
+	hound.pos = Vector2(0, 3)
+	hound.begin_attack(game.hero_pos, game.hero_pos, game.room)
+	var warning := hound.center
+	magic.frost.begin(skills)
+	magic.frost.hit(0, 0, true)
+	magic.frost.impact(0, game, Vector2(0, 1), Magic.BLAST)
+	check.call(hound.pos == Vector2(0, 3) and hound.center == warning
+		and hound.fighter.phase == Encounter.Fighter.Phase.WINDUP, "Kein Verschieben eines angekündigten Angriffs")
+	hound.fighter.cancel_attack()
+	hound.pos = Vector2(4.5, -2)
+	magic.frost.begin(skills)
+	magic.frost.hit(0, 0, true)
+	magic.frost.impact(0, game, Vector2(2.5, -2), Magic.BLAST)
+	check.call(hound.pos == Vector2(4.5, -2), "Deckung stoppt den Druckring")
+	hound.pos = Vector2(2.5, -2)
+	magic.frost.begin(skills)
+	magic.frost.hit(0, 0, true)
+	magic.frost.impact(0, game, Vector2(0.5, -2), Magic.BLAST)
+	check.call(hound.pos.x < 3.2 and game.room.walkable(hound.pos), "Der Rückstoß geht nicht durch die Wand")
+	var trip := Journey.new(1873)
+	trip.explore("frost")
+	game = trip.run.game
+	game.setup(["vampire", "hound"], Vector2(6, -2))
+	hound = game.enemies[1]
+	hound.pos = Vector2(-1, 1)
+	magic.frost.begin(skills)
+	magic.frost.hit(0, 0, true)
+	magic.frost.impact(0, game, Vector2(-1, 3.2), Magic.BLAST)
+	check.call(hound.pos.y > 0 and hound.pos.y < 1 and game.room.walkable(hound.pos),
+		"Die Spalte im Frostchor begrenzt den Stoß auf begehbaren Boden")
+
+
+func _intercepted(check: Callable) -> void:
+	var game := _pair()
+	var magic := Magic.new(13)
+	var skills := Skills.new()
+	skills.learn("fireball")
+	skills.learn("frost")
+	skills.frost_form = "steam"
+	game.attack(1)
+	magic.frost.begin(skills)
+	magic.frost.hit(1, 0, true)
+	magic.cast("fireball", game, skills)
+	magic.advance(0.5, game)
+	check.call(magic.hits == [0, 1] and not magic.active[0].steam and magic.frost.targets == [1],
+		"Der abgefangene Feuerball verbraucht keine Marke durch Explosionsschaden")
+	magic.advance(0.4, game)
+	magic.frost.hit(0, 0.9, true)
+	magic.cast("fireball", game, skills)
+	magic.advance(0.5, game)
+	check.call(magic.active[0].steam and magic.frost.targets.is_empty(),
+		"Ein markierter Abfänger löst als tatsächliches Aufprallziel den Druckring aus")
+
+
+func _mark_limits(check: Callable) -> void:
+	var run := Descent.new(1873)
+	run.restore(Dungeon.EXIT, [Dungeon.ENTRY, Dungeon.HUB], true, 100)
+	var game := run.game
+	var skills := run.skills
+	skills.learn("frost")
+	skills.learn("ring")
+	skills.frost_form = "steel"
+	game.setup(["troll"], Vector2(6, 1))
+	game.warden_pos = game.hero_pos + Vector2.UP
+	run.cast_spell("frost")
+	run.advance(0.25)
+	run.cast_spell("ring")
+	game.wrath.charge = game.wrath.REQUIRED
+	game.ring()
+	run.advance(0.1)
+	check.call(game.wrath.hits == [0] and run.magic.hits == [0] and skills.mana == 56
+		and run.magic.frost.targets == [0], "Weder Glockenzorn noch Brandschaden lösen Kalten Stahl aus")
+	game.warden.hp = 1
+	run.cast()
+	check.call(run.magic.frost.targets.is_empty(), "Wellenende entfernt alle Marken sofort")
+	run.advance(1.0)
+	game.warden_pos = game.hero_pos + Vector2.UP
+	run.cast_spell("frost")
+	run.advance(0.2)
+	check.call(run.magic.frost.targets == [0], "Eine neue Welle lässt sich wieder markieren")
+	game.hero.hp = 1
+	game.warden.phase = Encounter.Fighter.Phase.IDLE
+	game.enemies[0].begin_attack(game.hero_pos, game.hero_pos, game.room)
+	run.advance(game.warden.windup)
+	check.call(run.finished() and run.magic.frost.targets.is_empty(), "Bei Niederlage verfallen die Marken")

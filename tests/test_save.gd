@@ -425,6 +425,9 @@ func _frost_form(check: Callable) -> void:
 	var trip := Journey.new(1873)
 	var data := Checkpoint.encode(trip)
 	check.call(data.get("frost_form") == "base", "Neue Reisen beginnen mit dem normalen Frostschuss")
+	var incomplete := data.duplicate(true)
+	incomplete.erase("frost_form")
+	check.call(not Checkpoint.decode(incomplete), "Aktuelle Spielstände benötigen die Frostform")
 	for value in [null, 1, [], "unknown", "steel", "steam"]:
 		var broken := data.duplicate(true)
 		broken.frost_form = value
@@ -442,5 +445,5 @@ func _frost_form(check: Callable) -> void:
 	data.version = 11
 	data.erase("frost_form")
 	var old := Checkpoint.decode(data)
-	check.call(old and Checkpoint.encode(old).get("frost_form") == "base",
+	check.call(old and old.skills.spells == trip.skills.spells and Checkpoint.encode(old).get("frost_form") == "base",
 		"Version 11 behält beide Bücher und erhält die Grundform")

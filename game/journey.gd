@@ -60,6 +60,13 @@ func assign_spell(key: int, id: String) -> bool:
 	return true
 
 
+func choose_frost(form: String) -> bool:
+	if run or "frost" not in skills.spells or not skills.permits_frost(form):
+		return false
+	skills.frost_form = form
+	return true
+
+
 func grove_open() -> bool:
 	return Dungeon.Expedition.FEN in freed and Dungeon.Expedition.FROST in freed
 

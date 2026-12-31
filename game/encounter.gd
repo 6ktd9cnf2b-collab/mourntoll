@@ -19,6 +19,7 @@ var room: Room
 var hero: Fighter
 var enemies: Array[Enemy] = []
 var hits: Array[int] = []
+var weapon_hit := -1
 var wrath := Wrath.new()
 var dash := Dash.new()
 var combo := 0
@@ -66,6 +67,7 @@ func setup(kinds: Array, spawn: Vector2, formation: Array = [], posted := false)
 	release()
 	combo = 0
 	hits.clear()
+	weapon_hit = -1
 	target_index = 0
 	attacking = false
 	guarding = false
@@ -268,6 +270,7 @@ func reflecting() -> bool:
 
 func advance(delta: float) -> void:
 	hits.clear()
+	weapon_hit = -1
 	counter_stepped = false
 	if hero.hp == 0:
 		return
@@ -326,6 +329,8 @@ func _advance_strike(delta: float) -> void:
 	if target.hp == before:
 		return
 	hits.append(primary)
+	if not reflected:
+		weapon_hit = primary
 	if holding and combo > 0:
 		_sequence = combo % 4
 	if reflected or hero.technique == Loot.Move.LUNGE:
@@ -602,15 +607,22 @@ func _pursue(enemy: Enemy, delta: float) -> Vector2:
 	return enemy.pos
 
 
-func push_wave(indices: Array[int]) -> void:
+func push_wave(indices: Array[int], center := Vector2.INF, distance := 0.9) -> void:
+	if center == Vector2.INF:
+		center = hero_pos
 	# Zuerst Platz in der hinteren Reihe schaffen. Die Trefferreihenfolge bleibt erhalten.
 	var order := indices.duplicate()
 	order.sort_custom(func(a: int, b: int):
-		return enemies[a].pos.distance_squared_to(hero_pos) > enemies[b].pos.distance_squared_to(hero_pos))
+		return enemies[a].pos.distance_squared_to(center) > enemies[b].pos.distance_squared_to(center))
 	for i in order:
 		var foe := enemies[i]
-		var next := foe.pos + hero_pos.direction_to(foe.pos) * 0.9
-		if room.can_step(foe.pos, next) and _spaced(foe, next):
+		# Längere Stöße brechen vor Hindernissen oder einer weiteren Figur ab.
+		var steps := ceili(distance / 0.25) if distance > HORDE_SPACING else 1
+		var step := center.direction_to(foe.pos) * (distance / steps)
+		for j in steps:
+			var next := foe.pos + step
+			if not room.can_step(foe.pos, next) or not _spaced(foe, next):
+				break
 			foe.pos = next
 
 

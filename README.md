@@ -84,6 +84,12 @@ kostet Mana. Hinter Deckung und auf unbetretbarem Boden brennt nichts.
 **Esc** oder ein Menü bricht das Zielen ab. Zwischen zwei Wellen ist die
 Flammenwand gesperrt.
 
+Nach dem Lesen des Frostbuchs kannst du im Dorf unter **Fähigkeiten [K] →
+Kampfzauber → Frostformen** kostenlos zwischen der Grundform, **Kaltem Stahl**
+und **Dampfschlag** wechseln. Mit der Waffe holst du Mana zurück, mit dem
+Feuerball schaffst du Platz. Die [Regeln für Folgeangriffe](docs/faehigkeiten.md#frostformen)
+erklären die gebrochene Raute über den Gegnern.
+
 Beim Besuch durch das Tor kannst du einkaufen und Ausrüstung wechseln.
 Drücke im Dorf erneut **P** oder klicke auf **Tor · Rückkehr** am Brunnen.
 Der [Rückweg](docs/spielstand.md) bleibt auch nach dem Laden offen.

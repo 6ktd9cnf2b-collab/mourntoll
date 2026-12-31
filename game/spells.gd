@@ -26,6 +26,7 @@ const HINTS := {
 	"heal": "Heilt bis zu %d Leben.",
 	"portal": "Außerhalb des Kampfes ins Dorf reisen. Die Rückkehr ist kostenlos.",
 }
+const FROST_FORMS := {"base": "Grundform", "steel": "Kalter Stahl", "steam": "Dampfschlag"}
 const HEAL := 40
 const ROOM_MANA := 15
 

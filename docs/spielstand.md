@@ -60,7 +60,7 @@ passende Spielfassung. **Ohne Speichern spielen** lässt die Dateien unberührt.
 
 ## Datenformat
 
-[Version 11](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
+[Version 12](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
 (`pilgrim`, `sentinel` oder `ranger`). Spielstände bis Version 4 führen
 den Pilger fort. Die Klassenfähigkeit und die maximale Lebenszahl müssen
 zur Klasse passen. `quest` bezeichnet den Auftrag (`find_bell`). `completed` hält den Sieg
@@ -69,6 +69,12 @@ Gespräch. `xp` bestimmt die freigeschalteten Fähigkeiten. `active` ist die
 ID der gewählten Fähigkeit. `gold` enthält den Goldbestand. Jeder Gegenstand
 speichert Vorlage, Zusatz und Bonus sowie
 Ausrüstungsplatz oder Rasterposition. Kampfwerte werden daraus berechnet.
+
+Seit Version 12 hält `frost_form` die gewählte [Frostform](faehigkeiten.md#frostformen)
+fest. `base` ist die Grundform für neue und ältere Reisen. `steel` erfordert
+das gelesene Frostbuch, `steam` zusätzlich den Feuerball. Unbekannte
+Formen und fehlende Voraussetzungen machen den Stand ungültig. Die
+kurzlebigen Kampfmarken werden nicht gespeichert.
 
 Seit Version 11 enthält `spell_bar` genau vier Zeichenketten für die Tasten
 7, 8, 9 und 0. Ein leerer Eintrag steht für einen freien Platz. Nur gelernte

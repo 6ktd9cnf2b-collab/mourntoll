@@ -9,7 +9,7 @@ const Journey = preload("res://game/journey.gd")
 const Loot = preload("res://game/loot.gd")
 const Skills = preload("res://game/skills.gd")
 const Spells = preload("res://game/spells.gd")
-const VERSION := 11
+const VERSION := 12
 const MAX_GROUND := 64
 const ROOMS := ["entry", "junction", "shaft", "tomb", "chamber"]
 
@@ -28,7 +28,7 @@ static func encode(trip: Journey) -> Dictionary:
 		"freed": trip.freed.duplicate(),
 		"xp": trip.skills.xp, "active": trip.skills.active, "gold": bag.gold,
 		"mana": trip.skills.mana, "spells": trip.skills.spells.duplicate(),
-		"spell_bar": trip.skills.spell_bar.duplicate(),
+		"spell_bar": trip.skills.spell_bar.duplicate(), "frost_form": trip.skills.frost_form,
 		"items": items, "level": null,
 	}
 	var run := trip.run
@@ -130,6 +130,10 @@ static func decode(source: Variant) -> Journey:
 				return null
 	if data.version >= 11 and not _restore_bar(trip.skills, data.get("spell_bar")):
 		return null
+	if data.version >= 12:
+		if not data.get("frost_form") is String or not trip.skills.permits_frost(data.frost_form):
+			return null
+		trip.skills.frost_form = data.frost_form
 	if not _unpack(trip.inventory, data.get("items"), data.version < 9):
 		return null
 	if data.level != null and not _restore_level(trip, data.level, int(data.version)):

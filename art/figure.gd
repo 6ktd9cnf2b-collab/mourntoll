@@ -98,14 +98,14 @@ var _recoil := 0.0
 var _fall := 0.0
 
 
-func _init(is_warden: bool, enemy_kind := "warden") -> void:
+func _init(is_warden: bool, enemy_kind := "warden", grouped := false) -> void:
 	kind = enemy_kind if is_warden else "hero"
 	height = HEIGHTS[kind]
 	add_child(_hips)
 	if kind == "hound":
 		_hound()
 	elif kind in Bestiary.ROLES:
-		Bestiary.build(self)
+		Bestiary.build(self, grouped)
 		if kind == "gnome":
 			_second = Stance.new(weapon_id, true)
 	else:
@@ -326,7 +326,7 @@ func reset(peaceful := false) -> void:
 		_boots.clear()
 		_feet.clear()
 		_forearms.clear()
-		Bestiary.build(self)
+		Bestiary.build(self, anatomy.grouped)
 	_peaceful = peaceful
 	death_mode = -1
 	follow_up = false

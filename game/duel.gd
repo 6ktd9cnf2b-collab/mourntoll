@@ -355,9 +355,7 @@ func _spawn() -> void:
 func _add_figures() -> void:
 	while _figures.size() < game.enemies.size():
 		var foe := game.enemies[_figures.size()]
-		var figure := Figure.new(true, foe.kind)
-		if game.horde and figure.anatomy:
-			figure.anatomy.compact()
+		var figure := Figure.new(true, foe.kind, game.horde)
 		if foe.emergence > 0.0:
 			bursts.add("breach", _world(foe.pos), Vector3.ZERO, 0.58)
 		figure.name = "Warden" if _figures.is_empty() else "Companion"

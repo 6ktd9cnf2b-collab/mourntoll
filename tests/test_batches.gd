@@ -11,7 +11,7 @@ func run(check: Callable) -> void:
 
 func _skeleton(check: Callable) -> void:
 	var model := preload("res://art/skeleton.glb").instantiate()
-	var source := model.get_meta("horde", null) as PackedScene if model.has_meta("horde") else null
+	var source: PackedScene = model.get_meta("horde") if model.has_meta("horde") else null
 	model.free()
 	check.call(source != null, "Die Horde hat bereits vor dem ersten Kampf fertige Gelenknetze")
 	if not source:
@@ -47,6 +47,10 @@ func _timber(check: Callable) -> void:
 	section._beam(Vector3.ZERO, Vector3.UP, 0.13, Color("587641"))
 	section._post(Vector3.ZERO, 0.5, 0.3, 0.8, Color.WHITE)
 	section._post(Vector3.UP, 0.03, 0.01, 0.12, Color.RED, 6, true)
+	# Der Headless-Renderer verwirft die Transformationen nach dem Upload.
+	var frame := section._boxes.transforms[0]
+	check.call(frame.origin.is_equal_approx(Vector3(3, 0, 5))
+		and frame.basis.z.is_equal_approx(Vector3(3, 0, 0)), "Drehung und Länge der Einzelteile")
 	section._finish()
 	var batch: MultiMesh
 	for child in section.get_children():
@@ -54,8 +58,4 @@ func _timber(check: Callable) -> void:
 			batch = child.multimesh
 	check.call(batch and batch.mesh is BoxMesh and batch.instance_count == 2 and batch.use_colors,
 		"Balken und Gräser teilen sich das Grundnetz und behalten ihre Farben")
-	if batch:
-		var frame := batch.get_instance_transform(0)
-		check.call(frame.origin.is_equal_approx(Vector3(3, 0, 5))
-			and frame.basis.z.is_equal_approx(Vector3(3, 0, 0)), "Drehung und Länge der Einzelteile")
 	section.free()

@@ -12,7 +12,6 @@ const DRAW_LENGTH := 0.51
 static func equip(f) -> void:
 	f.weapon_id = IDS[f.kind]
 	f._weapon = Wardrobe.attach(f._hips, PARTS[f.weapon_id], f._material)
-	f.anatomy.grasp()
 	if f.weapon_id == "longbow":
 		f._arrow = Wardrobe.attach(f._weapon, "Arrow", f._material)
 

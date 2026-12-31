@@ -238,7 +238,7 @@ func _mill() -> void:
 	_beam(Vector3(-11.8, 0, -4.9), Vector3(-13.42, 1.55, -4.8), 0.35, OAK)
 
 
-func _waterwheel() -> MeshInstance3D:
+func _waterwheel() -> Node3D:
 	var wood := preload("res://art/village_parts.gd").new()
 	for i in 24:
 		var turn := Basis(Vector3.BACK, TAU * i / 24)
@@ -250,13 +250,8 @@ func _waterwheel() -> MeshInstance3D:
 				wood._box(hub * 1.24 + turn.y * 1.54, Vector3(0.085, 0.085, 0.06), COPPER, turn)
 		wood._box(turn.y * 1.68, Vector3(0.088, 0.37, 0.94), WOOD.darkened(0.17), turn)
 	wood._beam(Vector3.FORWARD, Vector3.BACK * 0.52, 0.41, COPPER)
-	var wheel := MeshInstance3D.new()
-	wood._solid.generate_normals()
-	wheel.mesh = wood._solid.commit()
-	wood.free()
-	wheel.material_override = Ashlar.material()
-	wheel.material_override.set_shader_parameter("depth", -1)
-	return wheel
+	wood._finish()
+	return wood
 
 
 func _chapel() -> void:

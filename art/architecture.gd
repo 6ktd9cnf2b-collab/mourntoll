@@ -26,7 +26,7 @@ class Parts:
 		transforms.append(placement)
 		colors.append(tint.srgb_to_linear())
 
-	func build(parent: Node3D, mesh: Mesh, material: ShaderMaterial) -> MultiMeshInstance3D:
+	func build(parent: Node3D, mesh: Mesh, material: Material) -> MultiMeshInstance3D:
 		var batch := MultiMesh.new()
 		batch.mesh = mesh
 		batch.transform_format = MultiMesh.TRANSFORM_3D

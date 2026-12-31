@@ -43,6 +43,7 @@ func run(check: Callable) -> void:
 	var hud := Probe.new()
 	viewport.add_child(hud)
 	await _map_readability(hud, viewport, camera, check)
+	await _mill_map(hud, camera, check)
 	await _volley(hud, camera, check)
 	var trip := Journey.new(42)
 	trip.depart()
@@ -125,6 +126,40 @@ func _map_readability(hud: Probe, viewport: SubViewport, camera: Camera3D, check
 				and seed_line.end.x < extent.x and hud.diamonds.keys().all(func(p: Vector2):
 					return p.y - 18 > 0 and p.y + 18 < name.position.y),
 				"Rauten, Ortsname und Seed bleiben getrennt über den Wegweisern bei %s" % extent)
+
+
+func _mill_map(hud: Probe, camera: Camera3D, check: Callable) -> void:
+	var trip := Journey.new(1873)
+	trip.returned = true
+	trip.freed.append("fen")
+	trip.explore(Dungeon.Mill.ID)
+	var run := trip.run
+	for phase in 3:
+		if phase == 1:
+			run.plan.set_bank(Dungeon.Mill.WEST)
+			run.restore(Dungeon.EXIT, [Dungeon.ENTRY, Dungeon.HUB, Dungeon.EXIT], false, 100)
+		elif phase == 2:
+			run.plan.mill.released = true
+		hud.reset(trip, run.game, camera)
+		hud.links.clear()
+		hud.diamonds.clear()
+		hud.lines.clear()
+		hud.ring()
+		await hud.get_tree().process_frame
+		await hud.get_tree().process_frame
+		var title := hud.lines[hud._destination(run.current)]
+		check.call(hud.diamonds.size() == 4 and hud.diamonds.keys().all(func(p: Vector2):
+			return p.y > 18 and p.y + 18 < title.position.y), "Alle vier Orte bleiben innerhalb der Karte")
+		check.call(hud.links.size() == 4 and hud.links.values().count(true) == [1, 2, 4][phase],
+			"Die Karte öffnet erst das Wehr und dann beide Enden des Rückstegs")
+		if phase > 0:
+			var note := hud.lines["West trocken" + (" · Rad frei" if phase == 2 else "")]
+			var goal := hud._label_rect(Vector2(hud.size.x, 100), 200)
+			check.call(not note.intersects(goal), "Wegweiser verdecken den Wasserstand nicht")
+	var top := hud.lines["Über den Steg zum Einstieg."].position.y
+	for y: float in [top - 100, top - 42, top - 10]:
+		var angle := hud._wave_angle(y, 98.0)
+		check.call(y + sin(angle) * 98.0 + 1.25 < top, "Die Glockenwelle endet vor dem Hinweis")
 
 
 func _volley(hud: Probe, camera: Camera3D, check: Callable) -> void:

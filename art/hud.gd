@@ -549,14 +549,25 @@ func _finale() -> void:
 	_text(p + Vector2(0, 43), "Die Tafel trägt vier Namen. Mara, Veit, Ilse und Jon.", 18, PAPER)
 
 
+func _wave_bottom() -> float:
+	# Am unteren Rand bleibt der Bogen oberhalb der Hinweise zur Aufgabe.
+	return minf(size.y - 150.0, _playfield_bottom() - 3.0)
+
+
+func _wave_angle(y: float, radius: float) -> float:
+	return asin(clampf((_wave_bottom() - y) / radius, 0.0, 1.0))
+
+
 func _waves(source: Vector2) -> void:
 	var elapsed := (Time.get_ticks_msec() - _rang) / 1000.0
 	if _rang > 0 and elapsed < 1.8:
-		var point := _screen(source).clamp(Vector2.ONE * 35, size - Vector2.ONE * 35)
+		var point := _screen(source).clamp(Vector2.ONE * 35, Vector2(size.x - 35, _wave_bottom()))
 		var wave := GOLD
 		wave.a = 1.0 - elapsed / 1.8
-		for radius in [14, 23]:
-			draw_arc(point, radius + elapsed * 42, 0, TAU, 48, wave, 2.5, true)
+		for start: float in [14, 23]:
+			var radius := start + elapsed * 42
+			var angle := _wave_angle(point.y, radius)
+			draw_arc(point, radius, PI - angle, TAU + angle, 48, wave, 2.5, true)
 
 
 func _landmarks() -> void:

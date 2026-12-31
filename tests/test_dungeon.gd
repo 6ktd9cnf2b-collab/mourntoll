@@ -20,9 +20,10 @@ func run(check: Callable) -> void:
 		shapes[plan.cells] = true
 	check.call(shapes.size() > 8, "Mehrere Grundrisse aus derselben Teilemenge")
 	var reference := Dungeon.new(1873)
-	check.call(Dungeon.VERSION == 3 and reference.variants == [0, 1, 2, 3]
+	check.call(reference.variants == [0, 1, 2, 3]
 		and reference.cells == [Vector2i.ZERO, Vector2i.UP, Vector2i(1, -1), Vector2i(-1, -1)],
-		"Generator 3 behält die Raumfolge für Seed 1873 bei")
+		"Die Raumfolge für Seed 1873 bleibt erhalten")
+	_cover(check)
 	_themes(check)
 	var fallback := Dungeon.new(2828)
 	check.call(fallback.fallback and _connected(fallback) and _walkable(fallback),
@@ -30,6 +31,30 @@ func run(check: Callable) -> void:
 	for invalid in ["", "-1", "3,4", "1e9", "9999999999999999999999"]:
 		check.call(Dungeon.parse_seed(invalid) == -1, "Ungültige Eingabe für den Seed")
 	check.call(Dungeon.parse_seed("0") == 0, "Null ist ein gültiger Seed")
+
+
+func _cover(check: Callable) -> void:
+	for depth in 3:
+		var rows := {}
+		var wells := {}
+		var islands := {}
+		for value in 12:
+			var plan := FloorState.new(value, depth).plan
+			var old := FloorState.new(value, depth, 3).plan
+			var replay := FloorState.new(value, depth).plan
+			var entry := plan.room(Dungeon.ENTRY)
+			rows[entry.hall.piers] = true
+			wells[entry.hall.wells] = true
+			islands[entry.pillars] = true
+			check.call(plan.cells == old.cells and plan.variants == old.variants
+				and old.room(Dungeon.ENTRY).hall.wells[0].get_center().is_equal_approx(Vector2(-7.9, -0.75)),
+				"Raumfolge und alter Brunnen bleiben für Seed %d erhalten" % value)
+			for index in plan.cells.size():
+				check.call(plan.room(index).obstacles() == replay.room(index).obstacles(),
+					"Deckung für Seed %d in Raum %d ist reproduzierbar" % [value, index])
+		check.call(rows.size() >= 3 and wells.size() >= 3, "Säulen und Brunnen variieren auf Ebene %d" % depth)
+		if depth > 0:
+			check.call(islands.size() >= 3, "Felsinseln und Öfen variieren auf Ebene %d" % depth)
 
 
 func _themes(check: Callable) -> void:

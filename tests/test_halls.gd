@@ -37,8 +37,9 @@ func _entrance(plan: Dungeon, depth: int, check: Callable) -> void:
 	crypt.build(room, plan.seed_value, landing, false, depth)
 	var well := crypt.get_node_or_null("DarkWell")
 	check.call(well != null and well.has_node("Water"), "Im Eingang schimmert das Wasser im Brunnenschacht")
-	var left := Vector2(-10, -0.75)
-	var right := Vector2(-5.95, -0.75)
+	var center := room.hall.wells[0].get_center()
+	var left := center + Vector2.LEFT * 2
+	var right := center + Vector2.RIGHT * 2
 	check.call(not room.clear(left, right) and room.path(left, right).size() > 1,
 		"Der Brunnen sperrt die Schlagbahn, lässt sich aber umgehen")
 	check.call(crypt.has_node("Gate") and not room.walkable(landing + Vector2.UP),
@@ -50,9 +51,9 @@ func _entrance(plan: Dungeon, depth: int, check: Callable) -> void:
 	check.call(crypt._loot.get_child(0).position.y > 0.8, "Auch ein abgelegter Beutel steht auf dem Podest")
 	check.call(crypt.find_children("*", "OmniLight3D", true, false).size() <= 8,
 		"Das Licht der Halle bleibt im Budget des Mobile-Renderers")
-	var behind := Vector3(-9.9, 0, -2.75)
+	var behind := Vector3(center.x - 2, 0, center.y - 2)
 	crypt.reveal([behind], Vector3(12, 9.8, 12), 1)
-	check.call(not well.visible and not room.walkable(Vector2(-7.9, -0.75)),
+	check.call(not well.visible and not room.walkable(center),
 		"Der ausgeblendete Brunnenschacht bleibt gesperrt")
 	crypt.reveal([], Vector3(12, 9.8, 12))
 	check.call(well.visible and not crypt._spans.is_empty(), "Freie Sicht auf Brunnen und Gewölbe")

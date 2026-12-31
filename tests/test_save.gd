@@ -447,3 +447,14 @@ func _frost_form(check: Callable) -> void:
 	var old := Checkpoint.decode(data)
 	check.call(old and old.skills.spells == trip.skills.spells and Checkpoint.encode(old).get("frost_form") == "base",
 		"Version 11 behält beide Bücher und erhält die Grundform")
+	trip.returned = true
+	trip.freed.assign(["fen", "frost"])
+	trip.study("lure")
+	trip.study("anchor")
+	trip.assign_spell(7, "anchor")
+	data = Checkpoint.encode(trip)
+	data.version = 11
+	data.erase("frost_form")
+	old = Checkpoint.decode(data)
+	check.call(old and old.skills.frost_form == "base" and old.skills.spell_bar == trip.skills.spell_bar
+		and old.skills.spells == trip.skills.spells, "Migration übernimmt auch Unterricht und getauschte Tasten")

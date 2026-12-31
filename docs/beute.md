@@ -28,11 +28,13 @@ die angezeigten Tasten. Ein Häkchen zeigt, was du gerade trägst.
   Die Zahl am Fläschchen zeigt, wie viele du noch hast. Andere Heilmittel
   wählst du im Inventar über **Verwenden**.
 - **6** trinkt einen Manatrank. Bei vollem Mana behältst du den Trank.
-- **7**, **8**, **9**, **0**, **H** und **P** sind für die
-  [sechs Zauber](../README.md#magie-und-zauberbücher) reserviert.
+- **7**, **8**, **9** und **0** sind die vier frei belegbaren
+  [Zauberplätze](../README.md#magie-und-zauberbücher). **H** und **P**
+  bleiben für Heilung und Tor reserviert.
 
-Im offenen Inventar änderst du mit den Ziffern nur die Belegung. In der
-Pause und in anderen Menüs sind die Plätze gesperrt. Die Belegung folgt
+Im offenen Inventar änderst du mit den Ziffern die Ausrüstungsplätze.
+Die Zauberplätze änderst du im Dorf unter **Fähigkeiten [K] → Kampfzauber**.
+In der Pause sind die Plätze gesperrt. Die Belegung folgt
 denselben [Speicherpunkten](spielstand.md) wie die Ausrüstung.
 
 Das Inventar zeigt die Startklinge und alle zwölf Waffen aus dem Katalog

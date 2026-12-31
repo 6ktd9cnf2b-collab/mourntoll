@@ -50,8 +50,27 @@ bei leerem Manavorrat, das Lesen per Mausklick sowie alle vier
 Angriffszauber in der Schnellauswahl. Die [Regeltests](../tests/test_magic.gd)
 prüfen unter anderem die Treffer hinter Deckung, die Wirkung über Zeit,
 die Bahnen der Eisblitze und beschädigte Spielstände. Unter Metal wurden
-alle sechs Zauber bei 1280 × 800 geprüft, der Flammenring zusätzlich bei
+die vier Buchzauber, Heilung und Tor bei 1280 × 800 geprüft, der Flammenring zusätzlich bei
 960 × 540 und der Frostschuss bei 720 × 1080.
+
+### Zauber wechseln und Frostformen prüfen
+
+1. Öffne mit **K** die Fähigkeiten und wähle **Kampfzauber**. Setze die
+   Flammenwand per Klick auf **7**, den Feuerball mit **Tab**, **Eingabe**
+   und **0** auf die letzte Taste. Bei der Flammenwand muss jetzt
+   **Umschalt + 7** die Zielvorschau öffnen.
+2. Kehre regulär mit beiden Hütern ins Dorf zurück. Lerne bei Jara das
+   [Lockgeläut](gegner.md#lockgeläut) und bei Ivo den
+   [Reifanker](faehigkeiten.md#reifanker). Ersetze bei voller Leiste
+   Feuerball und Frostschuss. Beide Bücher müssen gelernt bleiben.
+3. Wähle **Frostformen → Dampfschlag**. Der Hinweis **Leiste belegen**
+   führt zuerst zum Frostschuss. Lege ihn auf **0**. Öffne die Formen
+   erneut und lege so auch den Feuerball auf **7**. Wechsle die Klasse
+   und lade das Spiel. Form und Belegung müssen erhalten bleiben.
+4. Triff den Vampir mit Frost und dann mit Feuer. Prüfe, ob die Raute
+   verschwindet und ein Hetzer außerhalb der Explosion zurückweicht.
+   Vergleiche nach der Heimkehr mit einem direkten Waffentreffer bei
+   [Kaltem Stahl](faehigkeiten.md#frostformen).
 
 ## Die Aktionsleiste im Kampf
 

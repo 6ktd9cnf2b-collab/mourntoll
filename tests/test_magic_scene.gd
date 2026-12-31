@@ -496,6 +496,7 @@ func _forms(tree: SceneTree, check: Callable) -> void:
 	var book := scene.skills.book
 	var forms := book.get_node("FrostPanel")
 	var open := book.get_node("Forms")
+	trip.returned = true
 	check.call(not trip.choose_frost("steel"), "Ohne Frostbuch gibt es keine Varianten")
 	trip.skills.learn("frost")
 	scene._learned("frost")
@@ -519,14 +520,30 @@ func _forms(tree: SceneTree, check: Callable) -> void:
 	_click(forms.get_node("base"))
 	check.call(trip.skills.frost_form == "base", "Zur Grundform kann man kostenlos zurückkehren")
 	_press(tree.root, KEY_ESCAPE)
-	# Die Unterrichtszauber können ein Buch von der vollen Leiste verdrängen.
-	trip.skills.spell_bar[0] = ""
+	# Beide Unterrichtszauber verdrängen je ein Buch von der vollen Leiste.
+	trip.skills.learn("wall")
+	trip.skills.learn("ring")
+	trip.freed.assign(["fen", "frost"])
+	trip.study("lure")
+	trip.study("anchor")
+	trip.assign_spell(7, "lure")
+	trip.assign_spell(0, "anchor")
 	_click(open)
 	var place := forms.get_node("Place")
+	_click(forms.get_node("steam"))
+	check.call(place.visible and "Frostschuss" in place.accessibility_name,
+		"Zuerst das für beide Formen benötigte Frostbuch belegen")
+	_click(place)
+	_press(tree.root, KEY_0)
+	check.call(trip.skills.spell_at(0) == "frost", "Frostschuss ersetzt den Reifanker")
+	_click(open)
 	check.call(place.visible and "Feuerball" in place.accessibility_name, "Fehlender Feuerball führt zur Leiste")
 	_click(place)
 	_press(tree.root, KEY_7)
-	check.call(trip.skills.spell_at(7) == "fireball", "Der Hinweis wählt das fehlende Buch zur Belegung aus")
+	var saved := scene.store.read()
+	check.call(saved and saved.skills.spell_at(7) == "fireball" and saved.skills.frost_form == "steam"
+		and saved.skills.spells == trip.skills.spells and saved.skills.spells.size() == 8,
+		"Dampfschlag, beide Bücher und beide verdrängten Unterrichtszauber bleiben gespeichert")
 	_press(tree.root, KEY_ESCAPE)
 	_press(tree.root, KEY_ESCAPE)
 	trip.depart()

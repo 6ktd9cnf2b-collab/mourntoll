@@ -47,8 +47,9 @@ Manatränke 10 Gold. Die Fähigkeiten auf **Q** verbrauchen weiter Kraft.
 **Heilung** und **Tor ins Dorf** beherrschst du von Beginn an.
 Am ersten Glockenschacht erscheint nach der Skelettwache ein **teuflischer
 Magier**. Weiche seinem Höllenkreis aus und besiege ihn. Klicke auf sein
-Buch, um den Feuerball zu lernen. Sobald du es erreichst, steht der
-Feuerball auf Platz **7** bereit. Die weiteren
+Buch, um den Feuerball zu lernen. Sein Stammplatz ist **7**. Ist er
+schon belegt, nutzt der Feuerball den ersten freien Platz. Ist die Leiste
+voll, bleibt der Zauber gelernt und du kannst ihn im Dorf belegen. Die weiteren
 [Zauberbücher](docs/beute.md#zauberbücher) findest du im Salzstollen und
 in der Glutgießerei.
 

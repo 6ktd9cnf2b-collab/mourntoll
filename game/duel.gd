@@ -954,7 +954,7 @@ func _pose(figure: Figure, actor: Fighter, point: Vector2, rival: Vector2, delta
 		figure.deflection = move_toward(figure.deflection, 0.0, delta * 10.0)
 	# Der Konterschritt gehört zur Schlagpose. Ein zusätzlicher Laufschritt
 	# würde den Sprung abbrechen und am Kontakt den Blick seitwärts reißen.
-	if figure == hero and actor.counter and preparing:
+	if figure == hero and game.counter_stepped:
 		distance = 0.0
 		direction = Vector3.ZERO
 	if preparing or defending:

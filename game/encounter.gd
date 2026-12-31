@@ -41,6 +41,7 @@ var hero_pos := Vector2(-3.7, 2.4)
 var alert := false
 var attacking := false
 var guarding := false
+var counter_stepped := false
 var route := PackedVector2Array()
 var _next_attacker := 0
 
@@ -66,6 +67,7 @@ func setup(kinds: Array, spawn: Vector2, formation: Array = []) -> void:
 	target_index = 0
 	attacking = false
 	guarding = false
+	counter_stepped = false
 	alert = false
 	hero.reset_chain()
 	for i in kinds.size():
@@ -210,6 +212,7 @@ func reflecting() -> bool:
 
 func advance(delta: float) -> void:
 	hits.clear()
+	counter_stepped = false
 	if hero.hp == 0:
 		return
 	wrath.advance(delta, enemies)
@@ -253,6 +256,7 @@ func _advance_strike(delta: float) -> void:
 		var point := _counter_step(delta)
 		if not point.is_equal_approx(hero_pos) and _can_counter_step(point):
 			hero_pos = point
+			counter_stepped = true
 	# Das Todessignal kann schon beim ersten Treffer das Ziel wechseln.
 	var primary := target_index
 	var target := warden

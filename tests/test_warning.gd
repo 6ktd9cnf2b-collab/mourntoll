@@ -76,10 +76,21 @@ func _lever_scene(check: Callable) -> void:
 		scene._physics_process(2.0)
 		check.call(channel.warning, "Pause hält die Vorwarnung an")
 		scene.pause_menu.close()
-		var vampire = run.game.enemies[0]
-		vampire.pos = run.game.hero_pos + Vector2.RIGHT
-		vampire.begin_attack(run.game.hero_pos, run.game.hero_pos, run.game.room)
+		var game := run.game
+		game.hero_pos = Vector2.ZERO
+		var vampire := game.enemies[0]
+		vampire.pos = Vector2(-0.2, -1.6)
+		game.horde = true
+		vampire.begin_attack(game.hero_pos, game.hero_pos, game.room)
+		var book := Descent.Loot.make("book_frost")
+		run._place(book, Vector2(-2.1, -1.3))
 		scene._physics_process(0.2)
+		scene._update_view(0.0)
+		await tree.process_frame
+		await tree.process_frame
+		var mark: Vector2 = hud._screen(vampire.pos, 2.3) + Vector2.UP * 24
+		check.call(not hud._targets[book].grow(13).has_point(mark),
+			"Der Buchname lässt das Ausrufezeichen des Vampirs frei")
 		check.call(scene.threat.visible and scene.sluice.surface.get_shader_parameter("charge") > 0
 			and scene.sluice.surface.render_priority < scene.threat._material.render_priority,
 			"Blutkreis und Schraffur warnen gleichzeitig, der Kreis bleibt im Vordergrund")

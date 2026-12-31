@@ -6,10 +6,12 @@ uniform sampler2D surfaces : repeat_disable, filter_linear_mipmap;
 // Im Dorf stehen Tiefe, Material und Lichtgrenzen beim Kompilieren fest.
 const int depth = -1;
 const bool ashlar = false;
+const bool carved = false;
 const bool wellhead = false;
 const vec2 half_room = vec2(8.0, 7.0);
 #else
 instance uniform bool ashlar = false;
+instance uniform bool carved = false;
 instance uniform bool wellhead = false;
 uniform int depth;
 uniform vec2 half_room = vec2(8.0, 7.0);
@@ -36,6 +38,10 @@ void vertex() {
 	}
 	local = VERTEX;
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	// Die Farben der Blender-Modelle sind wie bei den Figuren in sRGB hinterlegt.
+	if (carved) {
+		COLOR.rgb = pow(COLOR.rgb, vec3(2.2));
+	}
 	vec3 tint = COLOR.rgb;
 	bool wood = (depth == 1 || depth < 0) && tint.r > tint.g * 1.45 && tint.b < tint.g * 0.67;
 	cell = depth <= 0 ? vec2(0.0) : (depth == 1 ? vec2(1.0, 0.0) : vec2(0.0, 1.0));

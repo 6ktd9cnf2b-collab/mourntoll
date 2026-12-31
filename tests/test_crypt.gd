@@ -11,6 +11,11 @@ class Probe extends "res://art/crypt.gd":
 
 	func _batch() -> MultiMeshInstance3D:
 		var shapes := _boxes.duplicate()
+		for mesh in _models:
+			var bounds := mesh.get_aabb()
+			var unit := Transform3D(Basis.from_scale(bounds.size), bounds.get_center())
+			for at in _models[mesh].transforms:
+				shapes.append(at * unit)
 		var group := super._batch()
 		stones[group] = shapes
 		return group

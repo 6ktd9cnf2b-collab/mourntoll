@@ -12,26 +12,7 @@ const SHADE := Color("211e23")
 static func column(f, base: Vector3) -> void:
 	# Hohlkehlen und Gesimse aus demselben Material wie die Wandarkaden.
 	f._box(base + Vector3.UP * 0.435, Vector3(1.36, 0.19, 1.36), STONE)
-	f._box(base + Vector3.UP * 3.26, Vector3(1.44, 0.245, 1.44), MOSS)
-	f._box(base + Vector3.UP * 3.405, Vector3(1.47, 0.076, 1.47), STONE)
-	for i in 18:
-		var frame := Basis(Vector3.UP, TAU * i / 18)
-		var y := 0.53
-		for measure: Vector2 in [Vector2(0.14, 0.655), Vector2(0.105, 0.584), Vector2(0.08, 0.53),
-				Vector2(0.67, 0.48), Vector2(0.65, 0.469), Vector2(0.61, 0.458),
-				Vector2(0.093, 0.51), Vector2(0.13, 0.565), Vector2(0.14, 0.628)]:
-			var h := measure.x
-			var r := measure.y
-			var at := base + Vector3.UP * (y + 0.5 * h)
-			var tint := STONE.darkened(0.12 + 0.04 * sin(i * 0.77)) if h > 0.5 else MOSS
-			f._stone(at + frame.z * (r - 0.11), Vector3(0.351 * r, h - 0.004, 0.22), tint, frame)
-			if h > 0.5:
-				f._stone(at + frame.z * r, Vector3(0.055, h - 0.014, 0.058), STONE, frame)
-			y += h
-		if i % 2:
-			var leaf := base + frame * Vector3(0, 3.006, 0.576)
-			f._stone(leaf, Vector3(0.137, 0.32, 0.142), STONE, frame * Basis(Vector3.RIGHT, 0.43))
-			f._stone(leaf + frame.z * 0.114, Vector3.ONE * 0.078, BRONZE, frame)
+	f._model(f.HALLS, "TombColumn", base)
 
 
 static func sarcophagus(f, base: Vector3) -> void:

@@ -17,6 +17,8 @@ const Mine = preload("res://art/mine.gd")
 const Foundry = preload("res://art/foundry.gd")
 const Architecture = preload("res://art/architecture.gd")
 const Outcrop = preload("res://art/outcrop.gd")
+const Models = preload("res://art/models.gd")
+const HALLS = preload("res://art/halls.glb")
 const SLATE := Color("736655")
 const TRIM := Color("988771")
 const IRON := Color("232835")
@@ -50,6 +52,7 @@ var _clapper: Node3D
 var _bronze: StandardMaterial3D
 var _rng := RandomNumberGenerator.new()
 var _boxes: Array[Transform3D] = []
+var _models: Dictionary[Mesh, Architecture.Parts] = {}
 var _colors: Array[Color] = []
 var _obstacles: Array[MultiMeshInstance3D] = []
 var _spans: Dictionary[MultiMeshInstance3D, Array] = {}
@@ -95,6 +98,7 @@ func _ready() -> void:
 func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 0, chamber := false) -> void:
 	for child in get_children():
 		child.free()
+	_models.clear()
 	_fires.clear()
 	braziers.clear()
 	_bounds.clear()
@@ -297,11 +301,15 @@ func _obstacle(rect: Rect2, bottom := 0.0, model_height := 0.0) -> MultiMeshInst
 	var height := model_height
 	for placement in _boxes:
 		height = maxf(height, (placement * cube).end.y)
+	for mesh in _models:
+		for placement in _models[mesh].transforms:
+			height = maxf(height, (placement * mesh.get_aabb()).end.y)
 	var corner := Vector3(rect.position.x, bottom, rect.position.y)
 	_bounds.append(AABB(corner, Vector3(rect.size.x, height - bottom, rect.size.y)).grow(0.25))
 	# Nur diese Aufbauten brauchen den Shader mit pixelweiser Ausblendung.
 	var group := _batch()
 	group.material_override = _cover
+	_mount(group, _cover)
 	return group
 
 
@@ -488,23 +496,19 @@ func _scree(room: Room) -> void:
 				continue
 			var size := _rng.randf_range(0.02, 0.1)
 			var thickness := 0.015 if room.walkable(p) else size
-			_box(Vector3(p.x, 0, p.y), Vector3(size, thickness, size * 1.7), color, _rng.randf() * PI)
+			var frame := Basis(Vector3.UP, _rng.randf() * PI)
+			_model(HALLS, "Rubble", Vector3(p.x, 0, p.y),
+				frame * Basis.from_scale(Vector3(size, thickness, size * 1.7)), color)
 
 
 func _runner(axis: Vector2) -> void:
 	var frame := Basis(Vector3.UP, atan2(-axis.x, -axis.y))
 	var border := Vector3(axis.x * _area.end.x, 0, axis.y * _area.end.y)
 	var center := border + frame.z * 1.38
-	_stone(center, Vector3(1.34, 0.006, 2.66), Color("501823"), frame)
-	for side: int in [-1, 1]:
-		for x: float in [0.46, 0.575]:
-			_stone(center + frame * Vector3(side * x, 0.005, 0), Vector3(0.023, 0.002, 2.66), BRASS, frame)
-		for i in 16:
-			var p := center + frame * Vector3(side * 0.515, 0.005, i * 0.16 - 1.2)
-			_stone(p, Vector3(0.057, 0.003, 0.057), TRIM, frame * Basis(Vector3.UP, PI / 4))
+	# Die früher einzeln gesetzten Fransen verbrauchten einen Zufallswert pro Faden.
 	for i in 16:
-		var end := center + frame * Vector3(-0.61 + i * 0.082, 0, 1.34)
-		_stone(end, Vector3(0.042, 0.005, _rng.randf_range(0.08, 0.32)), BRASS, frame)
+		_rng.randf()
+	_model(HALLS, "Runner", center, frame)
 
 
 func _mine_track(room: Room) -> void:
@@ -536,26 +540,7 @@ func _grate(center: Vector3) -> void:
 
 
 func _inlay(origin: Vector2) -> void:
-	# Fehlende Stücke geben den Blick auf das Pflaster unter der Einlage frei.
-	for i in 64:
-		if i in [3, 4, 17, 25, 26, 27, 44, 49, 50, 59]:
-			continue
-		var angle := TAU * i / 64
-		var axis := Vector3(sin(angle), 0, cos(angle))
-		var tick := Vector3(origin.x, 0.002, origin.y) + axis * 2.21
-		var patina := BRASS.darkened(0.15 + 0.12 * sin(i * 3.47))
-		_box(tick - Vector3.UP * 0.003, Vector3(0.225, 0.003, 0.29), Color("3c352d"), angle)
-		for side: int in [-1, 1]:
-			var center := tick + axis * (side * 0.127)
-			_box(center, Vector3(0.217 + side * 0.013, 0.005, 0.023), patina, angle)
-		if i % 4 == 0:
-			_box(tick, Vector3(0.138, 0.008, 0.138), patina, angle + PI / 4)
-			_box(tick + Vector3.UP * 0.005, Vector3(0.084, 0.006, 0.084), IRON, angle + PI / 4)
-		else:
-			for j in 2:
-				var slant := 0.7 if j == 0 else -0.7
-				var p := tick + axis * (0.051 if j == 0 else -0.051)
-				_box(p, Vector3(0.018, 0.008, 0.133), patina, angle + slant)
+	_model(HALLS, "Inlay", Vector3(origin.x, 0, origin.y))
 
 
 # Flache Einlagen bleiben unter den Markierungen für Bewegung und Angriff.
@@ -749,7 +734,7 @@ func _portal(origin: Vector3, angle: float, tall: bool) -> void:
 		_box(strip, Vector3(0.045, 0.01, 1.85), BRASS, angle)
 	if tall:
 		if _depth == 0:
-			Architecture.new(self, origin, frame).arch(Vector3(0, 2.45, -0.18), 1.22, 0.34, 0.48)
+			Architecture.new(self, origin, frame).arch(Vector3(0, 2.45, -0.18), "PortalArch")
 		else:
 			_stone(origin + frame * Vector3(0, 2.69, -0.18), Vector3(3.12, 0.38, 0.77),
 				Color("a46a3c") if _depth == SALT else COPPER, frame)
@@ -958,9 +943,27 @@ func _stone(center: Vector3, size: Vector3, color: Color, basis: Basis) -> void:
 	_colors.append(color.srgb_to_linear())
 
 
+# Mehrere Modelle eines Typs teilen sich einen Zeichenaufruf. Bewegliche
+# Sichtblocker erhalten ihre eigene Gruppe mit demselben Ausblendwert.
+func _model(source: PackedScene, part: StringName, at: Vector3,
+		frame := Basis.IDENTITY, tint := Color.WHITE) -> void:
+	var mesh := Models.mesh(source, part)
+	if not _models.has(mesh):
+		_models[mesh] = Architecture.Parts.new()
+	_models[mesh].add(Transform3D(frame, at), tint)
+
+
+func _mount(parent: Node3D, material: ShaderMaterial) -> void:
+	for mesh in _models:
+		var set_of_parts := _models[mesh].build(parent, mesh, material)
+		set_of_parts.set_instance_shader_parameter("carved", true)
+	_models.clear()
+
+
 # Der Mobile-Renderer wählt Lichter pro MultiMesh. Lokale Gruppen ersparen
 # jedem Bodenstein die Lichtquellen am anderen Ende der Halle.
 func _static_batches() -> void:
+	_mount(self, _masonry)
 	var sections: Dictionary[Vector2i, Array] = {}
 	for i in _boxes.size():
 		var p := _boxes[i].origin

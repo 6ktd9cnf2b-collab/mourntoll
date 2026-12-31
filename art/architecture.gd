@@ -95,70 +95,27 @@ func _arcade(length: int) -> void:
 	var pattern := _rng.randi_range(0, 2)
 	for i in bays:
 		var center := Vector3(0.37 + (i + 0.5) * span, 0, 0)
-		arch(center + Vector3(0, 2.24, -0.215), span * 0.5 - 0.12, 0.24, 0.48)
+		arch(center + Vector3(0, 2.24, -0.215), "Arcade", (span * 0.5 - 0.12) / 1.5)
 		_niche(center, (pattern + i) % 3)
 
 
 func _column(x: float) -> void:
-	_block(Vector3(x, 0.46, -0.30), Vector3(0.72, 0.26, 0.72), STONE)
-	# Die Trommeln verjüngen sich bis zum Kapitell, darüber ein weit ausladender Kämpfer.
-	var foot := Vector3(x, 0.59, -0.24)
-	for step: Vector2 in [Vector2(0.08, 0.30), Vector2(0.07, 0.24), Vector2(0.52, 0.20),
-			Vector2(0.49, 0.19), Vector2(0.22, 0.18), Vector2(0.065, 0.22),
-			Vector2(0.08, 0.235), Vector2(0.065, 0.28), Vector2(0.06, 0.32)]:
-		var end := foot + Vector3.UP * step.x
-		_rod(foot, end, step.y, PALE if step.y > 0.2 else STONE)
-		foot = end
-	_block(Vector3(x, 2.29, -0.21), Vector3(0.73, 0.14, 0.67), PALE)
-	for side: int in [-1, 1]:
-		var curl := Vector3(x + side * 0.22, 2.14, -0.16)
-		_rod(curl, curl + Vector3.BACK * 0.24, 0.085, STONE)
-		_rod(curl, curl + Vector3.BACK * 0.26, 0.048, PALE)
+	_room._model(_room.HALLS, "ArcadeColumn", _wall * Vector3(x, 0, -0.24), _wall.basis)
 
 
-func arch(spring: Vector3, radius: float, thick: float, depth: float) -> void:
-	var count := 17 if radius > 1.0 else 9
-	var joint := PI / count
-	for i in count:
-		var angle := joint * (i + 0.5)
-		var normal := Vector3(cos(angle), sin(angle), 0)
-		var at := spring + normal * radius
-		var key := i * 2 + 1 == count
-		var tone := STONE.lightened(_rng.randf_range(0.0, 0.12))
-		_block(at, Vector3(thick * (1.42 if key else 1.0), radius * joint, depth), tone, angle)
-		var curve := at - normal * (thick * 0.44) + Vector3.BACK * (depth * 0.5)
-		_block(curve, Vector3(thick * 0.21, (radius - thick * 0.47) * joint, 0.065), PALE, angle)
+func arch(spring: Vector3, part: StringName, scale_xy := 1.0, scale_z := 1.0) -> void:
+	# Die Farbwahl der 17 Keilsteine ist jetzt im Modell enthalten.
+	# Die nachfolgenden Raumdetails behalten ihre Positionen beim selben Seed.
+	for i in 17:
+		_rng.randf()
+	var frame := Basis.from_scale(Vector3(scale_xy, scale_xy, scale_z))
+	_room._model(_room.HALLS, part, _wall * spring, _wall.basis * frame)
 
 
 func _niche(at: Vector3, pattern: int) -> void:
-	var rim := at + Vector3(0, 1.66, -0.305)
-	_block(rim - Vector3.UP * 0.52, Vector3(1.05, 1.16, 0.25), SHADE.darkened(0.62))
-	_rod(rim - Vector3.BACK * 0.13, rim + Vector3.BACK * 0.122, 0.51, SHADE.darkened(0.62))
-	arch(rim, 0.555, 0.13, 0.36)
-	for side: int in [-1, 1]:
-		_block(rim + Vector3(0.555 * side, -0.56, 0), Vector3(0.13, 1.12, 0.36), STONE)
-	_block(at + Vector3(0, 0.52, -0.2), Vector3(1.48, 0.16, 0.51), PALE)
-	# Eine vergitterte Grabkammer, ein Totenrelief oder der zerbrochene Verschluss.
-	if pattern == 0:
-		for i in range(-2, 3):
-			var foot := at + Vector3(i * 0.19, 0.59, -0.117)
-			_rod(foot, foot + Vector3.UP * (1.53 - i * i * 0.045), 0.024, STEEL)
-		for y: float in [0.83, 1.58]:
-			_block(at + Vector3(0, y, -0.106), Vector3(1.12, 0.05, 0.045), BRASS)
-	elif pattern == 1:
-		var head := at + Vector3(0, 1.76, -0.15)
-		_rod(head, head + Vector3.BACK * 0.09, 0.242, BRASS)
-		_rod(head - Vector3.UP * 0.16, head + Vector3.UP * 0.13, 0.136, PALE)
-		for i in range(-3, 4):
-			var foot := at + Vector3(i * 0.094, 0.6, -0.08)
-			_rod(foot, head + Vector3(i * 0.052, -0.21, 0.08), 0.07, STONE)
-		for side: int in [-1, 1]:
-			var elbow := at + Vector3(side * 0.245, 1.13, -0.045)
-			_rod(elbow, head + Vector3(side * 0.18, -0.23, 0.07), 0.084, PALE)
-			_rod(elbow, at + Vector3(side * 0.036, 1.39, 0.002), 0.056, PALE)
-	else:
-		_block(at + Vector3(-0.18, 1.15, -0.11), Vector3(0.42, 1.13, 0.18), STONE, -0.24)
-		_block(at + Vector3(0.19, 0.82, -0.085), Vector3(0.63, 0.31, 0.18), PALE, 0.29)
+	for i in 9:
+		_rng.randf()
+	_room._model(_room.HALLS, ["Grille", "Votive", "Seal"][pattern], _wall * at, _wall.basis)
 	for i in _rng.randi_range(2, 5):
 		var foot := at + Vector3(0.62 - i * 0.088, 0.6, 0.024)
 		var wick := foot + Vector3.UP * _rng.randf_range(0.07, 0.30)
@@ -203,12 +160,10 @@ func _support(x: float, span: float) -> void:
 		var post := top + Vector3.RIGHT * side * half
 		var angle := -side * _rng.randf_range(0.016, 0.06)
 		var foot := post - Vector3.UP.rotated(Vector3.BACK, angle) * height
-		_block(foot.lerp(post, 0.5), Vector3(0.31, height, 0.36), OAK.darkened(0.12), angle)
+		var turn := Basis(Vector3.BACK, angle) * Basis.from_scale(Vector3(1, height / 3, 1))
+		_room._model(_room.HALLS, "PitPost", _wall * foot, _wall.basis * turn)
 		var brace := post + Vector3(-side * 0.38, -0.46, 0.04)
 		_block(brace, Vector3(0.23, 1.23, 0.24), OAK, side * 0.79)
-		for p: Vector3 in [post, post.lerp(foot, 0.32), foot.lerp(post, 0.21)]:
-			_block(p, Vector3(0.37, 0.17, 0.42), IRON, angle)
-			_rod(p, p + Vector3.BACK * 0.23, 0.049, STEEL)
 		for i in 3:
 			var knot := post + Vector3((-0.57 + i * 0.062) * side, 0, 0)
 			_block(knot, Vector3(0.05, 0.38, 0.46), BRASS)

@@ -41,8 +41,10 @@ static func _fragments(f, origin: Vector2) -> void:
 	for i in 23:
 		var p := origin + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.86, 2.13)
 		var width := rng.randf_range(0.04, 0.19)
-		f._box(Vector3(p.x, 0.005, p.y), Vector3(width, 0.022, width * 0.65),
-			STONE.darkened(rng.randf_range(0.12, 0.64)), rng.randf() * PI)
+		var tint := STONE.darkened(rng.randf_range(0.12, 0.64))
+		var frame := Basis(Vector3.UP, rng.randf() * PI)
+		f._model(f.HALLS, "Rubble", Vector3(p.x, 0.005, p.y),
+			frame * Basis.from_scale(Vector3(width, 0.022, width * 0.65)), tint)
 
 
 static func _aisles(f, area: Rect2) -> void:
@@ -119,22 +121,12 @@ static func _pier(f, rect: Rect2, ruined: bool) -> MultiMeshInstance3D:
 	var rows := 0 if ruined else 8
 	f._box(base + Vector3.UP * 0.46, Vector3(1.33, 0.24, 1.33), PALE)
 	for i in rows:
-		var at := base + Vector3.UP * (0.86 + i * 0.56)
-		var tint := STONE.darkened(f._rng.randf_range(0.05, 0.26))
-		f._box(at, Vector3(0.98, 0.55, 0.98), tint)
-		for side in 4:
-			var frame := Basis(Vector3.UP, side * PI * 0.5)
-			var corner := at + frame * Vector3(0.45, 0, 0.45)
-			f._stone(corner, Vector3(0.27, 0.551, 0.27), STONE, frame * Basis(Vector3.UP, PI / 4))
-		if i % 3 == 0:
-			f._box(at - Vector3.UP * 0.22, Vector3(1.26, 0.085, 1.26), BRONZE if i else PALE)
+		f._rng.randf()
 	var cap := base + Vector3.UP * (0.58 + rows * 0.56)
 	if ruined:
 		Wellhead.new(f, base).ruin()
 	else:
-		for i in 4:
-			var width := 1.27 + i * 0.12
-			f._box(cap + Vector3.UP * (i * 0.15 + 0.075), Vector3(width, 0.146, width), STONE if i % 2 else PALE)
+		f._model(f.HALLS, "Pier", base)
 		_standard(f, cap, Basis(Vector3.UP, PI / 2 if p.x < p.y else 0))
 	var group: MultiMeshInstance3D = f._obstacle(rect)
 	f._obstacles.append(group)
@@ -176,16 +168,11 @@ static func _arcades(f, supports: Dictionary[Vector2, MultiMeshInstance3D]) -> v
 static func _lintel(f, origin: Vector3, frame: Basis, span: float) -> Vector3:
 	if f._depth == 0:
 		var radius := span * 0.5 - 0.23
-		Architecture.new(f, origin, frame).arch(Vector3.ZERO, radius, 0.63, 0.88)
+		Architecture.new(f, origin, frame).arch(Vector3.ZERO, "HighArch", radius / 3.2)
 		return origin + Vector3.UP * (radius - 0.26)
 	var beam := origin + Vector3.UP * 1.17
-	var material := Color("926340") if f._depth == 1 else IRON
-	f._stone(beam, Vector3(span, 0.39, 0.49), material, frame)
-	for side: int in [-1, 1]:
-		var brace := beam + frame * Vector3((span * 0.5 - 1.21) * side, -0.91, 0)
-		f._stone(brace, Vector3(0.28, 2.45, 0.27), material, frame * Basis(Vector3.BACK, side * 0.78))
-		for x: float in [0.24, span * 0.5 - 1.96]:
-			f._stone(beam + frame.x * side * x, Vector3(0.14, 0.47, 0.57), BRONZE, frame)
+	f._model(f.HALLS, "Crossbeam" if f._depth == 1 else "Girder", beam,
+		frame * Basis.from_scale(Vector3(span / 6, 1, 1)))
 	return beam
 
 
@@ -262,8 +249,8 @@ static func _gate(f, hall: Hall, is_exit: bool) -> void:
 	match f._depth:
 		0:
 			var arch := Architecture.new(f, spring, Basis.IDENTITY)
-			arch.arch(Vector3.ZERO, 1.24, 0.43, 0.76)
-			arch.arch(Vector3.BACK * 0.25, 1.02, 0.16, 0.42)
+			arch.arch(Vector3.ZERO, "GateArch")
+			arch.arch(Vector3.BACK * 0.25, "Arcade", 1.02 / 1.5, 0.42 / 0.48)
 		1: _pithead(f, spring)
 		2: _blast_door(f, spring)
 	# Dunkle Öffnung mit hochgezogenem Fallgatter und zwei Ketten.

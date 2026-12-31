@@ -6,7 +6,16 @@ const Loot = preload("res://game/loot.gd")
 const DT := 1.0 / 60.0
 
 
+class Probe extends "res://art/gait.gd":
+	var bends := 0
+
+	func _bend(f, i: int, ankle: Vector3, hips: Vector3) -> void:
+		bends += 1
+		super._bend(f, i, ankle, hips)
+
+
 func run(check: Callable) -> void:
+	_rest(check)
 	var tree: SceneTree = Engine.get_main_loop()
 	for kind: String in ["hero", "warden", "archer", "lancer", "stalker", "boss",
 			"skeleton_sword", "skeleton_axe", "skeleton_pike", "gnome", "troll", "vampire"]:
@@ -26,6 +35,25 @@ func run(check: Callable) -> void:
 		else:
 			_transfer(figure, kind, check)
 		figure.free()
+
+
+func _rest(check: Callable) -> void:
+	var hero := Figure.new(false)
+	var gait := Probe.new()
+	hero._gait = gait
+	hero.pose(DT, false, -1.0, -1.0, false)
+	var chest := hero._chest.transform
+	hero.pose(DT, false, -1.0, -1.0, false)
+	check.call(gait.bends == 2 and chest != hero._chest.transform,
+		"Die Atmung läuft weiter, ohne die ruhenden Knie erneut zu berechnen")
+	hero.equip("maul", "")
+	hero.pose(DT, false, -1.0, -1.0, false)
+	check.call(gait.bends == 4, "Ein Wechsel zum Zweihänder verbreitert sofort den Stand")
+	gait.reset()
+	hero.pose(DT, false, -1.0, -1.0, false)
+	hero.pose(DT, true, -1.0, -1.0, false)
+	check.call(gait.bends == 8, "Neustart und erster Schritt berechnen die Beine wieder")
+	hero.free()
 
 
 func _sole(foot: Node3D) -> PackedVector3Array:

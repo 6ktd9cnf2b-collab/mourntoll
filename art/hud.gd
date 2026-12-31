@@ -610,7 +610,7 @@ func _combat_tip(right: Vector2) -> void:
 	for foe in _game.enemies:
 		if foe.volley and foe.fighter.phase == Fighter.Phase.WINDUP:
 			_text(right, "Pfeilsalve", 18, GOLD)
-			_text(right + Vector2(0, 26), "Meide die markierten Bahnen.", 18, PAPER)
+			_text(right + Vector2(0, 26), "Weiche beiden Pfeilen seitlich aus.", 18, PAPER)
 			return
 	for foe in _game.enemies:
 		if foe.fighter.phase != Fighter.Phase.WINDUP:

@@ -24,16 +24,10 @@ const SKELETONS := ["skeleton_axe", "skeleton_sword", "skeleton_pike"]
 # lassen die Sicht auf den Pilger frei, die Hornschützen stehen dahinter.
 const HORDE := {
 	Vector2(-2.2, -3.65): "skeleton_sword",
-	Vector2(-5.3, -3.8): "skeleton_sword",
-	Vector2(-0.2, -3.35): "skeleton_sword",
-	Vector2(2.35, -0.75): "skeleton_sword",
 	Vector2(2.3, 3.35): "skeleton_sword",
 	Vector2(-7.2, -3.65): "skeleton_pike",
-	Vector2(1.95, -3.15): "skeleton_pike",
 	Vector2(2.65, 1.3): "skeleton_pike",
-	Vector2(1.85, 5.6): "skeleton_pike",
 	Vector2(-5.65, -6.1): "skeleton_axe",
-	Vector2(-2.45, -6.15): "skeleton_axe",
 	Vector2(0.9, -6.15): "skeleton_axe",
 }
 
@@ -115,7 +109,7 @@ func _setup_wave(formation: Array = []) -> void:
 	if not game.room.hall:
 		return
 	if game.horde:
-		game.reserve = 24
+		game.reserve = 12
 		return
 	match game.enemies[0].kind:
 		"gnome", "vampire": game.reserve = 30

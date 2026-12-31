@@ -46,15 +46,8 @@ static func draw(fx, event: Dictionary, t: float) -> void:
 				fx.stroke(pos, pos.lerp(start, 0.48), 0.029, Color(ICE, 0.65 * fade))
 		"drain":
 			for point: Vector3 in event.points:
-				var prev := point + Vector3.UP
-				for i in range(1, 13):
-					var u := i / 12.0
-					var p := point.lerp(at, u) + Vector3.UP * (1.0 + 0.55 * sin(PI * u))
-					p += Vector3.RIGHT * sin(PI * u) * sin(11 * u - 8 * t) * 0.25
-					fx.stroke(prev, p, 0.04, Color(RED, fade))
-					if absf(u - t) < 0.05:
-						fx._soft(p, fx.SIDE, fx.HIGH, 0.39, Color(RED, fade))
-					prev = p
+				var drop := point.lerp(at, t) + Vector3.UP * (1.0 + 0.55 * sin(PI * t))
+				fx._soft(drop, fx.SIDE, fx.HIGH, 0.39, Color(RED, fade))
 		"judgment":
 			var head: Vector3 = event.target + Vector3.UP * (0.46 + 2.85 * (1.0 - smoothstep(0.0, 0.23, t)))
 			fx.stroke(head, head + Vector3.UP * 2.1, 0.085, Color(GOLD, fade))

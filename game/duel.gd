@@ -778,11 +778,7 @@ func _physics_process(delta: float) -> void:
 		Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 		return
 	var before := game
-	var real_delta := delta
-	# Der gesamte Kampf einschließlich der Warnzeiten verlangsamt sich gemeinsam.
-	if not game.finished():
-		delta -= minf(delta, maxf(0.0, _shock - 0.13)) * 0.72
-	_shock = maxf(0.0, _shock - real_delta)
+	_shock = maxf(0.0, _shock - delta)
 	var hp := game.hero.hp
 	var selected := game.target_index
 	var swinging := game.hero.phase == Fighter.Phase.WINDUP
@@ -888,7 +884,7 @@ func _update_view(delta: float) -> void:
 				if _falls[i] > (0.12 if dissolve else 0.65):
 					_figures[i].hide()
 			if _figures[i].visible:
-				_pose(_figures[i], foe.fighter, foe.pos, foe.aim, delta)
+				_pose(_figures[i], foe.fighter, foe.pos, foe.aim, delta, foe.circling)
 				if foe.emergence > 0:
 					_figures[i].position.y -= _buried(foe)
 				elif foe.leap > 0:
@@ -926,7 +922,8 @@ func _update_view(delta: float) -> void:
 	Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if hand else Input.CURSOR_ARROW)
 
 
-func _pose(figure: Figure, actor: Fighter, point: Vector2, rival: Vector2, delta: float) -> void:
+func _pose(figure: Figure, actor: Fighter, point: Vector2, rival: Vector2, delta: float,
+		circling := false) -> void:
 	var previous := figure.position
 	figure.position = _world(point)
 	var direction := figure.position - previous
@@ -934,7 +931,7 @@ func _pose(figure: Figure, actor: Fighter, point: Vector2, rival: Vector2, delta
 	var distance := direction.length()
 	var preparing := actor.phase == Fighter.Phase.WINDUP
 	var defending := figure == hero and game.guarding
-	var repositioning := figure != hero and actor.phase == Fighter.Phase.RECOVERY and distance > 0.00001
+	var repositioning := figure != hero and (circling or actor.phase == Fighter.Phase.RECOVERY) and distance > 0.00001
 	var travel := direction
 	if figure == hero:
 		hero.sprint = game.dash.drive if actor.hp > 0 else 0.0
@@ -956,8 +953,7 @@ func _pose(figure: Figure, actor: Fighter, point: Vector2, rival: Vector2, delta
 		figure.deflection = move_toward(figure.deflection, 0.0, delta * 10.0)
 	# Der Konterschritt gehört zur Schlagpose. Ein zusätzlicher Laufschritt
 	# würde den Sprung abbrechen und am Kontakt den Blick seitwärts reißen.
-	if figure == hero and actor.follow_up and actor.phase != Fighter.Phase.IDLE \
-			and game.route.is_empty() and not game.dash.active():
+	if figure == hero and actor.counter and preparing:
 		distance = 0.0
 		direction = Vector3.ZERO
 	if preparing or defending:
@@ -1024,24 +1020,19 @@ func _update_marks() -> void:
 	volley.hide()
 	if descent and not descent.finished():
 		for foe in game.enemies:
-			if foe.fighter.phase == Fighter.Phase.WINDUP:
-				if foe.volley:
-					volley.show()
-					volley.update_area(foe.center, foe.radius, 0, true, foe.end,
-						foe.fighter.progress(), maxf(_world(foe.center).y, hero.position.y))
-				else:
-					active = foe
+			if foe.fighter.phase == Fighter.Phase.WINDUP and not foe.volley:
+				active = foe
 	if active and active != _warning:
 		sound.play(&"warn", active.pos)
 		if active.kind == "boss":
 			$Crypt.ring()
 			sound.strike(active.pos)
 	_warning = active
-	threat.visible = active != null
-	if active:
+	threat.visible = active != null and not active.line
+	if threat.visible:
 		var floor_y := maxf(_world(active.center).y, hero.position.y)
 		if active.kind == "moth":
 			volley.show()
 			volley.update_area(active.end, active.radius, 0, false, active.end, active.fighter.progress(), floor_y)
-		threat.update_area(active.center, active.radius, active.inner, active.line, active.end,
+		threat.update_area(active.center, active.radius, active.inner, false, active.center,
 			active.fighter.progress(), floor_y)

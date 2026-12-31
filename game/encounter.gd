@@ -11,6 +11,7 @@ const COUNTER_SPEED := HERO_SPEED * 1.65
 const ALERT_DISTANCE := 5.8
 const SPAWN_SPACING := 2.4
 const HORDE_SPACING := 1.1
+const CIRCLE_SPEED := 1.15
 const COUNTER_TIME := 0.65
 const DETOURS := [PI / 6, -PI / 6, PI / 3, -PI / 3]
 
@@ -319,15 +320,15 @@ func _counter_step(delta: float) -> Vector2:
 
 
 func _approach_target(step: float) -> void:
-	if hero.phase != Fighter.Phase.IDLE:
+	# Die Erholung begrenzt die Schlagfolge, der Weg zum nächsten Ziel ist schon frei.
+	if hero.phase == Fighter.Phase.WINDUP or (hero.phase == Fighter.Phase.RECOVERY and not holding):
 		return
-	if _can_hit():
-		hero.begin_attack()
+	if not _can_hit():
+		hero_pos = _follow(hero_pos, room.path(hero_pos, warden_pos), step)
+	elif hero.begin_attack():
 		combo = _sequence + 1 if holding and not hero.counter else 0
 		if combo > 0:
 			hero.follow_up = combo % 2 == 0
-	else:
-		hero_pos = _follow(hero_pos, room.path(hero_pos, warden_pos), step)
 
 
 func _prepare_enemies(delta: float) -> void:
@@ -350,6 +351,7 @@ func _prepare_enemies(delta: float) -> void:
 	for offset in enemies.size():
 		var index := (first + offset) % enemies.size()
 		var enemy := enemies[index]
+		enemy.circling = false
 		enemy.leap = maxf(0.0, enemy.leap - delta)
 		if enemy.emergence > 0.0:
 			enemy.emergence = maxf(0.0, enemy.emergence - delta)
@@ -377,6 +379,20 @@ func _prepare_enemies(delta: float) -> void:
 			can_attack = false
 			if horde:
 				_next_attacker = (index + 1) % enemies.size()
+		elif horde:
+			_circle(enemy, index, delta)
+
+
+func _circle(enemy: Enemy, index: int, delta: float) -> void:
+	# Während eine Wache zuschlägt, suchen die anderen seitlich Platz.
+	# Eine feste Seite pro Wache verhindert Pendeln bei blockiertem Weg.
+	var offset := enemy.pos - hero_pos
+	var side := 1.0 if index % 2 else -1.0
+	var angle := side * CIRCLE_SPEED * delta / maxf(offset.length(), HORDE_SPACING)
+	var next := hero_pos + offset.rotated(angle)
+	if _spaced(enemy, next) and room.can_step(enemy.pos, next) and room.clear(next, hero_pos):
+		enemy.pos = next
+		enemy.circling = true
 
 
 func _volley(lead: Enemy) -> void:
@@ -487,6 +503,8 @@ func _pursue(enemy: Enemy, delta: float) -> Vector2:
 		var next := enemy.pos + step.rotated(angle)
 		if _spaced(enemy, next) and room.walkable(next) and room.clear(enemy.pos, next):
 			return next
+	# Nach einem Ausweichschritt kann die alte Ecke hinter der Wache liegen.
+	enemy.waypoint = Vector2.INF
 	return enemy.pos
 
 

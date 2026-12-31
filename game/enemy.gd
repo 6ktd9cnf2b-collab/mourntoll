@@ -48,6 +48,7 @@ var pos: Vector2
 var emergence := 0.0
 var waypoint := Vector2.INF
 var flank := 0
+var circling := false
 var leap := 0.0
 var rushed := false
 var volley := false

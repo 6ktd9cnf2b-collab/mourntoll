@@ -197,7 +197,8 @@ Ist bereits ein Menü offen, schließt **Esc** zuerst dieses Menü.
    achte auf die Zielrichtung und weiche seitlich aus. Beim letzten Treffer
    [zerfällt das Skelett](docs/skelett.md#zerfall-beim-letzten-treffer).
    Seine Waffe bleibt bei den Knochen liegen. Besiege dann den Magier
-   und lies sein Buch. Weitere Beute erkennst du am Beutel.
+   und lies sein Buch. Weitere [Funde](docs/beute.md) erkennst du an
+   der Form. Eine Krone kennzeichnet seltene Stücke.
    Die Treppe führt in den Salzstollen zu Grubengnomen und einem Steintroll.
    In großen Hallen beim Grubengnom und beim Vampir rücken jeweils
    30 Begleiter nach. Achte bei Pfeilsalven auf beide Schützen.

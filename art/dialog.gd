@@ -107,6 +107,20 @@ static func frame(canvas: Control, bounds: Rect2) -> void:
 	seal(canvas, bounds.get_center() - Vector2(0, bounds.size.y * 0.5 - 9))
 
 
+static func cloth(canvas: Control, bounds: Rect2) -> void:
+	var a := bounds.position
+	var across := Vector2.RIGHT * bounds.size.x
+	var down := Vector2.DOWN * bounds.size.y
+	canvas.draw_polygon(PackedVector2Array([a, a + across, a + across + down, a + down]),
+		PackedColorArray([HEADER, BASE, HEADER, BASE]))
+	canvas.draw_rect(bounds, EDGE, false)
+	for i in 2:
+		var seam := a + down * i + Vector2.DOWN * (4 if i == 0 else -4)
+		canvas.draw_dashed_line(seam, seam + across, EDGE, 1, 6)
+		for edge in [seam + Vector2.RIGHT * 5, seam + across - Vector2.RIGHT * 5]:
+			_gem(canvas, edge, 4, GOLD)
+
+
 static func seal(canvas: Control, at: Vector2) -> void:
 	for side: int in [-1, 1]:
 		canvas.draw_line(at + Vector2(21 * side, 0), at + Vector2(80 * side, 0), GOLD)

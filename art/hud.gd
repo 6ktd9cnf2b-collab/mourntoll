@@ -71,6 +71,9 @@ var _journey: Journey
 var save_failed := false
 var _run: Descent
 var _targets := {}
+var _labels: Array[Callable] = []
+var _icons := preload("res://art/item_icon.gd").new(self)
+var _ground_space: Array[Rect2] = []
 var _enemy_bars: Array[Rect2] = []
 var _alerts: Array[Rect2] = []
 var _distant_enemies: Dictionary[int, Rect2] = {}
@@ -138,7 +141,7 @@ func _layout() -> void:
 	for button in [_bag, _skills, _sound, _pause]:
 		button.position = Vector2(left, size.y - 106)
 		left += button.size.x + 7
-	_wrath.position = Vector2(109, size.y - 186)
+	_wrath.position = Vector2(_calling.position.x - 261, size.y - 186)
 	var start := _calling.position + Vector2.RIGHT * _cast.size.x
 	for slot in _quick:
 		slot.position = start + Vector2.RIGHT * 6
@@ -264,7 +267,7 @@ func over_hud(cursor: Vector2) -> bool:
 		return true
 	if _wrath.visible and _wrath.get_rect().has_point(cursor):
 		return true
-	if cursor.y >= size.y - 230 and (cursor.x <= 350 or cursor.x >= size.x - 360):
+	if cursor.y >= size.y - 230 and (cursor.x <= _wrath.get_rect().end.x + 10 or cursor.x >= size.x - 360):
 		return true
 	if cursor.y >= size.y - 165 and absf(cursor.x - size.x * 0.5) <= 265:
 		return true
@@ -354,6 +357,7 @@ func _draw() -> void:
 		_outcome()
 		return
 	_targets.clear()
+	_ground_space.clear()
 	_enemy_bars.clear()
 	_alerts.clear()
 	_distant_enemies.clear()
@@ -365,6 +369,10 @@ func _draw() -> void:
 		if _run.guarded():
 			_enemy()
 		_landmarks()
+	# Erst alle Verbindungslinien zeichnen, dann die Namen darüber.
+	for label in _labels:
+		label.call()
+	_labels.clear()
 	var now := Time.get_ticks_msec()
 	if save_failed:
 		var x := size.x - 178 if _run and _run.current == Dungeon.CHAMBER and _run.completed else size.x * 0.5
@@ -632,6 +640,14 @@ func _landmarks() -> void:
 	var forward := _run.forward()
 	if not _run.completed:
 		_waves(_game.warden_pos if _run.current == Dungeon.CHAMBER else _run.threshold(forward))
+	if not _run.ground().is_empty():
+		_protect_warnings()
+	# Direkte Klicks auf die Modelle und auf die Beschriftung müssen
+	# dasselbe Ziel ergeben, auch wenn am Ausgang mehrere Funde liegen.
+	for item: Loot in _run.ground():
+		var body := _screen(_run.ground()[item], 0.25)
+		var height := 55.0 if item.rare else 33.0
+		_ground_space.append(Rect2(body - Vector2(22, height), Vector2(44, height + 22)))
 	for item: Loot in _run.ground():
 		if item.slot == Loot.BOOK:
 			_label(item, _run.ground()[item], item.title + "   ·   Lesen", Color("e2beff"))
@@ -641,7 +657,10 @@ func _landmarks() -> void:
 			bonus = "+%d Mana" % item.mana
 		elif item.healing:
 			bonus = "Heilt %d" % item.healing
-		_label(item, _run.ground()[item], item.title + "   " + bonus, MINT)
+		var quality := ""
+		if item.rare:
+			quality = "Einzelstück · " if Loot.TRAITS.get(item.affix, {}).has("base") else "Selten · "
+		_label(item, _run.ground()[item], quality + item.title + " · " + bonus, GOLD if item.rare else MINT)
 	if _run.channel and _run.channel.ready:
 		_label(_run.channel, Descent.Channel.LEVER, "Zughebel  [E]", GOLD)
 	if _run.current == Dungeon.CACHE and _run.plan.story and not _run.plan.story.solved():
@@ -667,6 +686,19 @@ func _landmarks() -> void:
 			_label(index, _run.threshold(index), text, GOLD if index == forward else PAPER)
 
 
+func _protect_warnings() -> void:
+	# Die orthogonale Kamera halbiert die Tiefe der Bodenfläche.
+	# Diese Flächen bleiben begehbar, nur Etiketten weichen aus.
+	for foe in _game.enemies:
+		if foe.fighter.phase != Fighter.Phase.WINDUP:
+			continue
+		var radius := foe.radius * size.y / _camera.size
+		var edge := Vector2(radius, radius * 0.5) + Vector2.ONE * 9
+		var start := _screen(foe.center)
+		var end := _screen(foe.end) if foe.line else start
+		_ground_space.append(Rect2(start.min(end) - edge, (end - start).abs() + edge * 2))
+
+
 func _map_has_note() -> bool:
 	return _run and (_run.warded or (_run.plan.mill and not _run.plan.mill.bank.is_empty()))
 
@@ -676,6 +708,10 @@ func _label(key: Variant, point: Vector2, caption: String, color: Color) -> void
 	var distant := _offscreen(foot) or (_map_has_note() and foot.y < 181 and foot.x > size.x - 267)
 	var w := ThemeDB.fallback_font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
 	w += 68 if distant else 40
+	var icon_width := 0
+	if key is Loot and key.slot != Loot.BOOK:
+		icon_width = 56 if key.rare else 30
+		w += icon_width
 	var anchor := foot
 	if _run and _run.current == Dungeon.CACHE and _run.plan.story:
 		# Fund und erster Spiegel unterhalb der Licht- und Wasserwege beschriften.
@@ -705,11 +741,21 @@ func _label(key: Variant, point: Vector2, caption: String, color: Color) -> void
 	if not distant:
 		draw_line(rect.get_center(), pin, Color(color, 0.65), 1.5, true)
 		_diamond(pin, 5, color)
+	_labels.append(_label_body.bind(rect, caption, color, foot, distant, key if icon_width else null, icon_width))
+
+
+func _label_body(rect: Rect2, caption: String, color: Color, foot: Vector2, distant: bool,
+		item: Loot, icon_width: int) -> void:
 	draw_rect(rect, INK)
 	draw_rect(rect, color, false, 2 if rect.has_point(get_local_mouse_position()) else 1)
 	if distant:
 		_arrow(rect, foot, color)
-	_text(rect.get_center() + Vector2.DOWN * 6, caption, 17, color)
+	if icon_width:
+		var icon := Vector2(rect.position.x + (49 if distant else 30), rect.get_center().y)
+		_icons.draw(item.symbol, icon, 30)
+		if item.rare:
+			_icons.crown(icon + Vector2.RIGHT * 27)
+	_text(rect.get_center() + Vector2(icon_width * 0.5, 6), caption, 17, color)
 
 
 func _offscreen(point: Vector2) -> bool:
@@ -729,7 +775,7 @@ func _arrow(rect: Rect2, point: Vector2, color: Color) -> void:
 
 func _notice_height() -> float:
 	# Lange Meldungen stehen oberhalb von Glockenzorn und Parade.
-	return 211 if _message_width > size.x - 762 else 142
+	return 211 if _message_width > minf(size.x - 762, 550) else 142
 
 
 func _playfield_bottom() -> float:
@@ -743,35 +789,46 @@ func _label_rect(foot: Vector2, width: float) -> Rect2:
 	var player := Rect2(_screen(_game.hero_pos) - Vector2(48, 128), Vector2(96, 142))
 	var x := clampf(foot.x - width * 0.5, 12, size.x - width - 12)
 	var bottom := _playfield_bottom()
-	var top := 146 if _run else 125
-	if _run and _run.channel and x < 300:
-		top = 174
-	if _map_has_note() and x + width > size.x - 267:
-		top = 184
-	var y := clampf(foot.y - (96 if _run else 165), top, bottom - 38)
 	var fallback := Rect2()
-	# Zuerst über dem Ziel, dann in benachbarten Zeilen. Die Figur und
-	# bereits platzierte Namen bleiben frei, auch bei mehreren abgelegten Funden.
-	for i in 28:
-		var row := ceili(i * 0.5) * (-1 if i % 2 else 1)
-		var rect := Rect2(Vector2(x, y + row * 44).round(), Vector2(width, 38))
-		if rect.position.y < top or rect.end.y > bottom or rect.intersects(player):
+	# Erst über dem Fund suchen. Bei belegter Spalte seitlich ausweichen,
+	# damit auch im flachen Fenster die Tür eine eigene Klickfläche behält.
+	for column in [x, x - width - 8, x + width + 8, 12.0, size.x - width - 12]:
+		if column < 12 or column + width > size.x - 12:
 			continue
-		if _enemy_bars.any(func(r: Rect2): return r.intersects(rect)):
-			continue
-		if _alerts.any(func(r: Rect2): return r.intersects(rect)):
-			continue
-		# Bei voller Spalte lieber zwei Fundnamen überlagern als die Angriffswarnung.
-		if not fallback.has_area():
-			fallback = rect
-		if not _targets.values().any(func(r: Rect2): return r.grow(3).intersects(rect)):
-			return rect
-	return fallback if fallback.has_area() else Rect2(Vector2(x, y), Vector2(width, 38))
-
+		var top := 146 if _run else 125
+		if _run and _run.channel and column < 300:
+			top = 174
+		if _map_has_note() and column + width > size.x - 267:
+			top = 184
+		var y := clampf(foot.y - (96 if _run else 165), top, bottom - 38)
+		for i in 28:
+			var row := ceili(i * 0.5) * (-1 if i % 2 else 1)
+			var rect := Rect2(Vector2(column, y + row * 44).round(), Vector2(width, 38))
+			if rect.position.y < top or rect.end.y > bottom or rect.intersects(player):
+				continue
+			if rect.end.y >= size.y - 230 and (rect.end.x > size.x - 360 or rect.position.x < _wrath.get_rect().end.x + 10):
+				continue
+			if _enemy_bars.any(func(r: Rect2): return r.intersects(rect)):
+				continue
+			if _alerts.any(func(r: Rect2): return r.intersects(rect)):
+				continue
+			if _ground_space.any(func(r: Rect2): return r.intersects(rect)):
+				continue
+			if not fallback.has_area():
+				fallback = rect
+			if not _targets.values().any(func(r: Rect2): return r.grow(3).intersects(rect)):
+				return rect
+	return fallback if fallback.has_area() else Rect2(Vector2(x, 146), Vector2(width, 38))
 
 
 func _player() -> void:
-	var p := Vector2(64, size.y - 62)
+	var p := Vector2(_calling.position.x - 306, size.y - 62)
+	var combat := _run != null and _run.guarded() and not _run.finished()
+	var top := 145 if combat else 118
+	Dialog.cloth(self, Rect2(p.x - 52, size.y - top, 343, top - 4))
+	if combat:
+		var energy := _journey.skills.energy / Skills.MAX_ENERGY
+		_meter(p + Vector2(160, -52), 230, 5, energy, GOLD)
 	_diamond(p, 40, INK)
 	_diamond(p, 35, GOLD)
 	_diamond(p, 33, INK)
@@ -825,7 +882,7 @@ func _player() -> void:
 	_text(bar + Vector2(0, 65), "%d Schaden   ·   %s" % [_game.hero.damage, action], 16, GOLD)
 	var right := Vector2(size.x - 183, size.y - 110)
 	if _run and _run.guarded():
-		_skill_status(bar + Vector2(0, -39))
+		_skill_status(bar + Vector2(0, -44))
 	if not _run:
 		_text(right, "Klicke zum Laufen auf den Boden", 17, PAPER)
 		_text(right + Vector2(0, 26), "oder wähle ein Ziel.", 17, PAPER)
@@ -873,9 +930,13 @@ func _skill_status(at: Vector2) -> void:
 	var skill := _journey.skills
 	var state := skill.readiness(_game)
 	var hint := _action_status(_cast, "Q", skill.active, state)
-	if skill.secondary:
-		_action_status(_second, "W", skill.secondary, skill.readiness(_game, true))
 	var ink := MINT if state == State.READY else GOLD
+	if skill.secondary:
+		var second := skill.readiness(_game, true)
+		_action_status(_second, "W", skill.secondary, second)
+		if second == State.READY and state != State.READY:
+			hint = "W bereit"
+			ink = MINT
 	if skill.mark_time() > 0:
 		var next: String = Skills.SPECIALIZATIONS[skill.specialization].next
 		var key := "Q" if skill.active == next else ("W" if skill.secondary == next else "")
@@ -887,8 +948,9 @@ func _skill_status(at: Vector2) -> void:
 func _action_status(button: ActionButton, key: String, id: String, state: State) -> String:
 	var skill := _journey.skills
 	var cost: int = Skills.ACTIONS[id].cost
-	var fill := minf(1.0 - skill.cooldown / Skills.WAIT, skill.energy / cost)
+	var fill := 1.0 - skill.cooldown / Skills.WAIT if state == State.COOLDOWN else minf(1.0, skill.energy / cost)
 	var ready := state == State.READY
+	button.skill_id = id
 	button.charge(1.0 if ready else fill, ready)
 	var hint := "Bereit"
 	match state:
@@ -905,13 +967,24 @@ func _action_status(button: ActionButton, key: String, id: String, state: State)
 		State.WINDUP: hint = "Warte auf Ausholen"
 		State.RECOVERY: hint = "Warte auf Erholung"
 		State.FULL: hint = "Leben voll"
-	var detail := Skills.details(id)
+	var detail := "%d Kraft · %s" % [cost, hint.trim_prefix("Warte auf ")]
 	if ready and skill.mark_time() > 0:
 		detail = "%d Kraft · Jetzt!" % cost
-	elif not ready and _second.visible:
-		detail = "%d · %s" % [cost, hint.trim_prefix("Warte auf ")]
+	elif state == State.COOLDOWN:
+		detail = "%d Kraft · %s" % [cost, hint.trim_prefix("Noch ")]
+	elif state == State.ENERGY:
+		detail = "Kraft · " + hint
+	elif state == State.RANGE:
+		detail = "%d Kraft · Näher" % cost
+	elif state == State.COVER:
+		detail = "%d Kraft · Deckung" % cost
 	button.text = "[%s]  %s\n%s" % [key, Skills.NAMES[id], detail]
-	button.tooltip_text = "%s · %s\n%s\n%s" % [Skills.NAMES[id], Skills.details(id), Skills.effect(id), hint]
+	var lines := PackedStringArray([Skills.NAMES[id] + " · " + Skills.details(id), Skills.effect(id)])
+	var weapon: Loot = _journey.inventory.equipped.get(Loot.WEAPON)
+	if weapon and Loot.TRAITS.get(_game.hero.weapon_affix, {}).get("skill", "") == id:
+		lines.append(weapon.effect())
+	lines.append(hint + " · Klick oder " + key + " · Übersicht [K]")
+	button.tooltip_text = "\n".join(lines)
 	button.accessibility_name = key + " · " + button.tooltip_text
 	return hint
 

@@ -16,6 +16,7 @@ var _allow_drop := true
 var _selected: Loot
 var _preview: Inventory
 var _notice := ""
+var _tradeoff := ""
 var _equip: Button
 var _drop: Button
 
@@ -83,6 +84,13 @@ func _select(item: Loot, notice := "") -> void:
 	_notice = notice
 	_equip.visible = item != null
 	_equip.disabled = _preview == null
+	_tradeoff = ""
+	if item and item.slot == Loot.WEAPON:
+		var after := _preview if _preview else _weapon_values(item if _pack.bag.has(item) else null)
+		_tradeoff = _weapon_changes(after)
+	_equip.accessibility_description = _tradeoff
+	if item and not _preview and item.slot != Loot.CONSUMABLE:
+		_equip.accessibility_description += " Im Rucksack fehlt Platz."
 	_drop.visible = item != null and _allow_drop
 	_equip.text = "Anlegen" if _pack.bag.has(item) else "Ablegen"
 	if item and item.slot == Loot.CONSUMABLE:
@@ -93,6 +101,17 @@ func _select(item: Loot, notice := "") -> void:
 	queue_redraw()
 
 
+func _weapon_changes(after: Inventory) -> String:
+	var changes := PackedStringArray()
+	if after.damage() != _pack.damage():
+		changes.append("mehr Schaden" if after.damage() > _pack.damage() else "weniger Schaden")
+	if not is_equal_approx(after.reach(), _pack.reach()):
+		changes.append("längere Reichweite" if after.reach() > _pack.reach() else "kürzere Reichweite")
+	if not is_equal_approx(after.attack_time(), _pack.attack_time()):
+		changes.append("schneller" if after.attack_time() < _pack.attack_time() else "langsamer")
+	return " · ".join(changes)
+
+
 func _describe_items() -> void:
 	for row in Inventory.GRID.y:
 		for col in Inventory.GRID.x:
@@ -101,6 +120,7 @@ func _describe_items() -> void:
 			var label := item.description() if item else "Frei"
 			button.accessibility_name = "%s, Spalte %d, Reihe %d" % [label, col + 1, row + 1]
 			button.tooltip_text = item.description() if item else ""
+			button.accessibility_description = _equip.accessibility_description if item and item == _selected else ""
 	for slot in SLOTS:
 		var item: Loot = _pack.equipped.get(slot)
 		var label := "Grundwaffe" if slot == Loot.WEAPON else "Frei"
@@ -267,7 +287,7 @@ func _frame(area: Rect2, item: Loot) -> void:
 	draw_rect(area, Color("18413e") if active else Color("17242a"))
 	draw_rect(area, MINT if active else EDGE, false, 3 if active else 1)
 	if item and item.rare:
-		_text(area.position.x + 7, area.position.y + 21, "◆", 16, GOLD)
+		_icons.crown(area.position + Vector2(15, 15))
 	if item and _pack.quick_key(item):
 		var at := area.end - Vector2(23, 23)
 		draw_rect(Rect2(at, Vector2(21, 21)), BASE)
@@ -328,6 +348,9 @@ func _draw_details() -> void:
 		comparison = "Ersetzt " + worn.description() if worn else SLOTS[_selected.slot] + "  ·  Platz frei"
 	_text(578, 247, comparison, 18, MUTED)
 	var action := "Beim Anlegen" if in_bag else "Beim Ablegen"
+	cloth(self, Rect2(565, 260, 451, 243))
+	if _tradeoff:
+		_text(578, 588, _tradeoff, 16, PAPER)
 	if _selected.slot == Loot.WEAPON:
 		_effects(462, _selected if in_bag else null)
 	_text(578, 642, "Schnellauswahl belegen   [2]   [3]   [4]", 17, GOLD)
@@ -335,7 +358,7 @@ func _draw_details() -> void:
 		if _selected.slot == Loot.WEAPON:
 			_comparison(287, action, _weapon_values(_selected if in_bag else null), Loot.WEAPON)
 		_text(578, 432, "Im Rucksack fehlt Platz.", 23, GOLD, _serif)
-		_text(578, 606, "Schaffe zusammenhängende freie Felder.", 18, PAPER)
+		_text(578, 615, "Schaffe zusammenhängende freie Felder.", 18, PAPER)
 		return
 	var y := _comparison(287, action, _preview, _selected.slot)
 	if _selected.slot == Loot.ARMOR:
@@ -345,8 +368,7 @@ func _draw_details() -> void:
 	if _notice:
 		_text(578, 615, _notice, 17, Color("ffbf76"))
 	elif in_bag:
-		_text(578, 593, "Doppelklick zum Anlegen.", 17, MUTED)
-		_text(578, 616, "Zum Verschieben ein freies Feld anklicken.", 17, MUTED)
+		_text(578, 616, "Doppelklick legt an. Zum Verschieben Feld wählen.", 17, MUTED)
 	elif _selected.life > 0:
 		_text(578, 615, "Vor dem nächsten Kampf füllt sich dein Leben.", 17, MUTED)
 	else:

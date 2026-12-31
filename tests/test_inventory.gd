@@ -11,6 +11,7 @@ func run(check: Callable) -> void:
 	_test_full_bag(check)
 	_test_stats(check)
 	_test_weapons(check)
+	_test_ground_shapes(check)
 	_test_panel(check)
 	_test_double_click(check)
 	_test_visible_swap(check)
@@ -181,6 +182,9 @@ func _test_visible_swap(check: Callable) -> void:
 	for i in 12:
 		pack.pickup(Loot.make("bronze"))
 	_click(panel.get_node("Cell00"))
+	var compare: String = panel.get_node("Equip").accessibility_description
+	check.call(compare.contains("kürzer") and compare.contains("schneller") and compare.contains("Platz"),
+		"Auch bei voller Tasche sind Vor- und Nachteil der kürzeren Klinge benannt")
 	_click(panel.get_node("Cell00"), true)
 	check.call(panel.get_node("Equip").disabled and pack.equipped[Loot.WEAPON] == pike
 		and duel.hero._weapon.get_instance_id() == lance, "Doppelklick respektiert das volle Raster")
@@ -212,3 +216,12 @@ func _click(button: Button, double_click := false) -> void:
 	window.push_input(event)
 	event.pressed = false
 	window.push_input(event)
+
+
+func _test_ground_shapes(check: Callable) -> void:
+	var pouch := preload("res://art/pouch.gd")
+	for item in [Loot.make("maul", "verdict"), Loot.make("plate"), Loot.make("tonic"), Loot.make("mana")]:
+		var form := pouch.new(item)
+		check.call(form.has_node(item.slot) and form.has_node("Crown") == item.rare,
+			"Fund mit eigener Silhouette und Krone nur bei seltenen Funden · " + item.title)
+		form.free()

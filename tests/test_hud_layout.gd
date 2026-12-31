@@ -89,6 +89,7 @@ func run(check: Callable) -> void:
 	await _distant_pair(hud, trip.run.game, viewport, camera, check)
 	await _player_space(hud, trip.run.game, viewport, camera, check)
 	await _reward(hud, viewport, camera, check)
+	await _near_door(hud, viewport, camera, check)
 	await _readiness(hud, viewport, camera, check)
 	hud.defeat()
 	check.call(hud.get_node("Restart").has_focus() and (not pause or not pause.visible),
@@ -360,12 +361,26 @@ func _readiness(hud: Probe, viewport: SubViewport, camera: Camera3D, check: Call
 	game.warden_pos = Vector2(2.2, 1)
 	skill.energy = 34.99
 	await _status(hud, viewport, check, "34 Kraft   ·   1 fehlt")
+	var first: Button = hud.get_node("Cast")
+	var second: Button = hud.get_node("CastSecond")
+	check.call(first.get("skill_id") == "smash" and second.get("skill_id") == "banish"
+		and first.text.contains("Kraft") and first.text.contains("fehlt"),
+		"Beide Zeichen sind belegt. Fehlende Kraft ist ausgeschrieben.")
+	var blade := Loot.make("bronze", "resolve")
+	trip.inventory.pickup(blade)
+	trip.inventory.equip(blade)
+	trip.inventory.apply_to(game.hero)
 	skill.energy = 35
 	await _status(hud, viewport, check, "35 Kraft   ·   Bereit")
 	check.call(game.warden.hp == game.warden.max_hp and skill.energy == 35 and skill.cooldown == 0,
 		"Die Vorschau verändert weder die Figur noch ihr Ziel")
 	skill.cooldown = 0.02
 	await _status(hud, viewport, check, "35 Kraft   ·   Noch 0,1 s")
+	for button: Button in [first, second]:
+		check.call(button.text.contains("0,1 s") and button.accessibility_name.contains("Kraft")
+			and button.tooltip_text.contains("[K]"), "Wartezeit und Bedienhilfe auf " + button.name)
+	check.call(second.tooltip_text.contains(blade.effect()) and not first.tooltip_text.contains(blade.effect()),
+		"Nur Bannschlag nennt die passende Waffeneigenschaft")
 	skill.advance(0.02)
 	skill.select("judgment")
 	await _status(hud, viewport, check, "35 Kraft   ·   30 fehlen")
@@ -373,11 +388,22 @@ func _readiness(hud: Probe, viewport: SubViewport, camera: Camera3D, check: Call
 	await _status(hud, viewport, check, "100 Kraft   ·   Warte auf Erholung")
 	skill.select("banish")
 	await _status(hud, viewport, check, "100 Kraft   ·   Warte auf Ausholen")
+	check.call(first.get("skill_id") == "banish" and second.get("skill_id") == "judgment"
+		and first.accessibility_name.contains(blade.effect()), "Symbol und Eigenschaft wechseln beim Tausch mit")
 	skill.select("mend")
 	await _status(hud, viewport, check, "100 Kraft   ·   Leben voll")
 	game.hero.take_damage(5)
 	await _status(hud, viewport, check, "100 Kraft   ·   Bereit")
 	check.call(skill.use(game).is_empty() and game.hero.hp == game.hero.max_hp, "Angezeigte Heilung gelingt")
+	for id in skill.ACTIONS:
+		var frame := hud.get_node("Cast")
+		for state in skill.State.values():
+			hud._action_status(frame, "Q", id, state)
+			var font: Font = frame.get_theme_font("font")
+			var style: StyleBox = frame.get_theme_stylebox("normal")
+			var width := font.get_multiline_string_size(frame.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+				frame.get_theme_font_size("font_size")).x + style.get_minimum_size().x
+			check.call(width <= 200, "%s mit Zeichen und Hinweis passt vor das Inventar · %s" % [id, frame.text])
 
 
 func _status(hud: Probe, viewport: SubViewport, check: Callable, caption: String) -> void:
@@ -433,3 +459,38 @@ func _layout(hud: Probe, extent: Vector2, message: String, check: Callable) -> v
 		var label := hud._label_rect(foot, 280)
 		check.call(not notice.intersects(label),
 			"Auch vorne bleiben Fundnamen neben der Meldung lesbar")
+
+
+func _near_door(hud: Probe, viewport: SubViewport, camera: Camera3D, check: Callable) -> void:
+	var trip := Journey.new(1873)
+	trip.depart()
+	var run := trip.run
+	run.restore(Dungeon.ENTRY, [Dungeon.ENTRY], false, 100)
+	var door := run.forward()
+	var point := run.threshold(door)
+	var items := [Loot.make("maul", "verdict"), Loot.make("plate"), Loot.make("tonic")]
+	for i in items.size():
+		run.ground()[items[i]] = point + Vector2(0, i - 1)
+	for extent in [Vector2i(1422, 800), Vector2i(1280, 1920), Vector2i(1280, 800)]:
+		viewport.size = extent
+		hud.size = extent
+		camera.size = maxf(11.6, 18.56 / hud.size.aspect())
+		var focus := Vector3(point.x, 0, point.y)
+		camera.look_at_from_position(focus + Duel.VAULT_OFFSET, focus)
+		hud.reset(trip, run.game, camera)
+		hud.lines.clear()
+		hud.queue_redraw()
+		await hud.get_tree().process_frame
+		await hud.get_tree().process_frame
+		check.call(hud.lines.keys().any(func(line: String): return line.contains("Selten") and line.contains(items[0].title)),
+			"Seltene Waffe ist am Boden ausgeschrieben")
+		var used: Array[Rect2] = []
+		for key in items + [door]:
+			var box: Rect2 = hud._targets[key]
+			check.call(hud.get_rect().encloses(box) and not used.any(func(other): return other.intersects(box))
+				and hud.target_at(box.get_center()) == key, "Drei Funde und Durchgang getrennt bei %s" % extent)
+			for item in items:
+				var body := hud._screen(run.ground()[item], 0.25)
+				check.call(not box.grow(19).has_point(body), "Kein Fund oder Türschild verdeckt das Modell")
+			used.append(box)
+	camera.look_at_from_position(Duel.VAULT_OFFSET + Vector3.UP * 0.5, Vector3.UP * 0.5)

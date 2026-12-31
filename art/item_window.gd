@@ -102,7 +102,12 @@ func _row(y: int, label: String, current: float, after: float,
 		var change := after - current
 		var delta := "%+d" % change if unit.is_empty() else (("%+.4f" if fine else "%+.2f") % change).replace(".", ",")
 		var improved := change < 0 if lower_is_better else change > 0
-		_text(930, y, delta, height, MINT if improved else Color("ffae91"))
+		var ink := MINT if improved else Color("ffae91")
+		var at := Vector2(728, y - 6)
+		var up := Vector2.UP * (7 if improved else -7)
+		var side := Vector2.RIGHT * 6
+		draw_colored_polygon(PackedVector2Array([at + up, at - up * 0.6 - side, at - up * 0.6 + side]), ink)
+		_text(930, y, delta, height, ink)
 
 
 func _icon(p: Vector2, item: Loot, height: float) -> void:

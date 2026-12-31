@@ -5,6 +5,7 @@ signal closed
 
 const Skills = preload("res://game/skills.gd")
 const Journey = preload("res://game/journey.gd")
+const Loot = preload("res://game/loot.gd")
 const FRAME := Vector2(1080, 682)
 
 var _skills: Skills
@@ -56,12 +57,15 @@ func _layout() -> void:
 	queue_redraw()
 
 
-func open(skills: Skills, trip: Journey = null) -> void:
+func open(skills: Skills, trip: Journey = null, second := false) -> void:
 	_skills = skills
 	_trip = trip
 	_present()
 	_refresh()
-	_choices[skills.active].grab_focus()
+	if second and skills.secondary:
+		_seconds[skills.secondary].grab_focus()
+	else:
+		_choices[skills.active].grab_focus()
 
 
 func open_book(selected := "") -> void:
@@ -151,7 +155,12 @@ func _draw() -> void:
 	for id in _choices:
 		if _choices[id].visible:
 			_draw_skill(id)
-	_text(44, 646, "%d Kraft pro Sekunde   ·   Gemeinsame Wartezeit %d s" % [Skills.REGEN, Skills.WAIT], 17, MUTED)
+	var note := "%d Kraft pro Sekunde   ·   Gemeinsame Wartezeit %d s" % [Skills.REGEN, Skills.WAIT]
+	if _trip:
+		var weapon: Loot = _trip.inventory.equipped.get(Loot.WEAPON)
+		if weapon and weapon.effect():
+			note = weapon.title + " · " + weapon.effect()
+	_text(44, 646, note, 17, MUTED)
 	var path := _skills.specialization
 	_text(650, 646, "Spezialisierung   ·   " + (Skills.SPECIALIZATIONS[path].name if path else "Keine"), 17, MINT)
 

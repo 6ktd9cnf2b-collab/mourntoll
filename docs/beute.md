@@ -1,7 +1,19 @@
 # Funde und Handel
 
-Ein Klick auf einen Fund öffnet nach der Aufnahme die Vorschau. Ein
-**Doppelklick** auf ein beliebiges Feld der Waffe oder Rüstung im Rucksack
+Am Boden erkennst du Waffen an Klinge, Axt, Hammer oder Spieß,
+Rüstungen am Brustschutz und Heilmittel an der Flasche mit Kreuz.
+Eine Raute auf der Flasche steht für Mana. Über seltenen Funden und
+Einzelstücken schwebt eine Krone. Du findest sie beim Namen am Boden
+und im Inventar wieder.
+
+Klicke auf den Fund oder seinen Namen. Nach der Aufnahme öffnet sich die
+Vorschau. Die Dreiecke zeigen nach oben für einen Vorteil und nach unten
+für einen Nachteil. Ein kürzerer Schlagabstand ist zum Beispiel ein
+Vorteil. Unter dem Vergleich steht in Worten, wie sich Schaden,
+Reichweite und Tempo der Waffe ändern. Auch bei vollem Rucksack siehst
+du vorab, welche Waffeneigenschaft du gewinnen oder verlieren würdest.
+
+Ein **Doppelklick** auf ein beliebiges Feld der Waffe oder Rüstung im Rucksack
 tauscht sie mit der bisherigen Ausrüstung. Mit **Anlegen** geht das auch
 per Tastatur. **Ablegen** bringt den Gegenstand
 zurück in den Rucksack. Mit **Auf den Boden** lässt du ihn im Gewölbe

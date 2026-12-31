@@ -3,6 +3,7 @@ extends Button
 const Dialog = preload("res://art/dialog.gd")
 const GOLD := Dialog.GOLD
 
+var skill_id := ""
 var _fill := 0.0
 var _ready_to_cast := false
 
@@ -15,7 +16,7 @@ func configure() -> void:
 	# Beschriftung für Tastaturbedienung und Vorlesefunktionen stehen.
 	for state in ["normal", "hover", "pressed", "disabled"]:
 		var panel := get_theme_stylebox(state)
-		panel.content_margin_left = 28
+		panel.content_margin_left = 47 if name in [&"Cast", &"CastSecond"] else 28
 		panel.content_margin_right = 4
 	if name in [&"Bag", &"Skills", &"Pause", &"Sound"]:
 		add_theme_font_size_override("font_size", 16)
@@ -67,14 +68,55 @@ func _draw() -> void:
 				Vector2(4, -4), Vector2(5, 1), Vector2(8, 5), Vector2(-8, 5)])
 			draw_circle(Vector2(0, 8), 1.8, Dialog.MINT)
 		&"Cast", &"CastSecond":
+			draw_set_transform(Vector2(24, size.y * 0.5))
 			var tint := Dialog.MINT if _ready_to_cast else GOLD
-			draw_arc(Vector2.ZERO, 9, -PI / 2, TAU - PI / 2, 36, Dialog.EDGE, 2.0, true)
+			draw_circle(Vector2.ZERO, 19, Dialog.BASE)
+			draw_arc(Vector2.ZERO, 17, -PI / 2, TAU - PI / 2, 36, Dialog.EDGE, 2.5, true)
 			if _fill > 0.0:
-				draw_arc(Vector2.ZERO, 9, -PI / 2, TAU * _fill - PI / 2, 36, tint, 2.0, true)
+				draw_arc(Vector2.ZERO, 17, -PI / 2, TAU * _fill - PI / 2, 36, tint, 2.5, true)
+			_emblem()
 			if _ready_to_cast:
-				_line([Vector2(-4, 0), Vector2(-1, 3), Vector2(5, -3)])
-			else:
-				draw_circle(Vector2.ZERO, 2.0, tint)
+				draw_circle(Vector2(13, 11), 8, Dialog.BASE)
+				draw_polyline(PackedVector2Array([Vector2(8, 11), Vector2(12, 15), Vector2(19, 7)]),
+					Dialog.MINT, 3.0, true)
+
+
+func _emblem() -> void:
+	match skill_id:
+		"smash":
+			for x in [-9, -2, 5]:
+				_line([Vector2(x, -7), Vector2(x + 5, 0), Vector2(x, 7)])
+		"banish":
+			for signum in [-1, 1]:
+				var ray := Vector2(8, signum * 8)
+				draw_line(-ray, ray, GOLD, 3.0, true)
+			draw_circle(Vector2.ZERO, 4, Dialog.PAPER, false, 1.6, true)
+		"mend":
+			for axis in [Vector2.RIGHT, Vector2.UP]:
+				draw_line(-axis * 10, axis * 10, GOLD, 5.0)
+		"throw":
+			draw_colored_polygon(PackedVector2Array([Vector2(-5, 5), Vector2(10, -10),
+				Vector2(6, 3), Vector2(-1, 7)]), GOLD)
+			_line([Vector2(-11, 0), Vector2(-2, -9)])
+			_line([Vector2(-6, 10), Vector2(0, 10)])
+		"drain":
+			draw_circle(Vector2(0, 3), 7, GOLD)
+			draw_colored_polygon(PackedVector2Array([Vector2(0, -11), Vector2(6, 0), Vector2(-6, 0)]), GOLD)
+			draw_arc(Vector2(0, 3), 4, 1.7, PI, 12, Dialog.BASE, 2, true)
+		"judgment":
+			draw_set_transform(Vector2(24, size.y * 0.5), 0.61)
+			draw_rect(Rect2(-10, -9, 20, 8), GOLD)
+			draw_rect(Rect2(-2, -1, 4, 13), GOLD)
+			draw_set_transform(Vector2(24, size.y * 0.5))
+		"bastion":
+			_line([Vector2(-9, -8), Vector2(0, -10), Vector2(9, -8), Vector2(7, 4),
+				Vector2(0, 11), Vector2(-7, 4), Vector2(-9, -8)])
+			draw_line(Vector2(0, -6), Vector2(0, 6), GOLD, 3)
+		"briar":
+			for i in [-1, 0, 1]:
+				var tip := Vector2(10 * i, -10 + absi(i) * 6)
+				_line([Vector2(0, 10), tip, tip + Vector2(0, 5)])
+				draw_circle(tip, 2, GOLD)
 
 
 func _line(points: PackedVector2Array) -> void:

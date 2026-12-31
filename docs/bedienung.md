@@ -75,11 +75,21 @@ die vier Buchzauber, Heilung und Tor bei 1280 × 800 geprüft, der Flammenring z
 ## Die Aktionsleiste im Kampf
 
 Klicke auf eine Fähigkeit oder drücke **Q**. Ab Stufe 2 kommt **W** hinzu.
-Der Ring jeder Aktion füllt sich, während die Wartezeit abläuft und Kraft
-zurückkehrt. Erst das Häkchen zeigt an, dass du die Aktion einsetzen
-kannst. Bei zwei Plätzen zeigt jede Taste, was noch fehlt. Bei einer
-[Spezialisierung](faehigkeiten.md#spezialisierungen) stehen neben dem
-Kraftvorrat der Folgeangriff und die verbleibende Zeit.
+Neben der Glocke zeigt der obere Balken die Kraft. Jede Fähigkeit hat
+ein eigenes Zeichen. Während der Wartezeit siehst du einen wachsenden
+Ring und die verbleibenden Sekunden. Danach zeigt der Ring, ob du
+genug Kraft hast. Fehlt Kraft, steht die fehlende Menge an der Taste.
+Ein Häkchen bedeutet, dass auch das Ziel und der Zeitpunkt passen.
+
+Halte den Zeiger über eine Fähigkeit für Kosten, Reichweite, Wirkung
+und die passende Waffeneigenschaft. Mit **Tab** kannst du die Taste
+auswählen. **K** öffnet die Übersicht beim gewählten Platz und **Esc**
+gibt ihm den Fokus zurück. **Eingabe** setzt die fokussierte Aktion ein.
+Im Kampf löst die **Leertaste** auch nach einem Klick auf eine Fähigkeit
+nur den Spurt aus.
+
+Bei einer [Spezialisierung](faehigkeiten.md#spezialisierungen) stehen
+neben dem Kraftvorrat der Folgeangriff und die verbleibende Zeit.
 Die Anzeige prüft dazu dieselben Bedingungen wie der
 [Einsatz der Fähigkeit](../game/skills.gd). Die Zeile unter dem Lebensbalken
 beschreibt unabhängig davon den normalen Angriff.
@@ -143,6 +153,37 @@ beim Boss nur die Aktionen Angreifen und Ausweichen. Beim Rundumschlag
 erscheint ein Warnkreis. Beim geraden Schlag rät der Hinweis rechts unten,
 seitlich auszuweichen.
 
+## Stumme Bedienprobe für Fähigkeiten und Beute
+
+Geprüft mit Godot 4.8, Metal und simulierten Maus- und Tastatureingaben
+in der Spielszene. In allen drei Fenstergrößen standen beim ersten
+Kampf mit Seed 1873 der normale Angriff und Wuchtstoß bereit. Am
+Glockentor mit Seed 2 waren die beiden Warnbahnen des zweiten Trupps,
+der markierte Gratspieß und **W bereit** gleichzeitig erkennbar. Ein
+Klick auf Bannschlag stoppte den Spieß. Der Spurt führte aus der
+Pfeilbahn, ohne den Pilger zu verletzen.
+
+| Fenster | Geprüfte Schritte | Falsche Ziele bei drei Funden und Tür |
+| --- | ---: | ---: |
+| 960 × 540 | 18 von 18 | 0 von 4 |
+| 720 × 1080 | 18 von 18 | 0 von 4 |
+| 1280 × 800 | 18 von 18 | 0 von 4 |
+
+Am Ausgang der Vorkrypta lagen Glockenbrecher, Brustpanzer und Heiltrank
+dicht beisammen. Jeder Klick setzte das gewünschte Ziel, der letzte
+führte zur Wegscheide. Beim Vergleich im vollen Rucksack hätte die
+Bronzeklinge die Eisenpike ersetzt. Der Schlagabstand sank von 0,95 auf
+0,80 Sekunden, die Reichweite von 2,85 auf 1,65 Meter. Der Tausch blieb
+wegen Platzmangels gesperrt.
+
+Im ersten Durchlauf ragte ein Reichweitenhinweis in die nächste
+Schaltfläche. Die Leertaste konnte bei Fokus auf W zusätzlich zum Spurt
+einen zweiten Einsatz anfordern. Nach der Korrektur prüfen der
+[Layouttest](../tests/test_hud_layout.gd) die Breiten aller acht Zeichen
+und der [Pausentest](../tests/test_pause.gd) den Rückweg per Tastatur.
+Die Eingaben folgten einem vorgegebenen Ablauf. Ob eine neue Testperson
+Hilfe braucht, bleibt für #33 offen.
+
 ## Spieltest ohne Anleitung
 
 Der Projektverantwortliche hat den Spieltest ohne Anleitung für #21
@@ -156,8 +197,11 @@ Testprofil verwenden und das Spiel stumm starten. Den folgenden Ablauf nur
 für die Beobachtung verwenden. Keine Lösung vorab erklären.
 
 1. Festhalten, welche Auswahl die Testperson trifft und wie sie die Treppe findet.
-2. Beim ersten Kampf beobachten, wie sie den Angriff erkennt und ausweicht.
-3. Notieren, wie sie den Fund aufnimmt, anlegt und den Rückweg findet.
+2. Beim ersten Kampf beobachten, woran sie eine bereite Fähigkeit und
+   einen drohenden Angriff erkennt und wie sie ausweicht.
+3. Vor dem Anlegen fragen, welchen Fund sie für selten hält und welche
+   Verbesserung und welchen Nachteil sie beim Wechsel erwartet. Festhalten,
+   wie sie den Fund aufnimmt, anlegt und den Rückweg findet.
 4. Bei jedem Stocken den sichtbaren Hinweis, unnötige Klicks, Irrwege und
    benötigte Hilfe festhalten. Die Ursache eingrenzen und nach einer
    Korrektur denselben Schritt erneut prüfen.

@@ -570,11 +570,7 @@ func _end_run() -> void:
 func _refresh_loot() -> void:
 	var points := PackedVector2Array(descent.ground().values())
 	props.clear_loot(points)
-	var books := PackedVector2Array()
-	for item: Loot in descent.ground():
-		if item.slot == Loot.BOOK:
-			books.append(descent.ground()[item])
-	$Crypt.set_loot(points, books)
+	$Crypt.set_loot(points, descent.ground().keys())
 
 
 func _inspect(item: Loot) -> void:
@@ -795,7 +791,7 @@ func _toggle_skills() -> void:
 	if skills.visible:
 		skills.close()
 	elif not _paused() and (in_village() or not descent.finished()):
-		skills.open(journey.skills, journey)
+		skills.open(journey.skills, journey, $HUD/CastSecond.has_focus())
 
 
 func _open_pause() -> void:
@@ -933,6 +929,13 @@ func _input(event: InputEvent) -> void:
 		var point := _floor_point(event.position)
 		if point.is_finite():
 			game.hold(point - game.hero_pos)
+	# Nach einem Mausklick behält die Aktion den Tastaturfokus. Im Kampf
+	# gehört die Leertaste dem Spurt, Eingabe aktiviert das fokussierte Feld.
+	if event is InputEventKey and event.keycode == KEY_SPACE and descent and not _paused() and not game.finished():
+		if event.pressed and not event.echo:
+			_dodge(get_viewport().get_mouse_position())
+		get_viewport().set_input_as_handled()
+		return
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
 	if mixer.visible:
@@ -1018,12 +1021,6 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 		elif descent and (descent.use_mill() or descent.pull_lever()):
 			_cancel_aim()
-			get_viewport().set_input_as_handled()
-		return
-	# Fokussierte Schaltflächen haben Vorrang bei der Leertaste.
-	if event is InputEventKey and event.keycode == KEY_SPACE and event.pressed and not event.echo:
-		if descent and not game.finished():
-			_dodge(get_viewport().get_mouse_position())
 			get_viewport().set_input_as_handled()
 		return
 	if not event is InputEventMouseButton or not event.pressed:

@@ -31,6 +31,14 @@ func draw(symbol: int, center: Vector2, height: float) -> void:
 	_canvas.draw_set_transform(Vector2.ZERO)
 
 
+func crown(at: Vector2) -> void:
+	_canvas.draw_circle(at, 12, DARK)
+	_canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(-7, 5), at + Vector2(-9, -5),
+		at + Vector2(-4, 0), at + Vector2(0, -8), at + Vector2(4, 0),
+		at + Vector2(9, -5), at + Vector2(7, 5)]), GOLD)
+	_canvas.draw_line(at + Vector2(-6, 8), at + Vector2(6, 8), GOLD, 1.6)
+
+
 func _weapon(symbol: int) -> void:
 	var metal := GOLD if symbol in [0, 3, 7, 10] else STEEL
 	_line(0, -25, 0, 45, WOOD, 8)

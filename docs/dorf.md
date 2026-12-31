@@ -74,8 +74,9 @@ Nach dem ersten Sieg bietet die Treppe zwei Aufträge und den freien Abstieg.
 
 Für die **Bergung** nimm in der dritten Ebene den Umweg. Die Gussform
 steht neben dem Rüstungsfund. Klicke sie an oder drücke **E** und warte,
-bis deine Figur sie erreicht. Sie braucht keinen Platz im Rucksack. Du
-kannst auf dem Hinweg zurückgehen und die Torwache umgehen.
+bis deine Figur sie erreicht. Sie braucht keinen Platz im Rucksack.
+Das Licht weist zuerst zur Form und danach zurück zu den Treppen.
+Du kannst so die Torwache umgehen.
 
 Bei der **Verteidigung** folgt auf die erste Wache ein Angriff aus dem
 Ofengang. Die dritte Gruppe rückt von der Gegenseite an. Suche früh

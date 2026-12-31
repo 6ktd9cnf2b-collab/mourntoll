@@ -93,6 +93,7 @@ func run(check: Callable) -> void:
 	await _player_space(hud, trip.run.game, viewport, camera, check)
 	await _reward(hud, viewport, camera, check)
 	await _near_door(hud, viewport, camera, check)
+	await _mold(hud, viewport, camera, check)
 	await _readiness(hud, viewport, camera, check)
 	hud.defeat()
 	check.call(hud.get_node("Restart").has_focus() and (not pause or not pause.visible),
@@ -462,6 +463,32 @@ func _layout(hud: Probe, extent: Vector2, message: String, check: Callable) -> v
 		var label := hud._label_rect(foot, 280)
 		check.call(not notice.intersects(label),
 			"Auch vorne bleiben Fundnamen neben der Meldung lesbar")
+
+
+func _mold(hud: Probe, viewport: SubViewport, camera: Camera3D, check: Callable) -> void:
+	var trip := Journey.new(13)
+	trip.completed = true
+	trip.accept("recover")
+	var run := trip.run
+	run.depth = 2
+	run.restore(Dungeon.CACHE, [Dungeon.ENTRY, Dungeon.HUB], false, 100)
+	for extent in [Vector2i(1422, 800), Vector2i(1280, 1920), Vector2i(1280, 800)]:
+		viewport.size = extent
+		hud.size = extent
+		camera.size = maxf(11.6, 18.56 / hud.size.aspect())
+		camera.look_at_from_position(Duel.VAULT_OFFSET, Vector3.ZERO)
+		hud.reset(trip, run.game, camera)
+		hud.queue_redraw()
+		await hud.get_tree().process_frame
+		await hud.get_tree().process_frame
+		var point := hud._screen(run.mold, 0.6)
+		check.call(hud.target_at(point) == run.MOLD and hud._targets.has(run.MOLD),
+			"Die Gussform ist am Modell und am Schild erreichbar")
+		for key in [run.MOLD, run.SEAM] + run.ground().keys() + run.connections():
+			var box: Rect2 = hud._targets.get(key, Rect2())
+			check.call(box.has_area() and not box.grow(31).has_point(point)
+				and hud.target_at(box.get_center()) == key, "Die Ziele der Grabkammer bleiben getrennt bei %s" % extent)
+	camera.look_at_from_position(Duel.VAULT_OFFSET + Vector3.UP * 0.5, Vector3.UP * 0.5)
 
 
 func _near_door(hud: Probe, viewport: SubViewport, camera: Camera3D, check: Callable) -> void:

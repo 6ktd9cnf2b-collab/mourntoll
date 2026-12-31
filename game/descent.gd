@@ -112,8 +112,7 @@ func _enter(index: int, spawn: Vector2, hero: Fighter, previous := NONE) -> void
 	hazard = null
 	game = Encounter.new(plan.room(index), hero)
 	mold = Vector2.INF
-	if (contract and contract.id == Contract.RECOVER and not contract.done
-			and depth == DEPTHS - 1 and index == Dungeon.CACHE):
+	if index == Dungeon.CACHE and seeking_mold():
 		mold = _mold_position()
 	channel = null
 	if depth == 2 and index == Dungeon.ENTRY and game.room.hall:
@@ -289,17 +288,24 @@ func apply_gear() -> void:
 	inventory.apply_to(game.hero)
 
 
+func seeking_mold() -> bool:
+	return contract != null and contract.id == Contract.RECOVER and not contract.done and depth == DEPTHS - 1
+
+
 func guide() -> int:
-	# Heimweg nach der Bergung über die bereits geräumte Hauptachse.
-	# Die Treppe zum nächsten Stockwerk bleibt unabhängig davon offen.
-	if contract and contract.id == Contract.RECOVER:
-		if contract.done:
-			match current:
-				Dungeon.CACHE, Dungeon.EXIT: return Dungeon.HUB
-				Dungeon.HUB: return Dungeon.ENTRY
-				Dungeon.ENTRY: return UP if depth > 0 else HOME
-		elif depth == DEPTHS - 1 and current == Dungeon.HUB:
-			return Dungeon.CACHE
+	# Die Form und der Heimweg sind auch ohne die Torwache erreichbar.
+	# Der Lichtkegel ändert keine Verbindungen oder Treppen.
+	if not contract or contract.id != Contract.RECOVER or (not contract.done and depth < DEPTHS - 1):
+		return forward()
+	match current:
+		Dungeon.ARCH: return Dungeon.CACHE if Dungeon.CACHE in connections() else Dungeon.BEND
+		Dungeon.BEND: return Dungeon.GALLERY
+		Dungeon.GALLERY, Dungeon.SECRET: return Dungeon.CACHE
+		Dungeon.CACHE: return Dungeon.HUB if contract.done else MOLD
+		Dungeon.EXIT: return Dungeon.HUB
+		Dungeon.HUB: return Dungeon.ENTRY if contract.done else Dungeon.CACHE
+		Dungeon.CHAMBER: return HOME if contract.done else Dungeon.EXIT
+		Dungeon.ENTRY when contract.done: return UP if depth > 0 else HOME
 	return forward()
 
 
@@ -344,6 +350,8 @@ func connections() -> Array[int]:
 
 
 func threshold(index: int) -> Vector2:
+	if index == MOLD:
+		return mold
 	if index == SEAM:
 		return game.room.arrival(plan.cell(Dungeon.SECRET) - plan.cell(Dungeon.CACHE))
 	if index == MILL_DEVICE:

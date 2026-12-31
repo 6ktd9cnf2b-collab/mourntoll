@@ -654,8 +654,6 @@ func _waves(source: Vector2) -> void:
 
 func _landmarks() -> void:
 	var forward := _run.guide()
-	if _run.mold.is_finite():
-		_label(Descent.MOLD, _run.mold, "Gussform bergen  [E]", GOLD)
 	if not _run.completed:
 		var source := _game.warden_pos if _run.current == Dungeon.CHAMBER else _run.threshold(forward)
 		_waves(_game.toll.source if _game.toll and _game.toll.remaining > 0 else source)
@@ -670,6 +668,9 @@ func _landmarks() -> void:
 		var body := _screen(_run.ground()[item], 0.25)
 		var height := 55.0 if item.rare else 33.0
 		_ground_space.append(Rect2(body - Vector2(22, height), Vector2(44, height + 22)))
+	if _run.mold.is_finite():
+		_ground_space.append(Rect2(_screen(_run.mold, 0.6) - Vector2(32, 32), Vector2(64, 64)))
+		_label(Descent.MOLD, _run.mold, "Gussform bergen  [E]", GOLD)
 	for item: Loot in _run.ground():
 		if item.slot == Loot.BOOK:
 			_label(item, _run.ground()[item], item.title + "   ·   Lesen", Color("e2beff"))
@@ -706,8 +707,7 @@ func _landmarks() -> void:
 			_label(forward, _run.threshold(forward), action, GOLD)
 		for index in _run.connections():
 			var text := _destination(index)
-			if (index == Dungeon.CACHE and _run.contract and _run.contract.id == Descent.Contract.RECOVER
-					and not _run.contract.done and _run.depth == Descent.DEPTHS - 1):
+			if index == Dungeon.CACHE and _run.seeking_mold():
 				text += "  ·  Gussform"
 			elif index == Dungeon.CACHE and index not in _run.visited and not _run.plan.mill:
 				text += "  ·  Rüstung" if _run.plan.expedition.is_empty() else "  ·  Schutz"

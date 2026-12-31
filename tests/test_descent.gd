@@ -12,6 +12,7 @@ const Checkpoint = preload("res://game/checkpoint.gd")
 func run(check: Callable) -> void:
 	_contracts(check)
 	_return_route(check)
+	_detour(check)
 	_full_bag(check)
 	var trip := Journey.new(1873)
 	trip.depart()
@@ -209,6 +210,35 @@ func _return_route(check: Callable) -> void:
 	trip.return_home()
 	check.call(not trip.run and trip.inventory.gold == trip.inventory.MAX_GOLD,
 		"Auch an der Goldgrenze bleibt die Heimkehr möglich")
+
+
+func _detour(check: Callable) -> void:
+	for seed_value in [12, 13, 14]:
+		var trip := Journey.new(seed_value)
+		trip.completed = true
+		trip.returned = true
+		trip.accept("recover")
+		var run := trip.run
+		run.depth = 2
+		run.restore(Dungeon.CHAMBER, [Dungeon.ENTRY, Dungeon.HUB, Dungeon.EXIT], false, 100)
+		for target in [Dungeon.EXIT, Dungeon.HUB, Dungeon.CACHE]:
+			check.call(run.guide() == target and Pilgrim.visit(run, target),
+				"Auch hinter der Torwache weist das Licht zur fehlenden Form")
+		var found := run.guide() == Descent.MOLD
+		check.call(found and run.threshold(run.guide()) == run.mold, "Licht auf die Form statt zur Wache")
+		for done in [false, true]:
+			if done:
+				run.recover()
+				_wait(run)
+			for step in 3:
+				if run.current == Dungeon.ARCH or not Pilgrim.visit(run, run.forward()):
+					break
+			check.call(run.current == Dungeon.ARCH, "Abzweig in der Bogenhalle erreicht")
+			for step in 3:
+				if run.current == Dungeon.CACHE or not Pilgrim.visit(run, run.guide()):
+					break
+			check.call(run.current == Dungeon.CACHE and run.contract.done == done,
+				"Von der Bogenhalle führt das Licht auf jedem Plan über die Grabkammer")
 
 
 func _wait(run: Descent) -> void:

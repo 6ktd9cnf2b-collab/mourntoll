@@ -10,6 +10,7 @@ const Inventory = preload("res://game/inventory.gd")
 func run(check: Callable) -> void:
 	_rewards(check)
 	_passing(check)
+	_powder(check)
 	_village(check)
 	_checkpoint(check)
 
@@ -169,3 +170,19 @@ func _passing(check: Callable) -> void:
 	run.move_to(at + Vector2.RIGHT * 3)
 	run.advance(0.5)
 	check.call(left in run.ground(), "Auch im Laufen bleibt die ausgeschaltete Automatik aus")
+
+
+func _powder(check: Callable) -> void:
+	var trip := Journey.new(1873)
+	trip.depart()
+	var run := trip.run
+	run.depth = 2
+	run.restore(Dungeon.ENTRY, [], true, 100)
+	var fire = run.game.get("powder")
+	if not fire:
+		return
+	var before := run.floors[2].broken.duplicate()
+	fire.light(0)
+	fire.advance(10.0, run.game)
+	check.call(run.floors[2].broken == before and not run.break_container(0, Dungeon.START).is_empty(),
+		"Die ganze Kette verbraucht keinen einzigen Beuteplatz")

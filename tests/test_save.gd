@@ -32,6 +32,7 @@ func run(check: Callable) -> void:
 		and restored.inventory.bag.keys()[0].id == "tonic", "Gegenstand und Rasterposition bleiben erhalten")
 	_bad_records(data, check)
 	_auto_pickup(check)
+	_powder(check)
 	_second_skill(check)
 	_named_weapon(check)
 	_contract(check)
@@ -1018,3 +1019,18 @@ func _auto_pickup(check: Callable) -> void:
 	check.call(after.inventory.tonics("tonic").size() == 1 and after.run.ground().is_empty()
 		and retry.inventory.bag.is_empty() and retry.run.ground().size() == 1,
 		"Ein Trank am sicheren Speicherpunkt oder im Rucksack, auch beim Wiederholen")
+
+
+func _powder(check: Callable) -> void:
+	var trip := Journey.new(1873)
+	trip.depart()
+	var run := trip.run
+	for depth in 2:
+		run.floors[depth].visited.assign([Dungeon.ENTRY, Dungeon.HUB, Dungeon.EXIT])
+	run.depth = 2
+	run.restore(Dungeon.ENTRY, [], true, 100)
+	var fresh := Checkpoint.decode(Checkpoint.encode(trip))
+	check.call(fresh != null and fresh.run.game.get("powder") != null, "Vor dem Kampf sind beide Fässer da")
+	run.restore(Dungeon.ENTRY, [Dungeon.ENTRY], false, 100)
+	var cleared := Checkpoint.decode(Checkpoint.encode(trip))
+	check.call(cleared != null and cleared.run.game.get("powder") == null, "Kein Feuer in der geräumten Halle")

@@ -244,6 +244,10 @@ func _foundry_paths(check: Callable) -> void:
 		run.restore(Dungeon.ENTRY, [], true, 100)
 		var room := run.game.room
 		var channel := run.channel
+		var powder = run.game.get("powder")
+		check.call(powder != null and powder.POINTS.all(func(p: Vector2):
+			return room.walkable(p) and not channel.contains(p)
+				and not room.path(Dungeon.START, p).is_empty()), "Freie Pulverstrecke · %d" % value)
 		check.call(channel != null, "Die große Glutgießerei hat eine Gussrinne")
 		if not channel:
 			return

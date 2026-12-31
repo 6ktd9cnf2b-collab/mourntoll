@@ -23,6 +23,7 @@ func run(check: Callable) -> void:
 	check.call(not trip.run.cast_spell("fireball").is_empty() and trip.skills.mana == 100
 		and not trip.run.game.alert, "Gesperrter Zauber verbraucht kein Mana und weckt niemanden")
 	_books(trip, check)
+	_chain(check)
 	_healing(check)
 	_lure(check)
 	_lure_wave(check)
@@ -693,3 +694,46 @@ func _mark_limits(check: Callable) -> void:
 	game.enemies[0].begin_attack(game.hero_pos, game.hero_pos, game.room)
 	run.advance(game.warden.windup)
 	check.call(run.finished() and run.magic.frost.targets.is_empty(), "Bei Niederlage verfallen die Marken")
+
+
+func _chain(check: Callable) -> void:
+	var run := Descent.new(1873)
+	run.depth = 2
+	run.restore(Dungeon.ENTRY, [], true, 100)
+	var game := run.game
+	var fire = game.get("powder")
+	check.call(fire != null, "Die Gießerei hat eine Pulverstrecke")
+	if not fire:
+		return
+	game.hero_pos = fire.POINTS[0] + Vector2.LEFT * 2
+	game.warden_pos = fire.POINTS[4] + Vector2.LEFT * 2
+	var hp := game.warden.hp
+	fire.light(0)
+	fire.light(0)
+	fire.advance(0.999, game)
+	check.call(game.hero.hp == 100, "Das Fass warnt eine volle Sekunde")
+	fire.advance(0.001, game)
+	check.call(game.hero.hp == 92 and fire.burning(1), "Am Rand einmal Eigenschaden und brennendes Öl")
+	fire.light(1)
+	fire.advance(7.0, game)
+	check.call(game.warden.hp == hp - 24 and fire.spent(4) and not fire.burning(1),
+		"Ein langer Schritt führt die Kette bis zum zweiten Fass")
+	fire.light(0)
+	fire.advance(9, game)
+	check.call(game.hero.hp == 92 and game.warden.hp == hp - 24, "Kein zweiter Durchlauf")
+	for id in ["ring", "wall", "fireball"]:
+		run.restore(Dungeon.ENTRY, [], true, 100)
+		game = run.game
+		fire = game.powder
+		game.hero_pos = fire.POINTS[2] + Vector2.LEFT
+		game.warden_pos = fire.POINTS[2]
+		run.skills.learn(id)
+		run.cast_spell(id)
+		run.magic.advance(0.3, game)
+		check.call(fire.burning(2), id + " zündet Öl")
+		if id == "ring":
+			game.hero_pos = fire.POINTS[2]
+			hp = game.warden.hp
+			fire.advance(3.0, game)
+			check.call(game.hero.hp == 88 and game.warden.hp == maxi(0, hp - 24),
+				"Sechs Öl-Treffer, kein Schaden durch benachbarte Segmente")

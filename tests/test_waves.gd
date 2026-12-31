@@ -23,6 +23,7 @@ const WAVES := [
 
 func run(check: Callable) -> void:
 	_formations(check)
+	_last_blast(check)
 	_horde(check)
 	_skeletons(check)
 	_gate_guards(check)
@@ -741,3 +742,23 @@ func _gate_timing(check: Callable) -> void:
 		check.call(Pilgrim.fight(run) and run.inventory.gold == gold + 16 and run.skills.xp == 100
 			and Pilgrim.visit(run, Dungeon.CHAMBER) and run.completed and not run.guarded(),
 			"Eine Raumprämie für beide Paare, der Erzgießer bleibt besiegt")
+
+
+func _last_blast(check: Callable) -> void:
+	var run := Descent.new(1873)
+	run.depth = 2
+	run.restore(Dungeon.ENTRY, [], true, 100)
+	var fire = run.game.get("powder")
+	if not fire:
+		return
+	var gold := run.inventory.gold
+	run._waves = [["stalker"]]
+	run.game.hero.hp = 8
+	run.game.warden.hp = 24
+	run.game.warden_pos = fire.POINTS[0]
+	run.game.hero_pos = run.game.warden_pos + Vector2.LEFT
+	fire.light(0)
+	fire.advance(0.99, run.game)
+	run.advance(0.01)
+	check.call(run.finished() and run.game.warden.hp == 0 and run.inventory.gold == gold,
+		"Gleichzeitiger Tod durch Pulver beendet den Lauf ohne Siegprämie")

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Duel = preload("res://game/duel.gd")
+
 
 func run(check: Callable) -> void:
 	var tree: SceneTree = Engine.get_main_loop()
@@ -24,6 +26,7 @@ func run(check: Callable) -> void:
 			for index in [0, 3]:
 				var kind := "ice" if region == "frost" else "stump"
 				_variants(scene, props, kind, check, 1, region, index)
+	_powder(scene, check)
 	scene.sound.stop()
 	scene.queue_free()
 	await tree.process_frame
@@ -155,3 +158,30 @@ func _variants(scene, props, kind: String, check: Callable, count := 4,
 	check.call(seen.size() == count and seen.values().all(func(m): return seen.values().count(m) == 1),
 		"%d verschiedene Modelle für %s" % [count, kind])
 	props.reset()
+
+
+func _powder(scene: Duel, check: Callable) -> void:
+	scene.journey = scene.Journey.new(1873)
+	scene.journey.depart()
+	scene.descent.depth = 2
+	scene.descent.restore(scene.Dungeon.ENTRY, [], true, 100)
+	scene._start()
+	var fire = scene.game.get("powder")
+	if not fire:
+		check.call(false, "Pulverfass fehlt")
+		return
+	var point: Vector2 = fire.POINTS[0]
+	scene.game.hero_pos = point + Vector2.LEFT
+	var gold: int = scene.journey.inventory.gold
+	check.call(scene._approach_container(point), "Fass ist mit der Klinge erreichbar")
+	for i in 25:
+		scene._physics_process(1.0 / 60)
+	scene._open_pause()
+	var clock: float = fire.elapsed
+	scene._physics_process(2.0)
+	check.call(fire.burning(0) and fire.elapsed == clock, "Pause hält die Zündschnur an")
+	scene.pause_menu.close()
+	for i in 63:
+		scene._physics_process(1.0 / 60)
+	check.call(fire.spent(0) and scene.journey.inventory.gold == gold
+		and not scene.descent.channel.warning, "Pulverfass gibt keine Münzen und zieht keinen Hebel")

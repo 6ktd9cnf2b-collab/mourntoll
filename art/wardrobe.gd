@@ -78,10 +78,10 @@ func dress(id: String) -> void:
 
 
 func follow(chest: Node3D, arm: Node3D, other: Node3D, stride: float, drive: float,
-		recoil: float, fall: float, time: float) -> void:
+		recoil: float, fall: float, time: float, bank: float) -> void:
 	# Gegenrotation hält den Blick beim Ausholen auf dem Gegner.
 	neck.rotation = Vector3(-0.74 * chest.rotation.x + 0.024 * sin(time * 2.7) + recoil * 0.18,
-		-0.82 * chest.rotation.y, stride * 0.039 - 0.34 * fall)
+		-0.82 * chest.rotation.y + 0.38 * bank, stride * 0.039 - 0.34 * fall)
 	if face:
 		eyelids(face, maxf(blink(time), maxf(recoil, fall)))
 	var air := 0.06 + 0.05 * sin(time * 2.3) + drive * 0.5 + stride * 0.085

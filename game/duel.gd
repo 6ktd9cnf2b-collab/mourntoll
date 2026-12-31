@@ -1512,25 +1512,21 @@ func _pose(figure: Figure, actor: Fighter, point: Vector2, rival: Vector2, delta
 	elif repositioning and figure.kind != "stag":
 		direction = hero.position - figure.position
 		direction.y = 0.0
+	var turn_speed := 14.0
 	if figure == hero and game.attacking and not defending and delta > 0.0:
 		# Selbst die halbe Drehung zum nächsten Gegner endet vor dem
 		# schnellsten Dolchkontakt. Bei einem Konter folgt der Blick dem Ziel.
 		if hero.chaining and actor.phase == Fighter.Phase.RECOVERY:
 			direction = Vector3(rival.x - point.x, 0, rival.y - point.y)
-		if not direction.is_zero_approx():
-			var heading := atan2(-direction.x, -direction.z)
-			figure.rotation.y = rotate_toward(figure.rotation.y, heading, delta * 24.0)
+		turn_speed = 24.0
 	elif game.horde and figure != hero and actor.phase == Fighter.Phase.IDLE:
 		if direction.is_zero_approx():
 			direction = hero.position - figure.position
-		if not Vector2(direction.x, direction.z).is_zero_approx():
-			var heading := atan2(-direction.x, -direction.z)
-			var facing := figure.rotation.y
-			var next := rotate_toward(facing, heading, delta * 9.0)
-			if next != facing:
-				figure.rotation.y = next
-	elif not direction.is_zero_approx():
-		figure.look_at(figure.position + direction)
+		turn_speed = 9.0
+	elif preparing or defending or repositioning or figure.sprint > 0.0:
+		# Warnbahn, Deckung und Spurt geben die Richtung unmittelbar vor.
+		turn_speed = 0.0
+	figure.face(direction, delta, turn_speed)
 	if repositioning:
 		var local := figure.basis.inverse() * travel
 		figure.shuffle = Vector2(local.x, local.z).normalized()

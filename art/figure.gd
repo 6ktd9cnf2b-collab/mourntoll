@@ -90,6 +90,8 @@ var _time := 0.0
 var _guardian: Guardian
 var _moth: Moth
 var _gait := Gait.new()
+var _remaining_turn := 0.0
+var _bank := 0.0
 var target_distance := INF
 var _windup := -1.0
 var _interrupted := false
@@ -334,6 +336,8 @@ func reset(peaceful := false) -> void:
 		trail.reset()
 	_time = 0.0
 	_gait.reset()
+	_remaining_turn = 0.0
+	_bank = 0.0
 	_bound = 0.0
 	_pace = 0.0
 	target_distance = INF
@@ -376,6 +380,23 @@ func _prepare_next(delta: float, windup: float, recovery: float, dead: bool) -> 
 			_next_stance = _first if follow_up else _second
 			target = smoothstep(0.35, 1.37, recovery)
 		_lead = move_toward(_lead, target, delta * 4.5)
+
+
+func face(direction: Vector3, delta: float, speed: float) -> void:
+	direction.y = 0.0
+	if delta == 0.0 or speed == 0.0:
+		_remaining_turn = 0.0
+		_bank = 0.0
+		if not direction.is_zero_approx():
+			look_at(position + direction)
+		return
+	# Auch nach einem sehr kurzen Schritt die Drehung zu Ende führen.
+	if not direction.is_zero_approx():
+		_remaining_turn = angle_difference(rotation.y, atan2(-direction.x, -direction.z))
+	if _remaining_turn != 0.0:
+		var turn := clampf(_remaining_turn, -speed * delta, speed * delta)
+		rotation.y += turn
+		_remaining_turn -= turn
 
 
 func pose(delta: float, walking: bool, windup: float, recovery: float, dead: bool,
@@ -435,10 +456,13 @@ func pose(delta: float, walking: bool, windup: float, recovery: float, dead: boo
 		_gallop(delta, moving, distance, lift, fatigue)
 		return
 	var stride := _gait.move(self, delta, moving, distance, lift, fatigue, windup, recovery)
+	# Blick und Schultern führen die Kurve an. Der Saum schwingt außen nach.
+	var bend := clampf(_remaining_turn, -1.0, 1.0) if moving and windup < 0.0 else 0.0
+	_bank = move_toward(_bank, bend, delta * 14.0)
 	if _cloak:
 		var swing := -0.118 - _gait.drive * 0.082 + stride * 0.036 + sin(_time * 3.0) * 0.05
 		_cloak.rotation.x = lerpf(swing - sprint * 0.42, 0.24, _fall)
-		_cloak.rotation.y = -0.155 * stride + 0.21 * (lift - fatigue)
+		_cloak.rotation.y = -0.155 * stride + 0.21 * (lift - fatigue) - 0.38 * _bank
 		_cloak.rotation.z = 0.061 * stride + 0.032 * sin(_time * 2.3)
 	var lean := -0.08 - sprint * 0.24 + sin(_time * 2.5) * 0.024
 	lean -= _gait.drive * (0.156 if kind == "hero" else 0.09)
@@ -453,10 +477,11 @@ func pose(delta: float, walking: bool, windup: float, recovery: float, dead: boo
 			run.y = 0.11 * stride
 		turn = _stance.torso(windup, recovery, _next_stance, _lead) * (1.0 - _relax)
 		turn = turn.lerp(Vector3(-0.15, 0.26, 0.12), guard)
+	turn += Vector3(0.0, 0.19, 0.13) * _bank
 	turn += Vector3(0.18, 0.25, -0.13) * deflection
 	_chest.rotation = (run + turn + _flinch()) * (1.0 - _fall)
 	if _head:
-		_head.rotation = Vector3(-0.74 * _chest.rotation.x, -0.82 * _chest.rotation.y, 0.038 * stride)
+		_head.rotation = Vector3(-0.74 * _chest.rotation.x, -0.82 * _chest.rotation.y + 0.38 * _bank, 0.038 * stride)
 	if _stance:
 		_armed_pose(stride, windup, recovery)
 		if kind == "hero" and _gait.stepped:
@@ -473,7 +498,7 @@ func pose(delta: float, walking: bool, windup: float, recovery: float, dead: boo
 		_chest.rotation.x -= 0.04 * sink
 		_chest.rotation.z += -0.1 * lift + 0.055 * fatigue
 		Hammer.pose(self, stride, windup, recovery)
-		_wardrobe.follow(_chest, _weapon_arm, _off_arm, stride, _gait.drive, _recoil, _fall, _time)
+		_wardrobe.follow(_chest, _weapon_arm, _off_arm, stride, _gait.drive, _recoil, _fall, _time, _bank)
 	else:
 		_enemy_pose(stride, lift, fatigue)
 
@@ -531,7 +556,7 @@ func _armed_pose(stride: float, windup: float, recovery: float) -> void:
 		hand = hand.lerp(Vector3(0.62, 0.1, 0), _fall)
 	Stance.reach(_off_arm, _forearms[1], hand)
 	if _wardrobe:
-		_wardrobe.follow(_chest, _weapon_arm, _off_arm, stride, _gait.drive, _recoil, _fall, _time)
+		_wardrobe.follow(_chest, _weapon_arm, _off_arm, stride, _gait.drive, _recoil, _fall, _time, _bank)
 	_wear(hand)
 
 

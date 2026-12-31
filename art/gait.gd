@@ -15,6 +15,37 @@ var _resume := 1.0
 var _resting := false
 var _wide_stance := false
 var _ankles: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _frame := Transform3D.IDENTITY
+var _tracking := false
+var _supports := [Support.new(), Support.new()]
+
+
+class Support:
+	var yaw := 0.0
+	var offset := Vector3.ZERO
+	var weight := 0.0
+
+	func plant(previous: Vector3, target: Vector3, hip: Vector3, frame: Transform3D,
+			turn: float, delta: float) -> Vector3:
+		if previous.y <= SOLE + 0.003 and target.y <= SOLE + 0.003:
+			# Bodenpunkt ins neue Bezugssystem umrechnen. Die Stufenhöhe
+			# kommt weiterhin vom Boden unter der Figur.
+			var anchor := frame * previous
+			anchor.y = SOLE
+			# Vor einem Überkreuzen der Beine oder Verdrehen des Knies abstoßen.
+			if anchor.x * hip.x > 0.0 and absf(yaw + turn) < 0.95 \
+					and Vector2(anchor.x - hip.x, anchor.z - hip.z).length() < 0.39:
+				offset = anchor - target
+				yaw += turn
+				weight = 1.0
+				return anchor
+			weight = 1.0
+		# Beim Abheben den Versatz weich in die normale Flugbahn zurückführen.
+		weight = move_toward(weight, 0.0, delta / SETTLE)
+		if weight == 0.0:
+			yaw = 0.0
+			offset = Vector3.ZERO
+		return target + offset * smoothstep(0.0, 1.0, weight) + Vector3.UP * 0.055 * sin(PI * weight)
 
 
 func reset() -> void:
@@ -22,6 +53,8 @@ func reset() -> void:
 	_stop = 2.0
 	_resume = 1.0
 	_resting = false
+	_tracking = false
+	_supports = [Support.new(), Support.new()]
 	stepped = false
 	drive = 0.0
 
@@ -79,6 +112,18 @@ func move(f, delta: float, walking: bool, distance: float, lift: float, fatigue:
 		var travel := (_steps - previous_steps) * length
 		left = _blend(_ankles[0], left, travel)
 		right = _blend(_ankles[1], right, travel)
+	var track: bool = _stop < 2.0 and delta > 0.0 and f._fall == 0.0 and f.sprint == 0.0 \
+		and f.shuffle.is_zero_approx() and windup < 0.0 and recovery < 0.0
+	if track and _tracking:
+		var turn: float = f.basis.z.signed_angle_to(_frame.basis.z, Vector3.UP)
+		if not is_zero_approx(turn) or _supports[0].weight > 0.0 or _supports[1].weight > 0.0:
+			var relative: Transform3D = f.transform.affine_inverse() * _frame
+			left = _supports[0].plant(_ankles[0], left, f._legs[0].position, relative, turn, delta)
+			right = _supports[1].plant(_ankles[1], right, f._legs[1].position, relative, turn, delta)
+	elif _tracking:
+		_supports = [Support.new(), Support.new()]
+	_tracking = track
+	_frame = f.transform
 	_ankles[0] = left
 	_ankles[1] = right
 	hips.y = minf(hips.y, minf(_limit(f, 0, left, hips), _limit(f, 1, right, hips)))
@@ -268,6 +313,9 @@ func _bend(f, i: int, ankle: Vector3, hips: Vector3) -> void:
 	var upper := Basis(Quaternion(shin.position.normalized(), knee.normalized()))
 	var lower := Basis(Quaternion(foot.position.normalized(), (axis - knee).normalized()))
 	var toe := Basis(Vector3.RIGHT, -2.35 * (ankle.y - SOLE))
+	var support: Support = _supports[i]
+	if support.weight > 0.0:
+		toe = Basis(Vector3.UP, support.yaw * smoothstep(0.0, 1.0, support.weight)) * toe
 	if f._fall > 0.0:
 		upper = upper.slerp(Basis.IDENTITY, f._fall)
 		lower = lower.slerp(Basis.IDENTITY, f._fall)

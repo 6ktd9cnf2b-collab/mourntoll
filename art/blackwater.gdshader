@@ -1,12 +1,13 @@
 shader_type spatial;
 render_mode unshaded, shadows_disabled;
+#include "res://art/cover.gdshaderinc"
 
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 
 void fragment() {
 	vec2 p = (UV - 0.5) * 2.0;
 	float radius = length(p);
-	if (radius > 1.0) {
+	if (radius > 1.0 || faded_pixel(FRAGCOORD.xy)) {
 		discard;
 	}
 	// Ein Tropfen fällt von der Kette. Die Ringe laufen unter dem Steinrand aus.

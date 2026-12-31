@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://art/cover.gdshaderinc"
 
 // Der Atlas wird als relatives Farb- und Höhenmuster gelesen. Die Grundfarbe
 // jedes Bauteils kommt in linearem Farbraum aus dem Netz.
@@ -153,4 +154,7 @@ void fragment() {
 		}
 	}
 	EMISSION = emission * rim;
+	if (faded_pixel(FRAGCOORD.xy)) {
+		discard;
+	}
 }

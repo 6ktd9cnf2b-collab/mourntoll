@@ -24,9 +24,10 @@ verbundenen Außenwand bleiben zwei Meter offen. Der Klickpunkt liegt
 zum Nachbarraum. Der Übergang erfolgt am Klickpunkt.
 
 An den kamerafernen Mauern stehen die hohen Bauten. Vorne lassen niedrige
-Sockel den Blick auf die Wege frei. Verdeckt ein Hindernis
-eine Figur, einen Fund oder das Laufziel, bleibt nur ihr Sockel stehen.
-Der Sockel zeigt weiterhin den gesperrten Bereich.
+Sockel den Blick auf die Wege frei. Verdeckt ein Hindernis eine Figur,
+einen Fund oder das Laufziel, blendet der Aufbau in 0,12 Sekunden aus.
+Der Sockel zeigt weiterhin den gesperrten Bereich. Bei freier Sicht
+kehrt der Aufbau in 0,22 Sekunden zurück. Die Pause hält den Übergang an.
 
 Feuerschalen rahmen die Durchgänge ein. Sieben Stufen mit je zwölf
 Zentimetern Höhe führen von allen Seiten auf das Torpodest. Kerzen säumen

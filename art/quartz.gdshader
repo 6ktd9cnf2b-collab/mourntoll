@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled;
+#include "res://art/cover.gdshaderinc"
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 varying vec3 world;
 
@@ -22,4 +23,7 @@ void fragment() {
 	float seam = 1.0 - smoothstep(0.011, 0.04, min(UV.x, 1.0 - UV.x));
 	EMISSION = crystal * (0.048 + edge * 0.56 + seam * 0.36 + pow(bands, 6.0)) * shimmer;
 	EMISSION += pow(UV.y, 8.0) * vec3(0.09, 0.38, 0.54);
+	if (faded_pixel(FRAGCOORD.xy)) {
+		discard;
+	}
 }

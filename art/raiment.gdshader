@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://art/cover.gdshaderinc"
 
 uniform sampler2D weave : repeat_enable, filter_linear_mipmap;
 uniform vec3 glow : source_color = vec3(1., 0.675, 0.45);
@@ -62,4 +63,7 @@ void fragment() {
 	// Ein schmaler Lichtsaum betont auch die hellen Geweihspitzen und Flügeladern.
 	rim += glow * backlight * (0.65 + dye);
 	EMISSION = glow * (radiance + backlight * 0.28 * dye) + impact + grazing * (rim + skin * dye * vec3(0.28, 0.14, 0.09));
+	if (faded_pixel(FRAGCOORD.xy)) {
+		discard;
+	}
 }

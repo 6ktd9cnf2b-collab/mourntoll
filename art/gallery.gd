@@ -13,6 +13,7 @@ const SHALE := Color("49454a")
 const IRON := Color("322f35")
 const BRONZE := Color("b48049")
 const TARNISH := Color("497774")
+const LAMP_ENERGY := 16.0
 
 
 # Alles unter Kniehöhe bleibt stehen, wenn ein Aufbau die Sicht verdeckt.
@@ -169,7 +170,7 @@ static func _arcades(f, supports: Dictionary[Vector2, MultiMeshInstance3D]) -> v
 				light.position = lamp
 				light.rotation.x = -PI / 2
 				light.light_color = Color("9cd8ff") if f._depth == 1 else Color("ffaa5c")
-				light.light_energy = 16
+				light.light_energy = LAMP_ENERGY
 				light.spot_range = 7.0
 				light.spot_angle = 52
 

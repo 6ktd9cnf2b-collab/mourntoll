@@ -910,7 +910,7 @@ func _update_view(delta: float) -> void:
 			points.append(_world(point))
 		if goal.visible:
 			points.append(goal.position)
-		$Crypt.reveal(points, offset, actors)
+		$Crypt.reveal(points, offset, actors, delta)
 	_pulse = maxf(0.0, _pulse - delta)
 	effect.visible = _pulse > 0
 	if effect.visible:

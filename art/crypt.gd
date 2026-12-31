@@ -31,6 +31,8 @@ const YOKE := Vector3(-8.0, 3.42, 3.0)
 const EXIT_YOKE := Vector3(0, 2.67, Room.BOUNDS.position.y + 0.32)
 const RING_TIME := 2.4
 const LIGHT_OFFSET := Vector3(-1.32, 3.2, 0.58)
+const FADE_OUT := 0.12
+const FADE_IN := 0.22
 
 # Die Shader selbst halten, solange die Räume für die Reise bereitstehen.
 var _shaders: Dictionary[Shader, RID] = {}
@@ -48,6 +50,7 @@ var _boxes: Array[Transform3D] = []
 var _colors: Array[Color] = []
 var _obstacles: Array[MultiMeshInstance3D] = []
 var _spans: Dictionary[MultiMeshInstance3D, Array] = {}
+var _fades: Dictionary[Node3D, float] = {}
 var _bounds: Array[AABB] = []
 var _fires: Array[OmniLight3D] = []
 var braziers: Array[Vector3] = []
@@ -88,6 +91,7 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 	_bounds.clear()
 	_obstacles.clear()
 	_spans.clear()
+	_fades.clear()
 	_treads.clear()
 	_time = 0.0
 	_depth = depth
@@ -292,7 +296,7 @@ func pick_floor(ground: Vector2, direction: Vector3) -> Vector2:
 	return ground
 
 
-func reveal(points: Array[Vector3], camera_direction: Vector3, actors := 0) -> void:
+func reveal(points: Array[Vector3], camera_direction: Vector3, actors := 0, delta := 0.0) -> void:
 	_lantern.visible = actors > 0
 	if actors:
 		_lantern.position = points[0] + LIGHT_OFFSET
@@ -313,14 +317,40 @@ func reveal(points: Array[Vector3], camera_direction: Vector3, actors := 0) -> v
 	# Die Sockel bleiben sichtbar. Ein Aufbau weicht nur dann, wenn er eine
 	# Figur oder deren Laufziel aus der Kameraperspektive verdeckt.
 	for i in _obstacles.size():
-		_obstacles[i].visible = true
+		var group := _obstacles[i]
+		var target := 0.0
 		for point in points:
 			if _bounds[i].intersects_segment(point, point + camera_direction) != null:
-				_obstacles[i].visible = false
+				target = 1.0
 				break
-	for span in _spans:
-		if not _spans[span][0].visible or not _spans[span][1].visible:
-			span.hide()
+		# Stützen stehen vor ihren Bögen in der Liste. Kein Bogen darf
+		# sichtbar über einer bereits ausgeblendeten Stütze schweben.
+		if _spans.has(group):
+			for support in _spans[group]:
+				target = maxf(target, _fades.get(support, 0.0))
+		var current: float = _fades.get(group, 0.0)
+		if current == target:
+			continue
+		# Beim Raumwechsel ist die neue Sicht im ersten Bild gültig.
+		var duration := FADE_OUT if target > current else FADE_IN
+		var amount := move_toward(current, target, delta / duration) if delta > 0 else target
+		_fades[group] = amount
+		_fade(group, smoothstep(0.0, 1.0, amount))
+
+
+func _fade(group: MultiMeshInstance3D, amount: float) -> void:
+	group.visible = amount < 1.0
+	group.set_instance_shader_parameter("fade_out", amount)
+	for child in group.get_children():
+		if child is Bell:
+			# Glocke und Klöppel teilen ihr Bronzematerial nur miteinander.
+			child.bronze.transparency = (BaseMaterial3D.TRANSPARENCY_ALPHA_HASH
+				if amount > 0 else BaseMaterial3D.TRANSPARENCY_DISABLED)
+			child.bronze.albedo_color.a = 1.0 - amount
+		elif child is GeometryInstance3D:
+			child.set_instance_shader_parameter("fade_out", amount)
+		elif child is SpotLight3D:
+			child.light_energy = Gallery.LAMP_ENERGY * (1.0 - amount)
 
 
 func ring() -> void:
@@ -340,7 +370,9 @@ func _process(delta: float) -> void:
 		_bronze.emission_energy_multiplier = lerpf(Bell.IDLE, Bell.STRIKE, strength ** 5)
 	for i in _fires.size():
 		var t := _time * 7.0 + i * 2.5
-		_fires[i].light_energy = _fires[i].light_specular * (4.4 + 0.41 * sin(t) + 0.23 * sin(t * 3.4))
+		var fade: float = _fades.get(_fires[i].get_parent(), 0.0)
+		var flicker := 4.4 + 0.41 * sin(t) + 0.23 * sin(t * 3.4)
+		_fires[i].light_energy = _fires[i].light_specular * flicker * (1.0 - smoothstep(0.0, 1.0, fade))
 
 
 func _floor(room: Room) -> void:

@@ -3,6 +3,7 @@ render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabl
 
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform bool cold;
+instance uniform float fade_out = 0.0;
 varying float phase;
 
 void vertex() {
@@ -34,5 +35,5 @@ void fragment() {
 	}
 	float white = smoothstep(0.45, 0.97, flame - p.y + flicker * 0.21);
 	ALBEDO = mix(glow, core, white) * flame * 5.2 + glow * (halo * (0.39 + plume) + 2.6 * sparks);
-	ALPHA = 1.0;
+	ALPHA = 1.0 - fade_out;
 }

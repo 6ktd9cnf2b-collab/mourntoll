@@ -57,6 +57,15 @@ func _entrance(plan: Dungeon, depth: int, check: Callable) -> void:
 		"Der ausgeblendete Brunnenschacht bleibt gesperrt")
 	crypt.reveal([], Vector3(12, 9.8, 12))
 	check.call(well.visible and not crypt._spans.is_empty(), "Freie Sicht auf Brunnen und Gewölbe")
+	for arch in crypt._spans:
+		var pier: MultiMeshInstance3D = crypt._spans[arch][0]
+		var foot := crypt._bounds[crypt._obstacles.find(pier)].get_center()
+		foot.y = 0.0
+		crypt.reveal([foot], Vector3.UP, 1, 0.06)
+		check.call(pier.get_instance_shader_parameter("fade_out") == 0.5
+			and arch.get_instance_shader_parameter("fade_out") == 0.5,
+			"Ein Bogen verschwindet zusammen mit der verdeckenden Stütze")
+		break
 	crypt.build(plan.room(Dungeon.HUB), plan.seed_value + 1, Vector2.INF, false, depth)
 	check.call(crypt.find_children("Water", "MeshInstance3D", true, false).size() == 2
 		and not crypt.has_node("Gate") and crypt.floor_height(landing) == 0,
@@ -117,6 +126,8 @@ func _camera(check: Callable) -> void:
 			check.call(field.encloses(label) and hud.target_at(label.get_center()) == index,
 				"Der Wegweiser zur entfernten Schwelle %d bleibt anklickbar" % index)
 	scene.descent.entered.disconnect(scene._save)
+	scene.game.hero_pos = scene.game.room.hall.wells[0].get_center() - Vector2(2, 2)
+	scene._update_view(0.06)
 	var known: Array[int] = [Dungeon.ENTRY]
 	scene.descent.restore(Dungeon.HUB, known, false, 100)
 	var well := scene.get_node("Crypt/DarkWell") as MultiMeshInstance3D

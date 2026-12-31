@@ -579,7 +579,6 @@ func _ring() -> void:
 func _cast() -> void:
 	if _paused() or in_village() or descent.finished():
 		return
-	var selected := game.target_index
 	var aim := game.warden_pos
 	var failure := descent.cast()
 	if not failure.is_empty():
@@ -594,11 +593,11 @@ func _cast() -> void:
 		targets.append(_figures[i].position)
 		if id in ["banish", "bastion"]:
 			_figures[i].interrupt()
-		_hit(i, &"hit", i == selected)
+		_hit(i, &"hit", targets.size() == 1)
 		if id == "smash" and game.enemies[i].fighter.hp == 0:
 			_figures[i].death_mode = Collapse.Mode.HURL
 	if not targets.is_empty():
-		effect.position = _figures[selected].position + Vector3.UP * 0.1
+		effect.position = targets[0] + Vector3.UP * 0.1
 	if id in ["smash", "judgment", "bastion"]:
 		_impact(effect.position)
 		props.strike(game.hero_pos, journey.skills.ACTIONS[id].reach)

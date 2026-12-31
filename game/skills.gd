@@ -123,6 +123,23 @@ func advance(delta: float) -> void:
 		cooldown = 0.0
 
 
+func _radial_targets(game: Encounter, hits: Array[int]) -> State:
+	var reach: float = ACTIONS[active].reach
+	var state := State.RANGE
+	for i in game.enemies.size():
+		var foe := game.enemies[i]
+		if foe.fighter.hp == 0:
+			continue
+		var distance := game.hero_pos.distance_to(foe.pos)
+		if distance > reach and not is_equal_approx(distance, reach):
+			continue
+		if game.room.clear(game.hero_pos, foe.pos):
+			hits.append(i)
+		else:
+			state = State.COVER
+	return state if hits.is_empty() else State.READY
+
+
 func readiness(game: Encounter) -> State:
 	if game.finished():
 		return State.INACTIVE
@@ -133,6 +150,8 @@ func readiness(game: Encounter) -> State:
 	var action: Dictionary = ACTIONS[active]
 	if energy < action.cost:
 		return State.ENERGY
+	if active in ["bastion", "drain"]:
+		return _radial_targets(game, [])
 	if action.reach > 0:
 		var distance := game.hero_pos.distance_to(game.warden_pos)
 		if distance > action.reach and not is_equal_approx(distance, action.reach):
@@ -172,14 +191,10 @@ func _apply(game: Encounter, power: int) -> void:
 		game.hero.hp = mini(game.hero.max_hp, game.hero.hp + power)
 		return
 	game.alert = true
-	var axis := game.hero_pos.direction_to(game.warden_pos)
-	game.hits.append(game.target_index)
-	for i in game.enemies.size():
-		var foe := game.enemies[i]
-		if i == game.target_index or foe.fighter.hp == 0:
-			continue
-		if _covers(foe.fighter, axis, foe.pos - game.hero_pos) and game.room.clear(game.hero_pos, foe.pos):
-			game.hits.append(i)
+	if active in ["bastion", "drain"]:
+		_radial_targets(game, game.hits)
+	else:
+		_directed_targets(game)
 	if active == "smash":
 		game.push_wave(game.hits)
 	var stolen := 0
@@ -193,6 +208,17 @@ func _apply(game: Encounter, power: int) -> void:
 		game.hero.hp = mini(game.hero.max_hp, game.hero.hp + ACTIONS.bastion.heal)
 	elif active == "drain":
 		game.hero.hp = mini(game.hero.max_hp, game.hero.hp + mini(power, stolen))
+
+
+func _directed_targets(game: Encounter) -> void:
+	var axis := game.hero_pos.direction_to(game.warden_pos)
+	game.hits.append(game.target_index)
+	for i in game.enemies.size():
+		var foe := game.enemies[i]
+		if i == game.target_index or foe.fighter.hp == 0:
+			continue
+		if _covers(foe.fighter, axis, foe.pos - game.hero_pos) and game.room.clear(game.hero_pos, foe.pos):
+			game.hits.append(i)
 
 
 func _covers(foe: Fighter, axis: Vector2, offset: Vector2) -> bool:

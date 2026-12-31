@@ -62,6 +62,8 @@ ausholt. Es muss sich danach erholen und du kannst weiter angreifen.
 | 5 | Entzug | 55 | 1,8 m | Entzieht jedem Gegner bis zu 21 Leben und heilt dich insgesamt um höchstens 21. Ein Blutstropfen fliegt von jedem Ziel zu dir. |
 | 6 | Urteil | 65 | 2,4 m | Der Geisterhammer trifft alle erschöpften Gegner für je 46 Schaden. |
 
+Eisenchor und Entzug treffen alle Gegner in Reichweite mit freier Sicht,
+auch wenn du gerade einen weiter entfernten Gegner anvisierst.
 Für Bannschlag und Urteil muss das ausgewählte Ziel in der passenden
 Angriffsphase sein. Jeder Einsatz kostet einmal Kraft, unabhängig von
 der Zahl der Treffer. Hindernisse schützen auch die hinteren Reihen.

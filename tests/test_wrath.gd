@@ -4,6 +4,7 @@ const Descent = preload("res://game/descent.gd")
 
 
 func run(check: Callable) -> void:
+	_rush(check)
 	var run := Descent.new(1873)
 	var game := run.game
 	var wrath = game.get("wrath")
@@ -54,13 +55,46 @@ func _scene(check: Callable) -> void:
 	key.keycode = KEY_G
 	scene._open_pause()
 	tree.root.push_input(key)
-	check.call(scene.game.wrath.charge == 8, "Pause sperrt G")
+	scene._physics_process(4.0)
+	check.call(scene.game.wrath.charge == 8 and scene.game.get("streak") == 8,
+		"Pause sperrt G und hält den Blutrausch an")
 	scene.pause_menu.close()
 	tree.root.push_input(key)
 	scene._physics_process(0.08)
 	check.call(scene.bursts.bell.visible and scene.game.wrath.charge == 0, "G funktioniert auch stumm")
 	scene._restart()
-	check.call(not scene.bursts.bell.visible and scene.game.wrath.charge == 0, "Neustart ohne Nachhall")
+	check.call(not scene.bursts.bell.visible and scene.game.wrath.charge == 0
+		and scene.game.get("streak") == 0, "Neustart ohne Nachhall oder Blutrausch")
 	scene.sound.stop()
 	scene.queue_free()
 	await tree.process_frame
+
+
+func _rush(check: Callable) -> void:
+	var game := Descent.new(1873).game
+	if not game.has_method("rush_bonus"):
+		check.call(false, "Blutrausch fehlt")
+		return
+	game._reinforce(3.0)
+	for i in 8:
+		game.warden.take_damage(999)
+		check.call(game.rush_bonus() == (0 if i < 4 else 15), "Schwelle bei Sieg fünf")
+	game.warden_pos = game.hero_pos + Vector2.UP
+	check.call(game.ring() and game.rush_bonus() == 15, "G lässt das Angriffstempo unverändert")
+	game.advance(0.13)
+	check.call(game.streak == 9 and game.wrath.charge == 0, "Nachhall erhöht nur die eigene Serie")
+	game.warden.take_damage(999)
+	check.call(game.streak == 10 and game.rush_bonus() == 30, "Zehn Siege bei laufendem Nachhall")
+	game = Descent.new(1873).game
+	game._reinforce(3.0)
+	for i in 10:
+		game.warden.take_damage(999)
+	check.call(game.rush_bonus() == 30, "Beide Grenzen im selben Takt")
+	game.advance(3.0)
+	game.warden.take_damage(999)
+	check.call(game.streak == 11 and game.rush_bonus() == 30, "Genau drei Sekunden verlängern noch")
+	game.advance(3.0001)
+	check.call(game.streak == 0 and game.rush_bonus() == 0, "Nach der Frist erlischt die ganze Serie")
+	game.warden.take_damage(999)
+	game.hero.take_damage(999)
+	check.call(game.streak == 0, "Eine Niederlage beendet die Serie sofort")

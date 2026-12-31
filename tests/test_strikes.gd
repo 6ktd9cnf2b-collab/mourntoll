@@ -12,6 +12,7 @@ const DT := 1.0 / 60.0
 func run(check: Callable) -> void:
 	_trails(check)
 	_grips(check)
+	_rush_grips(check)
 	var hero := Figure.new(false)
 	for id: String in [""] + Loot.STRIKES.keys():
 		hero.reset()
@@ -268,3 +269,31 @@ func _grips(check: Callable) -> void:
 			and distance > item.reach() - Encounter.HERO_SPEED * DT,
 			"Annäherung und erster Treffer mit Spalter: %s bei %.3f m" % [choice, distance])
 		pack.drop(item)
+
+
+func _rush_grips(check: Callable) -> void:
+	var game := Encounter.new()
+	game.warden_pos = game.hero_pos + Vector2.UP
+	game.warden.hp = 1000
+	game.warden.windup = 12.0
+	game.attack()
+	game.advance(0.05)
+	for i in 5:
+		game._add_enemy("gnome", Vector2(6, 6))
+		game.enemies.back().fighter.take_damage(999)
+	game.advance(game.hero.windup - 0.051)
+	check.call(game.warden.hp == 1000, "Der fünfte Sieg beschleunigt keinen laufenden Hieb")
+	game.advance(0.001)
+	game.stop_actions()
+	game.advance(game.hero.recovery)
+	for grip in ["long", "short"]:
+		var strike := Loot.strike_for("cleaver", grip)
+		game.hero.set_attack(20, strike)
+		game.attack()
+		game.advance(strike.windup / 1.15 * 0.5)
+		check.call(is_equal_approx(game.hero.progress(), 0.5), "Halbe Pose im Blutrausch · " + grip)
+		game.advance(strike.windup / 1.15 * 0.5)
+		game.stop_actions()
+		game.advance(strike.recovery / 1.15)
+		check.call(game.hero.phase == Fighter.Phase.IDLE and game.hero.recovery == strike.recovery,
+			"Griff bestimmt Erholung und behält seinen Grundwert · " + grip)

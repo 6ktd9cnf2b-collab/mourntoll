@@ -11,6 +11,7 @@ func run(check: Callable) -> void:
 	_steering(check)
 	_chain(check)
 	_rhythm(check)
+	_rush_tempo(check)
 	_steel(check)
 	_around_wall(check)
 	for id in ["bronze", "greatsword", "hatchet", "maul", "dirk", "pike"]:
@@ -228,3 +229,36 @@ func _dagger(check: Callable) -> void:
 		check.call(fx.mesh.get_surface_count() == 1, "Schlagspur für Technik %s" % move)
 		fx.advance(0.3)
 	fx.free()
+
+
+func _rush_tempo(check: Callable) -> void:
+	for hz: int in [30, 60, 120]:
+		for bonus: int in [0, 15, 30]:
+			var game := Encounter.new()
+			game.hero.set_attack(20, Loot.STRIKES.cleaver)
+			game.warden_pos = game.hero_pos + Vector2.UP
+			game.warden.hp = 1000
+			game.warden.damage = 0
+			game.warden.windup = 10.0
+			for i in bonus / 3:
+				_kill_extra(game)
+			game.attack()
+			game.hold(Vector2.UP)
+			var hits := 0
+			var accurate := true
+			for tick in hz * 6:
+				if tick == 2 * hz and bonus > 0:
+					_kill_extra(game)
+				game.advance(1.0 / hz)
+				if not game.hits.is_empty():
+					var at := (game.hero.windup + hits * 0.8) / (1.0 + bonus * 0.01)
+					accurate = accurate and tick + 1 == ceili(at * hz - 0.00001)
+					hits += 1
+					if hits == 6:
+						break
+			check.call(accurate and hits == 6, "Fünf Abstände mit +%d Prozent bei %d Hz" % [bonus, hz])
+
+
+func _kill_extra(game: Encounter) -> void:
+	game._add_enemy("gnome", Vector2(6, 6))
+	game.enemies.back().fighter.take_damage(999)

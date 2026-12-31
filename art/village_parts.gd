@@ -3,6 +3,8 @@ extends Node3D
 const Ashlar = preload("res://art/ashlar.gd")
 
 const Architecture = preload("res://art/architecture.gd")
+const SECTION_SIZE := 4.0
+const SMALL_GROUP := 128
 
 # Eine Baugruppe arbeitet in ihrem eigenen Koordinatensystem, +Z ist die
 # Fassade. Auch tausende Grashalme brauchen nur ein einziges Quadernetz.
@@ -18,8 +20,7 @@ func _place(point: Vector2, angle := 0.0) -> void:
 
 
 func _finish(gain := 2.4) -> void:
-	var masonry := Ashlar.material()
-	masonry.set_shader_parameter("depth", -1)
+	var masonry := Ashlar.material(preload("res://art/village.gdshader"))
 	var light := StandardMaterial3D.new()
 	light.vertex_color_use_as_albedo = true
 	light.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -32,11 +33,41 @@ func _finish(gain := 2.4) -> void:
 		part.material_override = light if glowing else masonry
 		add_child(part)
 	_posts.clear()
+	for section in _sections():
+		section.build(self, _cube, masonry)
+	if not _bright.transforms.is_empty():
+		_bright.build(self, _cube, light)
 	for batch in [_boxes, _bright]:
-		if not batch.transforms.is_empty():
-			batch.build(self, _cube, light if batch == _bright else masonry)
-			batch.transforms.clear()
-			batch.colors.clear()
+		batch.transforms.clear()
+		batch.colors.clear()
+
+
+# Godot wählt die Punktlichter pro MultiMesh. Die großen Grundplatten
+# sollen den Lichtbereich des Pflasters nicht auf den ganzen Ort ausdehnen.
+func _sections() -> Array[Architecture.Parts]:
+	if _boxes.transforms.is_empty():
+		return []
+	# Kleine Gruppen wie Fähre und Wasserrad bleiben in einem Zeichenaufruf.
+	if _boxes.transforms.size() <= SMALL_GROUP:
+		return [_boxes]
+	var sections: Dictionary[Vector2i, Architecture.Parts] = {}
+	var foundations := Architecture.Parts.new()
+	for i in _boxes.transforms.size():
+		var part := _boxes.transforms[i]
+		var span := part.basis.get_scale().abs()
+		var group := foundations
+		if maxf(span.x, span.z) <= 2.0 * SECTION_SIZE:
+			var key := Vector2i(floori(part.origin.x / SECTION_SIZE), floori(part.origin.z / SECTION_SIZE))
+			if not sections.has(key):
+				sections[key] = Architecture.Parts.new()
+			group = sections[key]
+		group.transforms.append(part)
+		group.colors.append(_boxes.colors[i])
+	var result: Array[Architecture.Parts] = []
+	result.assign(sections.values())
+	if not foundations.transforms.is_empty():
+		result.append(foundations)
+	return result
 
 
 func _box(point: Vector3, size: Vector3, tint: Color, rotation := Basis.IDENTITY,

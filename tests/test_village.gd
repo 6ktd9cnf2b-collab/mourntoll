@@ -7,6 +7,7 @@ const Tomb = preload("res://game/tomb_story.gd")
 
 
 func run(check: Callable) -> void:
+	_light_groups(check)
 	var targets := [Village.SMITH, Village.MERCHANT, Village.RESIDENT, Village.STAIRS]
 	var stops := targets + [Village.START, Village.RETURN]
 	for target: Vector2 in targets:
@@ -20,6 +21,17 @@ func run(check: Callable) -> void:
 	tree.root.add_child(village)
 	var lights := village.find_children("*", "Light3D", true, false)
 	check.call(not lights.is_empty(), "Das Dorf hat eigene Lichtquellen")
+	var dust := village.get_node_or_null("BronzeDust") as MultiMeshInstance3D
+	check.call(dust and dust.multimesh.instance_count == 16 and dust.multimesh.mesh is BoxMesh,
+		"Die sechzehn Bronzewürfel teilen sich einen Zeichenaufruf")
+	if dust:
+		village._process(0.5)
+		var rise: float = dust.material_override.get_shader_parameter("rise")
+		check.call(is_equal_approx(rise, 0.115) and dust.custom_aabb.end.y > 1.5,
+			"Staub steigt mit 23 Zentimetern pro Sekunde und bleibt oben sichtbar")
+		village._process(7.0)
+		check.call(is_equal_approx(dust.material_override.get_shader_parameter("rise"), 0.225),
+			"Beim Umlauf bleibt der Restweg erhalten")
 	village.hide()
 	check.call(not village.is_processing(), "Der Bronzestaub pausiert im Gewölbe")
 	check.call(lights.all(func(light): return not light.is_visible_in_tree()),
@@ -45,6 +57,35 @@ func run(check: Callable) -> void:
 	village.free()
 	await _idle(tree, check)
 	await _trace(tree, check)
+
+
+func _light_groups(check: Callable) -> void:
+	var place := preload("res://art/village_parts.gd").new()
+	place._box(Vector3.ZERO, Vector3(30, 0.6, 30), Color("2c2530"))
+	for side in [-1, 1]:
+		place._place(Vector2(side * 9.0, 1.0))
+		for i in 100:
+			place._box(Vector3(0, 0, i * 0.01), Vector3.ONE, Color("a66b42"))
+		place._box(Vector3.UP, Vector3.ONE, Color("ffce70"), Basis.IDENTITY, true)
+	place._finish()
+	var counts := []
+	var glow := 0
+	for group: MultiMeshInstance3D in place.get_children():
+		check.call(group.multimesh.use_colors and group.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON,
+			"Auch getrennte Dorfteile behalten Farben und Schatten")
+		var surface := group.material_override
+		if surface is ShaderMaterial:
+			counts.append(group.multimesh.instance_count)
+			check.call(surface.shader != Village.Ashlar.MASONRY
+				and surface.get_shader_parameter("surfaces") == Village.Ashlar.SURFACES
+				and surface.get_shader_parameter("grain") == Village.Ashlar.grain(),
+				"Das Dorf nutzt einen eigenen Shader mit unverändertem Relief und Oberflächenatlas")
+		else:
+			glow += group.multimesh.instance_count
+	counts.sort()
+	check.call(counts == [1, 100, 100] and glow == 2,
+		"Grundplatte und beide Häuserreihen bekommen eigene Lichtbereiche, beide Fenster bleiben erhalten")
+	place.free()
 
 
 func _idle(tree: SceneTree, check: Callable) -> void:

@@ -26,7 +26,8 @@ const LIGHT := Color("ffd889")
 const MOSS := Color("3c5143")
 
 var _rng := RandomNumberGenerator.new()
-var _motes := Node3D.new()
+var _motes := MultiMeshInstance3D.new()
+var _rise := 0.0
 var _memorial := Node3D.new()
 var _moth: District.Figure
 var _lamp_spot: Vector3
@@ -118,9 +119,8 @@ func _process(delta: float) -> void:
 		_flutter(delta)
 	if not _motes.visible:
 		return
-	for mote: Node3D in _motes.get_children():
-		mote.position.y = fmod(mote.position.y + 0.23 * delta, 1.5)
-		mote.scale = Vector3.ONE * (0.004 + 0.046 * sin(mote.position.y * PI / 1.5))
+	_rise = fmod(_rise + 0.23 * delta, 1.5)
+	_motes.material_override.set_shader_parameter("rise", _rise)
 
 
 func _flutter(delta: float) -> void:
@@ -383,20 +383,25 @@ func _plaque() -> void:
 
 
 func _bronze_dust() -> void:
+	_motes.name = "BronzeDust"
 	_motes.transform = _frame
+	var glow := ShaderMaterial.new()
+	glow.shader = preload("res://art/bronze_dust.gdshader")
+	glow.set_shader_parameter("light_color", LIGHT)
+	_motes.material_override = glow
+	var dust := MultiMesh.new()
+	dust.transform_format = MultiMesh.TRANSFORM_3D
+	dust.use_custom_data = true
+	dust.mesh = _cube
+	dust.instance_count = 16
+	for i in dust.instance_count:
+		var start := Vector3(_rng.randf_range(-0.7, 0.7), _rng.randf(), _rng.randf_range(0, 1.25))
+		dust.set_instance_custom_data(i, Color(start.y, 0, 0))
+		start.y = 0.0
+		dust.set_instance_transform(i, Transform3D(Basis.IDENTITY, start))
+	_motes.multimesh = dust
+	_motes.custom_aabb = AABB(Vector3(-0.7, 0, 0), Vector3(1.4, 1.5, 1.25)).grow(0.05)
 	add_child(_motes)
-	var speck := BoxMesh.new()
-	var glow := StandardMaterial3D.new()
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.albedo_color = LIGHT
-	speck.material = glow
-	for i in 16:
-		var dust := MeshInstance3D.new()
-		dust.mesh = speck
-		dust.position = Vector3(_rng.randf_range(-0.7, 0.7), _rng.randf(), _rng.randf_range(0, 1.25))
-		dust.rotation.z = PI / 4
-		dust.scale = Vector3.ONE * 0.035
-		_motes.add_child(dust)
 
 
 func _person(role: Vector2, angle: float) -> void:

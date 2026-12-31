@@ -2,14 +2,22 @@
 // jedes Bauteils kommt in linearem Farbraum aus dem Netz.
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform sampler2D surfaces : repeat_disable, filter_linear_mipmap;
+#ifdef VILLAGE
+// Im Dorf stehen Tiefe, Material und Lichtgrenzen beim Kompilieren fest.
+const int depth = -1;
+const bool ashlar = false;
+const bool wellhead = false;
+const vec2 half_room = vec2(8.0, 7.0);
+#else
 instance uniform bool ashlar = false;
 instance uniform bool wellhead = false;
-uniform int depth; // -1 auf dem Dorfplatz, 0 bis 2 im Gewölbe
+uniform int depth;
+uniform vec2 half_room = vec2(8.0, 7.0);
+#endif
 uniform vec3 feet[13];
 uniform int actor_count;
 uniform vec4 blocks[3];
 uniform vec2 shift;
-uniform vec2 half_room = vec2(8.0, 7.0);
 varying vec3 world;
 varying vec3 local;
 varying vec3 dimensions;

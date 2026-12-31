@@ -51,7 +51,7 @@ func run(check: Callable) -> void:
 	await _route_map(hud, viewport, camera, check)
 	await _mill_map(hud, camera, check)
 	await _volley(hud, camera, check)
-	await _notice_space(hud, camera, check)
+	await _notice_space(hud, viewport, camera, check)
 	var trip := Journey.new(42)
 	trip.depart()
 	trip.skills.learn("wall")
@@ -104,21 +104,27 @@ func run(check: Callable) -> void:
 	viewport.free()
 
 
-func _notice_space(hud: Probe, camera: Camera3D, check: Callable) -> void:
+func _notice_space(hud: Probe, viewport: SubViewport, camera: Camera3D, check: Callable) -> void:
 	var trip := Journey.new(1873)
 	trip.depart()
 	trip.skills.learn("wall")
+	trip.run.game.wrath.charge = trip.run.game.wrath.REQUIRED
 	hud.reset(trip, trip.run.game, camera)
 	var message := "Freier Platz · Zauberbuch finden oder im Dorf unter Fähigkeiten [K] belegen."
-	hud.notice(message)
-	hud.lines.clear()
-	await hud.get_tree().process_frame
-	await hud.get_tree().process_frame
-	var notice := hud.lines[message].grow_individual(24, 6, 24, 6)
-	check.call(not notice.intersects(hud.lines["[Leertaste]   Spurt zum Zeiger"]),
-		"Auch der Rahmen eines langen Hinweises lässt die Spurtanweisung frei")
-	check.call(hud._playfield_bottom() < notice.position.y,
-		"Fundnamen halten Abstand zum oberen Beschlag der Meldung")
+	for width in [1728, 1280]:
+		viewport.size = Vector2i(width, 800)
+		hud.size = viewport.size
+		hud.lines.clear()
+		hud.notice(message)
+		await hud.get_tree().process_frame
+		await hud.get_tree().process_frame
+		var notice := hud.lines[message].grow_individual(29, 6, 29, 6)
+		check.call(not notice.intersects(hud.lines["[Leertaste]   Spurt zum Zeiger"]),
+			"Auch der Rahmen eines langen Hinweises lässt die Spurtanweisung frei")
+		check.call(hud._wrath.visible and not notice.intersects(hud._wrath.get_rect()),
+			"Auch im breiten Fenster bleibt Glockenzorn neben langen Hinweisen frei")
+		check.call(hud._playfield_bottom() < notice.position.y,
+			"Fundnamen halten Abstand zum oberen Beschlag der Meldung")
 	hud._notice_until = 0
 
 

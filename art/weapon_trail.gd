@@ -83,13 +83,17 @@ func advance(delta: float, reflection: float) -> void:
 	if _points.size() >= 2:
 		_strip(0.0, 0.94, 0.0, 0.78 if rare else 0.53)
 		_strip(0.94, 1.0, 1.0, 0.85)
-		if element != "steel":
+	var motes := _points.size() >= 2 and element != "steel"
+	if motes or _spark < SPARK_TIME or reflection >= 0.0:
+		_ribbon.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+		if motes:
 			_motes()
-	if _spark < SPARK_TIME:
-		_sparks(_spark / SPARK_TIME)
-	if reflection >= 0.0:
-		var tip := _contact.lerp(_target, reflection)
-		_streak(tip.move_toward(_contact, 0.92), tip, 0.045, 1.0)
+		if _spark < SPARK_TIME:
+			_sparks(_spark / SPARK_TIME)
+		if reflection >= 0.0:
+			var tip := _contact.lerp(_target, reflection)
+			_streak(tip.move_toward(_contact, 0.92), tip, 0.045, 1.0)
+		_ribbon.surface_end()
 	visible = _ribbon.get_surface_count() > 0
 
 
@@ -139,12 +143,13 @@ func _sparks(t: float) -> void:
 func _streak(start: Vector3, tip: Vector3, width: float, energy: float, tint := GOLD) -> void:
 	var side := (tip - start).cross(Vector3(1, 0.82, 1)).normalized() * width
 	var center := start.lerp(tip, 0.75)
-	_ribbon.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	# Zwei getrennte Dreiecke verhindern Verbindungen zum nächsten Funken.
 	_vertex(start, tint, 0.0)
 	_vertex(center + side, tint, energy)
 	_vertex(center - side, tint, energy)
+	_vertex(center - side, tint, energy)
+	_vertex(center + side, tint, energy)
 	_vertex(tip, Color.WHITE, energy)
-	_ribbon.surface_end()
 
 
 func _vertex(point: Vector3, tint: Color, alpha: float) -> void:

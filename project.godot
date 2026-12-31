@@ -5,6 +5,7 @@ config_version=5
 
 config/name="Mourntoll"
 run/main_scene="res://game/duel.tscn"
+run/max_fps=60
 config/features=PackedStringArray("4.8", "Mobile")
 
 [display]

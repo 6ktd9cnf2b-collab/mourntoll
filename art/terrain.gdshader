@@ -72,11 +72,12 @@ void fragment() {
 		ALBEDO *= 0.63 + 0.72 * smoothstep(0.2, 0.71, rough);
 		ROUGHNESS = 0.36 + 0.52 * pools;
 	}
-	float contact = 0.0;
+	float nearest = 1.0;
 	for (int i = 0; i < actors; i++) {
 		vec3 foot = (vec3(world.x, 0.0, world.y) - feet[i]) * vec3(1.34, 2.8, 1.53);
-		contact = max(contact, 1.0 - smoothstep(0.0, 1.0, dot(foot, foot)));
+		nearest = min(nearest, dot(foot, foot));
 	}
+	float contact = 1.0 - smoothstep(0.0, 1.0, nearest);
 	float pool = 1.0 - smoothstep(2.4, 10.0, distance(world, feet[0].xz));
 	ALBEDO *= shade * (1.0 - 0.67 * contact) * (0.65 + 0.35 * pool);
 	vec2 relief = vec2(dFdx(rough), dFdy(rough)) * (frost ? 0.51 : 1.0);

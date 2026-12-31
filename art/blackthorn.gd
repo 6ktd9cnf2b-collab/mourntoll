@@ -12,7 +12,7 @@ static func plant(parent: Node3D, at: Vector3, height: float, angle: float) -> M
 		var source := MODEL.instantiate()
 		_branches = source.get_node("Blackthorn").mesh
 		source.free()
-		_wood = Sculpture.raiment()
+		_wood = Sculpture.raiment(preload("res://art/thorn.gdshader"))
 	var tree := MeshInstance3D.new()
 	tree.name = "Blackthorn"
 	tree.mesh = _branches

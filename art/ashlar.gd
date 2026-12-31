@@ -18,9 +18,9 @@ static func grain() -> ImageTexture:
 	return _grain
 
 
-static func material() -> ShaderMaterial:
+static func material(shader := MASONRY) -> ShaderMaterial:
 	var surface := ShaderMaterial.new()
-	surface.shader = MASONRY
+	surface.shader = shader
 	surface.set_shader_parameter("grain", grain())
 	surface.set_shader_parameter("surfaces", SURFACES)
 	return surface

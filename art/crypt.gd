@@ -61,6 +61,7 @@ var _stair_center := Vector2.INF
 var _treads: Array[AABB] = []
 var _time := 0.0
 var _masonry := Ashlar.material()
+var _cover := Ashlar.material(preload("res://art/obstacle.gdshader"))
 var _flame := ShaderMaterial.new()
 var _lantern: SpotLight3D
 var _attack_light: SpotLight3D
@@ -101,9 +102,10 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 	_area = room.bounds
 	_hall = room.hall
 	_land = null
-	_masonry.set_shader_parameter("half_room", _area.size * 0.5)
-	_masonry.set_shader_parameter("depth", depth)
-	_masonry.set_shader_parameter("shift", Vector2(room_seed % 37, room_seed % 13) * 0.091)
+	for surface in [_masonry, _cover]:
+		surface.set_shader_parameter("half_room", _area.size * 0.5)
+		surface.set_shader_parameter("depth", depth)
+		surface.set_shader_parameter("shift", Vector2(room_seed % 37, room_seed % 13) * 0.091)
 	_flame.set_shader_parameter("cold", depth == SALT)
 	# Der Mobile-Renderer kann pro Mesh acht Punktlichter darstellen.
 	# Der breite Lichtkegel des Pilgers lässt diese Plätze für die Feuer frei.
@@ -207,6 +209,7 @@ func _foundations(room: Room) -> void:
 	while blocks.size() < 3:
 		blocks.append(Vector4(30, 30, 0, 0))
 	_masonry.set_shader_parameter("blocks", blocks)
+	_cover.set_shader_parameter("blocks", blocks)
 
 
 func _wall_lights(room: Room) -> void:
@@ -268,7 +271,7 @@ func _obstacle_models(room: Room) -> void:
 				Vector3(-0.18, 1.28, 0.9)][_depth]
 			_light(pivot + glow, group, 0.25 if _depth == 0 else 0.91)
 			if _depth == 0:
-				var statue := Tomb.mourner(pivot, _masonry)
+				var statue := Tomb.mourner(pivot, _cover)
 				group.add_child(statue)
 				var shape := statue.transform * statue.get_aabb()
 				_bounds[-1] = _bounds[-1].merge(shape.grow(0.1))
@@ -290,7 +293,10 @@ func _obstacle(rect: Rect2, bottom := 0.0, model_height := 0.0) -> MultiMeshInst
 		height = maxf(height, (placement * cube).end.y)
 	var corner := Vector3(rect.position.x, bottom, rect.position.y)
 	_bounds.append(AABB(corner, Vector3(rect.size.x, height - bottom, rect.size.y)).grow(0.25))
-	return _batch()
+	# Nur diese Aufbauten brauchen den Shader mit pixelweiser Ausblendung.
+	var group := _batch()
+	group.material_override = _cover
+	return group
 
 
 func set_loot(points: PackedVector2Array, items: Array = []) -> void:
@@ -341,8 +347,9 @@ func reveal(points: Array[Vector3], camera_direction: Vector3, actors := 0, delt
 	if _land:
 		_land.soil.set_shader_parameter("feet", feet.slice(0, 3))
 		_land.soil.set_shader_parameter("actors", mini(actors, 3))
-	_masonry.set_shader_parameter("feet", feet)
-	_masonry.set_shader_parameter("actor_count", mini(actors, feet.size()))
+	for surface in [_masonry, _cover]:
+		surface.set_shader_parameter("feet", feet)
+		surface.set_shader_parameter("actor_count", mini(actors, feet.size()))
 	# Die Sockel bleiben sichtbar. Ein Aufbau weicht nur dann, wenn er eine
 	# Figur oder deren Laufziel aus der Kameraperspektive verdeckt.
 	for i in _obstacles.size():

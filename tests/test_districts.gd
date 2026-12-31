@@ -48,6 +48,13 @@ func _waterfront(village: Node3D, check: Callable) -> void:
 			amber = amber or (color.r > 0.6 and color.b < 0.25)
 			cobalt = cobalt or (color.b > 0.6 and color.r < 0.25)
 		check.call(amber and cobalt, "Buntglas mit getrennten warmen und kalten Scheiben")
+	var graves := village.get_node_or_null("Churchyard/Crosses") as MultiMeshInstance3D
+	check.call(graves and graves.multimesh.instance_count == 15 and village.has_node("Churchyard/Chapel"),
+		"Die feste Grabreihe mit fünfzehn Kreuzen steht vor der Kapelle")
+	if graves:
+		var top: Vector3 = village.get_node("Churchyard").get("_perch")
+		var point := Vector3(21.2, 1.06, -1.69)
+		check.call(top.distance_to(point) < 0.015, "Der gerade Seitenstein trägt die Krallen des Uhus")
 	var hulls: Array[Mesh] = []
 	for district in ["Mill", "Churchyard"]:
 		var bank := village.get_node(district)

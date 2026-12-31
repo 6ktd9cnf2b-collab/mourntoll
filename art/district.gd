@@ -1,6 +1,7 @@
 extends "res://art/village_parts.gd"
 
 const Figure = preload("res://art/figure.gd")
+const CHAPEL = preload("res://art/chapel.glb")
 const StainedGlass = preload("res://art/stained_glass.gd")
 const Blackthorn = preload("res://art/blackthorn.gd")
 const Resident = preload("res://art/resident.gd")
@@ -20,6 +21,7 @@ const MECHANISM = preload("res://art/mill.glb")
 const WHEEL := Vector3(-13.42, 1.55, -4.1)
 const STREAM := Vector3(-13.42, 0.052, -4.25)
 
+var _perch: Vector3
 var _guest: Figure
 var _spray: ShaderMaterial
 var _rng := RandomNumberGenerator.new()
@@ -58,7 +60,7 @@ func shelter(freed: bool) -> void:
 		_guest.name = "Stag" if mill else "Owl"
 		_guest.reset(true)
 		_guest.scale = Vector3.ONE * (0.78 if mill else 0.62)
-		_guest.position = Vector3(-21.16, 0.08, 0.61) if mill else Vector3(21.2, 1.06, -1.69)
+		_guest.position = Vector3(-21.16, 0.08, 0.61) if mill else _perch + Vector3(0.045, -0.055, -0.1)
 		_guest.rotation.y = -2.51 if mill else 2.72
 		var light := OmniLight3D.new()
 		light.position = Vector3(-0.74, 2.4, -1.21)
@@ -274,26 +276,9 @@ static func waterwheel() -> Node3D:
 
 
 func _chapel() -> void:
-	_box(Vector3(17.3, 1.83, -6.64), Vector3(5.4, 4.04, 4.32), ROOF)
-	for i in 11:
-		_box(Vector3(17.3, 3.78 + 0.28 * i, -6.63), Vector3(5.48 - 0.45 * i, 0.27, 4.47), ROOF)
+	Models.place(self, CHAPEL, "Chapel", Vector3(17.3, 0, -4.12))
 	for side: int in [-1, 1]:
-		_beam(Vector3(17.3 + side * 2.96, 3.47, -4.09), Vector3(17.3, 7.08, -4.09), 0.28, COPPER)
-		for i in 11:
-			_box(Vector3(17.3 + side * 2.64, i * 0.4, -4.34),
-				Vector3(0.66 - 0.027 * i, 0.38, 0.63), ROCK)
-		var jamb := Vector3(17.3 + StainedGlass.OFFSET * side, 1.05, -4.13)
-		_box(jamb, Vector3(0.93, 0.14, 0.58), ROCK)
-		for edge: int in [-1, 1]:
-			var corner := jamb + Vector3(edge * 0.38, 1.34, 0)
-			_beam(jamb + Vector3.RIGHT * edge * 0.38, corner, 0.08, ROCK)
-			_beam(corner, jamb + Vector3.UP * 1.82, 0.094, ROCK)
 		_lamp(Vector3(17.3 + 2.41 * side, 1.52, -3.78), Color("92bbff"))
-	for i in range(-4, 5):
-		var h := 2.83 - absf(i) * 0.14
-		_box(Vector3(17.3 + 0.185 * i, h * 0.5, -4.28), Vector3(0.173, h, 0.21), OAK)
-	for h in [0.6, 1.84]:
-		_box(Vector3(17.3, h, -4.12), Vector3(1.73, 0.124, 0.087), COPPER)
 	var glass := StainedGlass.new()
 	glass.position = Vector3(17.3, 0, -4.12)
 	add_child(glass)
@@ -301,16 +286,22 @@ func _chapel() -> void:
 
 
 func _graves() -> void:
+	var bases := Architecture.Parts.new()
+	var crosses := Architecture.Parts.new()
 	for i in 15:
 		var at := Vector3(11.45 + 0.75 * i, 0, -3.7)
 		if i in range(4, 12):
 			at = Vector3(21.2 + i % 2, 0, -3.85 + (i - 4) * 1.08)
 		var turn := Basis(Vector3.BACK, _rng.randf_range(-0.12, 0.12))
-		_box(at, Vector3(0.76, 0.33, 0.56), ROCK)
-		_box(at + Vector3.UP * 0.53, Vector3(0.48, 1.07, 0.23), ROCK, turn)
-		_box(at + Vector3.UP * 0.81, Vector3(0.72, 0.26, 0.28), ROCK, turn)
-		_box(at + Vector3(0, 0.8, 0.154), Vector3(0.17, 0.16, 0.021), COPPER, Basis(Vector3.BACK, PI / 4))
-		_post(at + Vector3(0.19, 0.17, 0.22), 0.056, 0.052, 0.19, AMBER, 6, true)
+		# Auf dem geraden Stein ruht der Eisuhu mit beiden Krallen.
+		bases.add(Transform3D(Basis.IDENTITY, at), Color.WHITE)
+		crosses.add(Transform3D(Basis.IDENTITY if i == 6 else turn, at), Color.WHITE)
+	var cross := Models.mesh(CHAPEL, "Cross")
+	_perch = crosses.transforms[6] * (Vector3.UP * cross.get_aabb().end.y)
+	var stone := Models.Sculpture.raiment()
+	bases.build(self, Models.mesh(CHAPEL, "Gravestone"), stone)
+	bases.build(self, Models.mesh(CHAPEL, "GraveLight"), _luminous())
+	crosses.build(self, cross, stone).name = "Crosses"
 	Blackthorn.plant(self, Vector3(13.13, 0, -4.82), 5.6, 0.3)
 	Blackthorn.plant(self, Vector3(23.53, 0, 2.42), 5.1, 2.4)
 	_light(Vector3(13.3, 2.13, -2.68), Color("8cdebd"), 3.3, 5.7)

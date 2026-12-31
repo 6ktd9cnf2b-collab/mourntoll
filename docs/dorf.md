@@ -18,6 +18,14 @@ beiden Kais legen die Fähren zu den [Nebenpfaden](ebenen.md#nebenpfade)
 ab. Ein Klick auf **Erlenbruch** oder **Frostchor** führt automatisch
 zum Boot und startet den Ausflug.
 
+## Andenken aus der Vorkrypta
+
+Nach einer gelösten [Aufgabe in der Grabkammer](ebenen.md#spuren-in-der-grabkammer)
+und der Heimkehr steht bei Jara am Mühlensteg ein gefülltes Handbecken
+oder bei Ivo im Totengarten ein Abdruck der Inschrift. Beide Andenken
+bleiben bei weiteren Abstiegen und nach dem Laden erhalten. Pro Geschichte
+gibt es genau ein Andenken. Ein Besuch durch das Tor bringt noch keines.
+
 ## Die Rückkehr der Hüter
 
 Wenn du den Moorhirsch im Faulgrund befreit hast, findest du ihn nach

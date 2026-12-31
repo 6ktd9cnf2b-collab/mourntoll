@@ -36,6 +36,8 @@ func run(check: Callable) -> void:
 	_files(data, check)
 	_old_levels(data, check)
 	_old_generator(check)
+	_tomb(check)
+	_keepsakes(check)
 	_old_junction(check)
 	_bad_levels(check)
 	_finale(check)
@@ -128,6 +130,106 @@ func _old_levels(data: Dictionary, check: Callable) -> void:
 			_return_trip(trip, check)
 
 
+func _tomb(check: Callable) -> void:
+	var trip := Journey.new(1873)
+	trip.depart()
+	var data := Checkpoint.encode(trip)
+	check.call(data.version == 13 and data.level.generator == 6 and data.level.has("tomb")
+		and data.get("keepsakes") == [], "Neue Hauptabstiege speichern Aufgabe und Andenken")
+	if not data.level.has("tomb"):
+		return
+	var legacy := data.duplicate(true)
+	legacy.version = 12
+	legacy.level.generator = 5
+	legacy.level.erase("tomb")
+	legacy.erase("keepsakes")
+	var old := Checkpoint.decode(legacy)
+	check.call(old and old.run.plan.story == null and not Checkpoint.encode(old).level.has("tomb"),
+		"Laufender Generator 5 behält die bisherige Grabkammer")
+	legacy.level.tomb = data.level.tomb
+	check.call(not Checkpoint.decode(legacy), "Frühere Grundrisse enthalten keine Aufgabe")
+	legacy.level.generator = 6
+	check.call(not Checkpoint.decode(legacy), "Frühere Spielstände kennen Generator 6 noch nicht")
+	var missing := data.duplicate(true)
+	missing.level.erase("tomb")
+	check.call(not Checkpoint.decode(missing), "Fehlende Aufgabe auf einem neuen Grundriss abweisen")
+	for record in [null, [], {}, {"id":"rill", "progress":0, "solved":false},
+			{"id":"niche", "progress":1, "solved":false}, {"id":"niche", "progress":0, "solved":true}]:
+		var broken := data.duplicate(true)
+		broken.level.tomb = record
+		check.call(not Checkpoint.decode(broken), "Falsche Variante, Fortschritt ohne Besuch und falsche Lösung abweisen")
+	for prizes in [null, {}, [1], ["unknown"], ["rill", "rill"], ["niche"]]:
+		var broken := data.duplicate(true)
+		broken.returned = not (prizes is Array and prizes == ["niche"])
+		broken.keepsakes = prizes
+		check.call(not Checkpoint.decode(broken), "Keine fremden, doppelten oder verfrühten Andenken")
+	trip.run.restore(Dungeon.CACHE, [Dungeon.ENTRY, Dungeon.HUB], false, 100)
+	data = Checkpoint.encode(trip)
+	for progress in [-1, 0.5, 4, "1", false, 3]:
+		var broken := data.duplicate(true)
+		broken.level.tomb.progress = progress
+		check.call(not Checkpoint.decode(broken), "Unmögliche Spiegelstellung verwerfen")
+	data.level.tomb.progress = 1
+	trip = Checkpoint.decode(JSON.parse_string(JSON.stringify(data)))
+	check.call(trip and Checkpoint.encode(trip) == data, "Erster Spiegel bleibt beim Laden erhalten")
+	var deeper := data.duplicate(true)
+	deeper.level.depth = 1
+	deeper.level.room = "entry"
+	deeper.level.floors[0].visited.append("shaft")
+	deeper.level.floors[1].visited = ["entry"]
+	var salt := Checkpoint.decode(deeper)
+	check.call(salt and salt.run.plan.story == null and Checkpoint.encode(salt).level.tomb == data.level.tomb,
+		"Im Salzstollen bleibt der Fortschritt der Vorkrypta gespeichert")
+	var water := data.duplicate(true)
+	water.seed = 1874
+	check.call(not Checkpoint.decode(water), "Die Variante muss zum Seed passen")
+	water.level.tomb = {"id": "rill", "progress": 2, "solved": false}
+	check.call(not Checkpoint.decode(water), "Die Rinne kennt keinen zweiten Spiegel")
+	var path := "user://tomb-%d.json" % Time.get_ticks_usec()
+	var store := SaveStore.new(path)
+	check.call(store.write(data), "Gültige Spiegelstellung sichern")
+	for field in ["solved", "progress", "id"]:
+		var broken := data.duplicate(true)
+		broken.level.tomb.erase(field)
+		check.call(not store.write(broken) and Checkpoint.encode(store.read()) == data,
+			"Fehlendes Feld %s ersetzt keinen gültigen Zwischenstand" % field)
+	for suffix in ["", ".bak", ".tmp"]:
+		if FileAccess.file_exists(path + suffix):
+			DirAccess.remove_absolute(path + suffix)
+
+
+func _keepsakes(check: Callable) -> void:
+	var trip := Journey.new(42)
+	for index in 3:
+		trip.depart()
+		var run := trip.run
+		run.restore(Dungeon.CACHE, [Dungeon.ENTRY, Dungeon.HUB], false, 100)
+		var story := run.plan.story
+		check.call(run.investigate(story.controls()[0]) and run.move_to(Dungeon.CACHE_LOOT),
+			"Ein neuer Laufbefehl bricht die Bedienung ab")
+		run.advance(5.0)
+		check.call(story.progress == 0 and not run.guarded(), "Freier Zugang zur Rüstung")
+		for control in story.controls():
+			check.call(run.investigate(control), "Erreichbares Bedienelement in der Grabkammer")
+			for tick in 240:
+				run.advance(Pilgrim.STEP)
+		check.call(story.solved() and trip.keepsakes.size() == mini(index, 2),
+			"Die Lösung bleibt bis zur Heimkehr in der Kammer")
+		check.call(Pilgrim.visit(run, Dungeon.HUB) and Pilgrim.visit(run, Dungeon.CACHE)
+			and run.plan.story.solved() and not run.investigate(story.controls()[0]), "Keine zweite Lösung")
+		check.call(trip.portal().is_empty() and trip.return_home().is_empty()
+			and trip.keepsakes.size() == mini(index, 2), "Ein Torbesuch bringt kein Andenken")
+		trip = Checkpoint.decode(Checkpoint.encode(trip))
+		check.call(trip and trip.visiting and trip.portal().is_empty() and trip.run.plan.story.solved(),
+			"Die Lösung bleibt auch beim Laden mit offenem Tor bestehen")
+		check.call(Pilgrim.visit(trip.run, Dungeon.HUB) and Pilgrim.visit(trip.run, Dungeon.ENTRY)
+			and Pilgrim.visit(trip.run, trip.run.HOME), "Regulär aus der Vorkrypta heimkehren")
+		trip.return_home()
+		trip = Checkpoint.decode(Checkpoint.encode(trip))
+		check.call(trip and trip.keepsakes.size() == mini(index + 1, 2) and story.id in trip.keepsakes
+			and not trip.completed and trip.freed.is_empty(), "Jedes Andenken bleibt genau einmal neben dem anderen")
+
+
 func _old_generator(check: Callable) -> void:
 	var trip := Journey.new(12)
 	trip.depart()
@@ -142,6 +244,7 @@ func _old_generator(check: Callable) -> void:
 	check.call(restored != null and Checkpoint.encode(restored) == hall,
 		"Ein Fund im neuen Seitenschiff bleibt nach dem Laden erhalten")
 	hall.level.generator = 3
+	hall.level.erase("tomb")
 	restored = Checkpoint.decode(hall)
 	check.call(restored != null and Checkpoint.encode(restored) == hall
 		and restored.run.game.room.hall.wells[0].get_center().is_equal_approx(Vector2(-7.9, -0.75)),
@@ -154,6 +257,7 @@ func _old_generator(check: Callable) -> void:
 		and not restored.run.game.room.walkable(Vector2(12, 0)),
 		"Generator 2 behält Raumgrenzen und Fundorte bis zur Rückkehr ins Dorf")
 	data.level.generator = 1
+	data.level.erase("tomb")
 	data.level.depth = 1
 	data.level.floors[0].visited = ["entry", "junction", "shaft"]
 	data.level.floors[1].visited = ["entry"]
@@ -239,6 +343,7 @@ func _finale(check: Callable) -> void:
 	var old := Checkpoint.encode(trip)
 	old.version = 3
 	old.level.generator = 1
+	old.level.erase("tomb")
 	old.erase("completed")
 	old.level.depth = 2
 	old.level.room = "shaft"

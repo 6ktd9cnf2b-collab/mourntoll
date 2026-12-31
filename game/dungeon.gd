@@ -3,7 +3,8 @@ extends RefCounted
 const Room = preload("res://game/room.gd")
 const Hall = preload("res://game/hall.gd")
 const Expedition = preload("res://game/expedition.gd")
-const VERSION := 5
+const TombStory = preload("res://game/tomb_story.gd")
+const VERSION := 6
 const EXPEDITION_VERSION := 3
 const MAX_SEED := 999999999
 const ATTEMPTS := 16
@@ -16,6 +17,7 @@ const SIZES := [Vector2(32, 28), Vector2(28, 24), Vector2(36, 28), Vector2(24, 2
 var seed_value: int
 var version: int
 var expedition: String
+var story: TombStory
 var _depth: int
 var cells: Array[Vector2i]
 var variants: Array[int]
@@ -28,6 +30,8 @@ func _init(value: int, depth := 0, generator := VERSION, region := "") -> void:
 	seed_value = value
 	version = generator if region.is_empty() else EXPEDITION_VERSION
 	_depth = depth
+	if version >= 6 and depth == 0 and expedition.is_empty():
+		story = TombStory.new(value)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = value
 	# Jede Zelle fasst genau einen Raum. Die drei Nachbarn der Wegscheide
@@ -97,6 +101,8 @@ func room(index: int) -> Room:
 		var offset := (seed_value + index) % 3 - 1 if version >= 4 and not chamber else 0
 		var size: Vector2 = Vector2(40, 32) if index == HUB and version < 5 else SIZES[index]
 		hall = Hall.new(size, stairs(index), layout, chamber, offset)
+		if index == CACHE and story:
+			hall.fittings = story.blocks()
 	_rooms[index] = Room.new(layout, doors(index), depth, hall)
 	return _rooms[index]
 

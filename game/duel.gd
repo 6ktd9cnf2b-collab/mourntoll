@@ -23,6 +23,7 @@ const SkillsPanel = preload("res://art/skills_panel.gd")
 const Village = preload("res://art/village.gd")
 const Loot = preload("res://game/loot.gd")
 const Sluice = preload("res://art/sluice.gd")
+const TombTrace = preload("res://art/tomb_trace.gd")
 const Soundscape = preload("res://audio/soundscape.gd")
 const CAMERA_OFFSET := Vector3(12, 14, 12)
 const VAULT_OFFSET := Vector3(12, 9.8, 12)
@@ -68,6 +69,7 @@ var _shock := 0.0
 @onready var halo := _mark(0.58, Color("82cbdedd"), true)
 @onready var goal := _mark(0.32, Color("ffedac"))
 var sluice: Sluice
+var trace: TombTrace
 var threat := WarningArea.new()
 var volley := WarningArea.new()
 var eruption := WarningArea.new()
@@ -207,7 +209,7 @@ func _show_village() -> void:
 	_clear_remains()
 	_overview = 0.0
 	threat.fit_floor(null, halo.mesh, goal.mesh)
-	village.commemorate(journey.completed, journey.freed)
+	village.commemorate(journey.completed, journey.freed, journey.keepsakes)
 	village.show()
 	$Crypt.hide()
 	$Crypt.set_process(false)
@@ -301,6 +303,7 @@ func _start() -> void:
 	descent.ground_changed.connect(_refresh_loot)
 	descent.picked_up.connect(_inspect)
 	descent.learned.connect(_learned)
+	descent.story_changed.connect(_story_changed)
 	descent.bag_full.connect(func(): $HUD.notice("Tasche voll. Der Fund bleibt liegen."))
 	descent.ended.connect(_end_run)
 	descent.victory.connect(_win)
@@ -373,6 +376,11 @@ func _win(gold: int, xp: int, explanation: String) -> void:
 	_save()
 
 
+func _story_changed() -> void:
+	trace.reflect()
+	_save()
+
+
 func _enter_room() -> void:
 	_clear_remains()
 	var index := descent.current
@@ -386,6 +394,12 @@ func _enter_room() -> void:
 		$Crypt.add_child(sluice)
 	props.build($Crypt, bursts, game.room, plan.seed_value + index, game.hero_pos, plan.stairs(index),
 		descent.channel)
+	trace = null
+	if plan.story and index in [Dungeon.HUB, Dungeon.CACHE]:
+		trace = TombTrace.new()
+		trace.build(plan.story, descent.threshold(Dungeon.CACHE) if index == Dungeon.HUB else Vector2.INF)
+		$Crypt.add_child(trace)
+		props.clear_loot(trace.markers)
 	threat.fit_floor(game.room, halo.mesh, goal.mesh)
 	volley.fit_floor(game.room, halo.mesh, goal.mesh)
 	if not plan.expedition.is_empty():
@@ -953,7 +967,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _paused() or (descent and descent.finished()):
 		return
 	if event is InputEventKey and event.keycode == KEY_E and event.pressed and not event.echo:
-		if descent and descent.pull_lever():
+		if descent and descent.current == Dungeon.CACHE and descent.plan.story:
+			if descent.investigate(descent.plan.story.nearest(game.hero_pos)):
+				_cancel_aim()
+				get_viewport().set_input_as_handled()
+		elif descent and descent.pull_lever():
 			_cancel_aim()
 			get_viewport().set_input_as_handled()
 		return
@@ -997,6 +1015,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		_target = goal_point if target is Vector2 else Vector2.INF
 		game.route = Village.path(game.hero_pos, goal_point)
+	elif target is Vector2:
+		descent.investigate(target)
 	elif target is Descent.Channel:
 		descent.pull_lever()
 	elif index >= 0:
@@ -1104,7 +1124,9 @@ func _position_camera(cut: bool) -> Vector3:
 		# Seitenschiffe bleiben erkundbar, ohne die Figuren auf Kartenmaßstab
 		# zu verkleinern. Am Rand blicken wir ein Stück zur Hallenmitte zurück.
 		var ground := Vector3(hero.position.x, 0, hero.position.z)
-		focus += (ground - (ground * (1.0 - _follow_weight)).limit_length(2.8)) * (1.0 - _overview)
+		# In der Grabkammer sollen Zulauf und Ziel beim Betreten gemeinsam ins Bild passen.
+		var margin := 6.4 if descent.current == Dungeon.CACHE and descent.plan.story else 2.8
+		focus += (ground - (ground * (1.0 - _follow_weight)).limit_length(margin)) * (1.0 - _overview)
 	elif descent:
 		focus += hero.position * _follow_weight
 		# In der vorderen Ecke Platz für Beutel oberhalb der Bedienleiste lassen.
@@ -1174,6 +1196,10 @@ func _update_view(delta: float) -> void:
 			points.append(_world(point))
 		if goal.visible:
 			points.append(goal.position)
+		if trace and descent.current == Dungeon.CACHE:
+			trace.advance(delta)
+			for point in trace.markers:
+				points.append(_world(point) + Vector3.UP * 0.45)
 		$Crypt.reveal(points, offset, actors, delta)
 	_pulse = maxf(0.0, _pulse - delta)
 	effect.visible = _pulse > 0

@@ -9,7 +9,7 @@ const Journey = preload("res://game/journey.gd")
 const Loot = preload("res://game/loot.gd")
 const Skills = preload("res://game/skills.gd")
 const Spells = preload("res://game/spells.gd")
-const VERSION := 12
+const VERSION := 13
 const MAX_GROUND := 64
 const ROOMS := ["entry", "junction", "shaft", "tomb", "chamber"]
 
@@ -26,6 +26,7 @@ static func encode(trip: Journey) -> Dictionary:
 		"version": VERSION, "hero": bag.calling, "quest": "find_bell", "completed": trip.completed,
 		"returned": trip.returned, "spoke": trip.spoke, "seed": trip.seed_value,
 		"freed": trip.freed.duplicate(),
+		"keepsakes": trip.keepsakes.duplicate(),
 		"xp": trip.skills.xp, "active": trip.skills.active, "gold": bag.gold,
 		"mana": trip.skills.mana, "spells": trip.skills.spells.duplicate(),
 		"spell_bar": trip.skills.spell_bar.duplicate(), "frost_form": trip.skills.frost_form,
@@ -40,6 +41,9 @@ static func encode(trip: Journey) -> Dictionary:
 			"generator": run.plan.version, "room": ROOMS[run.current], "depth": run.depth,
 			"guarded": run.guarded(), "hp": run.game.hero.hp, "floors": floors,
 		}
+		var story := run.floors[0].plan.story
+		if story:
+			result.level.tomb = {"id": story.id, "progress": story.progress, "solved": story.solved()}
 		if trip.visiting:
 			var point := run.game.hero_pos
 			result.level.portal = {"x": point.x, "y": point.y}
@@ -110,6 +114,14 @@ static func decode(source: Variant) -> Journey:
 			if region == Dungeon.Expedition.GROVE and (data.version < 8 or not trip.grove_open()):
 				return null
 			trip.freed.append(region)
+	if data.version >= 13:
+		var prizes: Variant = data.get("keepsakes")
+		if not prizes is Array or prizes.size() > Dungeon.TombStory.IDS.size():
+			return null
+		for id in prizes:
+			if not trip.returned or not id is String or id not in Dungeon.TombStory.IDS or id in trip.keepsakes:
+				return null
+			trip.keepsakes.append(id)
 	trip.spoke = data.spoke
 	trip.inventory.gold = int(data.gold)
 	trip.skills.xp = int(data.xp)
@@ -200,6 +212,21 @@ static func _read_item(row: Variant) -> Loot:
 	return Loot.make(row.id, row.affix, int(row.bonus))
 
 
+static func _restore_tomb(floor: FloorState, level: Dictionary, version: int) -> bool:
+	var story := floor.plan.story
+	if not story:
+		return not level.has("tomb")
+	var saved: Variant = level.get("tomb")
+	if version < 13 or not saved is Dictionary or not saved.get("id") is String or saved.id != story.id:
+		return false
+	if not saved.get("solved") is bool or not _int_in(saved.get("progress"), 0, story.max_progress()):
+		return false
+	if saved.progress > 0 and Dungeon.CACHE not in floor.visited:
+		return false
+	story.progress = int(saved.progress)
+	return saved.solved == story.solved()
+
+
 static func _restore_level(trip: Journey, level: Variant, version: int) -> bool:
 	if not level is Dictionary or not _int_in(level.get("generator"), 1, Dungeon.VERSION):
 		return false
@@ -244,6 +271,8 @@ static func _restore_level(trip: Journey, level: Variant, version: int) -> bool:
 		if not reachable and not state.visited.is_empty():
 			return false
 		reachable = Dungeon.EXIT in state.visited and not (i == depth and level.guarded)
+	if not _restore_tomb(run.floors[0], level, version):
+		return false
 	run.depth = depth
 	var index := ROOMS.find(level.room)
 	if index not in run.visited:

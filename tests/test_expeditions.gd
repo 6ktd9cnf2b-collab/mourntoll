@@ -261,7 +261,7 @@ func _checkpoints(trip: Journey, check: Callable) -> void:
 	check.call(not Checkpoint.decode(saved), "Kein Nebenpfad im alten Speicherformat")
 	var old := Journey.new(1)
 	old.choose_calling("ranger")
-	old.depart()
+	old.depart(5)
 	saved = Checkpoint.encode(old)
 	saved.version = 5
 	var copy := Checkpoint.decode(saved)

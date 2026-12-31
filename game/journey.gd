@@ -13,6 +13,7 @@ var skills := Skills.new()
 var spoke := false
 var returned := false
 var freed: Array[String] = []
+var keepsakes: Array[String] = []
 var run: Descent
 var visiting := false
 var active_run: Descent:
@@ -112,6 +113,9 @@ func return_home() -> String:
 	if not run or not run.returned:
 		return ""
 	var region := run.plan.expedition
+	var story := run.floors[0].plan.story
+	if story and story.solved() and story.id not in keepsakes:
+		keepsakes.append(story.id)
 	var rescued := ""
 	# Der letzte Raum ist schon beim Betreten besucht. Erst bei der
 	# Heimkehr steht fest, dass die Wache auch besiegt wurde.

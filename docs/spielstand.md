@@ -14,6 +14,7 @@ neue Reise im Dorf den bisherigen Fortschritt ersetzt.
 | Während eines laufenden Kampfes | Stand vor dem Kampf, einschließlich der damals vorhandenen Heilmittel |
 | Sieg über die letzte Gruppe im Raum | Geräumter Raum, Erfahrung, Gold und gegebenenfalls ein Fund am Boden |
 | Sieg in der Glockenkammer | Abgeschlossener Auftrag und einmalige Goldprämie |
+| Grabkammer der Vorkrypta | Nach jedem Spiegeldreh und beim Lösen des Keils |
 | Nach einem Kampf | Auch Änderungen an Beute, Ausrüstung, Rucksack, Schnellauswahl, Fähigkeiten, Zaubern und Mana |
 | Besuch durchs Tor | Dorf mit offenem Tor, Rückkehrposition und vollständigem Abstieg einschließlich der Funde |
 | Rückkehr | Am Dorfbrunnen mit allem, was du trägst. Der nächste Abstieg hat einen neuen Seed. |
@@ -60,7 +61,7 @@ passende Spielfassung. **Ohne Speichern spielen** lässt die Dateien unberührt.
 
 ## Datenformat
 
-[Version 12](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
+[Version 13](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
 (`pilgrim`, `sentinel` oder `ranger`). Spielstände bis Version 4 führen
 den Pilger fort. Die Klassenfähigkeit und die maximale Lebenszahl müssen
 zur Klasse passen. `quest` bezeichnet den Auftrag (`find_bell`). `completed` hält den Sieg
@@ -69,6 +70,16 @@ Gespräch. `xp` bestimmt die freigeschalteten Fähigkeiten. `active` ist die
 ID der gewählten Fähigkeit. `gold` enthält den Goldbestand. Jeder Gegenstand
 speichert Vorlage, Zusatz und Bonus sowie
 Ausrüstungsplatz oder Rasterposition. Kampfwerte werden daraus berechnet.
+
+Seit Version 13 enthält `keepsakes` die [Andenken](dorf.md#andenken-aus-der-vorkrypta)
+`rill` und `niche`, jedes höchstens einmal. Ohne Heimkehr und bei der
+Übernahme älterer Spielstände ist die Liste leer.
+Nur Hauptabstiege ab Generator 6 speichern `level.tomb` für die Vorkrypta,
+auch in tieferen Ebenen und bei offenem Tor. Die `id` muss zum Seed passen.
+Bei `rill` steht `progress` für den Keil (0 oder 1), bei `niche` für die
+beiden Spiegel (1 für den ersten, 2 für den zweiten, 3 für beide).
+Ohne Kammerbesuch ist nur 0 zulässig. `solved` muss genau dann wahr sein,
+wenn der Keil gelöst ist oder beide Spiegel ausgerichtet sind.
 
 Seit Version 12 hält `frost_form` die gewählte [Frostform](faehigkeiten.md#frostformen)
 fest. `base` ist die Grundform für neue und ältere Reisen. `steel` erfordert
@@ -134,9 +145,11 @@ und einen freien Mittelgang zwischen den Öfen der Glutgießerei. In beiden
 Fällen bleiben die 16 × 14 Meter großen Räume und alle Bodenfunde bis zur
 Rückkehr ins Dorf erhalten. **v3** behält die festen Säulenreihen und Brunnen
 der [großen Hallen](raumteile.md). **v4** variiert die Deckung und behält
-die 40 × 32 Meter große Wegscheide. Neue Abstiege ins Gewölbe verwenden
-**v5**. Die Deckung variiert wie in **v4**, die Wegscheide misst
-28 × 24 Meter. Die Nebenpfade bleiben bei **v3**.
+die 40 × 32 Meter große Wegscheide. **v5** verkleinert die Wegscheide
+auf 28 × 24 Meter. Neue Hauptabstiege verwenden **v6** mit einer
+[Spur in der Grabkammer](ebenen.md#spuren-in-der-grabkammer).
+Ältere Abstiege behalten ihren Grundriss bis zur Heimkehr.
+Die Nebenpfade bleiben bei **v3**.
 
 Spielstände der Versionen 1 und 2 setzen den bisherigen Abstieg auf Ebene
 eins fort. Besuchte Räume und Funde bleiben erhalten. Die beiden tieferen

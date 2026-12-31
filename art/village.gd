@@ -3,6 +3,7 @@ extends "res://art/village_parts.gd"
 const Paths = preload("res://game/village_paths.gd")
 const Expedition = preload("res://game/expedition.gd")
 const District = preload("res://art/district.gd")
+const TombRelic = preload("res://art/tomb_relic.gd")
 const MILLER := Paths.MILLER
 const SEXTON := Paths.SEXTON
 const FEN := -District.FERRY_X * Paths.EAST + 3.43 * Paths.FRONT
@@ -79,9 +80,11 @@ func _sync_visibility() -> void:
 	set_process(is_visible_in_tree() and (_motes.visible or (_moth and _moth.visible)))
 
 
-func commemorate(completed: bool, freed: Array[String] = []) -> void:
+func commemorate(completed: bool, freed: Array[String] = [], keepsakes: Array[String] = []) -> void:
 	$Mill.shelter(Expedition.FEN in freed)
 	$Churchyard.shelter(Expedition.FROST in freed)
+	_display($Mill, TombRelic.Story.RILL, keepsakes)
+	_display($Churchyard, TombRelic.Story.NICHE, keepsakes)
 	var visiting := Expedition.GROVE in freed
 	if visiting and not _moth:
 		_moth = District.Figure.new(true, "moth")
@@ -96,6 +99,18 @@ func commemorate(completed: bool, freed: Array[String] = []) -> void:
 	_memorial.visible = completed
 	_motes.visible = not completed
 	_sync_visibility()
+
+
+func _display(district: District, id: String, keepsakes: Array[String]) -> void:
+	var relic := district.get_node_or_null(TombRelic.NAMES[id]) as TombRelic
+	if not relic and id in keepsakes:
+		relic = TombRelic.new()
+		relic.keepsake(id)
+		relic.position = Vector3(-19 if id == TombRelic.Story.RILL else 19, 0, -3.39)
+		relic.scale = Vector3.ONE * 0.78
+		district.add_child(relic)
+	if relic:
+		relic.visible = id in keepsakes
 
 
 func _process(delta: float) -> void:

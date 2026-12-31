@@ -18,6 +18,7 @@ const HOME := Dungeon.CHAMBER + 1
 const UP := HOME + 1
 const DOWN := UP + 1
 const LEVER := DOWN + 1
+const TOMB_CONTROL := LEVER + 1
 const NONE := -1
 const DROP_SPACING := 1.125
 const ROOM_GOLD := 8
@@ -46,6 +47,7 @@ signal eruption(hazard: Hazard)
 signal ground_changed
 signal picked_up(item: Loot)
 signal learned(id: String)
+signal story_changed
 signal bag_full
 signal ended
 signal victory(gold: int, xp: int, explanation: String)
@@ -313,6 +315,17 @@ func pull_lever() -> bool:
 	return true
 
 
+func investigate(point: Vector2) -> bool:
+	var story := plan.story
+	if current != Dungeon.CACHE or not story or story.solved():
+		return false
+	var index := story.controls().find(point)
+	if index < 0 or not move_to(story.approach(point)):
+		return false
+	_destination = TOMB_CONTROL + index
+	return true
+
+
 func collect(item: Loot) -> void:
 	if ground().has(item) and move_to(ground()[item]):
 		_target = item
@@ -354,6 +367,8 @@ func _drop_point(origin: Vector2) -> Vector2:
 
 func _has_space(point: Vector2, occupied: Array) -> bool:
 	if channel and channel.reserved(point):
+		return false
+	if current == Dungeon.CACHE and plan.story and plan.story.reserved(point):
 		return false
 	return game.room.walkable(point) and occupied.all(func(p: Vector2): return p.distance_to(point) >= 1.0)
 
@@ -522,6 +537,11 @@ func _arrive() -> void:
 			picked_up.emit(item)
 		else:
 			bag_full.emit()
+	elif _destination >= TOMB_CONTROL:
+		var control := plan.story.controls()[_destination - TOMB_CONTROL]
+		_destination = NONE
+		if plan.story.use(control):
+			story_changed.emit()
 	elif _destination == HOME:
 		returned = true
 		ended.emit()

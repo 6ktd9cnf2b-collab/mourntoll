@@ -34,6 +34,34 @@ volles Leben und volle Kraft für die nächste. Eine Waffe am Eingang und
 eine Rüstung in der freiwilligen Grabkammer sind garantiert. Besiegte
 Wachen und aufgehobene Funde bleiben bei der Rückkehr verschwunden.
 
+## Spuren in der Grabkammer
+
+In der Vorkrypta weisen leuchtende Kerben auf dem Boden der Wegscheide
+zur Grabkammer. Du kannst direkt hineingehen, auch ohne Gespräch im Dorf.
+In der Kammer gibt es keine Gegner. Die Rüstung liegt frei, und der
+Weg von der Wegscheide zum Schacht bleibt offen.
+
+| Spur | Was du in der Kammer tun kannst | Nach der Heimkehr |
+| --- | --- | --- |
+| **Die versiegte Rinne** bei geradem Seed | Folge den nassen Kerben zum Keil. Löse ihn und beobachte, wie das Wasser die Rinne entlang bis in die Steinschale fließt. | Ein gefülltes Handbecken steht bei Jara. |
+| **Die blinde Nische** bei ungeradem Seed | Drehe die beiden Spiegel, bis der Strahl die Kerbe über der Tafel trifft und die Inschrift erscheint. Ein weiterer Dreh macht einen Fehlversuch rückgängig. | Ivo zeigt einen Abdruck der Inschrift. |
+
+Klicke auf den Keil, den Spiegel oder die jeweilige Beschriftung.
+**E** wählt das nächstgelegene Ziel mit diesem Zeichen. Die Figur läuft
+hin und bedient es. Ein neuer Laufbefehl bricht den Anlauf ab. Das Spiel
+speichert jeden Dreh und das Lösen des Keils. Mit **P** kannst du
+zwischendurch ins Dorf. Erst die reguläre Heimkehr bringt das
+[Andenken](dorf.md#andenken-aus-der-vorkrypta).
+
+Der [Grundrisstest](../tests/test_dungeon.gd) vergleicht 128 Seeds mit
+Generator 5. Die [Szenenprüfung](../tests/test_village.gd) lädt nach
+dem ersten Spiegel den automatischen Spielstand, geht durchs Tor und
+prüft die Lösung nach der Rückkehr. In der stummen Metal-Probe
+bei 1280 × 800 waren der Strahl an beiden Spiegeln (Seed 1873) und
+der vorrückende Wasserrand (Seed 1874) auch in Graustufen zu erkennen.
+Die Probe lief mit geskripteten Eingaben. Die Beobachtung je einer Person
+mit und ohne Hinweis steht noch aus.
+
 ## Die Gussrinne
 
 Am Eingang der Glutgießerei liegt ein breiter Rost zwischen den Öfen.

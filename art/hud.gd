@@ -24,6 +24,7 @@ const Village = preload("res://art/village.gd")
 const Journey = preload("res://game/journey.gd")
 const Descent = preload("res://game/descent.gd")
 const Dungeon = preload("res://game/dungeon.gd")
+const Story = preload("res://game/tomb_story.gd")
 const Loot = preload("res://game/loot.gd")
 const NAMES := ["Eingang", "Wegscheide", "Glockenschacht", "Grabkammer", "Glockenkammer"]
 const Expedition = preload("res://game/expedition.gd")
@@ -276,6 +277,11 @@ func target_at(cursor: Vector2) -> Variant:
 			if cursor.distance_to(nearest) < 52 or cursor.distance_to(_screen(point)) < 36:
 				return point
 		return null
+	if _run.current == Dungeon.CACHE and _run.plan.story and not _run.plan.story.solved():
+		for point in _run.plan.story.controls():
+			var top := _screen(point, 1.15 if point == Story.WEDGE else 2.15)
+			if cursor.distance_to(Geometry2D.get_closest_point_to_segment(cursor, _screen(point), top)) <= 28:
+				return point
 	if _run.channel and _run.channel.ready:
 		var base := _screen(Descent.Channel.LEVER)
 		var grip := _screen(Descent.Channel.LEVER, 1.1)
@@ -445,6 +451,8 @@ func _village() -> void:
 		if region in _journey.freed:
 			info = "Moorhirsch befreit" if side < 0 else "Eisuhu befreit"
 		_text(tip + Vector2(0, 30), info, 17, PAPER)
+		if (Story.RILL if side < 0 else Story.NICHE) in _journey.keepsakes:
+			_text(tip + Vector2(0, 55), "Jaras Handbecken" if side < 0 else "Ivos Abdruck", 17, MINT)
 		if side < 0:
 			var jara := "Jara  ·  Lockgeläut" if _journey.can_study("lure") else "Jara  ·  Sprechen"
 			_label(Village.MILLER, Village.landmark(Village.MILLER), jara, PAPER)
@@ -556,6 +564,14 @@ func _landmarks() -> void:
 		_label(item, _run.ground()[item], item.title + "   " + bonus, MINT)
 	if _run.channel and _run.channel.ready:
 		_label(_run.channel, Descent.Channel.LEVER, "Zughebel  [E]", GOLD)
+	if _run.current == Dungeon.CACHE and _run.plan.story and not _run.plan.story.solved():
+		var story := _run.plan.story
+		var controls := story.controls()
+		for i in controls.size():
+			var caption := "Keil lösen" if story.id == Story.RILL else "Spiegel %d drehen" % (i + 1)
+			if story.nearest(_game.hero_pos) == controls[i]:
+				caption += "  [E]"
+			_label(controls[i], controls[i], caption, PAPER)
 	if not _run.guarded():
 		for index in _run.connections():
 			var text := _destination(index)
@@ -570,6 +586,15 @@ func _label(key: Variant, point: Vector2, caption: String, color: Color) -> void
 	var w := ThemeDB.fallback_font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
 	w += 68 if distant else 40
 	var anchor := foot
+	if _run and _run.current == Dungeon.CACHE and _run.plan.story:
+		# Fund und erster Spiegel unterhalb der Licht- und Wasserwege beschriften.
+		if key is Loot and point == Dungeon.CACHE_LOOT:
+			anchor += Vector2(-32, 127)
+		elif key is Vector2:
+			if key == Story.WEDGE:
+				anchor = _screen(point, 1.5)
+			else:
+				anchor += Vector2(w * 0.78, 120 if key == Story.NEAR else -60)
 	if distant and not _run and key in [Village.MILLER, Village.SEXTON]:
 		anchor.y = size.y * 0.5 + 173
 	var rect := _label_rect(anchor, w)
@@ -577,6 +602,8 @@ func _label(key: Variant, point: Vector2, caption: String, color: Color) -> void
 	var pin := foot
 	if not _run and key in [Village.FEN, Village.FROST]:
 		pin = _screen(point, 0.43)
+	elif _run and key is Vector2:
+		pin = _screen(point, 2.1 if key == Story.FAR else 1.1)
 	elif not _run and key != Village.STAIRS and key != Vector2.ZERO:
 		pin = _camera.unproject_position(Vector3(point.x, 2.1, point.y))
 	elif not _run and key == Village.STAIRS and _journey.completed:
@@ -711,6 +738,16 @@ func _player() -> void:
 	if not _run:
 		_text(right, "Klicke zum Laufen auf den Boden", 17, PAPER)
 		_text(right + Vector2(0, 26), "oder wähle ein Ziel.", 17, PAPER)
+	elif _run.plan.story and _run.current in [Dungeon.HUB, Dungeon.CACHE]:
+		var story := _run.plan.story
+		var wet := story.id == Story.RILL
+		var hint := "Löse den Keil am Zulauf." if wet else "Lenke Licht in die Kerbe."
+		if _run.current == Dungeon.HUB:
+			hint = "Nasse Kerben zur Grabkammer" if wet else "Lichtspur zur Grabkammer"
+		elif story.solved():
+			hint = "Wasser fließt in die Schale." if wet else Village.TombRelic.INSCRIPTION
+		_text(right, "Die versiegte Rinne" if wet else "Die blinde Nische", 19, GOLD)
+		_text(right + Vector2(0, 26), hint, 16, PAPER)
 	elif not _run.guarded():
 		var tip := "Die Glocke schweigt." if _run.completed else "Folge dem Läuten."
 		if not _run.ground().is_empty():

@@ -34,7 +34,7 @@ unten im Bild. Klicke im Spiel auf ein Feld oder drücke die passende Taste.
 | **6** | Einen Manatrank trinken und bis zu 45 Mana zurückgewinnen |
 | **7, 8, 9, 0** | Belegten Kampfzauber einsetzen |
 | **Umschalt + Zaubertaste** | Flammenwand zielen, mit Linksklick setzen oder mit **Esc** abbrechen |
-| **E** | In der Glutgießerei während des Vampirangriffs zum Zughebel gehen und die Gussrinne auslösen |
+| **E** | In der Grabkammer der Vorkrypta den Keil lösen oder den nächsten Spiegel drehen. In der Glutgießerei beim Vampirangriff den Zughebel ziehen. |
 | **H** | Heilung wirken |
 | **P** | Tor ins Dorf öffnen oder zum Ausgangspunkt zurückkehren |
 
@@ -166,6 +166,10 @@ Ist bereits ein Menü offen, schließt **Esc** zuerst dieses Menü.
    ausholt, um seinen Angriff zu unterbrechen. Alle Fähigkeiten sind freiwillig.
 4. **Klicke auf den Namen eines Durchgangs.** An der Wegscheide kannst du
    in der Grabkammer eine Rüstung holen oder direkt zum Glockenschacht gehen.
+   In der Vorkrypta führen nasse Kerben oder Lichtzeichen zu einer
+   [Spur aus dem Dorf](docs/ebenen.md#spuren-in-der-grabkammer).
+   Löse den Keil oder richte beide Spiegel aus. Für die Rüstung kannst
+   du die Aufgabe überspringen.
    Auf der Karte umkreist ein heller Ring deinen Standort. Gefüllte Rauten
    zeigen besuchte Räume, leere Rauten noch unbekannte Räume. Der Punkt
    kennzeichnet den Ausgang. Durchgezogene Linien führen zu den Räumen,

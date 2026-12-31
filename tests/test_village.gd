@@ -1,6 +1,9 @@
 extends RefCounted
 
 const Village = preload("res://art/village.gd")
+const Duel = preload("res://game/duel.gd")
+const Dungeon = preload("res://game/dungeon.gd")
+const Tomb = preload("res://game/tomb_story.gd")
 
 
 func run(check: Callable) -> void:
@@ -31,7 +34,121 @@ func run(check: Callable) -> void:
 	village.commemorate(false)
 	check.call(not village.get_node("Memorial").visible and village.is_processing(),
 		"Eine neue Reise beginnt wieder vor dem Fund")
+	village.commemorate(false, [], [Tomb.RILL, Tomb.NICHE])
+	village.commemorate(false, [], [Tomb.RILL, Tomb.NICHE])
+	check.call(village.has_node("Mill/Handbasin") and village.has_node("Churchyard/Rubbing")
+		and village.find_children("*", "Label3D", true, false).filter(func(n): return n.name == "Inscription").size() == 1,
+		"Jaras Handbecken und Ivos Abdruck bestehen nebeneinander und bleiben Einzelstücke")
+	village.commemorate(false)
+	check.call(not village.get_node("Mill/Handbasin").visible and not village.get_node("Churchyard/Rubbing").visible,
+		"Eine neue Reise blendet die beiden Andenken aus")
 	village.free()
+	await _trace(tree, check)
+
+
+func _trace(tree: SceneTree, check: Callable) -> void:
+	var scene: Duel = preload("res://game/duel.tscn").instantiate()
+	var path := "user://trace-%d.json" % Time.get_ticks_usec()
+	scene.store.path = path
+	scene.sound.levels.path = path + ".audio"
+	tree.root.add_child(scene)
+	scene.set_physics_process(false)
+	scene.sound.muted = true
+	scene.journey = Duel.Journey.new(1873)
+	scene.journey.depart()
+	scene.descent.restore(Dungeon.HUB, [Dungeon.ENTRY], false, 100)
+	scene._begin()
+	check.call(scene.has_node("Crypt/Trace") and scene.descent.travel(Dungeon.CACHE),
+		"Die sichtbare Spur weist an der Wegscheide in die freiwillige Kammer")
+	_walk(scene)
+	check.call(scene.descent.current == Dungeon.CACHE, "Die Spur setzt keine weitere Eingabe voraus")
+	var hud := scene.get_node("HUD")
+	await tree.process_frame
+	await tree.process_frame
+	check.call(hud._targets.has(Tomb.NEAR) and hud._targets.has(Tomb.FAR), "Beide Spiegel sind direkt auswählbar")
+	for point in [Tomb.NEAR, Tomb.FAR]:
+		var glass: Vector2 = hud._screen(point, scene.trace.HEIGHT)
+		check.call(not hud._targets.values().any(func(rect): return rect.grow(20).has_point(glass))
+			and hud.target_at(glass) == point, "Das Glas bleibt sichtbar und direkt anklickbar")
+	if hud._targets.has(Tomb.NEAR):
+		_click(tree.root, hud._targets[Tomb.NEAR].get_center())
+		_walk(scene)
+		scene._resume = scene.store.read()
+		check.call(scene._resume and scene._resume.run.plan.story.progress == 1,
+			"Der erste Dreh schreibt von selbst den Zwischenstand")
+		if scene._resume:
+			scene._continue()
+			_key(tree.root, KEY_P)
+			check.call(scene.journey.visiting and scene.journey.keepsakes.is_empty(),
+				"Nach dem Laden führt P ins Dorf ohne Andenken")
+			_key(tree.root, KEY_P)
+			await tree.process_frame
+			await tree.process_frame
+			_click(tree.root, hud._targets[Tomb.FAR].get_center())
+			_walk(scene)
+			check.call(scene.descent.plan.story.solved() and scene.store.read().run.plan.story.solved()
+				and scene.has_node("Crypt/Trace/Inscription") and scene.get_node("Crypt/Trace/Inscription").visible,
+				"Der zweite Spiegel macht die Inschrift sichtbar und speichert die Lösung")
+	await _rill(tree, scene, check)
+	scene.sound.stop()
+	scene.free()
+	await tree.process_frame
+	for ending in ["", ".bak", ".audio"]:
+		if FileAccess.file_exists(path + ending):
+			DirAccess.remove_absolute(path + ending)
+
+
+func _rill(tree: SceneTree, scene: Duel, check: Callable) -> void:
+	scene.journey = Duel.Journey.new(1874)
+	scene.journey.depart()
+	scene.descent.restore(Dungeon.CACHE, [Dungeon.ENTRY, Dungeon.HUB], false, 100)
+	scene._start()
+	var hud := scene.get_node("HUD")
+	await tree.process_frame
+	await tree.process_frame
+	check.call(hud._targets.has(Tomb.WEDGE) and hud.target_at(hud._screen(Tomb.WEDGE, 0.8)) == Tomb.WEDGE
+		and not scene.trace.pool.visible, "Keil und Griff lassen sich vor der trockenen Rinne wählen")
+	_key(tree.root, KEY_E)
+	_walk(scene)
+	var water := scene.trace.get_node("Rill")
+	var start: float = water.mesh.material.get_shader_parameter("fill")
+	scene._physics_process(0.55)
+	var halfway: float = water.mesh.material.get_shader_parameter("fill")
+	check.call(halfway > start and halfway < 1 and not scene.trace.pool.visible and scene.store.read().run.plan.story.solved(),
+		"E löst den Keil und speichert sofort, dann läuft das Wasser durch die Rinne")
+	scene._physics_process(1.25)
+	check.call(scene.trace.pool.visible and water.mesh.material.get_shader_parameter("fill") == 1.0,
+		"Die Steinschale füllt sich erst am Ende der Rinne")
+	scene._resume = scene.store.read()
+	scene._continue()
+	check.call(scene.trace.pool.visible and scene.descent.plan.story.solved(),
+		"Nach einem Neustart steht bereits Wasser in der Schale")
+
+
+func _walk(scene: Duel) -> void:
+	for tick in 360:
+		scene._physics_process(1.0 / 60)
+		if scene.game.route.is_empty():
+			break
+
+
+func _click(window: Window, point: Vector2) -> void:
+	var event := InputEventMouseButton.new()
+	event.position = window.get_final_transform() * point
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = true
+	window.push_input(event)
+	event.pressed = false
+	window.push_input(event)
+
+
+func _key(window: Window, key: Key) -> void:
+	var event := InputEventKey.new()
+	event.keycode = key
+	event.pressed = true
+	window.push_input(event)
+	event.pressed = false
+	window.push_input(event)
 
 
 func _paths_clear(stops: Array) -> bool:

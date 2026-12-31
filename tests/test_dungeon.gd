@@ -7,6 +7,7 @@ const Room = preload("res://game/room.gd")
 
 
 func run(check: Callable) -> void:
+	_tombs(check)
 	var shapes := {}
 	for value in 128:
 		var plan := Dungeon.new(value)
@@ -31,6 +32,46 @@ func run(check: Callable) -> void:
 	for invalid in ["", "-1", "3,4", "1e9", "9999999999999999999999"]:
 		check.call(Dungeon.parse_seed(invalid) == -1, "Ungültige Eingabe für den Seed")
 	check.call(Dungeon.parse_seed("0") == 0, "Null ist ein gültiger Seed")
+
+
+func _tombs(check: Callable) -> void:
+	var kinds := {}
+	var valid := true
+	var unchanged := true
+	for value in 128:
+		var floor := FloorState.new(value, 0)
+		var old := FloorState.new(value, 0, 5)
+		var story := floor.plan.story
+		if not story:
+			valid = false
+			continue
+		kinds[story.id] = true
+		var room := floor.plan.room(Dungeon.CACHE)
+		var entry := room.arrival(room.doors[0])
+		var replay := Dungeon.new(value).story
+		valid = valid and story.id == replay.id and not floor.plan.guarded(Dungeon.CACHE)
+		valid = valid and story.controls().size() == (1 if story.id == "rill" else 2)
+		for control in story.controls():
+			var approach := story.approach(control)
+			valid = valid and room.walkable(approach) and not room.path(entry, approach).is_empty()
+			valid = valid and not room.path(approach, Dungeon.CACHE_LOOT).is_empty()
+		var armor: FloorState.Loot = floor.items[Dungeon.CACHE].keys()[0]
+		var other: FloorState.Loot = old.items[Dungeon.CACHE].keys()[0]
+		unchanged = unchanged and [armor.id, armor.affix, armor.bonus] == [other.id, other.affix, other.bonus]
+		unchanged = unchanged and old.plan.cells == floor.plan.cells and old.plan.variants == floor.plan.variants
+		unchanged = unchanged and old.plan.story == null and Dungeon.new(value, 1).story == null
+		unchanged = unchanged and Dungeon.new(value, 0, Dungeon.VERSION, "fen").story == null
+		unchanged = unchanged and old.plan.room(Dungeon.HUB).obstacles() == floor.plan.room(Dungeon.HUB).obstacles()
+	check.call(valid and kinds.size() == 2 and kinds.has("rill") and kinds.has("niche"),
+		"128 Seeds haben genau eine wiederholbare, erreichbare Aufgabe und einen freien Rüstungsfund")
+	check.call(unchanged, "Die Spur verändert weder Hauptweg, alte Räume, Nebenpfade noch Rüstungswurf")
+	var story := Dungeon.new(1873).story
+	check.call(story.rays()[-1] != story.TABLET and story.use(story.FAR) and not story.solved()
+		and story.use(story.FAR) and story.progress == 0, "Falscher Spiegeldreh ist umkehrbar")
+	check.call(story.use(story.NEAR) and story.rays()[2] == story.FAR and story.rays()[-1] != story.TABLET,
+		"Ein Spiegel reicht nur bis zum zweiten")
+	check.call(story.use(story.FAR) and story.solved() and story.rays()[-1] == story.TABLET
+		and not story.use(story.NEAR), "Erst beide Spiegel führen den Strahl bis zur Kerbe")
 
 
 func _cover(check: Callable) -> void:

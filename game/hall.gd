@@ -16,6 +16,7 @@ var expedition := ""
 var gaps: Array[Rect2] = []
 var piers: Array[Rect2] = []
 var wells: Array[Rect2] = []
+var fittings: Array[Rect2] = []
 var gate := Rect2()
 var belfry := Rect2()
 var treads: Array[AABB] = []
@@ -98,7 +99,7 @@ func _pier(point: Vector2) -> void:
 
 
 func blocks() -> Array[Rect2]:
-	var result := piers + wells + gaps
+	var result := piers + wells + gaps + fittings
 	if gate.has_area():
 		result.append(gate)
 	if belfry.has_area():

@@ -31,7 +31,9 @@ kommst du mit einem Klick zurück.
 Beide [Nebenpfade](docs/ebenen.md#nebenpfade) stehen schon zu Beginn offen.
 Klicke nach dem Gespräch auf **Zurück** und dann auf den Gebietsnamen am
 Boot. Der Schrein auf dem Seitenweg schützt dich bis zur Heimkehr vor
-den Fallen. Der Brunnen bleibt der Einstieg in die Hauptgeschichte.
+den Fallen. Nach deiner Heimkehr leben die [befreiten Hüter](docs/dorf.md#die-rückkehr-der-hüter)
+am Mühlensteg und im Totengarten. Der Brunnen bleibt der Einstieg in die
+Hauptgeschichte.
 
 ## In den Hallen
 

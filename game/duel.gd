@@ -187,7 +187,7 @@ func _show_village() -> void:
 	_clear_remains()
 	_overview = 0.0
 	threat.fit_floor(null, halo.mesh, goal.mesh)
-	village.commemorate(journey.completed)
+	village.commemorate(journey.completed, journey.freed)
 	village.show()
 	$Crypt.hide()
 	$Crypt.set_process(false)
@@ -225,7 +225,9 @@ func _town_step(delta: float) -> void:
 			_start()
 			_save()
 		Village.MILLER, Village.SEXTON:
-			menu.visit(destination == Village.MILLER, journey.completed)
+			var mill := destination == Village.MILLER
+			var region := Dungeon.Expedition.FEN if mill else Dungeon.Expedition.FROST
+			menu.visit(mill, journey.completed, region in journey.freed)
 		Village.RESIDENT:
 			journey.spoke = true
 			menu.talk(journey.returned, journey.completed)
@@ -403,10 +405,13 @@ func _end_run() -> void:
 		sound.defeat(game.hero_pos)
 		$HUD.defeat()
 		return
-	journey.return_home()
+	var freed := journey.return_home()
 	_show_village()
 	_town_sound()
-	$HUD.notice("Zurück im Dorf. Deine Funde sind gesichert.")
+	match freed:
+		Dungeon.Expedition.FEN: $HUD.notice("Der Moorhirsch ist frei. Schau am Mühlensteg vorbei.", 4400)
+		Dungeon.Expedition.FROST: $HUD.notice("Der Eisuhu ist frei. Er wartet im Totengarten.", 4400)
+		_: $HUD.notice("Zurück im Dorf. Deine Funde sind gesichert.")
 	_save()
 
 

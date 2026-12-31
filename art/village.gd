@@ -1,6 +1,7 @@
 extends "res://art/village_parts.gd"
 
 const Paths = preload("res://game/village_paths.gd")
+const Expedition = preload("res://game/expedition.gd")
 const District = preload("res://art/district.gd")
 const MILLER := Paths.MILLER
 const SEXTON := Paths.SEXTON
@@ -75,7 +76,9 @@ func _sync_visibility() -> void:
 	set_process(is_visible_in_tree() and not _memorial.visible)
 
 
-func commemorate(completed: bool) -> void:
+func commemorate(completed: bool, freed: Array[String] = []) -> void:
+	$Mill.shelter(Expedition.FEN in freed)
+	$Churchyard.shelter(Expedition.FROST in freed)
 	_memorial.visible = completed
 	_motes.visible = not completed
 	_sync_visibility()

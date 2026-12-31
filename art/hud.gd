@@ -295,11 +295,15 @@ func _village() -> void:
 	if side != 0:
 		_label(Vector2.ZERO, Vector2.ZERO, "Dorfplatz", GOLD)
 		var dock := Village.FEN if side < 0 else Village.FROST
-		var route: String = REGIONS[Expedition.FEN if side < 0 else Expedition.FROST]
+		var region := Expedition.FEN if side < 0 else Expedition.FROST
+		var route: String = REGIONS[region]
 		_label(dock, Village.landmark(dock), "↓   " + route, MINT)
 		var tip := Vector2(size.x - 211, 48)
 		_text(tip, "Fähre zum " + route, 22, GOLD, _serif)
-		_text(tip + Vector2(0, 30), "Nebenpfad   ·   Vier Orte", 17, PAPER)
+		var info := "Nebenpfad   ·   Vier Orte"
+		if region in _journey.freed:
+			info = "Moorhirsch befreit" if side < 0 else "Eisuhu befreit"
+		_text(tip + Vector2(0, 30), info, 17, PAPER)
 		if side < 0:
 			_label(Village.MILLER, Village.landmark(Village.MILLER), "Jara  ·  Sprechen", PAPER)
 		else:

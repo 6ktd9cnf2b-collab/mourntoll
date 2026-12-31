@@ -58,7 +58,7 @@ passende Spielfassung. **Ohne Speichern spielen** lässt die Dateien unberührt.
 
 ## Datenformat
 
-[Version 6](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
+[Version 7](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
 (`pilgrim`, `sentinel` oder `ranger`). Spielstände bis Version 4 führen
 den Pilger fort. Die Klassenfähigkeit und die maximale Lebenszahl müssen
 zur Klasse passen. `quest` bezeichnet den Auftrag (`find_bell`). `completed` hält den Sieg
@@ -67,6 +67,12 @@ Gespräch. `xp` bestimmt die freigeschalteten Fähigkeiten. `active` ist die
 ID der gewählten Fähigkeit. `gold` enthält die Münzen. Jeder Gegenstand
 speichert Vorlage, Zusatz und Bonus sowie
 Ausrüstungsplatz oder Rasterposition. Kampfwerte werden daraus berechnet.
+
+Die Liste `freed` hält fest, welche Hüter nach einem Sieg ins Dorf
+zurückgefunden haben. Sie enthält höchstens einmal `fen` und einmal
+`frost`. Ohne erste Heimkehr bleibt sie leer. Spielstände der Versionen
+1 bis 6 beginnen mit einer leeren Liste. Ist in Version 6 ein Sieg
+noch vor der Rückfahrt gespeichert, zählt er bei der Heimkehr.
 
 Im Dorf ist `level` leer. Unter der Erde bestimmen der Seed und
 `level.generator` die drei Grundrisse. `level.depth` zählt die Ebenen von

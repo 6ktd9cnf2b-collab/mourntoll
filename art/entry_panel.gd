@@ -52,8 +52,18 @@ func talk(returned: bool, completed := false) -> void:
 	_speak("Odo  ·  Laternenwart", lines)
 
 
-func visit(mill: bool, completed: bool) -> void:
-	if mill:
+func visit(mill: bool, completed: bool, freed := false) -> void:
+	if freed and mill:
+		_speak("Jara  ·  Müllerin", [
+			"„Der Moorhirsch kam bei Sonnenaufgang. Die Schelle an seinem Hals",
+			"blieb stumm. Jetzt frisst er mir das Korn aus der Hand.“",
+			"Im Erlenbruch kann dich sein Schatten erneut herausfordern."])
+	elif freed:
+		_speak("Ivo  ·  Totengräber", [
+			"„Der Eisuhu saß die ganze Nacht auf dem kleinsten Grab.",
+			"Als ich nach ihm sah, war der Reif auf dem Stein geschmolzen.“",
+			"Im Frostchor kannst du erneut gegen seinen Schatten kämpfen."])
+	elif mill:
 		_speak("Jara  ·  Müllerin", [
 			"„Ich habe das Rad gestern angehalten. Das Mehl lief trotzdem weiter.",
 			"Heute fand ich im Sack vier Kornblumen.“" if completed else

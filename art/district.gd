@@ -1,5 +1,6 @@
 extends "res://art/village_parts.gd"
 
+const Figure = preload("res://art/figure.gd")
 const StainedGlass = preload("res://art/stained_glass.gd")
 const Blackthorn = preload("res://art/blackthorn.gd")
 const Resident = preload("res://art/resident.gd")
@@ -17,6 +18,7 @@ const BOAT_LAMP := 1.95
 const WHEEL := Vector3(-13.42, 1.55, -4.1)
 const STREAM := Vector3(-13.42, 0.052, -4.25)
 
+var _guest: Figure
 var _spray: ShaderMaterial
 var _rng := RandomNumberGenerator.new()
 var _wheel: Node3D
@@ -47,10 +49,32 @@ func build(side: int) -> void:
 	_finish(1.29)
 
 
+func shelter(freed: bool) -> void:
+	if freed and not _guest:
+		var mill := _wheel != null
+		_guest = Figure.new(true, "stag" if mill else "owl")
+		_guest.name = "Stag" if mill else "Owl"
+		_guest.reset(true)
+		_guest.scale = Vector3.ONE * (0.78 if mill else 0.62)
+		_guest.position = Vector3(-21.16, 0.08, 0.61) if mill else Vector3(21.2, 1.06, -1.69)
+		_guest.rotation.y = -2.51 if mill else 2.72
+		var light := OmniLight3D.new()
+		light.position = Vector3(-0.74, 2.4, -1.21)
+		light.light_color = Color("acffca" if mill else "9cdcff")
+		light.light_energy = 2.4 if mill else 1.72
+		light.omni_range = 3.42
+		_guest.add_child(light)
+		add_child(_guest)
+	if _guest:
+		_guest.visible = freed
+
+
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
 	_time += delta
+	if _guest and _guest.visible:
+		_guest.pose(delta, false, -1.0, -1.0, false)
 	_ferry.position.y = -0.17 + sin(_time * 1.47) * 0.037
 	_ferry.rotation.x = sin(_time * 1.13) * 0.044
 	if _wheel:
@@ -357,7 +381,7 @@ func _graves() -> void:
 		_box(at + Vector3(0, 0.8, 0.154), Vector3(0.17, 0.16, 0.021), COPPER, Basis(Vector3.BACK, PI / 4))
 		_post(at + Vector3(0.19, 0.17, 0.22), 0.056, 0.052, 0.19, AMBER, 6, true)
 	Blackthorn.plant(self, Vector3(13.13, 0, -4.82), 5.6, 0.3)
-	Blackthorn.plant(self, Vector3(22.9, 0, 1.7), 5.1, 2.4)
+	Blackthorn.plant(self, Vector3(23.53, 0, 2.42), 5.1, 2.4)
 	_light(Vector3(13.3, 2.13, -2.68), Color("8cdebd"), 3.3, 5.7)
 
 
@@ -366,8 +390,8 @@ func _border(side: int) -> void:
 		var at := Vector3(_rng.randf_range(10, 29) * side, -0.34, _rng.randf_range(-10, -7))
 		if i > 8:
 			at = Vector3(_rng.randf_range(22.6, 26.3) * side, -0.28, _rng.randf_range(-6, 4))
-			if side > 0 and at.z > -0.6:
-				at.x += 2.4
+			if at.z > -0.6:
+				at.x += 2.4 * side
 		var height := _rng.randf_range(3.1, 6.7)
 		_post(at, 0.28, 0.17, height, OAK)
 		for j in 5:

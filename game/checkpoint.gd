@@ -8,7 +8,7 @@ const Inventory = preload("res://game/inventory.gd")
 const Journey = preload("res://game/journey.gd")
 const Loot = preload("res://game/loot.gd")
 const Skills = preload("res://game/skills.gd")
-const VERSION := 6
+const VERSION := 7
 const MAX_GROUND := 64
 const ROOMS := ["entry", "junction", "shaft", "tomb", "chamber"]
 
@@ -23,6 +23,7 @@ static func encode(trip: Journey) -> Dictionary:
 	var result := {
 		"version": VERSION, "hero": bag.calling, "quest": "find_bell", "completed": trip.completed,
 		"returned": trip.returned, "spoke": trip.spoke, "seed": trip.seed_value,
+		"freed": trip.freed.duplicate(),
 		"xp": trip.skills.xp, "active": trip.skills.active, "gold": bag.gold,
 		"items": items, "level": null,
 	}
@@ -83,6 +84,15 @@ static func decode(source: Variant) -> Journey:
 		return null
 	trip.completed = data.completed
 	trip.returned = data.returned
+	if data.version >= 7:
+		if not data.get("freed") is Array or data.freed.size() > Dungeon.Expedition.IDS.size():
+			return null
+		for region in data.freed:
+			if not trip.returned or not region is String:
+				return null
+			if region not in Dungeon.Expedition.IDS or region in trip.freed:
+				return null
+			trip.freed.append(region)
 	trip.spoke = data.spoke
 	trip.inventory.gold = int(data.gold)
 	trip.skills.xp = int(data.xp)

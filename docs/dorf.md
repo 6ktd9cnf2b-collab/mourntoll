@@ -18,6 +18,21 @@ beiden Kais legen die Fähren zu den [Nebenpfaden](ebenen.md#nebenpfade)
 ab. Ein Klick auf **Erlenbruch** oder **Frostchor** führt automatisch
 zum Boot und startet den Ausflug.
 
+## Die Rückkehr der Hüter
+
+Wenn du den Moorhirsch im Faulgrund befreit hast, findest du ihn nach
+der Heimkehr am Waldrand neben der Mühle. Der Eisuhu aus dem Blauen Dom
+lässt sich auf einem Grabstein im Totengarten nieder. Jara und Ivo
+erzählen dir, was seitdem im Dorf geschehen ist. Beide Tiere bleiben
+auch nach dem Laden. Auf weiteren Ausflügen kannst du ihre Schatten
+erneut herausfordern. Die Hauptgeschichte bleibt unabhängig davon.
+
+Der [Szenentest](../tests/test_landscapes.gd) spielt beide Ausflüge
+bis zur Heimkehr, lädt den Dorfstand und beginnt eine neue Reise.
+Der [Speichertest der Nebenpfade](../tests/test_expeditions.gd)
+prüft frühe Rückkehr, wiederholte Siege, das Laden eines Siegs aus
+Version 6 und beschädigte Einträge.
+
 ## Aufbau und lokale Prüfung
 
 Die [Dorfansicht](../art/village.gd) und ihre [Bauteile](../art/village_parts.gd)

@@ -64,6 +64,22 @@ func pose(f, delta: float, moving: bool, distance: float, lift: float, strike: f
 		_trot(f, lift, strike)
 	else:
 		_flight(f, lift, strike)
+	if f._peaceful:
+		_watch(f)
+
+
+func _watch(f) -> void:
+	var t: float = f._time
+	if f.kind == "owl":
+		# Kurze Kopfdrehungen mit langen Blickpausen.
+		var glance := smoothstep(-0.15, 0.15, sin(t * 0.94 - 1.97))
+		f._head.rotation.y = lerpf(0.39, -0.84, glance) + sin(t * 1.7) * 0.05
+		f._head.rotation.z = 0.21 * sin(t * 2.3) * glance
+	else:
+		var dip := smoothstep(0.36, 0.94, sin(t * 0.78 - 1.52))
+		f._head.rotation.x -= 0.65 * dip
+		f._head.rotation.y += 0.34 * sin(t * 0.98) * (1.0 - dip)
+		f._chest.rotation.x -= 0.065 * dip
 
 
 func _trot(f, lift: float, strike: float) -> void:

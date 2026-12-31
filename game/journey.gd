@@ -11,6 +11,7 @@ var inventory := Inventory.new()
 var skills := Skills.new()
 var spoke := false
 var returned := false
+var freed: Array[String] = []
 var run: Descent
 var completed := false:
 	get: return run.completed if run else completed
@@ -53,10 +54,19 @@ func _start(generator: int, region: String) -> void:
 	run.completed = remembered
 
 
-func return_home() -> void:
-	if run and run.returned:
-		completed = run.completed
-		run = null
-		returned = true
-		seed_value = (seed_value + 1) % (Dungeon.MAX_SEED + 1)
-		skills.reset()
+func return_home() -> String:
+	if not run or not run.returned:
+		return ""
+	var region := run.plan.expedition
+	var rescued := ""
+	# Der letzte Raum ist schon beim Betreten besucht. Erst bei der
+	# Heimkehr steht fest, dass die Wache auch besiegt wurde.
+	if not region.is_empty() and region not in freed and Dungeon.EXIT in run.visited:
+		freed.append(region)
+		rescued = region
+	completed = run.completed
+	run = null
+	returned = true
+	seed_value = (seed_value + 1) % (Dungeon.MAX_SEED + 1)
+	skills.reset()
+	return rescued

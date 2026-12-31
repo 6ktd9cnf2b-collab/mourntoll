@@ -19,6 +19,19 @@ func run(check: Callable) -> void:
 		"Figur und Kamera bewegen sich im selben Takt")
 	check.call(not scene.village.is_physics_interpolated() and not scene.get_node("Crypt").is_physics_interpolated(),
 		"Rad, Fähre und Glocke bleiben unabhängig animiert")
+	# Der erste Positionsabruf richtet den Verlauf für Zwischenbilder ein.
+	# Den Wechsel im Physiktakt auch bei mehr als 60 Bildern/s prüfen.
+	await tree.process_frame
+	scene.halo.get_global_transform_interpolated()
+	await tree.physics_frame
+	scene.set_physics_process(false)
+	scene.journey.explore("fen")
+	scene._start()
+	await tree.process_frame
+	var ring := scene.halo.get_global_transform_interpolated().origin
+	check.call(ring.distance_to(scene.halo.global_position) < 0.001,
+		"Der Bodenring wechselt im ersten Bild mit zum neuen Eingang")
+	scene.set_physics_process(true)
 	for region in ["fen", "frost", ""]:
 		scene.journey = scene.Journey.new(1873)
 		if region.is_empty():

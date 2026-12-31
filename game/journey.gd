@@ -14,6 +14,7 @@ var spoke := false
 var returned := false
 var freed: Array[String] = []
 var keepsakes: Array[String] = []
+var inscriptions: Array[String] = []
 var run: Descent
 var visiting := false
 var active_run: Descent:
@@ -108,6 +109,7 @@ func depart(generator := Dungeon.VERSION) -> void:
 func _start(generator: int, region: String) -> void:
 	var remembered := completed
 	run = Descent.new(seed_value, inventory, skills, generator, region)
+	run.inscriptions = inscriptions
 	run.completed = remembered
 
 

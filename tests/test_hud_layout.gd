@@ -38,6 +38,9 @@ func run(check: Callable) -> void:
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	tree.root.add_child(viewport)
 	var camera := Camera3D.new()
+	# Die Probe springt zwischen festen Ansichten. Etiketten und Modellpunkte
+	# müssen sich dabei auf dieselbe Kameraposition beziehen.
+	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	viewport.add_child(camera)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.position = Duel.VAULT_OFFSET + Vector3.UP * 0.5

@@ -249,7 +249,9 @@ func _obstacle_models(room: Room) -> void:
 	for rect in room.pillars:
 		var pivot := Vector3(rect.get_center().x, 0, rect.get_center().y)
 		var landmark := rect == feature and not _chamber
-		if landmark:
+		if _hall and _hall.final_arena:
+			Foundry.cover(self, pivot)
+		elif landmark:
 			match _depth:
 				0: Tomb.sarcophagus(self, pivot)
 				SALT: Mine.cart(self, pivot)
@@ -378,6 +380,14 @@ func _fade(group: MultiMeshInstance3D, amount: float) -> void:
 			child.set_instance_shader_parameter("fade_out", amount)
 		elif child is SpotLight3D:
 			child.light_energy = Gallery.LAMP_ENERGY * (1.0 - amount)
+
+
+func silence() -> void:
+	if _great_bell:
+		_swing = 0.0
+		_great_bell.rotation.z = 0.0
+		_clapper.rotation.z = 0.0
+		_bronze.emission_energy_multiplier = Bell.IDLE
 
 
 func ring() -> void:
@@ -608,27 +618,31 @@ func _casting_channels() -> void:
 
 func _belfry() -> void:
 	# Die tiefe Nische lässt Platz für die schwingende Glocke.
-	_box(YOKE + Vector3(-1.6, -1.7, 0), Vector3(0.24, 3.8, 4.0), IRON)
-	_box(YOKE, Vector3(0.5, 0.23, 4.5), BRASS)
-	_box(YOKE + Vector3.UP * 0.16, Vector3(0.64, 0.1, 4.7), IRON)
-	_box(YOKE + Vector3.DOWN * 0.16, Vector3(0.22, 0.34, 0.22), COPPER)
+	var yoke := YOKE
+	if _hall and _hall.final_arena:
+		var center := _hall.belfry.get_center()
+		yoke = Vector3(center.x + 0.65, YOKE.y, center.y)
+	_box(yoke + Vector3(-1.6, -1.7, 0), Vector3(0.24, 3.8, 4.0), IRON)
+	_box(yoke, Vector3(0.5, 0.23, 4.5), BRASS)
+	_box(yoke + Vector3.UP * 0.16, Vector3(0.64, 0.1, 4.7), IRON)
+	_box(yoke + Vector3.DOWN * 0.16, Vector3(0.22, 0.34, 0.22), COPPER)
 	for side: int in [-1, 1]:
-		var post := YOKE + Vector3.BACK * side * 2.0
+		var post := yoke + Vector3.BACK * side * 2.0
 		_box(post + Vector3(-0.65, -1.7, 0), Vector3(1.85, 3.6, 0.47), IRON)
 		for i in 5:
 			_box(post + Vector3.DOWN * 0.78 * i, Vector3(0.74, 0.17, 0.57), COPPER)
-		_box(YOKE + Vector3.BACK * side * 0.54, Vector3(0.69, 0.48, 0.23), IRON)
+		_box(yoke + Vector3.BACK * side * 0.54, Vector3(0.69, 0.48, 0.23), IRON)
 	var parent: Node3D = self
 	if _hall:
 		var belfry := _obstacle(_hall.belfry)
 		_obstacles.append(belfry)
 		parent = belfry
-	_light(YOKE + Vector3(1.4, -1.9, 0), parent)
-	_bell(YOKE, parent)
+	_light(yoke + Vector3(1.4, -1.9, 0), parent)
+	_bell(yoke, parent)
 
 
 func _bell(anchor: Vector3, parent: Node3D = self) -> void:
-	var bell := Bell.new(Ashlar.grain())
+	var bell := Bell.new(Ashlar.grain(), _hall and _hall.final_arena)
 	parent.add_child(bell)
 	bell.position = anchor
 	if _chamber:

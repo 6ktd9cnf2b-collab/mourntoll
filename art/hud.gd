@@ -25,6 +25,7 @@ const Journey = preload("res://game/journey.gd")
 const Descent = preload("res://game/descent.gd")
 const Dungeon = preload("res://game/dungeon.gd")
 const Story = preload("res://game/tomb_story.gd")
+const Inscription = preload("res://art/inscription.gd")
 const Loot = preload("res://game/loot.gd")
 const NAMES := ["Eingang", "Wegscheide", "Glockenschacht", "Grabkammer", "Glockenkammer",
 	"Bogenhalle", "Lichtkammer", "Galerie", "Kehre"]
@@ -309,6 +310,8 @@ func target_at(cursor: Vector2) -> Variant:
 		var grip := _screen(Descent.Channel.LEVER, 1.1)
 		if cursor.distance_to(Geometry2D.get_closest_point_to_segment(cursor, base, grip)) <= 22:
 			return _run.channel
+	if not _run.inscription().is_empty() and _plate_rect().has_point(cursor):
+		return _run.inscription()
 	if closest:
 		return closest
 	if not _run.guarded():
@@ -514,6 +517,8 @@ func _map() -> void:
 			_finale()
 		else:
 			_text(Vector2(size.x - 178, 53), "Die Namen im Erz", 23, GOLD, _serif)
+			if _game.toll:
+				_text(Vector2(size.x - 178, 81), "Spuren · %d von 4 gelesen" % _run.inscriptions.size(), 17, PAPER)
 		return
 	var center := Vector2(size.x - 134, 56)
 	var plan := _run.plan
@@ -612,7 +617,14 @@ func _finale() -> void:
 	draw_rect(plate, GOLD, false)
 	_text(p + Vector2(0, -16), "Die Namen der Vermissten", 25, GOLD, _serif)
 	_text(p + Vector2(0, 15), "Der Erzgießer war der letzte Glöckner. Er läutete für die Verschütteten.", 18, PAPER)
-	_text(p + Vector2(0, 43), "Die Tafel trägt vier Namen. Mara, Veit, Ilse und Jon.", 18, PAPER)
+	for i in Descent.INSCRIPTIONS.size():
+		var id: String = Descent.INSCRIPTIONS[i]
+		var spot := p + Vector2((i - 1.5) * 156, 43)
+		var cuts := PackedVector2Array()
+		for cut: Vector2 in Inscription.CUTS[id]:
+			cuts.append(spot + Vector2(-62, -6) + cut * 2.45)
+		draw_polyline(cuts, GOLD, 2.25, true)
+		_text(spot + Vector2.RIGHT * 10, Inscription.nameplate(id), 17, PAPER)
 
 
 func _wave_bottom() -> float:
@@ -639,9 +651,13 @@ func _waves(source: Vector2) -> void:
 func _landmarks() -> void:
 	var forward := _run.forward()
 	if not _run.completed:
-		_waves(_game.warden_pos if _run.current == Dungeon.CHAMBER else _run.threshold(forward))
+		var source := _game.warden_pos if _run.current == Dungeon.CHAMBER else _run.threshold(forward)
+		_waves(_game.toll.source if _game.toll and _game.toll.remaining > 0 else source)
 	if not _run.ground().is_empty():
 		_protect_warnings()
+	var id := _run.inscription()
+	if not id.is_empty():
+		_ground_space.append(_plate_rect())
 	# Direkte Klicks auf die Modelle und auf die Beschriftung müssen
 	# dasselbe Ziel ergeben, auch wenn am Ausgang mehrere Funde liegen.
 	for item: Loot in _run.ground():
@@ -674,6 +690,11 @@ func _landmarks() -> void:
 	if not _run.guarded():
 		if _run.has_seam:
 			_label(Descent.SEAM, _run.threshold(Descent.SEAM), "Lichtspalt untersuchen", GOLD)
+		if not id.is_empty():
+			var caption := Inscription.nameplate(id)
+			if id not in _run.inscriptions:
+				caption = "%s · Lesen [E]" % Inscription.CAPTIONS[id].mark
+			_label(id, _run.inscription_point(), caption, GOLD)
 		if forward == Descent.MILL_DEVICE:
 			var action := "Wehr stellen  [E]" if _run.current == Dungeon.HUB else "Radsperre lösen  [E]"
 			_label(forward, _run.threshold(forward), action, GOLD)
@@ -686,9 +707,21 @@ func _landmarks() -> void:
 			_label(index, _run.threshold(index), text, GOLD if index == forward else PAPER)
 
 
+func _plate_rect() -> Rect2:
+	var center := _screen(_run.inscription_point(), 0.34)
+	var width := maxf(24, size.y * 0.86 / _camera.size)
+	return Rect2(center - Vector2.ONE * (width * 0.5), Vector2.ONE * width)
+
+
 func _protect_warnings() -> void:
 	# Die orthogonale Kamera halbiert die Tiefe der Bodenfläche.
 	# Diese Flächen bleiben begehbar, nur Etiketten weichen aus.
+	var toll := _game.toll
+	if toll and toll.remaining > 0.0:
+		var radius := toll.RADIUS * size.y / _camera.size
+		var edge := Vector2(radius, radius * 0.5) + Vector2.ONE * 9
+		_ground_space.append(Rect2(_screen(toll.source) - edge, edge * 2))
+		return
 	for foe in _game.enemies:
 		if foe.fighter.phase != Fighter.Phase.WINDUP:
 			continue
@@ -713,6 +746,8 @@ func _label(key: Variant, point: Vector2, caption: String, color: Color) -> void
 		icon_width = 56 if key.rare else 30
 		w += icon_width
 	var anchor := foot
+	if _run and key is String:
+		anchor = _screen(point, 1.15)
 	if _run and _run.current == Dungeon.CACHE and _run.plan.story:
 		# Fund und erster Spiegel unterhalb der Licht- und Wasserwege beschriften.
 		if key is Loot and point == Dungeon.CACHE_LOOT:
@@ -731,6 +766,8 @@ func _label(key: Variant, point: Vector2, caption: String, color: Color) -> void
 		pin = _screen(point, 0.43)
 	elif _run and key is Vector2:
 		pin = _screen(point, 2.1 if key == Story.FAR else 1.1)
+	elif _run and key is String:
+		pin = _screen(point, 0.78)
 	elif not _run and key != Village.STAIRS and key != Vector2.ZERO:
 		pin = _camera.unproject_position(Vector3(point.x, 2.1, point.y))
 	elif not _run and key == Village.STAIRS and _journey.completed:
@@ -1012,6 +1049,20 @@ func _combat_tip(right: Vector2) -> void:
 		if wait > 0:
 			prompt = ("Spurt in %.1f s" % (ceilf(wait * 10) / 10.0)).replace(".", ",")
 		_text(right + Vector2.UP * 54, prompt, 16, GOLD if wait > 0 else MINT)
+	var toll := _game.toll
+	if toll and toll.busy():
+		if toll.remaining > 0.0:
+			var title := "Doppelschlag  %d/2" % toll.beat if toll.beat else "Nachhall"
+			var time := ("%.1f" % (ceilf(toll.remaining * 10) / 10)).replace(".", ",")
+			_text(right, title + "  ·  " + time + " s", 18, GOLD)
+			var hint := "Hinter die Gussform oder hinaus!"
+			if not toll.exposed(_game.hero_pos):
+				hint = "Außer Reichweite" if _game.hero_pos.distance_to(toll.source) >= toll.RADIUS else "In Deckung"
+			_text(right + Vector2(0, 26), hint, 18, PAPER)
+		else:
+			_text(right, "Nachhall verklungen", 18, GOLD)
+			_text(right + Vector2(0, 26), "Jetzt kontern!", 18, MINT)
+		return
 	if _trap_first():
 		var title := "Eisspur" if _run.hazard.line else "Dornenkreis"
 		var hint := "Locke Gegner ins Zeichen." if _run.warded else "Verlasse die Markierung!"

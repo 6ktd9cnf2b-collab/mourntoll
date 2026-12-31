@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Checkpoint = preload("res://game/checkpoint.gd")
+const Descent = preload("res://game/descent.gd")
 const SaveStore = preload("res://game/save_store.gd")
 const Journey = preload("res://game/journey.gd")
 const Loot = preload("res://game/loot.gd")
@@ -49,6 +50,7 @@ func run(check: Callable) -> void:
 		_mill(bank, check)
 	_bad_levels(check)
 	_finale(check)
+	_inscriptions(check)
 	_journey(trip, check)
 
 
@@ -70,6 +72,7 @@ func _named_weapon(check: Callable) -> void:
 		broken.items[0][pair[0]] = pair[1]
 		check.call(not Checkpoint.decode(broken), "Falsches Einzelstück abgewiesen · " + pair[0])
 	data.version = 16
+	data.level.generator = 7
 	check.call(not Checkpoint.decode(data), "Alte Version kennt keine Einzelstücke")
 
 
@@ -123,6 +126,52 @@ func _routes(check: Callable) -> void:
 		var loaded := Checkpoint.decode(gate)
 		check.call(gate.level.via == "arch" and loaded.run.guarded() and loaded.run.game.hero_pos == run.game.hero_pos
 			and loaded.run._waves == run._waves, "Nach dem Neustart kommt die Wache weiterhin von der Seite")
+
+
+func _inscriptions(check: Callable) -> void:
+	var trip := Journey.new(13)
+	trip.depart()
+	var data := Checkpoint.encode(trip)
+	check.call(data.has("inscriptions"), "Neue Profile führen ein Verzeichnis der Vermissten")
+	if not data.has("inscriptions"):
+		return
+	data.inscriptions = ["candle"]
+	check.call(not Checkpoint.decode(data), "Vor dem ersten Sieg ist der erste Fund unerreichbar")
+	data.level.guarded = false
+	trip = Checkpoint.decode(data)
+	check.call(trip and Checkpoint.encode(trip).inscriptions == ["candle"], "Gefundene Spur bleibt erhalten")
+	for invalid in [null, {}, 1, [1], ["unknown"], ["candle", "candle"], ["chain"]]:
+		data.inscriptions = invalid
+		check.call(not Checkpoint.decode(data), "Nur gültige, erreichbare, eindeutige Spuren zulassen")
+	data.erase("inscriptions")
+	check.call(not Checkpoint.decode(data), "Fehlendes Verzeichnis in neuen Profilen erkennen")
+	data.version = 15
+	data.level.generator = 6
+	trip = Checkpoint.decode(data)
+	check.call(trip and Checkpoint.encode(trip).inscriptions.is_empty(), "Alte Profile beginnen ohne Spuren")
+	data.version = 18
+	data.level.generator = 9
+	trip = Checkpoint.decode(data)
+	check.call(trip and trip.run.plan.version == 9 and trip.run.inscription().is_empty(),
+		"Die bisherigen Wegenetze bleiben ohne Platten und neue Arena spielbar")
+	data.level.generator = Dungeon.FINAL_ARENA
+	check.call(not Checkpoint.decode(data), "Alte Speicherformate können die neue Arena nicht vorwegnehmen")
+	data.version = Checkpoint.VERSION
+	data.inscriptions = Descent.INSCRIPTIONS.duplicate()
+	data.level.depth = 2
+	data.level.room = "chamber"
+	data.level.guarded = true
+	for floor in data.level.floors:
+		floor.visited = ["entry", "junction", "shaft"]
+	data.level.floors[2].visited.append("chamber")
+	trip = Checkpoint.decode(data)
+	check.call(trip and trip.run.game.toll and not trip.run.game.toll.second
+		and trip.run.inscriptions == Descent.INSCRIPTIONS, "Alle Spuren an der intakten Kammer wiederherstellen")
+	var before := trip.inventory.gold
+	check.call(Pilgrim.fight(trip.run), "Sieg nach erneutem Laden möglich")
+	trip = Checkpoint.decode(Checkpoint.encode(trip))
+	check.call(trip and trip.completed and not trip.run.guarded() and not trip.run.game.toll
+		and trip.inventory.gold == before + 32, "Nach dem Sieg bleiben Welle und zweite Prämie aus")
 
 
 func _lesson(id: String, region: String, check: Callable) -> void:
@@ -525,7 +574,7 @@ func _wait(trip: Journey) -> void:
 
 func _bad_records(data: Dictionary, check: Callable) -> void:
 	for pair in [["gold", -1], ["gold", 2.5], ["gold", "30"], ["xp", 9999999],
-			["active", "unknown"], ["seed", true], ["version", 20], ["quest", "other"], ["completed", 1]]:
+			["active", "unknown"], ["seed", true], ["version", Checkpoint.VERSION + 1], ["quest", "other"], ["completed", 1]]:
 		var broken := data.duplicate(true)
 		broken[pair[0]] = pair[1]
 		check.call(Checkpoint.decode(broken) == null, "Ungültiges Feld %s zurückgewiesen" % pair[0])

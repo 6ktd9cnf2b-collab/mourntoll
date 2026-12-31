@@ -8,6 +8,28 @@ const LINING := Color("873923")
 const WHITE_HEAT := Color("ff9942")
 
 
+static func cover(f, base: Vector3) -> void:
+	# Aufgebrochene Gussform. Der helle Formstoff fasst den dunklen
+	# Glockenabdruck ein. Die beiden Hälften halten Stahlbügel zusammen.
+	f._box(base + Vector3.UP * 0.14, Vector3(1.5, 0.28, 1.5), CAST_IRON)
+	f._box(base + Vector3.UP * 0.95, Vector3(1.36, 1.4, 1.28), BRONZE)
+	for height: float in [0.35, 1.57]:
+		f._box(base + Vector3.UP * height, Vector3(1.47, 0.12, 1.38), STEEL)
+	for side: int in [-1, 1]:
+		f._box(base + Vector3(side * 0.59, 0.95, 0), Vector3(0.13, 1.55, 1.48), CAST_IRON)
+		for height: float in [0.4, 0.97, 1.52]:
+			f._stone(base + Vector3(side * 0.59, height, 0.74), Vector3.ONE * 0.086,
+				WORN, Basis(Vector3.BACK, PI / 4))
+		f._box(base + Vector3(side * 0.66, 0.97, 0), Vector3(0.18, 1.46, 0.17), CAST_IRON)
+		f._box(base + Vector3(0, 1.66, side * 0.43), Vector3(1.39, 0.09, 0.14), WORN)
+	for i in 12:
+		var width := 0.08 if i > 9 else 0.22 + 0.24 * pow(1.0 - i * 0.1, 3)
+		var center := base + Vector3(0, 0.455 + i * 0.093, 0.645)
+		f._box(center, Vector3(width * 2, 0.095, 0.04), CAST_IRON)
+		for side: int in [-1, 1]:
+			f._box(center + Vector3(side * (0.53 + width) * 0.5, 0, 0), Vector3(0.53 - width, 0.095, 0.134), WORN)
+
+
 static func pour(f, base: Vector3) -> void:
 	# Die Kippachse verläuft quer zum Ausguss. Von der Kamera aus liegen
 	# das Handrad rechts und der fallende Strahl links vor dem Gestell.

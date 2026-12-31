@@ -73,6 +73,9 @@ func build(crypt: Crypt, effects: Effects, room: Room, seed_value: int, entry: V
 	_pillars.assign(room.pillars)
 	if room.hall:
 		_pillars.append_array(room.hall.piers)
+		# Im Nachhall darf keine zerbrechliche Kiste wie sichere Deckung aussehen.
+		if room.hall.final_arena:
+			return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var limit := 16 if room.hall else 10

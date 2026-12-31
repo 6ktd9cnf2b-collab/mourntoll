@@ -6,6 +6,7 @@ const Fighter = preload("res://game/fighter.gd")
 const Loot = preload("res://game/loot.gd")
 const Room = preload("res://game/room.gd")
 const Squad = preload("res://game/squad.gd")
+const Toll = preload("res://game/toll.gd")
 const Wrath = preload("res://game/wrath.gd")
 const HERO_SPEED := 5.2
 const COUNTER_SPEED := HERO_SPEED * 1.65
@@ -47,6 +48,7 @@ var attacking := false
 var guarding := false
 var counter_stepped := false
 var route := PackedVector2Array()
+var toll: Toll
 var _next_attacker := 0
 
 
@@ -87,6 +89,15 @@ func setup(kinds: Array, spawn: Vector2, formation: Array = [], posted := false)
 	if duet:
 		enemies[1].receive_chant(enemies[0], room)
 	squad = Squad.new(enemies[1].pos) if coordinated else null
+	toll = null
+	if room.hall and room.hall.final_arena and kinds == ["boss"]:
+		toll = Toll.new(room)
+		warden.damaged.connect(_boss_hit)
+		enemies[0].struck.connect(toll.hammer)
+
+
+func _boss_hit() -> void:
+	toll.damaged(warden)
 
 
 func chant_target() -> Enemy:
@@ -278,6 +289,7 @@ func advance(delta: float) -> void:
 	counter_stepped = false
 	if hero.hp == 0:
 		return
+	var ringing := toll and toll.busy()
 	wrath.advance(delta, enemies)
 	hero_pos = dash.advance(delta, hero_pos, enemies, room)
 	if guarding and warden.phase != Fighter.Phase.WINDUP:
@@ -296,7 +308,8 @@ func advance(delta: float) -> void:
 			_reinforce(delta)
 		return
 
-	_prepare_enemies(delta)
+	if not toll or not toll.busy():
+		_prepare_enemies(delta)
 	_advance_strike(delta)
 	for enemy in enemies:
 		var defended := guarding and enemy.fighter == warden
@@ -310,6 +323,8 @@ func advance(delta: float) -> void:
 			_advance_strike(rest)
 		if defended and enemy.fighter.phase != Fighter.Phase.WINDUP:
 			guarding = false
+	if ringing and warden.hp > 0:
+		toll.advance(delta, hero, hero_pos)
 
 
 func _can_hit() -> bool:

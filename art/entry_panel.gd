@@ -68,7 +68,9 @@ func talk(returned: bool, completed := false, invited := false, moth := false) -
 	elif returned:
 		lines = ["„Früher stand über dem Schacht unser Gießerhaus.",
 			"Die Glocke muss noch tiefer liegen. Folge ihrem Klang.“"]
-	if moth:
+	if moth and completed:
+		lines.append("Der Nachtpfau leuchtet mir jetzt den Heimweg durch den Nachtwald.")
+	elif moth:
 		lines = ["„Wenn ich die Laterne ausblase, bleiben zwei Lichter in der Luft.",
 			"Der Nachtpfau leuchtet mir jetzt den Heimweg.“",
 			"Du kannst den Nachtwald noch einmal durchqueren."]

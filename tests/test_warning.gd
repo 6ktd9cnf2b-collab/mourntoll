@@ -42,6 +42,93 @@ func run(check: Callable) -> void:
 	await _lever_scene(check)
 	await _skill_scene(check, "counter")
 	await _skill_scene(check, "harvest")
+	await _toll_scene(check)
+	await _inscription_scene(check)
+
+
+func _inscription_scene(check: Callable) -> void:
+	var tree: SceneTree = Engine.get_main_loop()
+	var scene := preload("res://game/duel.tscn").instantiate()
+	scene.store.path = "user://test-inscription-%d.json" % Time.get_ticks_usec()
+	scene.sound.levels.path = scene.store.path + ".audio"
+	tree.root.add_child(scene)
+	scene.set_physics_process(false)
+	scene.sound.muted = true
+	scene.journey.depart()
+	var run: Descent = scene.descent
+	run.restore(run.Dungeon.ENTRY, [run.Dungeon.ENTRY], false, 100)
+	run.drop(Descent.Loot.make("maul", "sharp", 3))
+	scene._begin()
+	await tree.process_frame
+	await tree.process_frame
+	var hud := scene.get_node("HUD")
+	var plate: Vector2 = hud._screen(run.inscription_point(), 0.34)
+	check.call(hud.target_at(plate) == "candle" and hud._targets.has("candle")
+		and hud.target_at(hud._targets.candle.get_center()) == "candle",
+		"Die Platte und ihr Wegweiser bleiben neben einem seltenen Fund anklickbar")
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = plate
+	scene._unhandled_input(click)
+	scene._physics_process(1.0)
+	var saved = scene.store.read()
+	check.call(saved and saved.inscriptions == ["candle"], "Lesen speichert die Spur auch ohne Raumwechsel")
+	scene.sound.stop()
+	scene.queue_free()
+	await tree.process_frame
+
+
+func _toll_scene(check: Callable) -> void:
+	var tree: SceneTree = Engine.get_main_loop()
+	var scene := preload("res://game/duel.tscn").instantiate()
+	scene.store.path = "user://test-toll-%d.json" % Time.get_ticks_usec()
+	scene.sound.levels.path = scene.store.path + ".audio"
+	tree.root.add_child(scene)
+	scene.set_physics_process(false)
+	scene.sound.muted = true
+	scene.journey.depart()
+	var run: Descent = scene.descent
+	run.depth = 2
+	run.restore(run.Dungeon.CHAMBER, [], true, 100)
+	var item := Descent.Loot.make("elixir")
+	run.drop(item)
+	scene._begin()
+	var rings := []
+	scene.sound.bell.connect(func(): rings.append(true))
+	var toll := run.game.toll
+	run.game.warden.take_damage(106)
+	scene._physics_process(0.1)
+	check.call(scene.volley.visible and rings.size() == 1 and scene.props.intact.is_empty(),
+		"Stumm beginnt die Warnung beim ersten Schlag, keine Kiste täuscht Deckung vor")
+	if toll:
+		await tree.process_frame
+		await tree.process_frame
+		var hud := scene.get_node("HUD")
+		# Zwischen Zeichnen und Prüfung kann die Kamera weiter interpolieren.
+		# Vergleiche deshalb die Rechtecke aus demselben gezeichneten Bild.
+		var span: float = 2 * toll.RADIUS * hud.size.y / scene.camera.size
+		var areas: Array = hud._ground_space.filter(func(r: Rect2): return r.size.x >= span)
+		check.call(areas.size() == 1 and hud._targets.has(item) and not areas[0].intersects(hud._targets[item]),
+			"Das Etikett eines abgelegten Gegenstands verdeckt die Nachhallwelle nicht")
+		var remaining := toll.remaining
+		scene._open_pause()
+		scene._physics_process(3.0)
+		check.call(toll.remaining == remaining and rings.size() == 1, "Die Pause unterbricht den Doppelschlag")
+		scene.pause_menu.close()
+		scene._physics_process(toll.DOUBLE_DELAY)
+		check.call(rings.size() == 2 and scene.volley._material.get_shader_parameter("radius") == toll.RADIUS
+			and Vector2(scene.volley.position.x, scene.volley.position.z).is_equal_approx(toll.source),
+			"Die Schraffur zeigt Ursprung und Reichweite der Glocke auch beim zweiten Schlag")
+		var blocks: PackedVector4Array = scene.volley._material.get_shader_parameter("blocks")
+		for mould in run.game.room.pillars:
+			check.call(Vector4(mould.position.x, mould.position.y, mould.end.x, mould.end.y) in blocks,
+				"Die Schraffur schneidet jede Gussform mit denselben Kanten aus")
+		scene._physics_process(toll.remaining)
+		check.call(not scene.volley.visible and toll.recovery > 0.0, "Beim Konter erlischt die Warnung")
+	scene.sound.stop()
+	scene.queue_free()
+	await tree.process_frame
 
 
 func _crossfire(check: Callable) -> void:

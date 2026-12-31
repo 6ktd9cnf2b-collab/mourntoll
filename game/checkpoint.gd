@@ -9,7 +9,7 @@ const Journey = preload("res://game/journey.gd")
 const Loot = preload("res://game/loot.gd")
 const Skills = preload("res://game/skills.gd")
 const Spells = preload("res://game/spells.gd")
-const VERSION := 18
+const VERSION := 19
 const MAX_GROUND := 64
 const ROOMS := ["entry", "junction", "shaft", "tomb", "chamber", "arch", "secret", "gallery", "bend"]
 
@@ -27,6 +27,7 @@ static func encode(trip: Journey) -> Dictionary:
 		"returned": trip.returned, "spoke": trip.spoke, "seed": trip.seed_value,
 		"freed": trip.freed.duplicate(),
 		"keepsakes": trip.keepsakes.duplicate(),
+		"inscriptions": trip.inscriptions.duplicate(),
 		"xp": trip.skills.xp, "active": trip.skills.active, "gold": bag.gold,
 		"secondary": trip.skills.secondary, "specialization": trip.skills.specialization,
 		"mana": trip.skills.mana, "spells": trip.skills.spells.duplicate(),
@@ -167,7 +168,30 @@ static func decode(source: Variant) -> Journey:
 		return null
 	if data.level != null and not _restore_level(trip, data.level, int(data.version), grips):
 		return null
+	if data.version >= 19 and not _restore_inscriptions(trip, data.get("inscriptions")):
+		return null
 	return trip
+
+
+static func _restore_inscriptions(trip: Journey, saved: Variant) -> bool:
+	if not saved is Array or saved.size() > Descent.INSCRIPTIONS.size():
+		return false
+	for id in saved:
+		if not id is String or id not in Descent.INSCRIPTIONS or id in trip.inscriptions:
+			return false
+		# Nach der ersten Rückkehr darf die Spur aus einem früheren Abstieg stammen.
+		if not trip.returned:
+			var run := trip.run
+			if not run or run.plan.version < Dungeon.FINAL_ARENA or not run.plan.expedition.is_empty():
+				return false
+			var index := Descent.INSCRIPTIONS.find(id)
+			if index == 0:
+				if run.depth == 0 and run.current == Dungeon.ENTRY and run.guarded():
+					return false
+			elif Dungeon.HUB not in run.floors[index - 1].visited:
+				return false
+		trip.inscriptions.append(id)
+	return true
 
 
 static func _restore_bar(skills: Skills, bar: Variant) -> bool:
@@ -254,6 +278,8 @@ static func _restore_level(trip: Journey, level: Variant, version: int, grips: b
 	if not level is Dictionary or not _int_in(level.get("generator"), 1, Dungeon.VERSION):
 		return false
 	if version < 18 and level.generator >= 9:
+		return false
+	if version < 19 and level.generator >= Dungeon.FINAL_ARENA:
 		return false
 	if not level.get("room") is String or not level.get("guarded") is bool:
 		return false

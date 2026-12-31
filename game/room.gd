@@ -60,6 +60,9 @@ func obstacles() -> Array[Rect2]:
 
 
 func _crypt(depth: int) -> void:
+	if hall and hall.final_arena:
+		pillars.assign([Rect2(-4.42, -0.22, 1.52, 1.12), Rect2(1.0, 0.07, 1.73, 1.14)])
+		return
 	match depth:
 		1: pillars.assign(SALT_ROCKS[variant])
 		2: pillars.assign(FOUNDRY_FURNACES[variant])

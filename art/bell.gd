@@ -32,12 +32,13 @@ const CLAPPER := [
 ]
 
 static var _casting: ArrayMesh
+static var _fractured: ArrayMesh
 static var _hammer: ArrayMesh
 var bronze := StandardMaterial3D.new()
 var clapper := MeshInstance3D.new()
 
 
-func _init(grain: Texture2D) -> void:
+func _init(grain: Texture2D, broken := false) -> void:
 	if not _casting:
 		_casting = _turn(BODY, 96)
 		_hammer = _turn(CLAPPER, 24)
@@ -60,7 +61,9 @@ func _init(grain: Texture2D) -> void:
 	bronze.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 	bronze.emission_energy_multiplier = IDLE
 	name = "Bell"
-	mesh = _casting
+	if broken and not _fractured:
+		_fractured = _turn(BODY, 96, true)
+	mesh = _fractured if broken else _casting
 	material_override = bronze
 	clapper.name = "Clapper"
 	clapper.mesh = _hammer
@@ -69,7 +72,7 @@ func _init(grain: Texture2D) -> void:
 	add_child(clapper)
 
 
-static func _turn(profile: Array, steps: int) -> ArrayMesh:
+static func _turn(profile: Array, steps: int, broken := false) -> ArrayMesh:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var oxide := FastNoiseLite.new()
@@ -79,6 +82,12 @@ static func _turn(profile: Array, steps: int) -> ArrayMesh:
 		var line: Vector3 = profile[row]
 		for i in steps:
 			var angle := TAU * i / steps
+			var seam := broken and row >= 5 and row <= 28
+			var distance := mini(i, steps - i)
+			if seam and distance < 12:
+				# Die Bruchlinie zieht schräg vom Schlagring bis unter den Fries.
+				var crack := -0.33 if row < 15 else 0.14 if row < 23 else -0.13
+				angle += crack * (1.0 - distance / 12.0)
 			var point := Vector3(sin(angle) * line.y, line.x, cos(angle) * line.y)
 			# Ein umlaufender Fries aus zwölf Bögen ist in die Schulter gegossen.
 			if line.y > 0.4 and line.x >= -0.673 and line.x <= -0.64:
@@ -86,8 +95,17 @@ static func _turn(profile: Array, steps: int) -> ArrayMesh:
 			var color: Color = COLORS[int(line.z)]
 			var wear := smoothstep(-0.12, 0.46, oxide.get_noise_3dv(point))
 			color = color.lerp(PATINA, wear * (0.25 if line.z == 2 else 0.77))
+			var glow := 0.96 if line.z == 2 else 0.16 - 0.08 * wear
+			if seam and distance <= 2:
+				if distance < 2:
+					point -= Vector3(sin(angle), 0, cos(angle)) * 0.116
+					color = Color("180f0d")
+					glow = 0.0
+				else:
+					color = Color("ffdb7c")
+					glow = 1.0
 			surface.set_color(color)
-			surface.set_uv2(Vector2(0.96 if line.z == 2 else 0.16 - 0.08 * wear, 0.5))
+			surface.set_uv2(Vector2(glow, 0.5))
 			surface.add_vertex(point)
 			if row:
 				var a := row * steps + i

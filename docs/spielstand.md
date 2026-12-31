@@ -14,6 +14,7 @@ neue Reise im Dorf den bisherigen Fortschritt ersetzt.
 | Während eines laufenden Kampfes | Stand vor dem Kampf, einschließlich der damals vorhandenen Heilmittel |
 | Sieg über die letzte Gruppe im Raum | Geräumter Raum, Erfahrung, Gold und gegebenenfalls ein Fund am Boden |
 | Sieg in der Glockenkammer | Abgeschlossener Auftrag und einmalige Goldprämie |
+| Spur der Vermissten | Nach dem Lesen jeder Platte, auch bei erneutem Besuch |
 | Grabkammer der Vorkrypta | Nach jedem Spiegeldreh und beim Lösen des Keils |
 | Nach einem Kampf | Auch Änderungen an Beute, Ausrüstung, Rucksack, Schnellauswahl, Fähigkeiten, Zaubern und Mana |
 | Besuch durchs Tor | Dorf mit offenem Tor, Rückkehrposition und vollständigem Abstieg einschließlich der Funde |
@@ -61,7 +62,7 @@ passende Spielfassung. **Ohne Speichern spielen** lässt die Dateien unberührt.
 
 ## Datenformat
 
-[Version 18](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
+[Version 19](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
 (`pilgrim`, `sentinel` oder `ranger`). Spielstände bis Version 4 führen
 den Pilger fort. Die Klassenfähigkeit und die maximale Lebenszahl müssen
 zur Klasse passen. `quest` bezeichnet den Auftrag (`find_bell`). `completed` hält den Sieg
@@ -185,6 +186,13 @@ beim Lösen der Radsperre wahr. Der Spielstand enthält dann auch den Fund,
 sofern er noch auf dem Boden liegt. Der Rücksteg setzt das laufende Rad
 voraus. Der Ausflug fügt keinen Eintrag in `freed` hinzu.
 
+Seit Version 19 enthält `inscriptions` die gelesenen Zeichen der Vermissten.
+Zulässig sind `candle`, `ladle`, `tongs` und `chain`, jedes höchstens einmal.
+Vor der ersten Heimkehr müssen die Fundorte im aktuellen Abstieg erreichbar
+gewesen sein. Ältere Spielstände beginnen mit einer leeren Liste.
+Der Spielstand vor dem Erzgießer umfasst die Spuren. Die zweite Kampfphase
+und der laufende Nachhall gehören zum Kampf und werden beim Laden verworfen.
+
 Die Karte zeigt beim Seed die Generatorversion des laufenden Abstiegs.
 Mit **v1** behalten auch der Salzstollen und die Glutgießerei die bisherigen
 Säulen und Trennwände. **v2** verwendet versetzte Felsinseln im Salzstollen
@@ -199,8 +207,9 @@ ersten Sieg eine [besondere Wache](gegner.md#der-nachschlag-am-glockentor).
 Ab **v7** bestimmt der Startseed die
 [zweite Gruppe am Glockentor](gegner.md#die-zweite-gruppe-am-glockentor).
 Bis **v6** bleibt der Vampir am Tor. Ab **v8** gelten die zusätzlichen
-Waffenwirkungen. Neue Hauptabstiege verwenden **v9** mit den drei
-Wegenetzen und der wachsenden Karte. Bei älteren Abstiegen
+Waffenwirkungen. **v9** ergänzt die drei Wegenetze und die wachsende Karte.
+Neue Hauptabstiege verwenden **v10** mit vier Spuren und einer
+[Glockenkammer mit Gussformen](ebenen.md#die-glockenkammer). Bei älteren Abstiegen
 bleiben der Grundriss und die Beutewürfe bis zur Heimkehr erhalten.
 Die Nebenpfade bleiben bei **v3**.
 

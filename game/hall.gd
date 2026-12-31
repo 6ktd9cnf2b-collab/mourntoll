@@ -19,6 +19,7 @@ var wells: Array[Rect2] = []
 var fittings: Array[Rect2] = []
 var gate := Rect2()
 var belfry := Rect2()
+var final_arena := false
 var treads: Array[AABB] = []
 
 

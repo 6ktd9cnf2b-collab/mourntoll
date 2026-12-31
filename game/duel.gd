@@ -25,6 +25,7 @@ const Village = preload("res://art/village.gd")
 const Loot = preload("res://game/loot.gd")
 const Sluice = preload("res://art/sluice.gd")
 const TombTrace = preload("res://art/tomb_trace.gd")
+const Inscription = preload("res://art/inscription.gd")
 const Soundscape = preload("res://audio/soundscape.gd")
 const CAMERA_OFFSET := Vector3(12, 14, 12)
 const VAULT_OFFSET := Vector3(12, 9.8, 12)
@@ -316,6 +317,7 @@ func _start() -> void:
 	descent.picked_up.connect(_inspect)
 	descent.learned.connect(_learned)
 	descent.story_changed.connect(_story_changed)
+	descent.inscription_read.connect(_read_inscription)
 	descent.bag_full.connect(func(): $HUD.notice("Tasche voll. Der Fund bleibt liegen."))
 	descent.ended.connect(_end_run)
 	descent.victory.connect(_win)
@@ -377,7 +379,10 @@ func _win(gold: int, xp: int, explanation: String) -> void:
 	var text := "+%d Gold" % gold
 	if descent.current == Dungeon.CHAMBER:
 		text = "Namenstafel geborgen   ·   " + text
+		$Crypt.silence()
 		sound.enter_room(Vector2.INF, descent.depth)
+	elif descent.current == Dungeon.ENTRY:
+		_show_inscription()
 	if descent.current == Dungeon.CACHE and descent.warded:
 		text = "Schrein erweckt   ·   " + text
 	if xp > 0:
@@ -385,6 +390,18 @@ func _win(gold: int, xp: int, explanation: String) -> void:
 	if not explanation.is_empty():
 		text += "   ·   " + explanation
 	$HUD.notice(text, 5200)
+	_save()
+
+
+func _show_inscription() -> void:
+	var id := descent.inscription()
+	if not id.is_empty():
+		props.clear_loot([descent.inscription_point()])
+		Inscription.build($Crypt, id, descent.inscription_point())
+
+
+func _read_inscription(id: String) -> void:
+	$HUD.notice(Inscription.CAPTIONS[id].line, 5200)
 	_save()
 
 
@@ -413,6 +430,8 @@ func _enter_room() -> void:
 	var chamber := index == Dungeon.CHAMBER
 	$Crypt.build(game.room, plan.seed_value + index, plan.stairs(index), index == Dungeon.EXIT,
 		descent.depth, chamber)
+	if game.toll and not game.toll.strike.is_connected(_strike):
+		game.toll.strike.connect(_strike)
 	sluice = null
 	if descent.channel:
 		sluice = Sluice.new($Crypt)
@@ -431,6 +450,7 @@ func _enter_room() -> void:
 		props.clear_loot(trace.markers)
 	if plan.passages:
 		_waymarks()
+	_show_inscription()
 	threat.fit_floor(game.room, halo.mesh, goal.mesh)
 	volley.fit_floor(game.room, halo.mesh, goal.mesh)
 	if plan.expedition in Dungeon.Expedition.IDS:
@@ -474,6 +494,11 @@ func _waymarks() -> void:
 		return
 	$Crypt.add_child(marks)
 	props.clear_loot(marks.markers)
+
+
+func _strike() -> void:
+	$Crypt.ring()
+	sound.strike(game.toll.source)
 
 
 func _clear_remains() -> void:
@@ -1019,7 +1044,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if descent.investigate(descent.plan.story.nearest(game.hero_pos)):
 				_cancel_aim()
 				get_viewport().set_input_as_handled()
-		elif descent and (descent.use_mill() or descent.pull_lever()):
+		elif descent and (descent.use_mill() or descent.pull_lever() or descent.read_inscription()):
 			_cancel_aim()
 			get_viewport().set_input_as_handled()
 		return
@@ -1057,6 +1082,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		_target = goal_point if target is Vector2 else Vector2.INF
 		game.route = Village.path(game.hero_pos, goal_point)
+	elif target is String and target == descent.inscription():
+		descent.read_inscription()
 	elif target is Vector2:
 		descent.investigate(target)
 	elif target is Descent.Channel:
@@ -1246,6 +1273,8 @@ func _update_view(delta: float) -> void:
 		var actors := points.size()
 		for point in descent.ground().values():
 			points.append(_world(point))
+		if not descent.inscription().is_empty():
+			points.append(_world(descent.inscription_point()) + Vector3.UP * 0.34)
 		if goal.visible:
 			points.append(goal.position)
 		if trace and descent.current == Dungeon.CACHE:
@@ -1369,6 +1398,11 @@ func _update_marks() -> void:
 	var partner: Enemy
 	volley.hide()
 	if descent and not descent.finished():
+		var toll := game.toll
+		if toll and toll.remaining > 0.0:
+			volley.show()
+			volley.update_area(toll.source, toll.RADIUS, 0, false, toll.source,
+				1.0 - toll.remaining / toll.WARNING, 0, toll.source, true)
 		for foe in game.enemies:
 			if foe.fighter.phase == Fighter.Phase.WINDUP and not foe.volley:
 				if game.squad and active:

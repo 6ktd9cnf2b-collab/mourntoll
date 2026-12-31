@@ -6,7 +6,8 @@ const Expedition = preload("res://game/expedition.gd")
 const Mill = preload("res://game/mill.gd")
 const TombStory = preload("res://game/tomb_story.gd")
 const Passages = preload("res://game/passages.gd")
-const VERSION := 9
+const FINAL_ARENA := 10
+const VERSION := FINAL_ARENA
 const EXPEDITION_VERSION := 3
 const MAX_SEED := 999999999
 const ATTEMPTS := 16
@@ -166,6 +167,9 @@ func room(index: int) -> Room:
 		if index == HUB and version < 5:
 			size = Vector2(40, 32)
 		hall = Hall.new(size, stairs(index), layout, chamber, offset)
+		if chamber and version >= FINAL_ARENA:
+			hall.final_arena = true
+			hall.belfry = Rect2(-5.4, -7.05, 2.4, 4.5)
 		if index == CACHE and story:
 			hall.fittings = story.blocks()
 	_rooms[index] = Room.new(layout, doors(index), depth, hall)

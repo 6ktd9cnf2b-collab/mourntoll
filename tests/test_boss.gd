@@ -11,11 +11,17 @@ const Room = preload("res://game/room.gd")
 
 func run(check: Callable) -> void:
 	_warnings(check)
+	_toll(check)
+	_boundary(check)
+	var direct := Journey.new(1873)
+	check.call(_chamber(direct) and Pilgrim.fight(direct.run) and direct.inscriptions.is_empty()
+		and Pilgrim.visit(direct.run, Descent.HOME), "Hauptweg und Rückkehr bleiben ohne Spuren offen")
 	var trip := Journey.new(13)
-	if not _chamber(trip):
+	if not _chamber(trip, true):
 		check.call(false, "Die Glockenkammer ist mit Startwerten erreichbar")
 		return
 	var trial := trip.run
+	check.call(trip.inscriptions == Descent.INSCRIPTIONS, "Alle vier Spuren lassen sich vor der Kammer lesen")
 	var gold := trip.inventory.gold
 	check.call(trial.guarded() and trial.game.enemies[0].kind == "boss"
 		and not trial.travel(Dungeon.EXIT) and not trial.travel(Descent.HOME),
@@ -27,6 +33,81 @@ func run(check: Callable) -> void:
 		check.call(false, "Der sichere Stand vor dem Boss lässt sich laden")
 		return
 	_retry(retry, check)
+
+
+func _boundary(check: Callable) -> void:
+	for late: bool in [true, false]:
+		var run := Descent.new(13)
+		run.depth = 2
+		run.restore(Dungeon.CHAMBER, [], true, 100)
+		var game := run.game
+		var toll := game.toll
+		game.warden.take_damage(106)
+		run.advance(toll.WARNING - 0.1)
+		var edge := toll.source + Vector2.RIGHT * toll.RADIUS
+		game.hero_pos = edge - Vector2.RIGHT * (0.65 if late else 0.4)
+		check.call(game.hero.hp == 100 and run.move_to(edge + Vector2.RIGHT), "Die Warnzeit bleibt schadensfrei")
+		run.advance(0.25)
+		check.call(not toll.exposed(game.hero_pos) and game.hero.hp == (100 - toll.DAMAGE if late else 100),
+			"Die Position beim Ablaufen der Warnung zählt auch bei einem großen Zeitschritt")
+
+
+func _toll(check: Callable) -> void:
+	var trial := Descent.new(13)
+	trial.depth = 2
+	trial.restore(Dungeon.CHAMBER, [], true, 100)
+	var game := trial.game
+	var toll := game.toll
+	check.call(toll != null, "Die neue Kammer trägt die gesprungene Glocke")
+	if not toll:
+		return
+	var strikes := []
+	toll.strike.connect(func(): strikes.append(true))
+	game.warden.take_damage(105)
+	check.call(strikes.is_empty() and not toll.second, "Bei halbem Leben schweigt die Bruchstelle noch")
+	game.warden.begin_attack()
+	game.warden.take_damage(1)
+	check.call(strikes.size() == 1 and toll.beat == 1 and game.warden.phase == Fighter.Phase.IDLE,
+		"Die erste Welle ersetzt einen begonnenen Hammerschlag")
+	game.warden.take_damage(1)
+	trial.advance(toll.DOUBLE_DELAY)
+	check.call(toll.second and toll.beat == 2 and strikes.size() == 2,
+		"Auch mehrere Treffer lösen genau einen Doppelschlag aus")
+	var edge: Vector2 = toll.source + Vector2.RIGHT * toll.RADIUS
+	check.call(toll.exposed(edge - Vector2.RIGHT * 0.01) and not toll.exposed(edge),
+		"Am äußeren Rand trifft der Nachhall nicht mehr")
+	for mould in game.room.pillars:
+		var center := mould.get_center()
+		var shadow := center + toll.source.direction_to(center) * 1.56
+		check.call(game.room.walkable(shadow) and toll.source.distance_to(shadow) < toll.RADIUS and not toll.exposed(shadow)
+			and toll.exposed(center.move_toward(toll.source, 1.4)),
+			"Beide Gussformen werfen einen begehbaren, sicheren Schatten")
+		game.hero_pos = shadow
+	trial.advance(toll.remaining)
+	check.call(game.hero.hp == 100 and toll.recovery == toll.OPENING, "Deckung schützt bis zum Konterfenster")
+	trial.attack()
+	for tick in 120:
+		trial.advance(Pilgrim.STEP)
+	check.call(game.warden.hp < 103 and game.warden.phase != Fighter.Phase.WINDUP and strikes.size() == 2,
+		"Aus der Deckung ist ein sicherer Gegenangriff möglich")
+	trial.move_to(game.hero_pos)
+	for tick in 360:
+		trial.advance(Pilgrim.STEP)
+		if toll.remaining > 0.0:
+			break
+	check.call(strikes.size() == 3 and toll.beat == 0 and toll.remaining > 0.0,
+		"Nach zwei weiteren Hammerschlägen folgt ein einfacher Schlag der Glocke")
+	var hp := game.hero.hp
+	game.warden.take_damage(game.warden.hp)
+	trial.advance(toll.WARNING)
+	check.call(not toll.busy() and game.hero.hp == hp and strikes.size() == 3,
+		"Ein besiegter Erzgießer hinterlässt keine schädliche Welle")
+	var old := Descent.new(13, trial.inventory, trial.skills, 9)
+	old.depth = 2
+	old.restore(Dungeon.CHAMBER, [], true, 100)
+	old.game.warden.take_damage(106)
+	check.call(not old.game.toll and old.game.room.hall.belfry == Rect2(-9.85, 0.75, 2.4, 4.5),
+		"Laufende Abstiege behalten den alten Glockenstuhl und die alten Angriffe")
 
 
 func _defeat_and_restart(trip: Journey, check: Callable) -> Journey:
@@ -68,15 +149,21 @@ func _defeat_and_restart(trip: Journey, check: Callable) -> Journey:
 		check.call(not scene._warning and not scene.threat.visible and rings.size() == 1,
 			"Die Warnung endet mit dem Treffer ohne zweites Läuten")
 		crypt._process(4.0)
-	scene.sound.muted = false
-	for tick in 600:
+	var toll := trip.run.game.toll
+	trip.run.game.warden.take_damage(trip.run.game.warden.hp - 104)
+	check.call(toll.second and toll.remaining > 0.0, "Die Niederlage beginnt in der zweiten Phase")
+	trip.run.move_to(Vector2(0, -2))
+	for tick in 150:
 		scene._physics_process(Pilgrim.STEP)
 		if trip.run.finished():
 			break
+	check.call(trip.run.finished() and toll.recovery > 0.0, "Die Welle kann den Kampf beenden")
 	scene._restart()
 	var retry: Journey = scene.journey
-	check.call(not scene.threat.visible and scene.warden.visible and not sound.playing,
-		"Der Neustart entfernt Warnfläche und Glockenton")
+	check.call(not scene.threat.visible and not scene.volley.visible and scene.warden.visible and not sound.playing
+		and not retry.run.game.toll.second and retry.run.game.toll != toll
+		and retry.run.game.room.pillars == trip.run.game.room.pillars and retry.inscriptions == Descent.INSCRIPTIONS,
+		"Der Neustart erhält die Funde und erneuert Glocke und Deckung ohne laufende Warnung")
 	scene.sound.stop()
 	scene.queue_free()
 	await tree.process_frame
@@ -121,11 +208,25 @@ func _warnings(check: Callable) -> void:
 		"Der Hammer trifft erst am Ende der Warnung")
 
 
-func _chamber(trip: Journey) -> bool:
+func _read(trial: Descent) -> bool:
+	if not trial.read_inscription():
+		return false
+	for tick in 600:
+		trial.advance(Pilgrim.STEP)
+		if trial.game.route.is_empty():
+			break
+	return trial.inscription() in trial.inscriptions
+
+
+func _chamber(trip: Journey, read_all := false) -> bool:
 	trip.depart()
 	var trial := trip.run
 	for depth in Descent.DEPTHS:
-		if not Pilgrim.fight(trial) or not Pilgrim.visit(trial, Dungeon.HUB):
+		if not Pilgrim.fight(trial):
+			return false
+		if read_all and depth == 0 and not _read(trial):
+			return false
+		if not Pilgrim.visit(trial, Dungeon.HUB) or (read_all and not _read(trial)):
 			return false
 		if not Pilgrim.visit(trial, Dungeon.EXIT) or not Pilgrim.fight(trial):
 			return false

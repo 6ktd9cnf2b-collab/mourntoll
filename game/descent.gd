@@ -23,6 +23,8 @@ const MILL_DEVICE := LEVER + 1
 const SEAM := MILL_DEVICE + 1
 const TOMB_CONTROL := SEAM + 1
 const NONE := -1
+const INSCRIPTION := -2
+const INSCRIPTIONS := ["candle", "ladle", "tongs", "chain"]
 const DROP_SPACING := 1.125
 const ROOM_GOLD := 8
 const GUARDIAN_BONUS := 4
@@ -53,6 +55,7 @@ signal mill_changed
 signal picked_up(item: Loot)
 signal learned(id: String)
 signal story_changed
+signal inscription_read(id: String)
 signal bag_full
 signal ended
 signal victory(gold: int, xp: int, explanation: String)
@@ -78,6 +81,7 @@ var has_seam: bool:
 	get: return current == Dungeon.CACHE and plan.passages != null and not plan.passages.revealed
 var returned := false
 var completed := false
+var inscriptions: Array[String] = []
 var guardian_bonus := 0
 var _destination := NONE
 var _target: Loot
@@ -355,6 +359,30 @@ func travel(index: int) -> bool:
 	return true
 
 
+func inscription() -> String:
+	if plan.version < Dungeon.FINAL_ARENA or not plan.expedition.is_empty() or guarded():
+		return ""
+	if depth == 0 and current == Dungeon.ENTRY:
+		return INSCRIPTIONS[0]
+	return INSCRIPTIONS[depth + 1] if current == Dungeon.HUB else ""
+
+
+func inscription_point() -> Vector2:
+	return Vector2(-5.8, 2.6) if current == Dungeon.ENTRY else Vector2(0.9, -6.5)
+
+
+func _reading_spot() -> Vector2:
+	# Die Figur bleibt hinter der Platte stehen und verdeckt die Kerben nicht.
+	return inscription_point() + Vector2(-1, 0.65)
+
+
+func read_inscription() -> bool:
+	if inscription().is_empty() or not move_to(_reading_spot()):
+		return false
+	_destination = INSCRIPTION
+	return true
+
+
 func use_mill() -> bool:
 	if not plan.mill or guarded() or forward() != MILL_DEVICE or not move_to(threshold(MILL_DEVICE)):
 		return false
@@ -429,6 +457,8 @@ func _drop_point(origin: Vector2) -> Vector2:
 
 
 func _has_space(point: Vector2, occupied: Array) -> bool:
+	if not inscription().is_empty() and point.distance_to(inscription_point()) < DROP_SPACING:
+		return false
 	if channel and channel.reserved(point):
 		return false
 	if has_seam and threshold(SEAM).distance_to(point) < 1:
@@ -459,8 +489,10 @@ func advance(delta: float) -> void:
 	var fighting := guarded()
 	var before := game.hero.hp
 	var deadline := channel.remaining if channel and channel.warning else game.enemies[0].aftershock
+	if game.toll and game.toll.remaining > 0.0:
+		deadline = game.toll.remaining
 	if deadline > 0.0 and delta > deadline:
-		# Für Guss und Nachschlag zählt die Position am Ende der Warnung, nicht am Frame-Ende.
+		# Für Guss, Nachschlag und Nachhall zählt die Position am Ende der Warnung.
 		var rest := delta - deadline
 		_combat_step(deadline)
 		if not finished() and guarded() and not is_zero_approx(rest):
@@ -601,6 +633,13 @@ func _arrive() -> void:
 			picked_up.emit(item)
 		else:
 			bag_full.emit()
+	elif _destination == INSCRIPTION:
+		_destination = NONE
+		var id := inscription()
+		if not id.is_empty() and game.hero_pos.is_equal_approx(_reading_spot()):
+			if id not in inscriptions:
+				inscriptions.append(id)
+			inscription_read.emit(id)
 	elif _destination == MILL_DEVICE:
 		_destination = NONE
 		if not game.hero_pos.is_equal_approx(threshold(MILL_DEVICE)):

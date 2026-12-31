@@ -113,12 +113,35 @@ kalt, auch wenn du durch das Tor ins Dorf gehst oder die Reise lädst.
 
 ## Die Glockenkammer
 
+Ab Generator 10 findest du nach dem ersten Kampf im Eingang der Vorkrypta
+eine eingeritzte Kerze. An den drei Wegscheiden folgen Kelle, Zange und
+Kette. Klicke auf die Platte oder ihren Wegweiser. Mit **E** liest du sie
+ebenfalls. Danach steht der Name neben dem Zeichen. Die vier Spuren
+sind freiwillig. Du kannst direkt zur Glocke gehen und später weiterlesen.
+
 Das Glockentor führt zum verschütteten Stollen. Der Erzgießer, einst der
 letzte Glöckner, schlägt für vier Vermisste die Glocke. Sie schwingt bei
 jedem Ausholen. Der erste Schlag trifft im Kreis, der zweite geradeaus.
 Beide wechseln sich ab. Wenn die Glocke ohne Kreis schwingt, klicke
 seitlich auf den Boden. Nach jedem Schlag kannst du zum Gegenangriff
-übergehen. Nach einer Niederlage beginnt **R** vor diesem Kampf.
+übergehen.
+
+In der neuen Kammer zieht sich ein Riss durch das Erz der Glocke.
+Fällt der Erzgießer erstmals unter 105 seiner 210 Lebenspunkte,
+unterbricht er den Angriff. Die Glocke schlägt zweimal im Abstand von
+0,48 Sekunden. **2,2 Sekunden nach dem ersten Schlag** trifft der Nachhall
+für 36 Schaden. Entscheidend ist die Mitte deines Standrings beim Ablauf der
+Warnung. Die Schraffur zeigt die gesamte Gefahr, der laufende Ring die Zeit.
+
+- **Abstand** schützt ab 7,5 Metern vom Austritt der Welle am Glockenstuhl.
+- **Deckung** findest du im freien Keil hinter einer der beiden Gussformen.
+  Sie tragen den Abdruck der Glocke. Die Anzeige bestätigt deine Position
+  mit „In Deckung“ oder „Außer Reichweite“.
+
+Nach der Welle bleibt der Erzgießer 2,35 Sekunden stehen. Klicke zum
+Gegenangriff auf ihn. Nach jeweils zwei weiteren Hammerschlägen folgt
+erneut eine Welle mit einfacher Glockenwarnung. Nach einer Niederlage
+beginnt **R** vor diesem Kampf mit vollem Leben und intakter Deckung.
 
 Die Namenstafel beansprucht keinen Platz im Rucksack. Der erste Sieg
 bringt außerdem 32 Gold bis zur Obergrenze von 9.999. Vom Glockentor
@@ -127,10 +150,16 @@ ins Dorf. Am Brunnen stehen nun die Namen. Odo erinnert sich an die vier
 Verschütteten. Die Glocke schweigt auch beim nächsten Abstieg.
 
 Der [Kampftest](../tests/test_boss.gd) prüft den Zeitpunkt der Treffer,
-die sichtbare und hörbare Warnung, den Neustart und die einmalige Belohnung.
-Im Metal-Fenster mit Seed 13 gelang nach einer absichtlichen Niederlage
-der Sieg mit der Startwaffe. Nach dem erneuten Betreten der Kammer und
-der Rückkehr ins Dorf blieb der Stand bei 134 Münzen und 500 EP.
+den Neustart und die einmalige Belohnung. Die [Szenenprobe](../tests/test_warning.gd)
+prüft stumm beide Schläge, die Pause und die Grenzen der Gussformen. Zwei
+automatisierte Mausklickläufe unter Metal mit Seed 13 und dem gefundenen
+Glockenbrecher führten bis zur Heimkehr, einmal ohne Spuren mit Abstand
+und einmal mit allen vier Spuren hinter der Gussform. Beide geladenen
+Dorfstände enthielten 134 Münzen und 500 EP.
+
+Für eine Spielprobe mit einer neuen Person den Ton abschalten und die
+Lösung vorher offenlassen. Nach der Heimkehr fragen, warum die Glocke
+läutete und woran die Person die sichere Stelle erkannt hat.
 
 ## Nebenpfade
 

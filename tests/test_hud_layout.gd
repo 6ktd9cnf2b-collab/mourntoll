@@ -31,6 +31,7 @@ func run(check: Callable) -> void:
 	camera.look_at(Vector3.UP * 0.5)
 	var hud := Probe.new()
 	viewport.add_child(hud)
+	await _volley(hud, camera, check)
 	var trip := Journey.new(42)
 	trip.depart()
 	await _horde(hud, trip, viewport, camera, check)
@@ -69,6 +70,30 @@ func run(check: Callable) -> void:
 	check.call(hud.get_node("Restart").has_focus() and (not pause or not pause.visible),
 		"Bei Niederlage weicht Pause dem Neustart")
 	viewport.free()
+
+
+func _volley(hud: Probe, camera: Camera3D, check: Callable) -> void:
+	var trip := Journey.new(1873)
+	trip.depart()
+	var game := trip.run.game
+	game.hero_pos = Vector2(-4, 2)
+	game.setup(["skeleton_axe", "skeleton_axe"], Vector2.ZERO, [Vector2(-4, -1), Vector2(-2, -1)])
+	hud.reset(trip, game, camera)
+	game.advance(0.8)
+	for step in 4:
+		if step == 1:
+			game.hero_pos.x = -6
+		elif step == 2:
+			game.hero_pos.x = -4
+			check.call(game.parry(), "Der direkte Pfeil der Salve ist parierbar")
+		elif step == 3:
+			game.advance(0.26)
+		hud.lines.clear()
+		hud.queue_redraw()
+		await hud.get_tree().process_frame
+		await hud.get_tree().process_frame
+		check.call(hud.lines.has("Pfeilsalve") == (step < 3) and hud.lines.has("F") == (step == 0),
+			"Salve und F bei Gefahr, Ausweichen, Parade und Kontakt im Schritt %d" % step)
 
 
 func _horde(hud: Probe, trip: Journey, viewport: SubViewport, camera: Camera3D,

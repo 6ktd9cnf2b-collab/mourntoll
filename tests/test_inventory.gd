@@ -12,6 +12,7 @@ func run(check: Callable) -> void:
 	_test_stats(check)
 	_test_weapons(check)
 	_test_panel(check)
+	_test_double_click(check)
 	_test_visible_swap(check)
 
 
@@ -125,6 +126,38 @@ func _test_panel(check: Callable) -> void:
 	panel.free()
 
 
+func _test_double_click(check: Callable) -> void:
+	var pack := Inventory.new()
+	var hero := Fighter.new(Fighter.HERO)
+	hero.hp = 5
+	var sword := Loot.make("greatsword")
+	var mail := Loot.make("mail")
+	var tonic := Loot.make("tonic")
+	for item in [sword, mail, tonic]:
+		pack.pickup(item)
+	var panel := InventoryPanel.new()
+	var tree: SceneTree = Engine.get_main_loop()
+	tree.root.add_child(panel)
+	var changes := []
+	panel.changed.connect(func(): changes.append(true))
+	panel.open(pack, null, hero)
+	_click(panel.get_node("Cell02"))
+	check.call(panel._selected == sword and changes.is_empty(), "Einzelklick zeigt nur die Vorschau")
+	_click(panel.get_node("Cell02"), true)
+	check.call(pack.equipped.get(Loot.WEAPON) == sword and changes.size() == 1,
+		"Doppelklick auf das unterste Feld legt die Waffe genau einmal an")
+	panel.open(pack, mail, hero)
+	_click(panel.get_node("Cell21"))
+	_click(panel.get_node("Cell21"), true)
+	check.call(pack.equipped.get(Loot.ARMOR) == mail and changes.size() == 2,
+		"Auch eine schon zur Vorschau geöffnete Rüstung lässt sich doppelklicken")
+	_click(panel.get_node("Cell30"))
+	_click(panel.get_node("Cell30"), true)
+	check.call(pack.bag.has(tonic) and hero.hp == 5 and changes.size() == 2,
+		"Doppelklick zum Ausrüsten verbraucht keinen Trank")
+	panel.free()
+
+
 func _test_visible_swap(check: Callable) -> void:
 	var duel := preload("res://game/duel.tscn").instantiate()
 	var tree: SceneTree = Engine.get_main_loop()
@@ -148,6 +181,9 @@ func _test_visible_swap(check: Callable) -> void:
 	for i in 12:
 		pack.pickup(Loot.make("bronze"))
 	_click(panel.get_node("Cell00"))
+	_click(panel.get_node("Cell00"), true)
+	check.call(panel.get_node("Equip").disabled and pack.equipped[Loot.WEAPON] == pike
+		and duel.hero._weapon.get_instance_id() == lance, "Doppelklick respektiert das volle Raster")
 	_click(panel.get_node("weapon"))
 	check.call(panel.get_node("Equip").disabled and pack.equipped[Loot.WEAPON] == pike
 		and duel.hero.weapon_id == "pike" and duel.hero._weapon.get_instance_id() == lance,
@@ -166,10 +202,11 @@ func _test_visible_swap(check: Callable) -> void:
 	duel.free()
 
 
-func _click(button: Button) -> void:
+func _click(button: Button, double_click := false) -> void:
 	var window := button.get_window()
 	var event := InputEventMouseButton.new()
 	event.button_index = MOUSE_BUTTON_LEFT
+	event.double_click = double_click
 	event.position = window.get_final_transform() * button.get_global_rect().get_center()
 	event.pressed = true
 	window.push_input(event)

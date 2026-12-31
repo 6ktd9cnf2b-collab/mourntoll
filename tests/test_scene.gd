@@ -207,7 +207,9 @@ func run(check: Callable) -> void:
 	inventory_key.pressed = true
 	inventory_key.keycode = KEY_I
 	tree.root.push_input(inventory_key)
-	check.call(resumed.panel.visible and not resumed.shop.visible and resumed.store.read().inventory.bag.size() == 1,
+	var saved_bag: Dictionary = resumed.store.read().inventory.bag
+	check.call(resumed.panel.visible and not resumed.shop.visible and saved_bag.size() == 3
+		and saved_bag.keys().all(func(item): return item.id == "tonic"),
 		"Nach dem Kauf öffnet I wie angekündigt direkt den Rucksack mit dem gesicherten Fund")
 	resumed.sound.stop()
 	resumed.queue_free()

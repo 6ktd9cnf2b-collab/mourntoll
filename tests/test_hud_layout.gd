@@ -56,7 +56,7 @@ func run(check: Callable) -> void:
 	hud.set_muted(true)
 	var item := Loot.make("maul", "sharp", 4)
 	trip.run.ground()[item] = Vector2(6.5, 6)
-	var message := "+8 Münzen   ·   +100 EP   ·   " + trip.skills.gain(100)
+	var message := "+8 Gold   ·   +100 EP   ·   " + trip.skills.gain(100)
 	for extent in [Vector2(1280, 800), Vector2(1728, 800), Vector2(1280, 1280)]:
 		viewport.size = Vector2i(extent)
 		camera.size = maxf(11.6, 18.56 / extent.aspect())
@@ -67,6 +67,8 @@ func run(check: Callable) -> void:
 		await tree.process_frame
 		await tree.process_frame
 		check.call(hud.lines.has(message) and hud._targets.has(item), "Meldung und Beute sind sichtbar")
+		check.call(hud.lines.has("Mana") and hud.lines.has("100 / 100"),
+			"Mana und Maximalwert sind auch im Kampf sichtbar")
 		var cast: Button = hud.get_node("Cast")
 		check.call(cast.visible and cast.text.contains(trip.skills.title()), "Aktive Fähigkeit bleibt lesbar")
 		var score := hud.lines[hud._score(trip.run.game.warden)]
@@ -246,20 +248,20 @@ func _reward(hud: Probe, viewport: SubViewport, camera: Camera3D, check: Callabl
 	var run := trip.run
 	run.restore(Dungeon.EXIT, [Dungeon.ENTRY, Dungeon.HUB], true, 100)
 	hud.reset(trip, run.game, camera)
-	var goal := "4 Bonusmünzen ohne Treffer"
+	var goal := "+4 Gold ohne Treffer"
 	await _status(hud, viewport, check, goal)
 	if hud.lines.has(goal):
 		var rect := hud.lines[goal]
-		check.call(rect.position.y > hud.lines["Stufe 1   ·   30 Münzen"].end.y and rect.end.y < 146,
+		check.call(rect.position.y > hud.lines["Stufe 1   ·   30 Gold"].end.y and rect.end.y < 146,
 			"Bonus zwischen Münzstand und Zielbeschriftungen")
 	run.game.hero_pos = run.game.warden_pos
 	run.game.warden.hp = 1
 	run.cast()
-	await _status(hud, viewport, check, "4 Bonusmünzen erhalten")
+	await _status(hud, viewport, check, "+4 Gold erhalten")
 	trip.inventory.gold = Inventory.MAX_GOLD - 9
 	run.restore(Dungeon.EXIT, [Dungeon.ENTRY, Dungeon.HUB], true, 100)
 	hud.reset(trip, run.game, camera)
-	await _status(hud, viewport, check, "1 Bonusmünze ohne Treffer")
+	await _status(hud, viewport, check, "+1 Gold ohne Treffer")
 
 
 func _readiness(hud: Probe, viewport: SubViewport, camera: Camera3D, check: Callable) -> void:

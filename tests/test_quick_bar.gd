@@ -1,0 +1,176 @@
+extends RefCounted
+
+const Checkpoint = preload("res://game/checkpoint.gd")
+const Inventory = preload("res://game/inventory.gd")
+const Journey = preload("res://game/journey.gd")
+const Loot = preload("res://game/loot.gd")
+const Shop = preload("res://game/shop.gd")
+
+
+func run(check: Callable) -> void:
+	_save(check)
+	await _weapons(check)
+	await _play(check)
+
+
+func _save(check: Callable) -> void:
+	var trip := Journey.new(42)
+	var pack := trip.inventory
+	var blade := Loot.make("dirk")
+	var twin := Loot.make("dirk")
+	var cap := Loot.make("cap")
+	for item in [blade, twin, cap, Loot.make("pike"), Loot.make("tonic")]:
+		pack.pickup(item)
+	pack.equip(blade)
+	var data := Checkpoint.encode(trip)
+	check.call(data.get("mana") == 100 and data.version == 9, "Eigener Manavorrat in Version 9")
+	var old := data.duplicate(true)
+	old.version = 8
+	old.erase("mana")
+	for row in old.items:
+		row.erase("quick")
+	var migrated := Checkpoint.decode(old)
+	var updated := Checkpoint.encode(migrated)
+	check.call(updated.get("mana") == 100 and updated.items[0].get("quick") == 2
+		and updated.items[1].get("quick") == 3 and updated.items[2].get("quick") == 4
+		and not updated.items[3].has("quick") and migrated.inventory.bag.size() == 4,
+		"Alte Spielstände erhalten Mana und drei Plätze ohne zusätzliche Beute")
+	for change in [-1, 0.1, "5", true, null, 101]:
+		var broken := data.duplicate(true)
+		broken.mana = change
+		check.call(not Checkpoint.decode(broken), "Ungültiges Mana verworfen")
+	for change in [1, 2, 3.5, 5, "3", null]:
+		var broken := data.duplicate(true)
+		broken.items[1].quick = change
+		check.call(not Checkpoint.decode(broken), "Ungültiger oder doppelter Schnellplatz verworfen")
+	var bad := data.duplicate(true)
+	bad.items[2].erase("quick")
+	bad.items.back().quick = 4
+	check.call(not Checkpoint.decode(bad), "Tränke belegen keinen Ausrüstungsplatz")
+	if not pack.has_method("assign_quick"):
+		check.call(false, "Schnellplätze lassen sich zuordnen")
+		return
+	check.call(pack.assign_quick(2, twin) and pack.shortcuts[3] == blade
+		and pack.shortcuts[2] == twin, "Gleiche Waffen tauschen Plätze nach Instanz")
+	check.call(not pack.assign_quick(1, twin) and not pack.assign_quick(4, Loot.make("dirk"))
+		and not pack.assign_quick(5, cap), "Reservierte Tasten und fremde Gegenstände sind geschützt")
+	var copy := pack.copy()
+	check.call(copy.drop(blade) and not copy.shortcuts.has(3) and pack.shortcuts[3] == blade,
+		"Abwurf bereinigt nur die eigene Leiste")
+	check.call(Shop.new(Shop.SMITH).sell(pack, cap) and not pack.shortcuts.has(4),
+		"Verkauf räumt den zugehörigen Platz")
+	trip.skills.mana = 17
+	trip.depart()
+	data = Checkpoint.encode(trip)
+	var loaded := Checkpoint.decode(JSON.parse_string(JSON.stringify(data)))
+	check.call(loaded and loaded.skills.copy().mana == 17 and loaded.inventory.shortcuts.size() == 2
+		and loaded.inventory.shortcuts[3] == loaded.inventory.equipped[Loot.WEAPON]
+		and loaded.inventory.bag.has(loaded.inventory.shortcuts[2]) and Checkpoint.encode(loaded) == data,
+		"Mana und genaue Zuordnung überstehen Abstieg und Laden mit leerem Platz")
+
+
+func _weapons(check: Callable) -> void:
+	var tree: SceneTree = Engine.get_main_loop()
+	var panel := preload("res://art/inventory_panel.gd").new()
+	tree.root.add_child(panel)
+	var pack := Inventory.new()
+	for id: String in [""] + Loot.STRIKES.keys():
+		var item := Loot.make(id)
+		if item:
+			pack.pickup(item)
+		panel.open(pack)
+		await tree.process_frame
+		await tree.process_frame
+		var view := panel.get_node_or_null("Weapon_" + id) as SubViewport
+		check.call(view and view.own_world_3d and view.transparent_bg and view.size.y >= 1024
+			and view.render_target_update_mode != SubViewport.UPDATE_ALWAYS,
+			"Einmalige hochauflösende 3D-Aufnahme im Raster für " + id)
+		if item:
+			panel.open(pack, item)
+			check.call(panel.get_node_or_null("Weapon_" + id) == view, "Detailansicht teilt die Aufnahme")
+			pack.drop(item)
+	panel.free()
+
+
+func _play(check: Callable) -> void:
+	var tree: SceneTree = Engine.get_main_loop()
+	var scene := preload("res://game/duel.tscn").instantiate()
+	var path := "user://test-bar-%d.json" % Time.get_ticks_usec()
+	scene.store.path = path
+	scene.sound.levels.path = path + ".audio"
+	tree.root.add_child(scene)
+	scene.set_physics_process(false)
+	scene._new_game()
+	var pack: Inventory = scene.journey.inventory
+	var hud: Control = scene.get_node("HUD")
+	var heal := hud.get_node_or_null("Quick5") as Button
+	check.call(heal and heal.is_visible_in_tree() and pack.bag.size() == 2 and pack.gold == 30,
+		"Im Dorf stehen zwei Heiltränke und 30 Gold zur Verfügung")
+	if heal:
+		scene.shop.open(pack, Shop.SMITH)
+		check.call("14 Gold" in scene.shop.get_node("Trade").text, "Der Dolch kostet 14 Gold")
+		_click(scene.shop.get_node("Trade"))
+		scene.shop.close()
+		_key(tree.root, KEY_2)
+		check.call(pack.gold == 16 and scene.hero.weapon_id == "dirk" and scene.game.hero.damage == 18,
+			"Der gekaufte Dolch ist sofort über Taste 2 verfügbar")
+		_click(hud.get_node("Quick1"))
+		check.call(scene.hero.weapon_id == "" and scene.game.route.is_empty(), "Klick wechselt zur Grundwaffe")
+		_key(tree.root, KEY_I)
+		_click(scene.panel.get_node("Cell20"))
+		_key(tree.root, KEY_4)
+		check.call(scene.panel.visible and heal.focus_mode == Control.FOCUS_NONE
+			and scene.store.read().inventory.shortcuts[4].id == "dirk",
+			"Inventar belegt die Taste dauerhaft und behält den Fokus")
+		_key(tree.root, KEY_I)
+		scene.journey.depart()
+		scene._start()
+		scene._save()
+		scene.descent.attack()
+		_click(hud.get_node("Quick4"))
+		check.call(scene.hero.weapon_id == "dirk" and not scene._paused(), "Waffenwechsel im Kampf per Maus")
+		_key(tree.root, KEY_5)
+		check.call(pack.bag.size() == 2, "Bei vollem Leben bleiben die Tränke erhalten")
+		scene.game.hero.hp = 51
+		_key(tree.root, KEY_ESCAPE)
+		_key(tree.root, KEY_5)
+		_key(tree.root, KEY_1)
+		check.call(scene.game.hero.hp == 51 and scene.hero.weapon_id == "dirk", "Pause blockiert Schnellzugriffe")
+		_key(tree.root, KEY_ESCAPE)
+		_key(tree.root, KEY_5)
+		_key(tree.root, KEY_5, true)
+		check.call(scene.game.hero.hp == 75 and pack.bag.size() == 1, "Gedrückthalten verbraucht nur einen Trank")
+		_click(heal)
+		_key(tree.root, KEY_5)
+		check.call(scene.game.hero.hp == 99 and pack.bag.is_empty() and "0" in heal.accessibility_name,
+			"Der letzte Trank heilt einmal und der Zähler fällt auf null")
+		scene._restart()
+		check.call(scene.journey.inventory.bag.size() == 3 and scene.hero.weapon_id == "",
+			"Ein Neustart erhält die Tränke und Ausrüstung von vor dem Kampf")
+	scene.sound.stop()
+	scene.free()
+	await tree.process_frame
+	for suffix in ["", ".bak"]:
+		if FileAccess.file_exists(path + suffix):
+			DirAccess.remove_absolute(path + suffix)
+
+
+func _click(button: Button) -> void:
+	var event := InputEventMouseButton.new()
+	var window := button.get_window()
+	event.position = window.get_final_transform() * button.get_global_rect().get_center()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = true
+	window.push_input(event)
+	event.pressed = false
+	window.push_input(event)
+
+
+func _key(root: Window, key: Key, echo := false) -> void:
+	var event := InputEventKey.new()
+	event.keycode = key
+	event.pressed = true
+	event.echo = echo
+	root.push_input(event)
+	event.pressed = false
+	root.push_input(event)

@@ -42,6 +42,9 @@ Ist bereits ein Menü offen, schließt **Esc** zuerst dieses Menü.
    **Glockenzorn** lädt sich bei acht Siegen mit jeweils höchstens drei
    Sekunden Abstand auf. Drücke **G** oder klicke auf **Glockenzorn**, um
    die Schallwelle auszulösen. Die goldenen Rauten am Wappen zeigen den Stand.
+   Treffer und Schallwellen zerschlagen Fässer, Kisten, Grabsteine und
+   Knochenhaufen. Schutt und Kampfspuren bleiben bis zum Raumwechsel liegen.
+   An Feuerschalen stiebt Glut auf. Pfeiler splittern und bieten weiter Deckung.
 2. **Klicke auf den Fund** und vergleiche Schaden, Reichweite, Schlagabstand
    und Platz im Rucksack. Der Dolch trifft schnell, die Pike aus der Ferne.
    Wähle **Anlegen**. Der Pilger trägt die neue Waffe und passt seinen

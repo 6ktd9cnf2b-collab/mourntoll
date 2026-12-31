@@ -35,6 +35,23 @@ den Rückweg, zwei Feuer markieren den Abstieg. Die Figur und der
 Die [Markierungen](../art/stairs.gdshaderinc) folgen den Stufenkanten.
 Die Beutel erkennt man am gebundenen Hals und zwei hellen Rauten.
 
+## Spuren des Kampfes
+
+Zwischen den Pfeilern stehen bis zu 16 [zerstörbare Gegenstände](../art/breakables.gd).
+Fässer zerfallen in Dauben und Eisenreifen, Kisten in einzelne Bretter.
+Von den Grabsteinen brechen Steinlagen ab. Aus den Knochenhaufen fliegen
+Schädel und Knochen. Die Teile bleiben bis zum Verlassen des Raums liegen.
+Ein Beutel hat an seinem Ablageort Vorrang. Die Wege bleiben frei.
+
+Gewöhnliche Treffer wirken nur auf Gegenstände mit freier Sicht zum
+Trefferort. Die Welle des [Glockenzorns](faehigkeiten.md#glockenzorn)
+erreicht auch die andere Seite einer Mauer. Schläge an Pfeilern lösen
+Splitter, bei Feuerschalen wirbeln Funken auf. Das Mauerwerk bleibt als
+Deckung erhalten. Im [Szenentest](../tests/test_breakables.gd) werden
+auch alte Grundrisse, Treppen, Pause und Raumwechsel geprüft.
+
+## Seitenschiffe
+
 Die [Seitenschiffe](../art/gallery.gd) tragen Steinbögen, Grubenholz oder
 Eisenträger mit Hängelampen. Zwischen gebrochenen Pfeilern und Bannern
 zieht [Bodennebel](../art/mist.gdshader) über den Stein. Unter der

@@ -15,6 +15,7 @@ func run(check: Callable) -> void:
 	check.call(props != null, "Die Gruft enthält zerstörbare Gegenstände")
 	if props:
 		_check_room(scene, props, check)
+		_other_rooms(scene, props, check)
 	scene.sound.stop()
 	scene.queue_free()
 	await tree.process_frame
@@ -46,6 +47,11 @@ func _check_room(scene, props, check: Callable) -> void:
 	scene.pause_menu.close()
 	props.advance(1.5)
 	check.call(props.flying.is_empty() and not scene.bursts.marks.is_empty(), "Ruhende Trümmer und Spuren")
+	var debris: MultiMesh = props.get_child(0).multimesh
+	var settled := debris.get_instance_transform(0)
+	props.advance(0.5)
+	check.call(settled.origin.y < 0.1 and settled == debris.get_instance_transform(0),
+		"Die erste Daube liegt flach und ruht am Boden")
 	var block: Rect2 = room.pillars.front()
 	props.strike(block.get_center(), 2.5)
 	check.call(scene.bursts.active.any(func(e): return e.kind == "chips"), "Steinsplitter am Pfeiler")
@@ -55,7 +61,7 @@ func _check_room(scene, props, check: Callable) -> void:
 	props.strike(Vector2(flame.x, flame.z), 1.0)
 	check.call(scene.bursts.active.any(func(e): return e.kind == "embers"), "Glut aus der Feuerschale")
 	var free: Vector2 = props.intact.keys().back()
-	scene.descent._place(preload("res://game/loot.gd").roll(15), free)
+	scene.descent._place(preload("res://game/loot.gd").make("maul"), free)
 	check.call(not props.intact.has(free) and scene.descent.ground().size() == 1, "Beutel bleibt sichtbar")
 	scene._enter_room()
 	scene.game.wrath.charge = 8
@@ -68,3 +74,26 @@ func _check_room(scene, props, check: Callable) -> void:
 	scene._clear_remains()
 	check.call(props.get_child_count() == 0 and props.flying.is_empty() and scene.bursts.marks.is_empty(),
 		"Kein Schutt aus dem vorigen Raum")
+
+
+func _other_rooms(scene, props, check: Callable) -> void:
+	var crypt = scene.get_node("Crypt")
+	for version in [1, 2, 3]:
+		for depth in 3:
+			var plan = preload("res://game/dungeon.gd").new(42 + depth, depth, version)
+			var room = plan.room(plan.ENTRY)
+			var stairs: Vector2 = plan.stairs(plan.ENTRY)
+			crypt.build(room, plan.seed_value, stairs, false, depth)
+			props.build(crypt, scene.bursts, room, plan.seed_value, plan.START, stairs)
+			var sites: Array = props.intact.keys()
+			check.call(sites.size() >= 4 and sites.all(func(p):
+				return room.walkable(p) and crypt.floor_height(p) == 0 and p.distance_to(stairs) >= 4.1),
+				"Freie Treppe und vier Arten auf Ebene %d, Generator %d" % [depth, version])
+			if depth == 0:
+				var wall: Rect2 = room.walls.front()
+				var opposite := Vector2(wall.end.x + 0.5, -2.0)
+				var behind := sites.filter(func(p): return p.x < wall.position.x and p.y < 0)
+				props.strike(opposite, 18)
+				check.call(not behind.is_empty() and behind.all(func(p): return props.intact.has(p)),
+					"Ein gewöhnlicher Treffer dringt nicht durch eine Wand")
+			scene._clear_remains()

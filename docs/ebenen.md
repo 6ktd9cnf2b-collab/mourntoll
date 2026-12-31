@@ -11,8 +11,11 @@ unten. Hinter dem letzten Tor liegt die Glockenkammer.
 | 2 · Salzstollen | Felsinseln, Holzstützen und Schienen | Ascheschütze, Gratspieß, Grubengnom | Kantor, dann Steintroll | 12 |
 | 3 · Glutgießerei | Offene Mittelachse, seitliche Öfen und Gussrinnen | Wegschneider, Hetzer, Vampir | Skelett mit Grubengnom, danach Skelett mit Vampir | 16 |
 
-Vor dem Boss triffst du auf elf Gegnertypen. Die zwölf Skelette am
-Eingang bilden eine einzige Gruppe. Der Seed bestimmt, welches Skelett
+Vor dem Boss triffst du auf elf Gegnertypen. In den großen Hallen kommen
+den zwölf Skeletten am Eingang 24 weitere zu Hilfe. Der Grubengnom im
+Salzstollen und der Vampir am Eingang der Glutgießerei bekommen je
+30 Begleiter, der Steintroll zehn. Pro Raum gibt es eine Prämie.
+Der Seed bestimmt, welches Skelett
 am ersten Glockenschacht Wache hält. Bei Seed 1873 ist es die
 Knochenwache mit dem Zweihänder. Am Glockentor folgen
 die Speerwache und der Hornschütze mit dem Langbogen. Die Reihenfolge

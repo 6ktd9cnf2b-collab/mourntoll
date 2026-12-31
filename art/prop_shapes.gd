@@ -1,0 +1,67 @@
+extends RefCounted
+
+const Architecture = preload("res://art/architecture.gd")
+const KINDS := ["barrel", "crate", "grave", "bones"]
+const OAK := Color("ac7343")
+const IRON := Color("504949")
+const STONE := Color("a19687")
+const BONE := Color("d9c39d")
+var parts := Architecture.Parts.new()
+
+
+func _init(kind: String) -> void:
+	match kind:
+		"barrel": _barrel()
+		"crate": _crate()
+		"grave": _grave()
+		"bones": _bones()
+
+
+func _piece(at: Vector3, size: Vector3, color: Color, turn := Basis.IDENTITY) -> void:
+	parts.add(Transform3D(turn * Basis.from_scale(size), at), color)
+
+
+func _barrel() -> void:
+	for i in 10:
+		var frame := Basis(Vector3.UP, i * TAU / 10)
+		var wood := OAK.darkened(0.08 * (i % 3))
+		_piece(frame.z * 0.279 + Vector3.UP * 0.4, Vector3(0.18, 0.8, 0.055), wood, frame)
+		for height: float in [0.15, 0.66]:
+			_piece(frame.z * 0.313 + Vector3.UP * height, Vector3(0.207, 0.076, 0.024), IRON, frame)
+	for i in range(-2, 3):
+		_piece(Vector3(i * 0.108, 0.76, 0), Vector3(0.104, 0.041, 0.53 - i * i * 0.049), OAK)
+
+
+func _crate() -> void:
+	for i in 5:
+		_piece(Vector3(0.14 * i - 0.28, 0.35, 0), Vector3(0.136, 0.68, 0.68), OAK.darkened(0.24))
+	for i in 4:
+		var frame := Basis(Vector3.UP, PI * i / 2)
+		for height: float in [0.09, 0.61]:
+			_piece(frame.z * 0.36 + Vector3.UP * height, Vector3(0.75, 0.12, 0.052), OAK, frame)
+		_piece(frame.z * 0.37 + Vector3.UP * 0.35, Vector3(0.76, 0.08, 0.04), OAK,
+			frame * Basis(Vector3.BACK, 0.63))
+		_piece(frame * Vector3(0.33, 0.35, 0.33), Vector3(0.1, 0.71, 0.1), IRON, frame)
+
+
+func _grave() -> void:
+	_piece(Vector3.UP * 0.085, Vector3(0.8, 0.17, 0.38), STONE.darkened(0.26))
+	for i in 3:
+		_piece(Vector3.UP * (0.28 + i * 0.218), Vector3(0.58, 0.218, 0.19), STONE)
+	_piece(Vector3.UP * 0.86, Vector3(0.64, 0.09, 0.24), STONE.darkened(0.15))
+	_piece(Vector3.UP * 0.945, Vector3(0.44, 0.096, 0.205), STONE)
+	_piece(Vector3(0, 0.56, 0.102), Vector3(0.067, 0.42, 0.03), IRON)
+	_piece(Vector3(0, 0.64, 0.103), Vector3(0.29, 0.066, 0.03), IRON)
+
+
+func _bones() -> void:
+	for i in 7:
+		var frame := Basis(Vector3.UP, 2.4 * i)
+		var at := frame.z * (0.24 - i * 0.035) + Vector3.UP * (0.05 + 0.028 * i)
+		_piece(at, Vector3(0.57, 0.055, 0.055), BONE, frame)
+		for side: int in [-1, 1]:
+			_piece(at + frame.x * side * 0.27, Vector3(0.09, 0.095, 0.11), BONE, frame)
+	_piece(Vector3(0, 0.37, 0), Vector3(0.26, 0.23, 0.29), BONE)
+	_piece(Vector3(0, 0.27, 0.11), Vector3(0.17, 0.081, 0.098), BONE)
+	for side: int in [-1, 1]:
+		_piece(Vector3(0.063 * side, 0.36, 0.148), Vector3(0.071, 0.073, 0.023), IRON)

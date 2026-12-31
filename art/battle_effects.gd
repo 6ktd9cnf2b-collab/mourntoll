@@ -137,6 +137,19 @@ func _draw_event(event: Dictionary, t: float) -> void:
 		return
 	var origin: Vector3 = event.origin
 	var direction: Vector3 = event.dir
+	if event.kind in ["chips", "embers"]:
+		var fire: bool = event.kind == "embers"
+		for i in 12:
+			var ray := Vector3.RIGHT.rotated(Vector3.UP, 2.4 * i)
+			var point := origin + (direction + ray * 0.66) * t
+			point.y += t * (1.3 + sin(i) - (1.1 if fire else 2.9) * t)
+			if fire:
+				_soft(point, SIDE, HIGH, 0.14, Color(1.7, 0.36, 0.04, 1.0 - t))
+				stroke(point, point - HIGH * 0.13, 0.017, Color(OCHRE, 1.0 - t))
+			else:
+				var edge := SIDE.rotated(SIDE.cross(HIGH), i + 9 * t) * 0.082
+				_tri(point + edge, point - edge, point + HIGH * 0.136, Color(0.69, 0.6, 0.49, 1.0 - t))
+		return
 	if event.kind == "soul":
 		var point := origin + Vector3.UP * (0.32 + t * 3.8) + SIDE * sin(t * 9 + origin.x) * 0.24
 		_soft(point, SIDE, HIGH * 1.6, 0.3, Color(Sigils.MINT, 0.76 * (1 - t)))

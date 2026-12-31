@@ -62,6 +62,7 @@ var _shock := 0.0
 var threat := WarningArea.new()
 var volley := WarningArea.new()
 var bursts := preload("res://art/battle_effects.gd").new()
+var props := preload("res://art/breakables.gd").new()
 @onready var effect := _mark(1.0, Color("ffe6a5"))
 
 
@@ -70,7 +71,7 @@ func _ready() -> void:
 	hero.name = "Hero"
 	hero.footfall.connect(func(): sound.play(&"step", game.hero_pos))
 	warden.name = "Warden"
-	for node in [village, hero, warden, sound, menu, threat, volley, bursts]:
+	for node in [village, hero, warden, sound, menu, threat, volley, bursts, props]:
 		add_child(node)
 	$HUD.add_child(pause_menu)
 	pause_menu.visibility_changed.connect(_pause)
@@ -262,6 +263,7 @@ func _enter_room() -> void:
 	var chamber := index == Dungeon.CHAMBER
 	$Crypt.build(game.room, plan.seed_value + index, plan.stairs(index), index == Dungeon.EXIT,
 		descent.depth, chamber)
+	props.build($Crypt, bursts, game.room, plan.seed_value + index, game.hero_pos, plan.stairs(index))
 	threat.fit_floor(game.room.hall, halo.mesh, goal.mesh)
 	volley.fit_floor(game.room.hall, halo.mesh, goal.mesh)
 	_pulse = 0
@@ -287,6 +289,7 @@ func _enter_room() -> void:
 func _clear_remains() -> void:
 	_shock = 0.0
 	bursts.reset()
+	props.reset()
 	for pieces in _remains:
 		pieces.free()
 	_remains.clear()
@@ -351,7 +354,9 @@ func _end_run() -> void:
 
 
 func _refresh_loot() -> void:
-	$Crypt.set_loot(PackedVector2Array(descent.ground().values()))
+	var points := PackedVector2Array(descent.ground().values())
+	props.clear_loot(points)
+	$Crypt.set_loot(points)
 
 
 func _inspect(item: Loot) -> void:
@@ -480,6 +485,7 @@ func _cast() -> void:
 		effect.position = _figures[selected].position + Vector3.UP * 0.1
 	if id in ["smash", "judgment"]:
 		_impact(effect.position)
+		props.strike(game.hero_pos, journey.skills.ACTIONS[id].reach)
 	var reach: float = journey.skills.ACTIONS[id].reach
 	if id == "throw":
 		var axis := game.hero_pos.direction_to(aim)
@@ -496,9 +502,11 @@ func _impact(at: Vector3) -> void:
 
 func _hit(index: int, cue: StringName = &"hit", audible := true) -> void:
 	var push := game.enemies[index].pos - game.hero_pos
+	var forceful := cue == &"heavy" or (cue != &"hit" and game.combo == 4)
+	props.strike(game.enemies[index].pos, 2.15 if forceful else 1.24)
 	_figures[index].hit(Vector3(push.x, 0.0, push.y), cue)
 	var figure := _figures[index]
-	if audible and (cue == &"heavy" or (cue != &"hit" and game.combo == 4)):
+	if audible and forceful:
 		_impact(figure.position)
 	var killed := game.enemies[index].fighter.hp == 0
 	bursts.impact(figure.kind, figure.position, figure._impulse.normalized(), killed)
@@ -643,7 +651,12 @@ func _physics_process(delta: float) -> void:
 	if in_village():
 		_town_step(delta)
 	else:
+		# Beim Nachrücken kann dieselbe Begegnung eine neue Glocke erhalten.
+		var wave := game.wrath
+		var elapsed := wave.elapsed
 		descent.advance(delta)
+		if before == game:
+			props.resonate(wave, elapsed)
 		_add_figures()
 	if before != game:
 		return
@@ -659,6 +672,8 @@ func _physics_process(delta: float) -> void:
 		var heavy := attacker.kind in ["boss", "warden", "troll", "skeleton_sword"]
 		var cue: StringName = &"heavy" if heavy else &"hit"
 		hero.hit(Vector3(push.x, 0.0, push.y), cue)
+		if descent:
+			props.strike(game.hero_pos, 1.85 if heavy else 1.0)
 		if heavy:
 			_impact(hero.position)
 		if game.hero.hp > 0:
@@ -686,6 +701,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _update_view(delta: float) -> void:
+	props.advance(delta)
 	bursts.advance(delta)
 	_pose(hero, game.hero, game.hero_pos, game.warden_pos, delta)
 	if descent:

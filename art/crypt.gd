@@ -45,6 +45,7 @@ var _obstacles: Array[MultiMeshInstance3D] = []
 var _spans: Dictionary[MultiMeshInstance3D, Array] = {}
 var _bounds: Array[AABB] = []
 var _fires: Array[OmniLight3D] = []
+var braziers: Array[Vector3] = []
 var _loot: Node3D
 var _stair_center := Vector2.INF
 var _treads: Array[AABB] = []
@@ -66,6 +67,7 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 	for child in get_children():
 		child.free()
 	_fires.clear()
+	braziers.clear()
 	_bounds.clear()
 	_obstacles.clear()
 	_spans.clear()
@@ -761,6 +763,7 @@ func _light(point: Vector3, parent: Node3D = self, strength := 1.0) -> OmniLight
 
 
 func _brazier(point: Vector3, illuminate := true) -> MeshInstance3D:
+	braziers.append(point)
 	# Auf dem Schaft trägt ein genieteter Eisenkorb das Kohlebett.
 	for i in 2:
 		_box(point - Vector3.UP * 0.32, Vector3(0.14, 0.36, 0.14), IRON, i * PI / 4)

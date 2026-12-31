@@ -51,6 +51,7 @@ func run(check: Callable) -> void:
 	await _route_map(hud, viewport, camera, check)
 	await _mill_map(hud, camera, check)
 	await _volley(hud, camera, check)
+	await _notice_space(hud, camera, check)
 	var trip := Journey.new(42)
 	trip.depart()
 	trip.skills.learn("wall")
@@ -101,6 +102,24 @@ func run(check: Callable) -> void:
 	check.call(hud.get_node("Restart").has_focus() and (not pause or not pause.visible),
 		"Bei Niederlage weicht Pause dem Neustart")
 	viewport.free()
+
+
+func _notice_space(hud: Probe, camera: Camera3D, check: Callable) -> void:
+	var trip := Journey.new(1873)
+	trip.depart()
+	trip.skills.learn("wall")
+	hud.reset(trip, trip.run.game, camera)
+	var message := "Freier Platz · Zauberbuch finden oder im Dorf unter Fähigkeiten [K] belegen."
+	hud.notice(message)
+	hud.lines.clear()
+	await hud.get_tree().process_frame
+	await hud.get_tree().process_frame
+	var notice := hud.lines[message].grow_individual(24, 6, 24, 6)
+	check.call(not notice.intersects(hud.lines["[Leertaste]   Spurt zum Zeiger"]),
+		"Auch der Rahmen eines langen Hinweises lässt die Spurtanweisung frei")
+	check.call(hud._playfield_bottom() < notice.position.y,
+		"Fundnamen halten Abstand zum oberen Beschlag der Meldung")
+	hud._notice_until = 0
 
 
 func _map_readability(hud: Probe, viewport: SubViewport, camera: Camera3D, check: Callable) -> void:

@@ -9,6 +9,7 @@ func run(check: Callable) -> void:
 	tree.root.add_child(scene)
 	scene.set_physics_process(false)
 	var reference: Button = scene.pause_menu.get_node("Resume")
+	_typography(check, scene.panel, reference)
 	for button: Button in [scene.menu.get_node("New"), scene.menu.get_node("Back"),
 			scene.panel.get_node("Close"), scene.shop.get_node("Trade"), scene.skills.get_node("Close"),
 			scene.mixer.get_node("Mute"), scene.get_node("HUD/Restart"), scene.get_node("HUD/Bag"),
@@ -80,6 +81,28 @@ func run(check: Callable) -> void:
 		if FileAccess.file_exists(path + suffix):
 			DirAccess.remove_absolute(path + suffix)
 	await tree.process_frame
+
+
+func _typography(check: Callable, inventory: Control, button: Button) -> void:
+	var title := inventory.get_theme_font("heading", "Gothic")
+	var body := button.get_theme_font("font")
+	check.call(title.get_font_name() == "Grenze Gotisch" and title != body,
+		"Die gotische Titelschrift bleibt von der Bedienschrift getrennt")
+	for glyph in "ÄÖÜäöüß":
+		check.call(title.has_char(glyph.unicode_at(0)), "Die Überschriften enthalten " + glyph)
+	var tooltip := button.get_theme_stylebox("panel", "TooltipPanel") as StyleBoxFlat
+	var ink := button.get_theme_color("font_color", "TooltipLabel")
+	check.call(tooltip and tooltip.border_width_left > 0 and tooltip.bg_color.a >= 0.9
+		and _contrast(ink, tooltip.bg_color) >= 4.5, "Tooltips sind gerahmt und auf hellem Boden lesbar")
+	for state in ["normal", "hover", "pressed", "disabled"]:
+		var panel := button.get_theme_stylebox(state) as StyleBoxFlat
+		var color := "font_color" if state == "normal" else "font_%s_color" % state
+		check.call(_contrast(button.get_theme_color(color), panel.bg_color) >= 4.5,
+			"Die Tastenbeschriftung bleibt lesbar bei " + state)
+
+
+func _contrast(ink: Color, fill: Color) -> float:
+	return (ink.srgb_to_linear().get_luminance() + 0.05) / (fill.srgb_to_linear().get_luminance() + 0.05)
 
 
 func _same_style(check: Callable, reference: Button, button: Button) -> void:

@@ -58,6 +58,11 @@ func _portraits(tree: SceneTree, village: Village, check: Callable) -> void:
 		var view := panel.get_node_or_null(path) as SubViewport
 		check.call(person != null and view != null, "Dorfrolle und Porträt für " + id)
 		if person and view:
+			const Models = preload("res://art/models.gd")
+			const RESIDENTS = preload("res://art/residents.glb")
+			var body := view.get_node(NodePath(id.to_upper())) as MeshInstance3D
+			check.call(person.mesh == body.mesh and person.mesh == Models.mesh(RESIDENTS, id + "Body"),
+				"Dorf und Gespräch teilen den Blender-Körper für " + id)
 			var face := NodePath("Neck/" + id + "Face")
 			var model := person.get_node(face) as MeshInstance3D
 			var copy := view.get_node(NodePath(id.to_upper() + "/" + String(face))) as MeshInstance3D

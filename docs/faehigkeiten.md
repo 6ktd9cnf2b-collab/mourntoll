@@ -28,6 +28,18 @@ bis zum Erzgießer und zurück. Alle 45 Wege gelangen ohne Kauf, Waffenwechsel
 oder aktive Fähigkeiten. Nach jedem Raum wurde eine Kopie des Spielstands
 als JSON geladen und die Klasse geprüft.
 
+## Spurt
+
+Zeige im Kampf auf eine freie Stelle und drücke die **Leertaste**.
+Die Figur löst sich vom Ziel und spurtet geradlinig zum Zeiger, höchstens
+2,7 m als Eisenwacht, 3 m als Pilger und 3,6 m als Dornläufer. Wände
+und Gegner stoppen den Spurt. Plane den Weg so, dass du die Gefahrenzone
+rechtzeitig verlässt. Auch während des Spurts kannst du getroffen werden.
+
+Der Spurt kostet keine Kraft. Zwei Sekunden nach dem Start kannst du
+erneut spurten. Der [Bewegungstest](../tests/test_dash.gd) prüft unter
+anderem die Reichweiten, Hindernisse und einen Abbruch per Klick.
+
 ## Die Fähigkeiten des Pilgers
 
 Der Pilger beginnt mit dem normalen Angriff und **Wuchtstoß**. Klicke ein

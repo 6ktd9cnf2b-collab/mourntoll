@@ -1,18 +1,16 @@
 extends RefCounted
 
 const Encounter = preload("res://game/encounter.gd")
+const Duel = preload("res://game/duel.gd")
 const Journey = preload("res://game/journey.gd")
 const STEP := 1.0 / 60.0
 
 
 func run(check: Callable) -> void:
-	var probe := Encounter.new()
-	check.call(probe.has_method("dodge"), "Zum Zeiger spurten")
-	if not probe.has_method("dodge"):
-		return
 	for id in ["pilgrim", "sentinel", "ranger"]:
 		_distance(id, check)
 	_collision(check)
+	_boundaries(check)
 	_cancel(check)
 	_danger(check)
 	await _controls(check)
@@ -22,7 +20,7 @@ func _distance(id: String, check: Callable) -> void:
 	var trip := Journey.new(1873)
 	trip.choose_calling(id)
 	trip.explore("fen")
-	var game: Variant = Encounter.new()
+	var game := Encounter.new()
 	trip.inventory.apply_to(game.hero)
 	var start := Vector2(-4, 3)
 	game.hero_pos = start
@@ -48,7 +46,7 @@ func _distance(id: String, check: Callable) -> void:
 
 
 func _collision(check: Callable) -> void:
-	var game: Variant = Encounter.new()
+	var game := Encounter.new()
 	game.hero_pos = Vector2(-3, -1)
 	check.call(game.dodge(Vector2(2, -1)), "Bis zum Hindernis spurten")
 	game.advance(0.27)
@@ -72,12 +70,29 @@ func _collision(check: Callable) -> void:
 	var near: Vector2 = game.hero_pos + Vector2.LEFT * 0.87
 	check.call(not game.dodge(Vector2.INF) and not game.dodge(game.hero_pos)
 		and game.dodge(near), "Ungültige Ziele kosten keine Abklingzeit")
-	game.advance(0.26)
+	game.advance(0.11)
 	check.call(game.hero_pos.is_equal_approx(near), "Kurzes Ziel nicht überschießen")
 
 
+func _boundaries(check: Callable) -> void:
+	var game := Encounter.new()
+	game.hero_pos = Vector2(2.78, -2)
+	game.attack()
+	check.call(not game.dodge(Vector2(5, -2)) and game.attacking and game.dash.cooldown == 0,
+		"Unmittelbar vor einer Mauer bleibt der bisherige Befehl gültig")
+	var trip := Journey.new(1873)
+	trip.explore("fen")
+	game = trip.run.game
+	game.hero_pos = Vector2(-2, 0)
+	check.call(game.dodge(Vector2(2, 0)), "Spurt auf einen Tümpel zu")
+	for i in 16:
+		game.advance(STEP)
+	check.call(game.hero_pos.x <= -1.38 and game.room.walkable(game.hero_pos),
+		"Nicht über den Tümpel springen")
+
+
 func _cancel(check: Callable) -> void:
-	var game: Variant = Encounter.new()
+	var game := Encounter.new()
 	game.move_to(Vector2(-5, 2))
 	game.dodge(Vector2(-1, 2.4))
 	check.call(game.route.is_empty(), "Spurt verwirft den Laufweg")
@@ -96,7 +111,7 @@ func _cancel(check: Callable) -> void:
 
 
 func _danger(check: Callable) -> void:
-	var game: Variant = Encounter.new()
+	var game := Encounter.new()
 	game.hero_pos = Vector2(-3, 2)
 	game.warden_pos = Vector2(-2, 2)
 	var foe: Encounter.Enemy = game.enemies[0]
@@ -111,7 +126,7 @@ func _danger(check: Callable) -> void:
 
 func _controls(check: Callable) -> void:
 	var tree: SceneTree = Engine.get_main_loop()
-	var scene: Variant = preload("res://game/duel.tscn").instantiate()
+	var scene: Duel = preload("res://game/duel.tscn").instantiate()
 	scene.store.path = "user://test-dash-%d.json" % Time.get_ticks_usec()
 	scene.sound.levels.path = scene.store.path + ".audio"
 	tree.root.add_child(scene)
@@ -124,19 +139,19 @@ func _controls(check: Callable) -> void:
 	check.call(not scene.game.dash.active(), "Im Dorf bleibt die Leertaste frei")
 	scene.journey.explore("fen")
 	scene._start()
+	scene._save()
 	await tree.process_frame
 	var start: Vector2 = scene.game.hero_pos
 	var aim := Vector2(0, -3)
-	var move := InputEventMouseMotion.new()
-	move.position = tree.root.get_final_transform() * scene.camera.unproject_position(scene._world(start + aim))
-	tree.root.push_input(move)
-	tree.root.push_input(key)
-	check.call(scene.game.dash.active(), "Leertaste startet im Gewölbe den Spurt")
+	var cursor := scene.camera.unproject_position(scene._world(start + aim))
+	scene._dodge(cursor)
 	scene._physics_process(STEP * 6)
 	var at: Vector2 = scene.game.hero_pos
 	var remaining: float = scene.game.dash.cooldown
 	check.call(at.distance_to(start) > 0.1 and start.direction_to(at).dot(aim.normalized()) > 0.99
 		and scene.hero.sprint > 0.8, "Spurtrichtung und Körperneigung folgen dem Mausziel")
+	check.call(scene.bursts.active.any(func(event): return event.kind == "dash"),
+		"Der Spurt lässt eine kurze Spur zurück")
 	scene._open_pause()
 	scene._physics_process(3.0)
 	check.call(scene.game.hero_pos == at and scene.game.dash.cooldown == remaining,
@@ -145,5 +160,11 @@ func _controls(check: Callable) -> void:
 	scene._restart()
 	check.call(not scene.game.dash.active() and scene.game.dash.cooldown == 0.0
 		and scene.hero.sprint == 0.0, "Wiederholung ohne alten Schwung")
+	scene.sound.levels.bright = false
+	tree.root.push_input(key)
+	check.call(scene.game.dash.active(), "Leertaste startet im Gewölbe den Spurt")
+	scene._physics_process(STEP * 4)
+	check.call(not scene.bursts.active.any(func(event): return event.kind == "dash"),
+		"Bei gedämpftem Kampflicht entfällt die Leuchtspur")
 	scene.free()
 	await tree.process_frame

@@ -59,7 +59,9 @@ Ist bereits ein Menü offen, schließt **Esc** zuerst dieses Menü.
    warten zwölf Skelette. Im Ansturm rücken 24 weitere nach. Die Raute
    markiert dein Ziel, das Ausrufezeichen
    den Angreifer. **Klicke auf den Boden**, um dem Kreis oder der markierten
-   Bahn auszuweichen. Greife danach erneut an. Erscheint **F** über dem
+   Bahn auszuweichen. Für einen schnellen Spurt richte den Zeiger auf
+   freien Boden und drücke die **Leertaste**. Greife danach erneut an.
+   Erscheint **F** über dem
    Pilger, kannst du auch mit **F** oder **Rechtsklick** [parieren und
    kontern](docs/faehigkeiten.md#parade-und-konter). So lenkst du sogar
    Pfeile zum Schützen zurück. **Q** löst die gewählte Fähigkeit aus. **Halte die

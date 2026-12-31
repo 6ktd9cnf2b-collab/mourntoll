@@ -232,6 +232,14 @@ func attack(index := -1) -> void:
 		game.attack(index)
 
 
+func dodge(target: Vector2) -> bool:
+	if finished() or not game.dodge(target):
+		return false
+	_destination = NONE
+	_target = null
+	return true
+
+
 func parry() -> void:
 	if not finished() and game.parry():
 		_destination = NONE

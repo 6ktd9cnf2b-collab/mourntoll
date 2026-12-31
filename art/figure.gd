@@ -71,6 +71,7 @@ var bright := true
 var rare_weapon := false
 var death_mode := -1
 var guard := 0.0
+var sprint := 0.0
 var deflection := 0.0
 var shuffle := Vector2.ZERO
 var trail: WeaponTrail
@@ -339,6 +340,7 @@ func reset(peaceful := false) -> void:
 	death_mode = -1
 	follow_up = false
 	guard = 0.0
+	sprint = 0.0
 	deflection = 0.0
 	shuffle = Vector2.ZERO
 	if trail:
@@ -426,10 +428,10 @@ func pose(delta: float, walking: bool, windup: float, recovery: float, dead: boo
 	var stride := _gait.move(self, delta, moving, distance, lift, fatigue, windup, recovery)
 	if _cloak:
 		var swing := -0.118 - _gait.drive * 0.082 + stride * 0.036 + sin(_time * 3.0) * 0.05
-		_cloak.rotation.x = lerpf(swing, 0.24, _fall)
+		_cloak.rotation.x = lerpf(swing - sprint * 0.42, 0.24, _fall)
 		_cloak.rotation.y = -0.155 * stride + 0.21 * (lift - fatigue)
 		_cloak.rotation.z = 0.061 * stride + 0.032 * sin(_time * 2.3)
-	var lean := -0.08 + sin(_time * 2.5) * 0.024
+	var lean := -0.08 - sprint * 0.24 + sin(_time * 2.5) * 0.024
 	lean -= _gait.drive * (0.156 if kind == "hero" else 0.09)
 	var run := Vector3(lean, -0.18 * stride, 0.038 * stride)
 	var turn := Vector3(0.12 * lift - 0.22 * fatigue, 0.38 * lift - 0.3 * fatigue, 0.0)

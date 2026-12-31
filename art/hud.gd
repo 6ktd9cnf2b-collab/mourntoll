@@ -502,7 +502,9 @@ func _player() -> void:
 	if _run and _run.finished():
 		return
 	var action := "Angriff" if _game.attacking else "Schlagbereit"
-	if _game.guarding:
+	if _game.dash.active():
+		action = "Spurt"
+	elif _game.guarding:
 		action = "Parade"
 	elif _game.hero.counter:
 		action = "Pfeil zurück" if _game.reflecting() else "Konter"
@@ -580,6 +582,12 @@ func _trap_first() -> bool:
 
 
 func _combat_tip(right: Vector2) -> void:
+	if _game.warden.hp > 0:
+		var wait := _game.dash.cooldown
+		var prompt := "[Leertaste]   Spurt zum Zeiger"
+		if wait > 0:
+			prompt = ("Spurt in %.1f s" % (ceilf(wait * 10) / 10.0)).replace(".", ",")
+		_text(right + Vector2.UP * 54, prompt, 16, GOLD if wait > 0 else MINT)
 	if _trap_first():
 		var title := "Eisspur" if _run.hazard.line else "Dornenkreis"
 		var hint := "Locke Gegner ins Zeichen." if _run.warded else "Verlasse die Markierung!"

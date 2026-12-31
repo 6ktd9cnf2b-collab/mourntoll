@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Dash = preload("res://game/dash.gd")
 const Enemy = preload("res://game/enemy.gd")
 const Fighter = preload("res://game/fighter.gd")
 const Loot = preload("res://game/loot.gd")
@@ -18,6 +19,7 @@ var hero: Fighter
 var enemies: Array[Enemy] = []
 var hits: Array[int] = []
 var wrath := Wrath.new()
+var dash := Dash.new()
 var combo := 0
 var holding := false
 var _direction := Vector2.ZERO
@@ -56,6 +58,7 @@ func setup(kinds: Array, spawn: Vector2, formation: Array = []) -> void:
 	_next_attacker = 0
 	enemies.clear()
 	wrath = Wrath.new()
+	dash = Dash.new()
 	release()
 	combo = 0
 	hits.clear()
@@ -122,6 +125,7 @@ func move_to(goal: Vector2) -> bool:
 	hero.cancel_attack()
 	guarding = false
 	attacking = false
+	dash.stop()
 	route = path
 	release()
 	return true
@@ -162,8 +166,20 @@ func attack(index := -1) -> void:
 		hero.cancel_attack()
 		guarding = false
 		target_index = index
+	dash.stop()
 	route.clear()
 	attacking = true
+
+
+func dodge(target: Vector2) -> bool:
+	if finished() or not dash.begin(room, enemies, hero_pos, target, hero.pace):
+		return false
+	hero.cancel_attack()
+	guarding = false
+	attacking = false
+	route.clear()
+	release()
+	return true
 
 
 func parry() -> bool:
@@ -196,6 +212,7 @@ func advance(delta: float) -> void:
 	if hero.hp == 0:
 		return
 	wrath.advance(delta, enemies)
+	hero_pos = dash.advance(delta, hero_pos, enemies, room)
 	if guarding and warden.phase != Fighter.Phase.WINDUP:
 		guarding = false
 	if holding and not attacking and warden.hp > 0:

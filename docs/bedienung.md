@@ -24,6 +24,11 @@ Neben dem Kraftvorrat steht, warum du noch warten oder deine Position
 [Einsatz der Fähigkeit](../game/skills.gd). Die Zeile unter dem Lebensbalken
 beschreibt unabhängig davon den normalen Angriff.
 
+Solange noch Gegner leben, zeigt die Leiste rechts unten, wann du mit der
+**Leertaste** wieder [spurten](faehigkeiten.md#spurt) kannst. Ein Klick
+gibt deiner Figur sofort einen neuen Befehl und beendet den Spurt. Die
+Pause hält Bewegung und Abklingzeit an.
+
 Der [Layouttest](../tests/test_hud_layout.gd) prüft unter anderem die
 Reichweitengrenze, fehlende Kraft, den letzten Augenblick der Abklingzeit
 und das passende Zeitfenster für Bannschlag und Urteil. Die Anzeige darf

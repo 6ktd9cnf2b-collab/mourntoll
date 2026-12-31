@@ -688,8 +688,30 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
+func _dodge(cursor: Vector2) -> void:
+	if descent.dodge(_floor_point(cursor)):
+		bursts.add("grit", hero.position, Vector3.ZERO, 0.32)
+		sound.play(&"step", game.hero_pos)
+	elif game.dash.cooldown == 0.0:
+		$HUD.reject(cursor)
+
+
+func _floor_point(cursor: Vector2) -> Vector2:
+	var ray := camera.project_ray_origin(cursor)
+	var direction := camera.project_ray_normal(cursor)
+	var point: Vector3 = Plane(Vector3.UP).intersects_ray(ray, direction)
+	var floor_point := Vector2(point.x, point.z)
+	return floor_point if in_village() else $Crypt.pick_floor(floor_point, direction)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if _paused() or (descent and descent.finished()):
+		return
+	# Fokussierte Schaltflächen haben Vorrang bei der Leertaste.
+	if event is InputEventKey and event.keycode == KEY_SPACE and event.pressed and not event.echo:
+		if descent and not game.finished():
+			_dodge(get_viewport().get_mouse_position())
+			get_viewport().set_input_as_handled()
 		return
 	if not event is InputEventMouseButton or not event.pressed:
 		return
@@ -708,11 +730,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	var cursor: Vector2 = event.position
 	var index := _enemy_at(cursor)
 	var target: Variant = $HUD.target_at(cursor)
-	var ray := camera.project_ray_origin(cursor)
-	var direction := camera.project_ray_normal(cursor)
-	var point: Vector3 = Plane(Vector3.UP).intersects_ray(ray, direction)
-	var goal_point := Vector2(point.x, point.z)
 	if in_village():
+		var goal_point := _floor_point(cursor)
 		if target is Vector2:
 			goal_point = target
 		if not Village.walkable(goal_point):
@@ -728,7 +747,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif target is int:
 		if not descent.travel(target):
 			$HUD.notice("Besiege zuerst die Wache.")
-	elif not descent.move_to($Crypt.pick_floor(goal_point, direction)):
+	elif not descent.move_to(_floor_point(cursor)):
 		$HUD.reject(cursor)
 
 
@@ -917,6 +936,11 @@ func _pose(figure: Figure, actor: Fighter, point: Vector2, rival: Vector2, delta
 	var defending := figure == hero and game.guarding
 	var repositioning := figure != hero and actor.phase == Fighter.Phase.RECOVERY and distance > 0.00001
 	var travel := direction
+	if figure == hero:
+		hero.sprint = game.dash.drive if actor.hp > 0 else 0.0
+		if hero.sprint > 0.0 and distance > 0.001 and sound.levels.bright:
+			var wake := bursts.add("dash", previous, figure.position - previous, 0.17)
+			wake.tint = callings.TINT[journey.inventory.calling]
 	figure.follow_up = actor.follow_up
 	figure.bright = sound.levels.bright
 	figure.combo = game.combo if figure == hero and actor.phase != Fighter.Phase.IDLE else 0
@@ -932,7 +956,8 @@ func _pose(figure: Figure, actor: Fighter, point: Vector2, rival: Vector2, delta
 		figure.deflection = move_toward(figure.deflection, 0.0, delta * 10.0)
 	# Der Konterschritt gehört zur Schlagpose. Ein zusätzlicher Laufschritt
 	# würde den Sprung abbrechen und am Kontakt den Blick seitwärts reißen.
-	if figure == hero and actor.follow_up and actor.phase != Fighter.Phase.IDLE and game.route.is_empty():
+	if figure == hero and actor.follow_up and actor.phase != Fighter.Phase.IDLE \
+			and game.route.is_empty() and not game.dash.active():
 		distance = 0.0
 		direction = Vector3.ZERO
 	if preparing or defending:

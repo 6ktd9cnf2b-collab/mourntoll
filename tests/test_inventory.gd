@@ -225,3 +225,15 @@ func _test_ground_shapes(check: Callable) -> void:
 		check.call(form.has_node(item.slot) and form.has_node("Crown") == item.rare,
 			"Fund mit eigener Silhouette und Krone nur bei seltenen Funden · " + item.title)
 		form.free()
+
+	for id in ["", "book_ring"] + Loot.TEMPLATES.keys():
+		var item := Loot.make(id) if id else null
+		var drop := pouch.new(item)
+		var twin := pouch.new(item)
+		var model := drop.get_child(0) as MeshInstance3D
+		check.call(model != null and model.mesh is ArrayMesh
+			and model.mesh == twin.get_child(0).mesh
+			and absf(model.mesh.get_aabb().position.y) < 0.002,
+			"Geteiltes Blender-Modell auf Bodenhöhe für " + id)
+		drop.free()
+		twin.free()

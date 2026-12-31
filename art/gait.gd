@@ -318,7 +318,10 @@ func _bend(f, i: int, ankle: Vector3, hips: Vector3) -> void:
 	var toe := Basis(Vector3.RIGHT, -2.35 * (ankle.y - SOLE))
 	var support: Support = _supports[i]
 	if support.weight > 0.0:
-		toe = Basis(Vector3.UP, support.yaw * smoothstep(0.0, 1.0, support.weight)) * toe
+		# Wachen und Trolle sind quer breiter als längs. Die Sohle um
+		# die Weltachse drehen, damit ihre Spitze den Bodenpunkt behält.
+		var pivot := Basis(Vector3.UP, support.yaw * smoothstep(0.0, 1.0, support.weight))
+		toe = pivot.scaled_local(f.scale).scaled(f.scale.inverse()) * toe
 	if f._fall > 0.0:
 		upper = upper.slerp(Basis.IDENTITY, f._fall)
 		lower = lower.slerp(Basis.IDENTITY, f._fall)

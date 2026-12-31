@@ -393,6 +393,9 @@ func face(direction: Vector3, delta: float, speed: float) -> void:
 	# Auch nach einem sehr kurzen Schritt die Drehung zu Ende führen.
 	if not direction.is_zero_approx():
 		_remaining_turn = angle_difference(rotation.y, atan2(-direction.x, -direction.z))
+	elif _remaining_turn != 0.0:
+		# Beide Füße stehen nach zwei Nachstellschritten wieder fest.
+		speed = maxf(speed, PI / (2.0 * Gait.SETTLE))
 	if _remaining_turn != 0.0:
 		var turn := clampf(_remaining_turn, -speed * delta, speed * delta)
 		rotation.y += turn

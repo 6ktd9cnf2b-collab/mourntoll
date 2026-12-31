@@ -37,6 +37,8 @@ func run(check: Callable) -> void:
 			if depth + 1 < WAVES.size():
 				check.call(Pilgrim.visit(trip.run, Descent.DOWN), "Abstieg nach dem letzten Sieg")
 	_intermission(check)
+	_pour(check)
+	_attempts(check)
 	await _scene(check)
 
 
@@ -291,3 +293,110 @@ func _scene(check: Callable) -> void:
 	scene.sound.stop()
 	scene.queue_free()
 	await tree.process_frame
+
+
+func _vampire(trip: Journey) -> Descent:
+	var run := trip.run
+	run._wave = 3
+	run._setup_wave()
+	return run
+
+
+func _pour(check: Callable) -> void:
+	var trip := Journey.new(1873)
+	trip.choose_calling("sentinel")
+	trip.depart()
+	var run := trip.run
+	run.depth = 2
+	run.restore(Dungeon.ENTRY, [], true, 130)
+	var channel = run.get("channel")
+	check.call(channel != null, "Die Rinne ist schon vor dem Vampir sichtbar")
+	if not channel:
+		return
+	check.call(not run.pull_lever(), "Vor der Vampirwelle bleibt der Hebel gesperrt")
+	_vampire(trip)
+	var game := run.game
+	game.wrath.charge = 8
+	game.ring()
+	run.advance(0.5)
+	check.call(channel.ready and run.pull_lever(), "Glockenzorn verbraucht den Hebel nicht")
+	run.move_to(Dungeon.START)
+	run.advance(0.7)
+	check.call(channel.ready, "Ein anderer Laufbefehl bricht den Gang zum Hebel ab")
+	game.hero_pos = channel.LEVER
+	run.pull_lever()
+	run.advance(Pilgrim.STEP)
+	check.call(channel.warning and not run.pull_lever(), "Nur eine Auslösung pro Versuch")
+	var area: Rect2 = channel.AREA
+	var positions := [area.position, area.end, area.get_center(), area.end + Vector2.RIGHT * 0.01]
+	game.setup(["vampire"], Vector2.ZERO)
+	game.warden_pos = positions[0]
+	for point in positions.slice(1):
+		game._add_enemy("vampire", point)
+	game.hero_pos = area.get_center()
+	var full := game.warden.hp
+	channel.advance(1.649, game)
+	check.call(channel.warning and game.hero.hp == 130 and game.warden.hp == full, "1,65 Sekunden Vorwarnung")
+	channel.advance(2.0, game)
+	channel.advance(2.0, game)
+	check.call(not channel.warning and game.hero.hp == 121 and game.hits == [0, 1, 2]
+		and game.enemies.slice(0, 3).all(func(foe): return foe.fighter.hp == full - 19)
+		and game.enemies[3].fighter.hp == full and not run.pull_lever(),
+		"Auch im langen Schritt genau ein Treffer je Figur einschließlich beider Ränder")
+	# Die langsamste Klasse kann ohne Spurt aus der Mitte laufen.
+	run.restore(Dungeon.ENTRY, [], true, 130)
+	_vampire(trip)
+	game = run.game
+	channel = run.channel
+	game.hero_pos = channel.LEVER
+	run.pull_lever()
+	run.advance(Pilgrim.STEP)
+	game.hero_pos = area.get_center()
+	run.move_to(game.hero_pos + Vector2.RIGHT * (area.size.x * 0.5 + 0.5))
+	for i in 30:
+		run.advance(Pilgrim.STEP)
+	check.call(game.hero.pace == 0.9 and not channel.contains(game.hero_pos) and channel.warning,
+		"Die Eisenwacht verlässt den Streifen zu Fuß vor der Schmelze")
+
+
+func _attempts(check: Callable) -> void:
+	var trip := Journey.new(1873)
+	if not _second_entry(trip):
+		check.call(false, "Abstieg zum Salzstollen")
+		return
+	var run := trip.run
+	check.call(Pilgrim.fight(run) and Pilgrim.visit(run, Dungeon.HUB) and Pilgrim.visit(run, Dungeon.EXIT)
+		and Pilgrim.fight(run) and Pilgrim.visit(run, Descent.DOWN), "Abstieg in die Glutgießerei")
+	if not run.get("channel"):
+		return
+	var safe := Checkpoint.encode(trip)
+	_vampire(trip)
+	var game := run.game
+	game.hero_pos = run.channel.LEVER
+	run.pull_lever()
+	run.advance(Pilgrim.STEP)
+	game.reserve = 0
+	game.hero.hp = 9
+	game.warden.hp = 19
+	game.warden_pos = Vector2.ZERO
+	game.hero_pos = Vector2.RIGHT
+	game.warden.windup = 4.0
+	var gold := run.inventory.gold
+	run.advance(1.65)
+	check.call(run.finished() and game.warden.hp == 0 and run.inventory.gold == gold
+		and run.ground().is_empty(), "Gleichzeitiger Tod ist eine Niederlage ohne Prämie")
+	trip = Checkpoint.decode(safe)
+	run = _vampire(trip)
+	game = run.game
+	game.hero_pos = run.channel.LEVER
+	check.call(run.pull_lever(), "Der neue Versuch gibt den Hebel wieder frei")
+	run.advance(Pilgrim.STEP)
+	game.reserve = 0
+	game.warden_pos = game.hero_pos + Vector2.RIGHT
+	game.warden.hp = 1
+	run.cast()
+	check.call(not run.guarded() and not run.channel.warning and not run.pull_lever()
+		and trip.portal().is_empty(), "Ein Sieg während der Warnung kühlt die Rinne sofort ab")
+	var restored := Checkpoint.decode(Checkpoint.encode(trip))
+	check.call(restored != null and restored.portal().is_empty() and not restored.run.pull_lever()
+		and not restored.run.channel.warning, "Nach Torbesuch und Laden bleibt die Rinne kalt")

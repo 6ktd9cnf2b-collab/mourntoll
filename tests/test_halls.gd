@@ -29,6 +29,7 @@ func run(check: Callable) -> void:
 		_entrance(run.plan, depth, check)
 	_crossings(check)
 	_salt_approaches(check)
+	_foundry_paths(check)
 	await _camera(check)
 
 
@@ -225,3 +226,38 @@ func _scroll(scene: Node, button: MouseButton) -> void:
 	event.button_index = button
 	scene._unhandled_input(event)
 	scene._update_view(0.0)
+
+
+func _foundry_paths(check: Callable) -> void:
+	var seeds := range(128)
+	seeds.append(999793370)
+	for value in seeds:
+		var run := Descent.new(value)
+		run.depth = 2
+		run.restore(Dungeon.ENTRY, [], true, 100)
+		var room := run.game.room
+		var channel = run.get("channel")
+		check.call(channel != null, "Die große Glutgießerei hat eine Gussrinne")
+		if not channel:
+			return
+		if value == 999793370:
+			check.call(run.plan.fallback and run.plan.seed_value == 2828, "Ersatzplan in der Gießerei")
+		# Ein umlaufender trockener Weg von mehr als einem Figurendurchmesser
+		# erhält alle Verbindungen, auch wenn die Gussrinne gerade gefährlich ist.
+		var apron: Rect2 = channel.AREA.grow(1.0)
+		var clear := room.bounds.encloses(apron) and not room.obstacles().any(func(block):
+			return apron.intersects(block))
+		check.call(clear and not apron.has_point(Dungeon.START)
+			and not room.path(Dungeon.START, channel.LEVER).is_empty(),
+			"Gussrinne und Umweg sind frei, der Hebel ist erreichbar bei Seed %d" % value)
+		for index in run.connections():
+			var door := run.threshold(index)
+			check.call(not apron.has_point(door) and not room.path(channel.LEVER, door).is_empty(),
+				"Trockene Schwelle %d bei Seed %d" % [index, value])
+		run._wave = 2
+		run._setup_wave()
+		run.game.warden_pos = channel.LEVER if value % 2 else channel.AREA.get_center()
+		run.game.warden.take_damage(999)
+		var book: Vector2 = run.ground().values()[0]
+		check.call(not channel.AREA.grow(0.5).has_point(book) and book.distance_to(channel.LEVER) >= 1.0
+			and not room.path(Dungeon.START, book).is_empty(), "Frostbuch liegt frei bei Seed %d" % value)

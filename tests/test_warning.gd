@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Descent = preload("res://game/descent.gd")
 const WarningArea = preload("res://art/warning.gd")
 
 
@@ -35,3 +36,53 @@ func run(check: Callable) -> void:
 		"Beim Wechsel zum Nahkampf bleibt ein voller Kreis")
 	ring.free()
 	shot.free()
+	await _lever_scene(check)
+
+
+func _lever_scene(check: Callable) -> void:
+	var tree: SceneTree = Engine.get_main_loop()
+	var scene := preload("res://game/duel.tscn").instantiate()
+	scene.store.path = "user://test-pour-%d.json" % Time.get_ticks_usec()
+	scene.sound.levels.path = scene.store.path + ".audio"
+	tree.root.add_child(scene)
+	scene.set_physics_process(false)
+	scene.sound.muted = true
+	scene.journey.depart()
+	var run: Descent = scene.descent
+	run.depth = 2
+	run.restore(run.Dungeon.ENTRY, [], true, 100)
+	run._wave = 3
+	run._setup_wave()
+	scene._begin()
+	await tree.process_frame
+	await tree.process_frame
+	var hud := scene.get_node("HUD")
+	var channel = run.get("channel")
+	check.call(channel != null and hud._targets.has(channel), "Stumm ist der Zughebel beschriftet und anklickbar")
+	if channel and hud._targets.has(channel):
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = true
+		event.position = hud._targets[channel].get_center()
+		scene._unhandled_input(event)
+		check.call(not run.game.route.is_empty() and not channel.warning, "Der Klick wirkt erst in Reichweite")
+		for tick in 90:
+			scene._physics_process(1.0 / 60)
+			if channel.warning:
+				break
+		check.call(channel.warning and run.game.hero_pos.distance_to(channel.LEVER) <= channel.REACH
+			and scene.sluice.visible, "In Reichweite wird die markierte Gussrinne aktiviert")
+		scene._open_pause()
+		scene._physics_process(2.0)
+		check.call(channel.warning, "Pause hält die Vorwarnung an")
+		scene.pause_menu.close()
+		var vampire = run.game.enemies[0]
+		vampire.pos = run.game.hero_pos + Vector2.RIGHT
+		vampire.begin_attack(run.game.hero_pos, run.game.hero_pos, run.game.room)
+		scene._physics_process(0.2)
+		check.call(scene.threat.visible and scene.sluice.surface.get_shader_parameter("charge") > 0
+			and scene.sluice.surface.render_priority < scene.threat._material.render_priority,
+			"Blutkreis und Schraffur warnen gleichzeitig, der Kreis bleibt im Vordergrund")
+	scene.sound.stop()
+	scene.queue_free()
+	await tree.process_frame

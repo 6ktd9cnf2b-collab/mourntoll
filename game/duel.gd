@@ -70,6 +70,10 @@ var props := preload("res://art/breakables.gd").new()
 
 func _ready() -> void:
 	get_window().min_size = Vector2i(720, 480)
+	# Nur Figuren, Standring und Kamera folgen den Physikschritten.
+	# Die Umgebung animiert unter anderem Fähre und Mühlrad pro Bild.
+	hero.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_ON
+	halo.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_ON
 	hero.name = "Hero"
 	hero.footfall.connect(func(): sound.play(&"step", game.hero_pos))
 	warden.name = "Warden"
@@ -375,6 +379,7 @@ func _add_figures() -> void:
 		if foe.kind in ["stag", "owl"]:
 			foe.struck.connect(_guardian_impact)
 		var figure := Figure.new(true, foe.kind, game.horde)
+		figure.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_ON
 		if foe.emergence > 0.0:
 			bursts.add("breach", _world(foe.pos), Vector3.ZERO, 0.58)
 		figure.name = "Warden" if _figures.is_empty() else "Companion"
@@ -385,6 +390,7 @@ func _add_figures() -> void:
 		figure.visible = foe.fighter.hp > 0
 		if figure.visible and not figure.position.is_equal_approx(hero.position):
 			figure.look_at(hero.position)
+		figure.reset_physics_interpolation()
 
 
 func _end_run() -> void:
@@ -647,6 +653,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		var step := 0.125 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -0.125
 		_overview = clampf(_overview + step * event.factor, 0.0, 1.0)
 		_resize()
+		_position_camera(true)
+		$HUD.queue_redraw()
 		return
 	if event.button_index != MOUSE_BUTTON_LEFT:
 		return
@@ -765,6 +773,37 @@ func _physics_process(delta: float) -> void:
 	_update_view(delta)
 
 
+func _position_camera(cut: bool) -> Vector3:
+	var focus := Vector3.UP * 0.5
+	if descent and game.room.hall:
+		# Seitenschiffe bleiben erkundbar, ohne die Figuren auf Kartenmaßstab
+		# zu verkleinern. Am Rand blicken wir ein Stück zur Hallenmitte zurück.
+		var ground := Vector3(hero.position.x, 0, hero.position.z)
+		focus += (ground - (ground * (1.0 - _follow_weight)).limit_length(2.8)) * (1.0 - _overview)
+	elif descent:
+		focus += hero.position * _follow_weight
+		# In der vorderen Ecke Platz für Beutel oberhalb der Bedienleiste lassen.
+		var front := maxf(0.0, hero.position.x + hero.position.z - 10.0)
+		focus += Vector3(1, 0, 1) * front * 0.35
+	else:
+		var shift := Village.Paths.camera_offset(game.hero_pos)
+		focus += Vector3(shift.x, 0, shift.y)
+	var offset := VAULT_OFFSET if descent else CAMERA_OFFSET
+	if _shock > 0 and sound.levels.shake:
+		focus += Vector3(sin(125 * _shock), cos(86 * _shock), 0) * 0.11 * (_shock / 0.18) ** 2
+	camera.position = focus + offset * (1.0 + _overview)
+	camera.look_at(focus)
+	if cut:
+		# Bei einem Schnitt müssen Anzeige und Klickziele noch im selben
+		# Bild den neuen Ausschnitt verwenden. Die Kamera puffert sonst
+		# die alte Projektion bis zum nächsten gerenderten Bild.
+		camera.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_OFF
+	elif camera.physics_interpolation_mode == PHYSICS_INTERPOLATION_MODE_OFF:
+		camera.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_ON
+		camera.reset_physics_interpolation()
+	return offset
+
+
 func _update_view(delta: float) -> void:
 	props.advance(delta)
 	bursts.advance(delta)
@@ -793,25 +832,10 @@ func _update_view(delta: float) -> void:
 			pieces.advance(delta)
 	if descent and not descent.guarded():
 		_follow_weight = move_toward(_follow_weight, 0.28, delta * 0.6)
-	var focus := Vector3.UP * 0.5
-	if descent and game.room.hall:
-		# Seitenschiffe bleiben erkundbar, ohne die Figuren auf Kartenmaßstab
-		# zu verkleinern. Am Rand blicken wir ein Stück zur Hallenmitte zurück.
-		var ground := Vector3(hero.position.x, 0, hero.position.z)
-		focus += (ground - (ground * (1.0 - _follow_weight)).limit_length(2.8)) * (1.0 - _overview)
-	elif descent:
-		focus += hero.position * _follow_weight
-		# In der vorderen Ecke Platz für Beutel oberhalb der Bedienleiste lassen.
-		var front := maxf(0.0, hero.position.x + hero.position.z - 10.0)
-		focus += Vector3(1, 0, 1) * front * 0.35
-	else:
-		var shift := Village.Paths.camera_offset(game.hero_pos)
-		focus += Vector3(shift.x, 0, shift.y)
-	var offset := VAULT_OFFSET if descent else CAMERA_OFFSET
-	if _shock > 0 and sound.levels.shake:
-		focus += Vector3(sin(125 * _shock), cos(86 * _shock), 0) * 0.11 * (_shock / 0.18) ** 2
-	camera.position = focus + offset * (1.0 + _overview)
-	camera.look_at(focus)
+	if delta == 0.0:
+		hero.reset_physics_interpolation()
+		halo.reset_physics_interpolation()
+	var offset := _position_camera(delta == 0.0)
 	_update_marks()
 	var points: Array[Vector3] = [hero.position]
 	for figure in _figures:

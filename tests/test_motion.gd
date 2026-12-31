@@ -10,6 +10,8 @@ func run(check: Callable) -> void:
 	scene.sound.levels.path = scene.store.path + ".audio"
 	tree.root.add_child(scene)
 	scene._begin()
+	await tree.physics_frame
+	await tree.physics_frame
 	check.call(tree.is_physics_interpolation_enabled() and Engine.physics_ticks_per_second == 60,
 		"Zwischenbilder bei unverändertem 60-Hz-Kampftakt")
 	check.call(scene.hero.is_physics_interpolated_and_enabled()
@@ -24,6 +26,16 @@ func run(check: Callable) -> void:
 		else:
 			scene.journey.explore(region)
 		scene._start()
+		check.call(scene.camera.get_camera_transform().origin.is_equal_approx(scene.camera.global_position),
+			"Beim Eintritt ist der neue Kameraausschnitt sofort aktiv")
+		var scroll := InputEventMouseButton.new()
+		scroll.pressed = true
+		scroll.button_index = MOUSE_BUTTON_WHEEL_DOWN
+		var before := scene.camera.get_camera_transform().origin
+		scene._unhandled_input(scroll)
+		check.call(not scene.camera.get_camera_transform().origin.is_equal_approx(before)
+			and scene.camera.get_camera_transform().origin.is_equal_approx(scene.camera.global_position),
+			"Das Mausrad stellt Position und Ausschnitt gemeinsam um")
 		await tree.process_frame
 		check.call(scene.warden.is_physics_interpolated_and_enabled(),
 			"Neu eintreffende Wachen bewegen sich mit Zwischenbildern")

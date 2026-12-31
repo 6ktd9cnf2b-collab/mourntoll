@@ -14,6 +14,20 @@ Zum Wiederholen den Testlauf aus der [README](../README.md) verwenden.
 Die Ansichten wurden mit Godot 4.8 und Metal bei 1280 × 800 und
 960 × 540 verglichen. Der lokale Testläufer misst keine Zeilenabdeckung.
 
+## Bewegung auf schnellen Bildschirmen
+
+Figuren, Standring und Kamera verwenden in Godot Zwischenbilder. Bei
+einem Raumwechsel beginnt die Bewegung direkt am neuen Standort. Die
+Kämpfe laufen weiterhin mit 60 Physikschritten pro Sekunde. Das Mühlrad,
+die Fähren und die große Glocke werden mit jedem Bild animiert.
+
+Der [Szenentest](../tests/test_motion.gd) prüft den Takt und die Ankunft
+in allen drei Gebieten. Für die Sichtprüfung unter Metal ging der Pilger
+vom Mühlensteg zum Totengarten. In zwei Durchläufen bei 1280 × 800 und
+einer Obergrenze von 120 Bildern pro Sekunde dauerte der Weg jeweils
+rund sieben Sekunden. Vor der Änderung war die Position der Figur in
+422 von 844 Bildern identisch zum vorigen Bild, danach in einem von 844.
+
 ## Geprüfte Hürden
 
 | Beobachtung und Ursache | Änderung und Nachprüfung |

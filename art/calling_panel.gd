@@ -2,6 +2,7 @@ extends "res://art/dialog.gd"
 
 signal chosen(id: String)
 
+const Portrait = preload("res://art/portrait.gd")
 const Calling = preload("res://game/calling.gd")
 const Figure = preload("res://art/figure.gd")
 const Skills = preload("res://game/skills.gd")
@@ -128,29 +129,9 @@ func _center(label: String, x: float, y: float, height: int, color: Color,
 # Die drei Modelle werden nur beim ersten Öffnen gerendert. Keine weiteren
 # Kameras oder Lichtquellen arbeiten während des Abstiegs mit.
 func _portrait(id: String) -> SubViewport:
-	var viewport := SubViewport.new()
-	viewport.size = Vector2i(PORTRAIT * 2)
-	viewport.own_world_3d = true
-	viewport.transparent_bg = true
-	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
-	viewport.msaa_3d = Viewport.MSAA_2X
-	add_child(viewport)
 	var model := Figure.new(false)
-	viewport.add_child(model)
 	model.set_calling(id)
 	model.equip(Calling.PROFILES[id].weapon, "")
 	model.rotation.y = PI + {"pilgrim": 0.72, "sentinel": -0.52, "ranger": -0.06}[id]
 	model.pose(0.0, false, -1.0, -1.0, false)
-	var camera := Camera3D.new()
-	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 2.45
-	viewport.add_child(camera)
-	camera.position = Vector3(0, 1.77, 4)
-	camera.look_at(Vector3(0, 1.04, 0))
-	for back: bool in [true, false]:
-		var light := DirectionalLight3D.new()
-		light.light_color = TINT[id] if back else PAPER
-		light.light_energy = 4.0 if back else 2.5
-		light.rotation_degrees = Vector3(-28, 144 if back else -32, 0)
-		viewport.add_child(light)
-	return viewport
+	return Portrait.render(self, model, Vector2i(PORTRAIT * 2), TINT[id], 2.45, 1.04, 0.73)

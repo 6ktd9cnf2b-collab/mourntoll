@@ -23,6 +23,8 @@ PORTRAITS = {
     "Smith": ("b5785b", "372620", "644635", 67, 1.14, 1.05),
     "Merchant": ("c08c6b", "794632", "637058", 62, 0.88, 0.78),
     "Elder": ("ac7961", "a99b8d", "64716c", 63, 0.93, 1.17),
+    "Miller": ("b9795a", "bd8c53", "3e615b", 65, 1.02, 0.92),
+    "Sexton": ("956049", "423534", "91654f", 61, 0.96, 1.1),
 }
 
 
@@ -74,7 +76,7 @@ class _Head:
         skin, hair, iris, distance, self.jaw, self.nose = PORTRAITS[role]
         self.skin, self.hair, self.iris = map(_rgb, (skin, hair, iris))
         self.eye_x = distance * 0.5
-        self.merchant = role == "Merchant"
+        self.merchant = role in ("Merchant", "Miller")
         self.elder = role == "Elder"
 
     def section(self, y):
@@ -114,6 +116,15 @@ class _Head:
         grain = sin(100 * sin(lateral * 0.7 + y * 0.1) + y + lateral)
         shade += grain * (0.038 if self.elder else 0.021)
         tint = _blend(self.skin, (0.74, 0.30, 0.235), 0.24 * cheek + 0.31 * tip)
+        if self.role == "Miller":
+            # Sommersprossen und ein Streifen Mehl auf der rechten Wange.
+            shade -= max(0, grain) ** 9 * cheek * 0.38
+            flour = _bump(lateral + 49, 17) * _bump(y + 0.56 * lateral - 94, 6)
+            tint = _blend(tint, (1.0, 0.91, 0.74), (0.53 + 0.32 * grain) * flour)
+        if self.role == "Sexton":
+            scar = _bump(lateral - 44 + (y - 166) * 0.45, 2.4) * _bump(y - 174, 24)
+            depth -= 1.25 * scar
+            shade += 0.26 * scar
         if not self.merchant:
             stubble = _bump(y - 64 - x * 0.56, 20)
             tint = _blend(tint, _tone(self.hair, 0.77), 0.61 * stubble)
@@ -201,7 +212,7 @@ class _Head:
 
     def brow(self, side):
         color = _tone(self.hair, 0.58 if self.elder else 0.72)
-        peak = {"Merchant": 6, "Smith": -1, "Pilgrim": 3, "Elder": 2}[self.role]
+        peak = {"Merchant": 6, "Smith": -1, "Pilgrim": 3, "Elder": 2, "Miller": 1, "Sexton": 5}[self.role]
         for strand in range(3):
             points = []
             for i in range(9):
@@ -258,7 +269,7 @@ class _Head:
         _surface(self.mesh, rows, closed=True, flip=side < 0)
 
     def hairline(self, angle):
-        fringe = {"Elder": 257, "Merchant": 217, "Pilgrim": 203, "Smith": 213}[self.role]
+        fringe = {"Elder": 257, "Merchant": 217, "Pilgrim": 203, "Smith": 213, "Miller": 199, "Sexton": 229}[self.role]
         level, = _sample((
             (0, fringe), (0.32, fringe + 6), (0.74, 248 if self.elder else fringe - 5),
             (0.94, 186), (1.13, 177), (1.31, 105 if not self.merchant else 149), (1.42, 153), (1.59, 159),
@@ -355,7 +366,7 @@ class _Head:
 
     def beard(self):
         # Seitlich auslaufender Bart unter den Wangen, bis zur Kinnunterseite.
-        length = {"Elder": 69, "Smith": 46, "Pilgrim": 9}[self.role]
+        length = {"Elder": 69, "Smith": 46, "Pilgrim": 9, "Sexton": 89}[self.role]
         rows = []
         for i in range(16):
             row = []
@@ -381,6 +392,9 @@ class _Head:
                 if self.elder:
                     x *= 1 - 0.45 * t ** 3
                     y += 6 * cos(11 * u) * t ** 2
+                if self.role == "Sexton":
+                    x *= 1 - 0.29 * t ** 3
+                    y += 24 * _bump(u, 0.144) * t ** 3
                 d -= 4 * abs(u) ** 4
                 if i == 0 or j in (0, 56):
                     d -= 5
@@ -393,6 +407,9 @@ class _Head:
                 if self.elder:
                     shade += 0.11 * sin(8 * u)
                 tint = _tone(self.hair, shade)
+                if self.role == "Sexton":
+                    grey = _bump(u + 0.41, 0.13) + 0.65 * _bump(u - 0.39, 0.11)
+                    tint = _blend(tint, (0.69, 0.65, 0.62), grey * (0.63 + 0.18 * wave))
                 row.append((_point(x, y, d), tint))
             rows.append(row)
         _surface(self.mesh, rows[::-1], "hair")

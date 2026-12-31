@@ -62,9 +62,9 @@ func _ready() -> void:
 	_house(Vector2(-6.9, -3.2), PI / 2, IRON)
 	_house(Vector2(-3.2, -6.9), 0.0, IRON)
 	_well()
-	_person(SMITH, PI / 2, Color("8c4533"))
-	_person(MERCHANT, 0, Color("a93649"))
-	_person(RESIDENT, -0.8, Color("495873"))
+	_person(SMITH, PI / 2)
+	_person(MERCHANT, 0)
+	_person(RESIDENT, -0.8)
 	_finish(1.29)
 	for side in [-1, 1]:
 		var district := District.new()
@@ -384,7 +384,7 @@ func _bronze_dust() -> void:
 		_motes.add_child(dust)
 
 
-func _person(role: Vector2, angle: float, cloth: Color) -> void:
+func _person(role: Vector2, angle: float) -> void:
 	const Resident = preload("res://art/resident.gd")
 	_place(landmark(role), angle)
 	var kind := Resident.Role.ELDER
@@ -392,7 +392,7 @@ func _person(role: Vector2, angle: float, cloth: Color) -> void:
 		kind = Resident.Role.SMITH
 	elif role == MERCHANT:
 		kind = Resident.Role.MERCHANT
-	var person := Resident.new().model(kind, cloth)
+	var person := Resident.new().model(kind)
 	person.transform = _frame
 	if role == MERCHANT:
 		person.scale = Vector3.ONE * 0.95

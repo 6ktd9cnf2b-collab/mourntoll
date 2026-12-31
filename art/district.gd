@@ -40,8 +40,8 @@ func build(side: int) -> void:
 		_graves()
 	_border(side)
 	_quay(side)
-	var role := Resident.Role.MERCHANT if mill else Resident.Role.ELDER
-	var person := Resident.new().model(role, Color("537c69") if mill else Color("705057"))
+	var role := Resident.Role.MILLER if mill else Resident.Role.SEXTON
+	var person := Resident.new().model(role)
 	person.position = Vector3(17.4 * side, 0, -3.36)
 	person.rotation.y = -0.51 * side
 	add_child(person)

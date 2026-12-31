@@ -42,8 +42,8 @@ func _origin() -> Vector2:
 	return ((size - FRAME) * 0.5).round()
 
 
-func _window(title: String) -> void:
-	_draw_dialog(Rect2(_origin(), FRAME), title)
+func _window(title: String, title_x := 46) -> void:
+	_draw_dialog(Rect2(_origin(), FRAME), title, false, SHADE, title_x)
 	_text(634, 73, _coins(_pack.gold), 21, GOLD)
 	draw_line(Vector2(536, 142), Vector2(536, 625), EDGE)
 

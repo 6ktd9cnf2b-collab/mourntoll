@@ -4,6 +4,9 @@ signal new_game
 signal resume_game
 signal enter_grove
 
+const Portrait = preload("res://art/portrait.gd")
+
+var _portrait: SubViewport
 var _shade := GradientTexture2D.new()
 var _new: Button
 var _resume: Button
@@ -60,10 +63,13 @@ func talk(returned: bool, completed := false, invited := false, moth := false) -
 			"Du kannst den Nachtwald noch einmal durchqueren."]
 	elif invited:
 		lines.append("Hirsch und Uhu haben einen Pfad freigelegt. Folge meiner Laterne.")
+	_portrait = Portrait.resident(self, Portrait.Resident.Role.ELDER)
 	_speak("Odo  ·  Laternenwart", lines, invited)
 
 
 func visit(mill: bool, completed: bool, freed := false) -> void:
+	var role := Portrait.Resident.Role.MILLER if mill else Portrait.Resident.Role.SEXTON
+	_portrait = Portrait.resident(self, role)
 	if freed and mill:
 		_speak("Jara  ·  Müllerin", [
 			"„Der Moorhirsch kam bei Sonnenaufgang. Die Schelle an seinem Hals",
@@ -130,7 +136,7 @@ func _layout() -> void:
 	_new.position = p + Vector2(0, 137 if _resume.visible else 20)
 	if _story:
 		var offset := 334 if _invited else 161
-		_cancel.position = Vector2(size.x * 0.5 - offset, size.y - 113)
+		_cancel.position = Vector2(size.x * 0.5 + 92 - offset, size.y - 113)
 		_grove.position = _cancel.position + Vector2(346, 0)
 	elif _confirm:
 		_new.text = "Spielstand ersetzen"
@@ -162,11 +168,12 @@ func _draw() -> void:
 
 
 func _dialogue() -> void:
-	var box := Rect2(Vector2(size.x * 0.5 - 448, size.y - 334).round(), Vector2(896, 308))
-	_draw_dialog(box, _speaker, false, Color("03070b70"))
+	var box := Rect2(Vector2(size.x * 0.5 - 530, size.y - 334).round(), Vector2(1060, 308))
+	_draw_dialog(box, _speaker, false, Color("03070b70"), 230)
+	Portrait.draw(self, _portrait, Vector2(123, 154), 83.0)
 	for i in _lines.size():
 		var y := (131 if _lines.size() == 3 else 151) + 32 * i
-		_line(Vector2(46, y), _lines[i], 20, GOLD if i == 2 else PAPER)
+		_line(Vector2(230, y), _lines[i], 20, GOLD if i == 2 else PAPER)
 
 
 func _line(p: Vector2, text: String, height: int, color: Color, font: Font = ThemeDB.fallback_font) -> void:

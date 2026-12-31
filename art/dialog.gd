@@ -77,11 +77,12 @@ static func style_button(button: Button, overlay := false) -> void:
 		button.add_theme_stylebox_override(state, panel)
 
 
-func _draw_dialog(bounds: Rect2, heading: String, centered := false, dim := SHADE) -> void:
+func _draw_dialog(bounds: Rect2, heading: String, centered := false, dim := SHADE,
+		title_x := 46) -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), dim)
 	draw_set_transform(bounds.position)
 	frame(self, Rect2(Vector2.ZERO, bounds.size))
-	var x := 0 if centered else 46
+	var x := 0 if centered else title_x
 	var align := HORIZONTAL_ALIGNMENT_CENTER if centered else HORIZONTAL_ALIGNMENT_LEFT
 	draw_string(_serif, Vector2(x, 78), heading, align, bounds.size.x, 36, GOLD)
 	draw_line(Vector2(44, 104), Vector2(bounds.size.x - 44, 104), EDGE)

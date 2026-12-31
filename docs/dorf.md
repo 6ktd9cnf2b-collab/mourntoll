@@ -45,8 +45,17 @@ Die [Dorfansicht](../art/village.gd) und ihre [Bauteile](../art/village_parts.gd
 sind eigene GDScript-Modelle. Holz und Pflaster nutzen denselben
 [Materialatlas](raumteile.md#quellen-und-prüfung) wie das Gewölbe.
 Die fünf [Dorfbewohner](../art/resident.gd) tragen Schürze, Schultertuch
-oder Mantel. Die Spielfigur senkt die Klinge und hält lange Waffen aufrecht.
-Beim Abstieg wechselt sie in Kampfhaltung. Eine Einheit entspricht einem Meter.
+oder Mantel. Jara hält eine Garbe in den Händen. Bei Ivo hängen drei
+Schlüssel am Gürtel. Er stützt sich auf einen Spaten. Die Spielfigur
+senkt die Klinge und hält lange Waffen aufrecht. Beim Abstieg wechselt
+sie in Kampfhaltung. Eine Einheit entspricht einem Meter.
+
+Im Gespräch und beim Handel zeigen die [Porträts](../art/portrait.gd)
+dieselben Gesichter wie im Dorf. Jede Aufnahme entsteht beim ersten
+Öffnen und bleibt dann verfügbar. Die [Haube mit Zöpfen und die
+Filzkappe](../art/riverfolk.glb) gehören zu den [Gesichtern](../tools/faces.py)
+von Jara und Ivo. Der [Bewohnertest](../tests/test_resident.gd) prüft
+fünf verschiedene Modelle und die Wiederverwendung im Dialog.
 
 Die [Wege](../game/village_paths.gd) verbinden fünf konvexe Flächen.
 Ein Klick am anderen Ufer setzt automatisch die nötigen Zwischenziele
@@ -64,17 +73,19 @@ am Boot. Während die Schaufeln ins Gerinne eintauchen, spritzt
 Das [Modell des Schlehdorns](../art/blackthorn.glb) entsteht aus einem
 [eigenen Blender-Skript](../tools/blackthorn.py). Die Verzweigung folgt
 dem Wuchs eines windschiefen Baums mit freigespülten Wurzeln, Flechten
-und Baumpilzen. Um es mit Blender 5.3 neu zu erzeugen, im Projektordner
-ausführen und anschließend das Projekt in Godot importieren.
+und Baumpilzen. Um den Baum und die [beiden neuen Köpfe](../tools/riverfolk.py)
+mit Blender 5.3.1 neu zu erzeugen, im Projektordner ausführen und
+anschließend das Projekt in Godot importieren.
 
 ```sh
 blender --background --factory-startup --python-exit-code 1 --python tools/blackthorn.py
+blender --background --factory-startup --python-exit-code 1 --python tools/riverfolk.py
 ```
 
 Der [Vierteltest](../tests/test_districts.gd) prüft 289 Wege zwischen
 Zielen, Brücken und Ufern. Er prüft auch Kamerafahrt, Rückkehr, Wegweiser
 sowie die Fenster, Spiegelungen und die Bewegung von Rad und Gischt.
-Die beiden Ufer und ihre Übergänge wurden mit Godot 4.8
+Die beiden Ufer, die Übergänge und die Porträts wurden mit Godot 4.8
 und Metal bei 1280 × 800 und 960 × 540 geprüft.
 
 Der [Dorftest](../tests/test_village.gd) prüft die Wege zwischen den sechs

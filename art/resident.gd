@@ -1,6 +1,8 @@
 extends "res://art/sculpture.gd"
 
-enum Role { SMITH, MERCHANT, ELDER }
+enum Role { SMITH, MERCHANT, ELDER, MILLER, SEXTON }
+const CLOTHES := [Color("8c4533"), Color("a93649"), Color("495873"), Color("537c69"), Color("705057")]
+const FACES := ["SmithFace", "MerchantFace", "ElderFace", "MillerFace", "SextonFace"]
 const Wardrobe = preload("res://art/wardrobe.gd")
 const SKIN_TONE := Color("cb8862")
 const LINEN := Color("e1ceaa")
@@ -29,7 +31,9 @@ class Neck extends Node3D:
 		position.y = 1.48 + 0.004 * sin(time * 2.23 - 0.4)
 
 
-func model(role: Role, cloth: Color) -> MeshInstance3D:
+func model(role: Role, cloth := Color.TRANSPARENT) -> MeshInstance3D:
+	if cloth == Color.TRANSPARENT:
+		cloth = CLOTHES[role]
 	# Die Dorfbewohner stehen still. Körper, Kleidung und Werkzeug teilen
 	# je Rolle ein Netz, das beim nächsten Aufbau des Dorfs erhalten bleibt.
 	if not _fabric:
@@ -54,8 +58,7 @@ func model(role: Role, cloth: Color) -> MeshInstance3D:
 	neck.position = Vector3(0, 1.48, 0.027)
 	neck.rotation.y = PI
 	figure.add_child(neck)
-	var face: String = ["SmithFace", "MerchantFace", "ElderFace"][role]
-	neck.face = Wardrobe.attach(neck, face, _fabric)
+	neck.face = Wardrobe.attach(neck, FACES[role], _fabric)
 	if role == Role.ELDER:
 		var hat := MeshInstance3D.new()
 		hat.mesh = _hat()
@@ -90,7 +93,7 @@ func _body(role: Role, cloth: Color) -> void:
 	lathe(Vector3.ZERO, Vector3.UP, [Vector3(0.894, waist + 0.036, 0.161),
 		Vector3(0.988, waist + 0.024, 0.152)], LEATHER, HIDE)
 	oval(Vector3(0, 0.936, 0.161), Vector3(0.059, 0.044, 0.018), BRASS, TRIM)
-	if role != Role.ELDER:
+	if role not in [Role.ELDER, Role.SEXTON]:
 		# Die Schürze folgt dem Saum und lässt seitlich das Gewand sichtbar.
 		var apron := LEATHER if smith else LINEN
 		lathe(Vector3(0, 0, 0.14), Vector3.UP, [
@@ -117,7 +120,7 @@ func _arm(role: Role, side: int, width: float, cloth: Color) -> void:
 	var elbow := Vector3(side * (width + 0.072), 1.053, 0.045)
 	var hand := Vector3(side * 0.16, 0.931, 0.258)
 	var smith := role == Role.SMITH
-	if side == 1 and role == Role.ELDER:
+	if side == 1 and role in [Role.ELDER, Role.SEXTON]:
 		elbow.z = 0.126
 		hand = STAFF + Vector3.UP * 1.08
 	elif smith:
@@ -159,3 +162,35 @@ func _tools(role: Role) -> void:
 	elif role == Role.ELDER:
 		_bar(STAFF, STAFF + Vector3.UP * 1.33, 0.039, 0.029, LEATHER, HIDE)
 		_bar(STAFF + Vector3.UP * 1.236, STAFF + Vector3.UP * 1.296, 0.041, 0.041, BRASS, TRIM)
+	elif role == Role.SEXTON:
+		_spade()
+	elif role == Role.MILLER:
+		_sheaf()
+
+
+func _spade() -> void:
+	var steel := Color("778192")
+	var shaft := STAFF + Vector3.UP * 0.21
+	_bar(shaft, STAFF + Vector3.UP * 1.53, 0.031, 0.026, LEATHER, HIDE)
+	_bar(shaft, shaft + Vector3.UP * 0.19, 0.042, 0.035, steel, METAL)
+	_bar(STAFF + Vector3(-0.109, 1.53, 0), STAFF + Vector3(0.109, 1.53, 0), 0.032, 0.032, DARK, HIDE)
+	lathe(STAFF, Vector3.UP, [Vector3(0.0, 0.028, 0.009), Vector3(0.086, 0.113, 0.023),
+		Vector3(0.244, 0.126, 0.032), Vector3(0.258, 0.12, 0.034)], steel, METAL, 12)
+	for i in 3:
+		var head := Vector3(-0.181 + i * 0.056, 0.955, 0.136 + i * 0.028)
+		oval(head, Vector3(0.025, 0.034, 0.011), BRASS, TRIM)
+		_bar(head, head + Vector3.DOWN * 0.126, 0.011, 0.008, BRASS, TRIM)
+		_bar(head + Vector3.DOWN * 0.106, head + Vector3(0.03, -0.106, 0), 0.013, 0.013, BRASS, TRIM)
+
+
+func _sheaf() -> void:
+	# Die Ähren stehen fächerförmig zwischen den Händen.
+	var tie := Vector3(0, 0.976, 0.259)
+	for i in 11:
+		var spread := Vector3((i - 5) * 0.057, 0.34 + 0.039 * sin(i * 3.63), 0.062 * cos(i * 2.4))
+		_bar(tie - 0.51 * spread, tie + spread, 0.012, 0.006, Color("bd8141"), CLOTH)
+		for j in 6:
+			var side := 1 if j % 2 else -1
+			var grain := tie + spread * (0.78 + j * 0.058)
+			_bar(grain, grain + Vector3(0.021 * side, 0.036, 0), 0.013, 0.005, Color("ebc36c"), CLOTH)
+	_bar(tie - Vector3.UP * 0.039, tie + Vector3.UP * 0.012, 0.072, 0.066, LEATHER, HIDE)

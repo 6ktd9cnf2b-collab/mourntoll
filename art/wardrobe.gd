@@ -3,6 +3,7 @@ extends RefCounted
 const MODELS = preload("res://art/characters.glb")
 const BESTIARY = preload("res://art/bestiary.glb")
 const GUARDIANS = preload("res://art/guardians.glb")
+const RIVERFOLK = preload("res://art/riverfolk.glb")
 const NIGHT = preload("res://art/nightwood.glb")
 const ARMS = preload("res://art/skeleton_weapons.glb")
 const SETS := {"hero": "Pilgrim", "warden": "Warden", "boss": "Sovereign"}
@@ -23,7 +24,7 @@ var shoulders: Array[MeshInstance3D] = []
 # Gelenke und das Trefferlicht gehören jeweils zu einer einzelnen Figur.
 static func part_mesh(part: String) -> Mesh:
 	if _parts.is_empty():
-		for library: PackedScene in [MODELS, BESTIARY, ARMS, GUARDIANS, NIGHT]:
+		for library: PackedScene in [MODELS, BESTIARY, ARMS, GUARDIANS, NIGHT, RIVERFOLK]:
 			var models := library.instantiate()
 			for node: MeshInstance3D in models.get_children():
 				_parts[node.name] = node.mesh

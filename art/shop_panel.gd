@@ -1,9 +1,11 @@
 extends "res://art/item_window.gd"
 
+const Portrait = preload("res://art/portrait.gd")
 const Shop := preload("res://game/shop.gd")
 const NAMES := ["Schmied Raban", "Krämerin Enna"]
 const ROWS := 6
 
+var _portrait: SubViewport
 var _merchant: int
 var _shop: Shop
 var _selling := false
@@ -32,6 +34,8 @@ func _ready() -> void:
 func open(inventory: Inventory, merchant: int) -> void:
 	_pack = inventory
 	_merchant = merchant
+	var role := Portrait.Resident.Role.SMITH if merchant == Shop.SMITH else Portrait.Resident.Role.MERCHANT
+	_portrait = Portrait.resident(self, role)
 	_shop = Shop.new(merchant)
 	_present()
 	_browse(false)
@@ -119,7 +123,8 @@ func _commit() -> void:
 func _draw() -> void:
 	if not _pack:
 		return
-	_window(NAMES[_merchant])
+	_window(NAMES[_merchant], 133)
+	Portrait.draw(self, _portrait, Vector2(78, 61), 33.0)
 	var x := 282 if _selling else 48
 	draw_line(Vector2(x, 183), Vector2(x + 222, 183), MINT, 3)
 	if _items.is_empty():

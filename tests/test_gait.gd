@@ -34,6 +34,9 @@ func run(check: Callable) -> void:
 				_motion(figure, speed * DT, check)
 		else:
 			_transfer(figure, kind, check)
+		if kind in ["hero", "warden", "troll"]:
+			figure.equip("", "")
+			_turn(figure, speed * DT, check)
 		figure.free()
 
 
@@ -103,6 +106,37 @@ func _motion(f: Figure, distance: float, check: Callable) -> void:
 	check.call(lowest >= -0.001 and planted[0] and planted[1], label + " hält mit beiden Sohlen am Boden")
 	check.call(contacts.min() >= 30 and drift < 0.005, "%s hält den Standfuß fest (%.4f m)" % [label, drift])
 	_attack(f, label, previous, check)
+
+
+func _turn(f: Figure, distance: float, check: Callable) -> void:
+	var soles := [_sole(f._feet[0]), _sole(f._feet[1])]
+	for short_step in [false, true]:
+		f.reset()
+		f.position = Vector3.ZERO
+		f.rotation = Vector3.ZERO
+		var planted := [false, false]
+		var drift := 0.0
+		var contacts := 0
+		for tick in 60:
+			var moving: bool = not short_step or tick <= 33
+			var direction := Vector3.FORWARD if tick < 33 else Vector3.BACK
+			var before := [f._feet[0].global_transform, f._feet[1].global_transform]
+			f.position += direction * distance if moving else Vector3.ZERO
+			f.face(direction if moving else Vector3.ZERO, DT, 14.0)
+			f.pose(DT, moving, -1.0, -1.0, false, distance if moving else 0.0)
+			for i in 2:
+				var foot := f._feet[i].global_transform
+				var bottom := INF
+				for v: Vector3 in soles[i]:
+					bottom = minf(bottom, (foot * v).y)
+				if tick >= 33 and planted[i] and bottom <= 0.003:
+					contacts += 1
+					var toe := Vector3(0, -0.068, -0.258)
+					drift = maxf(drift, (before[i] * toe).distance_to(foot * toe))
+				planted[i] = bottom <= 0.003
+		check.call(contacts > 0 and drift < 0.005 and f.basis.z.normalized().dot(Vector3.FORWARD) > 0.999,
+			"%s setzt nach der Wende%s sicher auf (%.3f m)" % [
+				f.kind, " mit nur einem Schritt" if short_step else "", drift])
 
 
 func _attack(f: Figure, label: String, previous: Array, check: Callable) -> void:

@@ -11,7 +11,7 @@ const Shop = preload("res://game/shop.gd")
 func run(check: Callable) -> void:
 	_spells(check)
 	_save(check)
-	await _weapons(check)
+	await _item_views(check)
 	await _play(check)
 	await _grip_switch(check)
 
@@ -99,20 +99,24 @@ func _save(check: Callable) -> void:
 	check.call(not Checkpoint.decode(data), "Ein Bodenfund darf keine Taste belegen")
 
 
-func _weapons(check: Callable) -> void:
+func _item_views(check: Callable) -> void:
 	var tree: SceneTree = Engine.get_main_loop()
 	var panel := preload("res://art/inventory_panel.gd").new()
 	tree.root.add_child(panel)
 	var pack := Inventory.new()
-	for id: String in [""] + Loot.STRIKES.keys():
+	for id: String in [""] + Loot.TEMPLATES.keys():
 		var item := Loot.make(id)
+		if item and item.slot == Loot.CONSUMABLE and id not in ["tonic", "mana"]:
+			continue
 		if item:
 			pack.pickup(item)
 		panel.open(pack)
 		await tree.process_frame
 		await tree.process_frame
-		var view := panel.get_node_or_null("Weapon_" + id) as SubViewport
-		check.call(view and view.own_world_3d and view.transparent_bg and view.size.y >= 1024
+		var weapon := not item or item.slot == Loot.WEAPON
+		var path := ("Weapon_" if weapon else "Item_") + id
+		var view := panel.get_node_or_null(NodePath(path)) as SubViewport
+		check.call(view and view.own_world_3d and view.transparent_bg and view.size.y >= (1024 if weapon else 256)
 			and view.render_target_update_mode != SubViewport.UPDATE_ALWAYS,
 			"Einmalige hochauflösende 3D-Aufnahme im Raster für " + id)
 		if view:
@@ -125,10 +129,10 @@ func _weapons(check: Callable) -> void:
 					if not frame.has_point(camera.unproject_position(model.global_transform * vertex)):
 						fits = false
 						break
-			check.call(fits, "Spitze und Griff bleiben vollständig im Bild für " + id)
+			check.call(fits, "Das Modell bleibt vollständig im Bild für " + id)
 		if item:
 			panel.open(pack, item)
-			check.call(panel.get_node_or_null("Weapon_" + id) == view, "Detailansicht teilt die Aufnahme")
+			check.call(panel.get_node_or_null(NodePath(path)) == view, "Detailansicht teilt die Aufnahme")
 			pack.drop(item)
 	panel.free()
 

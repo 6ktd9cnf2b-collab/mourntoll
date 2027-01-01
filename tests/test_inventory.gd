@@ -221,6 +221,7 @@ func _click(button: Button, double_click := false) -> void:
 
 func _test_ground_shapes(check: Callable) -> void:
 	var pouch := preload("res://art/pouch.gd")
+	var shapes := {}
 	for item in [Loot.make("maul", "verdict"), Loot.make("plate"), Loot.make("tonic"), Loot.make("mana")]:
 		var form := pouch.new(item)
 		check.call(form.has_node(item.slot) and form.has_node("Crown") == item.rare,
@@ -232,6 +233,13 @@ func _test_ground_shapes(check: Callable) -> void:
 		var drop := pouch.new(item)
 		var twin := pouch.new(item)
 		var model := drop.get_child(0) as MeshInstance3D
+		if item and item.slot in [Loot.ARMOR, Loot.CONSUMABLE]:
+			check.call(not shapes.has(model.mesh), "Eigenes Bodenmodell für " + id)
+			shapes[model.mesh] = true
+			if item.slot == Loot.CONSUMABLE:
+				var size := model.mesh.get_aabb().size
+				check.call((size.x / size.y < 0.5) == (id in ["tonic", "mana"]),
+					"Nur kleine Portionen sind schmale Phiolen · " + id)
 		check.call(model != null and model.mesh is ArrayMesh
 			and model.mesh == twin.get_child(0).mesh
 			and absf((model.transform * model.mesh.get_aabb()).position.y) < 0.002,

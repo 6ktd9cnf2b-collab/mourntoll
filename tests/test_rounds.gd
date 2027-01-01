@@ -23,6 +23,7 @@ func run(check: Callable) -> void:
 	_contour(check, preload("res://art/vesture.glb"), "Buckler", 0.29, true)
 	for kind in ["Mana", "Healing"]:
 		_contour(check, preload("res://art/drops.glb"), kind, 0.261)
+		_contour(check, preload("res://art/drops.glb"), kind + "Small", 0.08)
 	_contour(check, preload("res://art/guard_gear.glb"), "Shield", 0.35, true, Vector2(0.08, -0.37), 1.42)
 	_contour(check, preload("res://art/mill.glb"), "Rotor", 1.6355, true)
 	_contour(check, preload("res://art/square.glb"), "BellSeal", 2.405)

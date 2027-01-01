@@ -40,30 +40,32 @@ def leather_bag():
     m.build("Purse")
 
 
-def flask(mana):
+def flask(mana, small):
     m = Module()
-    turned(
-        m,
-        [(0, 0.15), (0.03, 0.17), (0.082, 0.216), (0.142, 0.249), (0.19, 0.261),
-         (0.242, 0.263), (0.31, 0.246), (0.36, 0.222), (0.416, 0.161), (0.46, 0.10), (0.5, 0.09), (0.56, 0.09)],
-        "468fff" if mana else "dd3b3f",
-        "eye",
-    )
-    for y, r in [(0.02, 0.17), (0.45, 0.115), (0.533, 0.12)]:
-        turned(m, [(y - 0.012, r), (y, r + 0.015), (y + 0.023, r)], BRASS, "brass")
-    turned(m, [(0.54, 0.075), (0.63, 0.097), (0.65, 0.088)], "b37947", "leather")
+    if small:
+        profile = [(0, 0.061), (0.014, 0.076), (0.036, 0.08), (0.33, 0.08),
+                   (0.351, 0.075), (0.376, 0.051), (0.41, 0.051)]
+        bands = [(0.397, 0.07)]
+        neck, radius, height, depth, width = 0.406, 0.055, 0.176, 0.078, 0.144
+    else:
+        profile = [(0, 0.15), (0.03, 0.17), (0.082, 0.216), (0.142, 0.249), (0.19, 0.261),
+                   (0.242, 0.263), (0.31, 0.246), (0.36, 0.222), (0.416, 0.161),
+                   (0.46, 0.10), (0.5, 0.09), (0.56, 0.09)]
+        bands = [(0.02, 0.17), (0.45, 0.115), (0.533, 0.12)]
+        neck, radius, height, depth, width = 0.54, 0.082, 0.235, 0.256, 0.297
+    turned(m, profile, "347dff" if mana else "dc2330", "eye")
+    for y, r in bands:
+        turned(m, [(y - 0.012, r), (y, r + 0.015), (y + 0.023, r)], "bd853f", "brass")
+    turned(m, [(neck, radius), (neck + radius, radius * 1.2),
+               (neck + radius * 1.25, radius * 1.07)], "a16736", "leather")
+    seal = (0, height, depth)
     if mana:
-        m.box((0, 0.235, 0.259), (0.19, 0.19, 0.04), "fff192", "brass", Matrix.Rotation(pi / 4, 3, "Z"))
+        m.box(seal, (width * 0.65, width * 0.65, 0.035), BRASS, "brass", Matrix.Rotation(pi / 4, 3, "Z"))
     else:
         for i in range(2):
-            m.box(
-                (0, 0.235, 0.254 + 0.004 * i),
-                (0.297, 0.084, 0.049),
-                "fff192",
-                "brass",
-                Matrix.Rotation(pi / 2 * i, 3, "Z"),
-            )
-    m.build("Mana" if mana else "Healing")
+            m.box(seal, (width, width * 0.27, 0.035 + i * 0.004), BRASS, "brass",
+                  Matrix.Rotation(pi / 2 * i, 3, "Z"))
+    m.build(("Mana" if mana else "Healing") + ("Small" if small else ""))
 
 
 def armour():
@@ -121,10 +123,13 @@ def book():
     for s in (-1, 1):
         slope = Matrix.Rotation(0.23 * s, 3, "Z")
         for y, size, tint in [
-            (0.045, (0.44, 0.064, 0.616), "77347f"),
-            (0.129, (0.407, 0.112, 0.572), "ffedbc"),
+            (0.045, (0.44, 0.064, 0.616), "683329"),
+            (0.129, (0.407, 0.112, 0.572), "eac891"),
         ]:
             m.box(slope @ Vector((0.216 * s, y, 0)), size, tint, rotation=slope)
+        for z in (-0.272, 0.272):
+            m.box(slope @ Vector((0.405 * s, 0.055, z)), (0.078, 0.084, 0.086),
+                  "bf894c", "brass", slope)
         for j in range(5):
             m.box(
                 slope @ Vector((0.212 * s, 0.186, 0.087 * (j - 2))),
@@ -133,7 +138,7 @@ def book():
                 rotation=slope,
                 bevel=0,
             )
-    m.tube([(0, 0.083, -0.324), (0, 0.083, 0.324)], 0.083, "932d7c", "leather")
+    m.tube([(0, 0.083, -0.324), (0, 0.083, 0.324)], 0.083, "53291e", "leather")
     for z in [-0.288, 0.288]:
         m.tube([(0, 0.083, z - 0.018), (0, 0.083, z + 0.018)], 0.09, BRASS, "brass")
     m.vertices = [Matrix.Rotation(0.42, 3, "X") @ Vector(v) for v in m.vertices]
@@ -167,8 +172,9 @@ leather_bag()
 armour()
 for name in ["Blade", "Axe", "Hammer", "Spear"]:
     weapon(name)
-flask(False)
-flask(True)
+for small in (False, True):
+    flask(False, small)
+    flask(True, small)
 book()
 crown()
 export("drops")

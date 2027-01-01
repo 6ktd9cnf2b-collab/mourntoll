@@ -4,7 +4,7 @@ const Resident = preload("res://art/resident.gd")
 const Figure = preload("res://art/figure.gd")
 const Loot = preload("res://game/loot.gd")
 const Models = preload("res://art/models.gd")
-const DROPS = preload("res://art/drops.glb")
+const Pouch = preload("res://art/pouch.gd")
 const RIM := [Color("ff9454"), Color("8ed6ab"), Color("9abdef"), Color("9ee8bf"), Color("cdb8ff")]
 
 
@@ -64,10 +64,11 @@ static func _equipment(id: String, grip: String, weapon: bool) -> MeshInstance3D
 static func item(host: Control, id: String, grip: String, resolution: int) -> SubViewport:
 	var weapon := id.is_empty() or id in Loot.STRIKES
 	var model: MeshInstance3D
-	if id in ["tonic", "mana"]:
+	if id in Pouch.FLASKS:
 		model = MeshInstance3D.new()
-		model.mesh = Models.mesh(DROPS, "Mana" if id == "mana" else "Healing")
+		model.mesh = Models.mesh(Pouch.DROPS, Pouch.FLASKS[id])
 		model.material_override = Models.Sculpture.raiment()
+		model.set_instance_shader_parameter("battle_worn", true)
 	else:
 		model = _equipment(id, grip, weapon)
 	var bounds := Transform3D(model.basis, Vector3.ZERO) * Figure.Weapon.display_bounds(model)

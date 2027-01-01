@@ -6,6 +6,11 @@ uniform float backlight = 0.0;
 uniform float fill = 0.0;
 uniform float flash = 0.0;
 instance uniform float black_salt = 0.0;
+#ifdef GROUND_ITEM
+const bool battle_worn = true;
+#else
+instance uniform bool battle_worn = false;
+#endif
 uniform bool weathered = false;
 uniform bool foliage = false;
 uniform vec4 livery : source_color = vec4(0.0);
@@ -39,6 +44,22 @@ void fragment() {
 	float brushed = noise_at(local * vec3(1.7, 12.0, 1.7), weight);
 	float wear = (0.49 * grain + 0.37 * stain + 0.41 * metal * brushed)
 			* (1.0 - 0.78 * skin - eye);
+	float oxide = 0.0;
+	if (battle_worn) {
+		// In Vertiefungen sammelt sich Rost, an blanken Stellen bleiben Schleifspuren.
+		float pits = noise_at(local * 0.98, weight) + 0.55 * grain + 0.42 * stain;
+		oxide = metal * smoothstep(0.005, 0.18, pits);
+		float scuffs = smoothstep(0.16, 0.27, brushed - pits * 0.46);
+		vec3 rust = mix(vec3(0.094, 0.031, 0.014), vec3(0.43, 0.135, 0.039),
+				smoothstep(-0.15, 0.18, grain));
+		dye = mix(dye, rust, oxide);
+		dye += vec3(0.27, 0.24, 0.19) * scuffs * metal;
+		metal *= 1.0 - oxide * 0.91;
+		// Scheuerstellen auf Leder und Tuch. Glas, Edelsteine und Glut bleiben farbig.
+		float frayed = smoothstep(0.52, 0.76, UV.x);
+		dye = mix(dye * (1.0 - 0.25 * frayed), vec3(0.38, 0.24, 0.13), frayed * scuffs);
+		wear += grain * 0.64 + scuffs * 0.13;
+	}
 	if (weathered) {
 		// In den Furchen bleiben Rost und getrockneter Lehm haften.
 		float pits = noise_at(local * 1.17, weight) + 0.42 * grain;
@@ -59,7 +80,7 @@ void fragment() {
 	vec3 grime = mix(vec3(0.65, 0.59, 0.57), vec3(0.92, 0.95, 0.96), faded);
 	grime = mix(grime, vec3(0.91, 0.88, 0.86), skin + eye);
 	ALBEDO = dye * grime * max(0.3, 0.86 + wear - metal * 0.17);
-	ROUGHNESS = clamp(UV.x + metal * 0.03 - wear * 0.42, 0.24, 1.0);
+	ROUGHNESS = clamp(UV.x + metal * 0.03 + oxide * 0.45 - wear * 0.42, 0.24, 1.0);
 	METALLIC = metal;
 	SPECULAR = 0.21 + metal * 0.24 + 0.065 * eye;
 	// Warmes Streiflicht an Wangen und Ohren und kühle Kanten am Stahl.
@@ -81,7 +102,11 @@ void fragment() {
 	float blade = smoothstep(0.47, 0.69, dye.b);
 	float highlight = 1.0 - smoothstep(0.0, 0.19, abs(NORMAL.x - 0.29 + brushed * 0.4));
 	vec3 silver = vec3(0.44, 0.62, 0.88) * steel * (0.07 + 0.38 * sky + highlight * 0.61 + blade);
-	EMISSION += (gilding(dye, metal, sky, wear) + silver) * (1.0 - crust);
+	EMISSION += (gilding(dye, metal, sky, wear) + silver) * (1.0 - crust) * (battle_worn ? 0.52 : 1.0);
+#ifdef GROUND_ITEM
+	// Siegel und Seltenheitskrone bleiben auch im Schatten erkennbar.
+	EMISSION += dye * (0.43 + 0.19 * metal);
+#endif
 	EMISSION += (skin + cloth * smoothstep(0.35, 0.81, dye.g)) * dye * vec3(0.081, 0.12, 0.16) * sky;
 	EMISSION += fill * reflected * vec3(0.73, 0.86, 1.0);
 	if (foliage) {

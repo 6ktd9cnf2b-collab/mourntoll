@@ -242,7 +242,7 @@ func set_calling(id: String) -> void:
 	var livery := Color.TRANSPARENT
 	if id != Calling.PILGRIM:
 		livery = Color("99332b") if id == Calling.SENTINEL else Color("4c8c59")
-		crest = Armor.attach(self, _wardrobe.neck, id)
+		crest = Armor.attach(_wardrobe.neck, id, _material)
 		crest.visible = armor_id not in Armor.HELMETS
 	_material.set_shader_parameter("livery", livery)
 
@@ -269,6 +269,7 @@ func equip(weapon: String, armor: String, grip := "base") -> void:
 		_finisher = Stance.new(weapon, false, grip, true)
 		_fists[1].mesh = Models.mesh(BODIES, &"LeftGrip" if _stance.two_handed else &"LeftFist")
 		_weapon = Weapon.attach(self, weapon, grip)
+		_weapon.set_instance_shader_parameter("battle_worn", true)
 	if armor != armor_id:
 		if _worn:
 			_worn.free()
@@ -279,12 +280,10 @@ func equip(weapon: String, armor: String, grip := "base") -> void:
 			crest.visible = _hood.visible
 		_cloak.visible = armor not in Armor.CLOAKS
 		_wardrobe.dress(armor)
-		if armor in Armor.HELMETS:
-			_worn = Wardrobe.attach(_wardrobe.neck, Armor.HELMETS[armor], _material)
-		elif armor in Wardrobe.SUITS:
-			_worn = Wardrobe.attach(_chest, Wardrobe.SUITS[armor], _material)
-		elif armor != "":
-			_worn = Armor.attach(self, _chest, armor)
+		if armor != "":
+			var joint := _wardrobe.neck if armor in Armor.HELMETS else _chest
+			_worn = Armor.attach(joint, armor, _material)
+			_worn.set_instance_shader_parameter("battle_worn", true)
 	# Im offenen Inventar steht die Simulation still.
 	if new_weapon:
 		_armed_pose(0.0, -1.0, -1.0)

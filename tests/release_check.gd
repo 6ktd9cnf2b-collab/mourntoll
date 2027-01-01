@@ -118,8 +118,11 @@ func _equip() -> bool:
 func _won() -> bool:
 	var journey := duel.journey
 	var weapon = journey.inventory.equipped.get("weapon")
-	# Bei Seed 13 kommen zum Startgeld und den Siegen 28 Münzen aus Kisten und Fässern hinzu.
-	const EXPECTED_GOLD := 134 + 28
+	# Seed 13 mit gemischten Horden. Die Laufwege bestimmen, welche
+	# Kisten und Fässer aufbrechen. Die 134 festen Münzen bleiben gleich.
+	const EXPECTED_GOLD := 134 + 26
+	if journey.inventory.gold != EXPECTED_GOLD:
+		printerr("Gold nach dem Abstieg ", journey.inventory.gold, " erwartet ", EXPECTED_GOLD)
 	return journey.completed and journey.inventory.gold == EXPECTED_GOLD and journey.skills.xp == 500 \
 		and weapon != null and weapon.id == "maul" and weapon.damage == 13
 

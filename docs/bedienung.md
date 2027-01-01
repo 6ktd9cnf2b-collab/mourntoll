@@ -44,7 +44,8 @@ mit Godot 4.8 bestanden.
 Beim [Offline-Test](../tests/release_check.gd) traf ein Ausweichklick einen
 Fund und öffnete das Inventar. Die Testfigur prüft jetzt vor dem Ausweichen,
 ob der Mauszeiger auf einem Ziel liegt. Bei Seed 13 blieben nach Sieg,
-Neuladen und Heimkehr 500 EP und 162 Gold erhalten, davon 28 Gold aus
+Neuladen und Heimkehr mit den [gemischten Horden](gegner.md#das-bestiarium)
+500 EP und 160 Gold erhalten, davon 26 Gold aus
 Kisten und Fässern. Seed 42 erreichte im zweiten Profil den ersten Sieg.
 
 ## Erkunden

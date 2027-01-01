@@ -8,6 +8,7 @@ const Room = Encounter.Room
 
 
 func run(check: Callable) -> void:
+	_costumes(check)
 	_rope(check)
 	_hook(check)
 	_cover(check)
@@ -20,6 +21,8 @@ func run(check: Callable) -> void:
 	_play(check, 4)
 	_supports(check)
 	_play(check, 5)
+	_tiller(check)
+	_play(check, 6)
 
 
 func _room() -> Encounter:
@@ -96,6 +99,26 @@ func _cover(check: Callable) -> void:
 	game.hero_pos = Vector2(-2, 3)
 	game.advance(2.0)
 	check.call(game.hero.hp == game.hero.max_hp, "Gedrehter Zuber fängt Hornpfeil ab")
+	var direct := Combat.new(2, game)
+	game.setup(["skeleton_axe"], Vector2.ZERO, [Vector2(2, 0)])
+	direct.setup([0], false)
+	game.hero_pos = Vector2(2, 3)
+	game.advance(2.0)
+	check.call(direct.cover.is_finite() and direct.cover != combat.cover and game.hero.hp == game.hero.max_hp,
+		"Vor dem Seilzug deckt der Zuber die erste Schussbahn")
+	for floor_no in [4, 9, 11, 13, 14, 15, 16, 23]:
+		var kind := "mage" if floor_no == 11 else "skeleton_pike"
+		game.setup([kind], Vector2.ZERO, [Vector2(-2, 1)])
+		var walls := Combat.new(floor_no, game)
+		walls.setup([0], false)
+		game.hero_pos = Vector2(-2, 2.95)
+		game.hero.hp = game.hero.max_hp
+		var hp := game.hero.hp
+		game.advance(2.0)
+		check.call(walls.cover.is_finite() and game.hero.hp == hp, "Deckung auf Ebene %d" % floor_no)
+	const Waves = preload("res://game/shaft_waves.gd")
+	var first := Waves.new(20, 10).groups[0]
+	check.call(first.elites.count(5) == 2 and 4 in first.elites, "Klopfer flankiert beide Lastträger")
 
 
 func _play(check: Callable, level: int) -> void:
@@ -276,3 +299,41 @@ func _supports(check: Callable) -> void:
 	charge.advance(1.3)
 	check.call(charge.game.hero_pos != before and charge.game.room.walkable(charge.game.hero_pos),
 		"Lastträger schiebt die zweite Reihe auf begehbaren Boden")
+
+
+func _tiller(check: Callable) -> void:
+	var combat := _start(6)
+	var game := combat.game
+	combat.advance(0.1)
+	for link in 3:
+		var duel := combat.trial
+		check.call(duel.secured == link and duel.goal.x > duel.center.x, "Freie Lücke gegenüber Backbord")
+		for i in 3:
+			if duel.beat >= 3:
+				break
+			game.hero_pos = duel.goal
+			combat.advance(3.0)
+			if duel.beat == 2:
+				check.call(link == 2 and duel.lanes[0].start.x == duel.lanes[0].end.x,
+					"Gerader Stoß erst nach dem zweiten Glied")
+		game.hero_pos = duel.goal
+		combat.advance(3.0)
+	check.call(game.warden.hp == 0 and combat.trial.secured == 3, "Drittes Glied sichert den Kiel")
+	var guard := _start(6, false)
+	guard.game.advance(1.1)
+	var lane := guard.reprisals[0]
+	check.call(lane.end.x > 0.9 and lane.start.y > lane.end.y and not lane.contains(Vector2.ZERO),
+		"Dollenwache streicht nur über die äußere Planke zurück")
+
+
+func _costumes(check: Callable) -> void:
+	var view := Battle.new()
+	for i in Combat.TYPES.size():
+		var combat := _start(i + 1, false)
+		var figure := Figure.new(true, Combat.elite_kind(i + 1), true)
+		view.display(combat, [figure])
+		check.call(view.visible and figure.has_meta(&"shaft_dressed"), combat.name_of(0) + " trägt sein Zeichen")
+		figure.free()
+	view.display(null, [])
+	check.call(not view.visible, "Kein Kampfschmuck im Dorf")
+	view.free()

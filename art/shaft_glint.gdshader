@@ -85,6 +85,18 @@ void fragment() {
 		streak = (1.0 - smoothstep(0.048, 0.12, abs(abs(p.x) - 0.36))) * grainy * 0.14;
 	} else if (floor_no == 20) {
 		streak = (1.0 - smoothstep(-0.02, 0.012, handprint(p))) * (0.15 + grainy * 0.29);
+	} else if (floor_no == 21) {
+		// Unter dem Kiel spiegeln sich die Spanten im Wasser.
+		float rib = abs(fract(q.y * 3.0) - 0.5);
+		streak = float(abs(q.x) < 0.68) * (1.0 - smoothstep(0.06, 0.15, rib)) * ripple * 0.58;
+	} else if (floor_no == 22) {
+		float hole = length(vec2(fract(3.0 * q.x) - 0.5, q.y * 1.8));
+		streak = (1.0 - smoothstep(0.21, 0.32, hole)) * 0.51;
+	} else if (floor_no == 23) {
+		streak = pow(abs(cos(q.y * 9.42478)), 32.0) * 0.03;
+	} else if (floor_no == 24) {
+		float grate = abs(fract(p.x * 4.0) - 0.5);
+		streak = float(abs(p.x) < 0.52 && abs(p.y) < 0.47) * (1.0 - smoothstep(0.022, 0.089, grate)) * 0.47;
 	}
 	ALBEDO = tint * energy * streak * (0.25 + 0.58 * grainy);
 	ALPHA = 1.0 - smoothstep(0.66, 1.0, r);

@@ -72,8 +72,10 @@ func shortcut(floor_no: int, room: int) -> int:
 		return -1
 	if floor_no == 3 and room in HALLS and next_slot(floor_no, room) < 0:
 		return room - 2
-	if floor_no in [1, 5] and room == Book.side_room(floor_no) and side_used(floor_no):
-		return 0
+	if room == Book.side_room(floor_no) and side_used(floor_no):
+		match floor_no:
+			1, 5: return 0
+			22: return 4
 	return -1
 
 
@@ -175,6 +177,27 @@ func hammer_lift(slot: int) -> float:
 
 func hammer_ready(slot: int) -> bool:
 	return hammer_lift(slot) >= 0.98
+
+
+func seats(floor_no: int, room: int) -> Array[int]:
+	var result: Array[int] = []
+	var index := _index(floor_no, room)
+	if index >= 0:
+		for tool in _tasks[index].tools:
+			if tool[0] == "bench":
+				result.append_array(range(tool[2], tool[2] + 5))
+	return result
+
+
+func tied() -> int:
+	var count := 0
+	if level == 6:
+		for floor_no in [22, 23]:
+			for room in HALLS:
+				for tool in controls(floor_no, room):
+					if tool.kind == "bench" and tool.used:
+						count += 5
+	return count
 
 
 func waiting() -> float:

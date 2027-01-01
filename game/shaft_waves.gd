@@ -12,6 +12,7 @@ const GUESTS := [
 	[1], [], [], [],
 	[], [], [], [],
 	[], [], [], [4],
+	[], [], [5], [],
 ]
 const GUARDS := [
 	["skeleton_sword", "skeleton_pike"], ["skeleton_axe", "skeleton_sword"],
@@ -24,6 +25,8 @@ const GUARDS := [
 	["cantor", "gnome"], ["skeleton_axe", "cantor"],
 	["hound", "gnome"], ["stalker", "skeleton_sword"],
 	["archer", "hound"], ["skeleton_pike", "gnome"],
+	["lancer", "skeleton_sword"], ["skeleton_axe", "skeleton_pike"],
+	["skeleton_pike", "skeleton_sword"], ["archer", "skeleton_sword"],
 ]
 
 var groups: Array[Dictionary] = []
@@ -55,10 +58,24 @@ func _init(number: int, index: int) -> void:
 				type = guests[(rank + (assigned >> 1) - 1) % guests.size()]
 		elites.append(type)
 		kinds.append(Combat.elite_kind(type) if type else guards[(i + section) % guards.size()])
+	if number == 20 and index == 10:
+		_front(kinds, elites, [5, 4, 5])
 	for start in range(0, count, 6):
 		groups.append({"kinds": kinds.slice(start, start + 6), "elites": elites.slice(start, start + 6), "boss": false})
 	if boss:
 		groups.append({"kinds": [Combat.boss_kind(level)], "elites": [0], "boss": true})
+
+
+# Gemeinsame Angriffe brauchen dieselbe Welle. Die Plätze werden nur getauscht.
+func _front(kinds: Array[String], elites: Array[int], order: Array[int]) -> void:
+	for i in order.size():
+		var other := elites.find(order[i], i)
+		if other < 0:
+			continue
+		kinds[other] = kinds[i]
+		kinds[i] = Combat.elite_kind(order[i])
+		elites[other] = elites[i]
+		elites[i] = order[i]
 
 
 func mark(wave: int, room: Room, hero: Vector2) -> void:

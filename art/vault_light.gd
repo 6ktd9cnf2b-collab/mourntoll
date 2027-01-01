@@ -15,6 +15,7 @@ const GUIDE := [Color("e7daba"), Color("b8e4ed"), Color("b6cadb")]
 const MOONSTEEL := [Color("14202f"), Color("506f84"), Color("a2bdcd")]
 const BONE_ASH := [Color("1d1d1f"), Color("726e66"), Color("bfb8a9")]
 const VIOLET := [Color("1d172a"), Color("645d83"), Color("aaaecf")]
+const VERDIGRIS := [Color("10221d"), Color("526a58"), Color("a8b89f")]
 const SLATE := [Color("16202c"), Color("536d7e"), Color("a4bbc8")]
 const SALT := [Color("101e1f"), Color("4d6661"), Color("a6baaf")]
 const IRON := [Color("16191d"), Color("5f6362"), Color("b7b8b2")]
@@ -42,6 +43,7 @@ const MATERIALS := [
 	0, 1, 2, 2,
 	0, 0, 0, 0,
 	0, 0, 0, 0,
+	0, 0, 0, 0,
 ]
 const LOOKS := [
 	MOONSTEEL, MOONSTEEL, MOONSTEEL, MOONSTEEL,
@@ -49,6 +51,7 @@ const LOOKS := [
 	SLATE, SALT, IRON, IRON,
 	MOONSTEEL, MOONSTEEL, MOONSTEEL, MOONSTEEL,
 	VIOLET, VIOLET, VIOLET, VIOLET,
+	VERDIGRIS, VERDIGRIS, VERDIGRIS, VERDIGRIS,
 ]
 
 

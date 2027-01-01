@@ -99,6 +99,10 @@ static func _soft_light(parent: Node3D, parts: Architecture.Parts, key: StringNa
 	parts.colors.clear()
 
 
+func _block_material() -> ShaderMaterial:
+	return Ashlar.material(preload("res://art/village.gdshader"))
+
+
 func _finish(gain := 2.4) -> void:
 	if not _contacts.transforms.is_empty():
 		var floor_patch := PlaneMesh.new()
@@ -112,7 +116,7 @@ func _finish(gain := 2.4) -> void:
 			var parts: Architecture.Parts = _scattered[kit][key]
 			parts.build(self, Models.mesh(kit, key), finish).name = key
 	_scattered.clear()
-	var masonry := Ashlar.material(preload("res://art/village.gdshader"))
+	var masonry := _block_material()
 	var light := _luminous(gain)
 	for glowing in _posts:
 		var surface := _posts[glowing]

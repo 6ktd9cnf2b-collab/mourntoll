@@ -54,6 +54,17 @@ func display(combat: Combat, figures: Array) -> void:
 		if combat.cover.is_finite():
 			if combat.floor_no in [2, 7]:
 				_tub(combat.cover)
+			elif combat.floor_no in [4, 13, 14, 15, 16]:
+				_piece(_round, _point(combat.cover, 0.62), Vector3(1.37, 0.62, 1.37), IRON)
+				_piece(_round, _point(combat.cover, 1.24), Vector3(1.58, 0.11, 1.58), CHALK)
+			elif combat.floor_no == 9:
+				for i in 3:
+					_piece(_box, _point(combat.cover, 0.13 + i * 0.26), Vector3(1.88, 0.24, 0.56), WOOD)
+			elif combat.floor_no == 11:
+				_piece(_box, _point(combat.cover, 0.34), Vector3(1.86, 0.68, 0.65), IRON)
+			elif combat.floor_no == 23:
+				_piece(_box, _point(combat.cover, 0.42), Vector3(1.89, 0.43, 0.43), WOOD)
+				_label(combat.cover, "Querbalken", 0.91)
 			elif 5 in combat.roles.values():
 				var wedge := _piece(_box, _point(combat.cover, 0.22), Vector3(1.7, 0.47, 0.64), WOOD)
 				wedge.rotation.x = 0.36
@@ -76,6 +87,9 @@ func display(combat: Combat, figures: Array) -> void:
 				for t: float in [0.41, 0.59]:
 					var stripe := lane.start.lerp(lane.end, t)
 					_beam(_point(stripe, 0.11), _point(stripe + side * 0.95, 0.11), 0.11, LIGHT)
+			if combat.attacker_role() == 6:
+				_piece(_round, _point(lane.origin, 0.29), Vector3(0.31, 0.29, 0.31), CHALK)
+				_beam(_point(lane.origin, 0.48), _point(lane.start.lerp(lane.end, progress), 0.26), 0.14, WOOD)
 			if combat.attacker_role() != 3:
 				_tip(lane, progress)
 	for i in range(_count, _marks.size()):
@@ -117,6 +131,10 @@ func _dress(figure, combat: Combat, i: int) -> void:
 		for j in 5:
 			var fringe := Vector3((j - 2) * 0.12, -0.02, 0.36)
 			_badge(figure._chest, _box, fringe, Vector3(0.07, 0.24 + 0.16 * (j % 2), 0.04), ROPE)
+	elif combat.roles.get(foe, 0) == 6:
+		for wrist in figure.anatomy.hands:
+			var band := _badge(wrist, _ring, Vector3.ZERO, Vector3(0.09, 0.37, 0.09), IRON)
+			band.rotation.x = PI * 0.5
 
 
 func _ribs(lane: Combat.Lane, progress: float) -> void:
@@ -161,13 +179,14 @@ func _tip(lane: Combat.Lane, progress: float) -> void:
 
 func _boss(trial: Trial) -> void:
 	for lane in trial.lanes:
-		_warn(lane, 1.0 - trial.remaining / trial.duration)
+		_warn(lane, 1.0 - trial.remaining / trial.duration, trial.level == 6 and trial.beat == 3)
 	match trial.level:
 		1: _posts(trial)
 		2: _scales(trial)
 		3: _molds(trial)
 		4: _hammers(trial)
 		5: _arch(trial)
+		6: _tiller(trial)
 	if trial.goal.is_finite():
 		# Eine vollständige Doppellinie markiert den Tritt, Kerben die Gefahr.
 		_circle(trial.goal, Trial.REACH, LIGHT)
@@ -392,3 +411,21 @@ func _palm(point: Vector2, axis: Vector2) -> void:
 	for j in 5:
 		var root := point + side * ((j - 2) * 0.19)
 		_beam(_point(root, 0.114), _point(root + axis * (0.86 - 0.09 * absi(j - 2)), 0.114), 0.14, black)
+
+
+func _tiller(trial: Trial) -> void:
+	for side: int in [-1, 1]:
+		for end: int in [-1, 1]:
+			var p := trial.center + Vector2(side * 2.0, end * 1.8)
+			_piece(_box, _point(p, 0.41), Vector3(1.48, 0.21, 0.51), WOOD)
+			_piece(_box, _point(p, 0.18), Vector3(0.78, 0.36, 0.32), IRON)
+	for j in 3:
+		var link := trial.center + Vector2((j - 1) * 0.86, -2.58)
+		var loop := _piece(_ring, _point(link, 0.17), Vector3(0.61, 1.7, 0.32), CHALK if j < trial.secured else ROPE)
+		loop.rotation.x = PI * 0.32 if j % 2 else 0.0
+	if not trial.lanes.is_empty():
+		var lane := trial.lanes[0]
+		var swept := lane.start.lerp(lane.end, 1.0 - trial.remaining / trial.duration)
+		_beam(_point(trial.center, 1.19), _point(swept, 0.2), 0.17, WOOD)
+		_beam(_point(trial.center, 1.25), _point(trial.center + trial.axis * 1.68, 1.25), 0.14, CHALK)
+		_piece(_box, _point(swept, 0.19), Vector3(0.64, 0.15, 0.39), ROPE)

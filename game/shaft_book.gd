@@ -7,6 +7,7 @@ const TITLES := [
 	"Ilses Vogel",
 	"Der stille Sonntag",
 	"Die Straße der kleinen Leute",
+	"Vierzig Riemen",
 ]
 const CHAPTERS := [
 	{
@@ -54,6 +55,15 @@ const CHAPTERS := [
 			+ "Holz zum Schacht und bringen ein fremdes Brett zurück. In der Aussparung steckt ein Stück vom "
 			+ "Griff eines Ruders. Unter der Straße liegt der Rumpf eines Schiffs.",
 	},
+	{
+		"boss": "Der Steuermann",
+		"intro": "Aus dem Loch gegenüber kam der nächste Löffel. »Die haben beim Rudern gegessen«, sagte "
+			+ "Jara.\nVierzig Riemen drehen den Rumpf vor den Auslass. Führe eine Kette unter dem Kiel "
+			+ "hindurch und berge Jaras Tafel aus dem Gitter.",
+		"home": "Jara hängt die kleine Tafel tropfnass neben ihr Brett mit den Ufern. Auf der Rückseite kleben "
+			+ "vierzig schmale Wachsreste. Die Nummern entsprechen denen auf den Ruderbänken. Ivo holt das "
+			+ "Hafenbuch. An der Stelle, wo ein Name stehen müsste, steht ein Preis.",
+	},
 ]
 # Jeweils Name, Abschnitt A/B/C, Nebenraum, dessen Vorrat.
 const FLOORS := [
@@ -77,6 +87,10 @@ const FLOORS := [
 	["Das umgestürzte Lager", "Bettengang", "Deckenstapel", "Radgrube", 11, ""],
 	["Die hohle Straße", "Lehmrampe", "Bruchbogen", "Salzbrücke", 3, ""],
 	["Die beiden Hände", "Stempelwald", "Widerlager", "Niedriger Bogen", 11, ""],
+	["Der Kiel im Fels", "Frachtluke", "Kielgang", "Kettenschloss", 11, ""],
+	["Zwanzig an Backbord", "Vorderbank", "Riemengasse", "Heckbank", 7, ""],
+	["Zwanzig an Steuerbord", "Ruderpforte", "Löffelbord", "Spantenbogen", 3, ""],
+	["Das Ruderhaus", "Achterdeck", "Pinnenlager", "Auslassgitter", 3, ""],
 ]
 
 
@@ -163,6 +177,7 @@ static func tasks(floor_no: int) -> Array[Task]:
 		2: return _bird(floor_no)
 		3: return _sunday(floor_no)
 		4: return _road(floor_no)
+		5: return _ship(floor_no)
 	return []
 
 
@@ -372,5 +387,44 @@ static func _road(floor_no: int) -> Array[Task]:
 					"Drei Stempel sind vor Ort. Jetzt den Träger ablösen."),
 				Task.new("Letzten Karren ausfahren", [["cart", "Ausfahrt"]], "Der letzte Karren öffnet die Luke zum Kiel."),
 				_aside("hands", "Schnitzerei", "Zwei Hände. Die Handflächen zeigen nach oben."),
+			]
+	return []
+
+
+static func _ship(floor_no: int) -> Array[Task]:
+	match floor_no:
+		21:
+			return [
+				Task.new("Kette unter dem Kiel durchführen", [["chain", "Einfädeln"]], "Das Ende reicht bis zur ersten Bank."),
+				Task.new("Am trockenen Ende ziehen", [["wet", "Nass"], ["chain", "Trocken"]],
+					"Der Ring kommt durch die Öffnung.", [1], "Unter Wasser führt die Kette zurück."),
+				Task.new("Ring ins Kettenschloss legen", [["chain", "Einhängen"]], "Der Kiel ist umschlungen."),
+				_aside("spoon", "Löffel", "Das Hauszeichen im Löffel ist dasselbe wie an der Bank."),
+			]
+		22, 23:
+			var start := 1 if floor_no == 22 else 21
+			var knots := []
+			for knot in 4:
+				var first := start + 5 * knot
+				knots.append(["bench", "%d–%d" % [first, first + 4], first])
+			var result := "Zwanzig Dollen an Backbord." if floor_no == 22 else "Der überzählige Zug zieht das Schiff vor den Auslass."
+			var aside := _aside("basket", "Kalfaterkiste", "Außen an der Bank ist der Rückweg frei.")
+			if floor_no == 23:
+				aside = _aside("hands", "Handschuhe", "Am Bündchen zusammengenäht. Einer ist viel größer als der andere.")
+			return [
+				Task.new("Messleine bis zur fünften Dolle", [knots[0]], "Der erste Knoten hält."),
+				Task.new("Zwei weitere Knoten setzen", [knots[1], knots[2]], "Fünfzehn Plätze sind verbunden."),
+				Task.new("Vierten Knoten setzen, dann die Klampe belegen",
+					[knots[3], ["cleat", "Klampe"]], result),
+				aside,
+			]
+		24:
+			return [
+				Task.new("Kette zum Ruderhaus führen", [["chain", "Durchziehen"]], "Die Sicherung reicht bis zum Ruder."),
+				Task.new("Klampe an der Pinne sichern", [["cleat", "Befestigen"]], "Die Glieder liegen griffbereit."),
+				Task.new("Jaras kleine Tafel bergen, dann die Kerben übertragen",
+					[["plate", "Tafel"], ["wax", "Wachs"]], "Vierzig Kerben im Wachs. Die Riemen arbeiten noch.",
+					[0, 1], "Ohne Jaras Tafel fehlen die Kerben."),
+				_aside("drawing", "Schiffsroute", "Bis zum Kap segelten sie. Von dort ruderten sie bis zur Landspitze."),
 			]
 	return []

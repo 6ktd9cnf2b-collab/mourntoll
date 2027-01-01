@@ -106,3 +106,18 @@ waren fort, das Holz blieb. Beim Review verdeckte ein Stempel die Figur
 während des zweiten Stoßes. Der Stempel wird nun durchsichtig, wenn er
 die Sicht versperrt. Bei dicht beieinanderliegenden Markierungen gilt
 das nächstgelegene Klickziel. Die Probe erfasst auch Hahn und Pfeiler.
+
+### 06 · Vierzig Riemen · #124
+
+Ebenen 21–24, Grünspan, 79 bis 76 % Streulicht. Die Messleine verbindet
+je fünf nummerierte Plätze. Ein Zähler zeigt am Ende vierzig an. Nach
+zwei gesicherten Kettengliedern kündigt die gerade Pinne den Stoß an.
+
+Die sechs Durchläufe enthielten je 450 Gegner. Alle vierzig Plätze wurden
+einzeln nachgezählt und nach dem Laden erneut geprüft. Bei der Heimkehr
+hängt die kleine Tafel neben dem Brett, getrennt von den vier Namen.
+Die Spielprobe prüft jetzt bei 60 Schritten pro Sekunde zusätzlich die
+Parade, das reguläre Raumgold und das Ausbleiben des Glockenschlags.
+Im Review fehlte auf dem direkten Weg ein Teil der Deckung. Die erste
+Schussbahn hat nun schon vor dem Seilzug einen Zuber. Der Querbalken
+im Wrack bremst den Lastträger.

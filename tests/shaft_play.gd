@@ -4,7 +4,7 @@ const Journey = preload("res://game/journey.gd")
 const Descent = Journey.Descent
 const Checkpoint = preload("res://game/checkpoint.gd")
 const Book = Descent.ShaftBook
-const STEP := 0.075
+const STEP := 1.0 / 60.0
 
 var trip: Journey
 var run: Descent:
@@ -55,6 +55,7 @@ func _reload() -> bool:
 
 
 func _chapter(level: int, fallback: bool) -> bool:
+	var purse := trip.inventory.gold
 	if not trip.enter_shaft(fallback):
 		return false
 	for depth in 4:
@@ -81,6 +82,9 @@ func _chapter(level: int, fallback: bool) -> bool:
 			return false
 		if depth < 3 and not _walk(Descent.DOWN):
 			return false
+	if level == 6 and run.shaft_story.tied() != 40:
+		failure = "Unvollständige Messleine nach dem Laden"
+		return false
 	if trip.portal() or not _reload() or trip.shaft_cleared != level - 1 or trip.portal():
 		failure = "Torbesuch"
 		return false
@@ -88,6 +92,9 @@ func _chapter(level: int, fallback: bool) -> bool:
 		return false
 	trip.return_home()
 	var gold := trip.inventory.gold
+	if gold != purse + 24 * Descent.ROOM_GOLD or not trip.completed:
+		failure = "Reguläres Raumgold und ursprüngliche Namenstafel erwartet"
+		return false
 	trip.return_home()
 	return not run and trip.shaft_cleared == level and trip.inventory.gold == gold and _reload()
 
@@ -107,7 +114,7 @@ func _operate() -> bool:
 		if not run.use_device(slot):
 			failure = "Gerät %d" % slot
 			return false
-		for i in 200:
+		for i in 900:
 			run.advance(STEP)
 			if run.game.route.is_empty():
 				break
@@ -120,7 +127,7 @@ func _operate() -> bool:
 func _walk(target: int) -> bool:
 	var before := run.game
 	if run.travel(target):
-		for step in 300:
+		for step in 1350:
 			run.advance(STEP)
 			if run.returned or run.game != before:
 				return true
@@ -133,11 +140,14 @@ func _fight() -> bool:
 	var wave := -1
 	var goal := Vector2.INF
 	var game := run.game
-	for step in 3600:
+	for step in 16200:
 		if not run.guarded():
 			return true
 		if run.finished():
 			break
+		if game.toll:
+			failure = "Glockenschlag im Schacht"
+			return false
 		if wave != run._wave:
 			guards += game.enemies.size()
 			wave = run._wave
@@ -147,8 +157,19 @@ func _fight() -> bool:
 			game.release()
 			run.move_to(next)
 		elif not next.is_finite() and game.warden.hp > 0 and not game.attacking:
-			run.attack()
+			var nearest := INF
+			var winner := -1
+			for i in game.enemies.size():
+				var foe := game.enemies[i]
+				var dist := game.hero_pos.distance_to(foe.pos)
+				if foe.fighter.hp > 0 and dist < nearest:
+					winner = i
+					nearest = dist
+			run.attack(winner)
 			game.hold(game.warden_pos - game.hero_pos)
+		var incoming := game.parry_target()
+		if incoming >= 0 and game.enemies[incoming].parry_open(0.16):
+			run.parry()
 		goal = next
 		run.advance(STEP)
 	failure = "Welle %d, Leben %d, Ziel %s" % [wave, game.hero.hp, goal]

@@ -208,7 +208,14 @@ func begin_attack(target: Vector2, goal: Vector2, room: Room) -> void:
 
 
 func threatens(point: Vector2, room: Room) -> bool:
-	return fighter.phase == Fighter.Phase.WINDUP and contains(point) and room.clear(pos, point)
+	return fighter.phase == Fighter.Phase.WINDUP and contains(point) and room.clear(pos, point) and not sheltered(point)
+
+
+func sheltered(point: Vector2) -> bool:
+	if not cover.is_finite() or pos == point:
+		return false
+	var nearest := Geometry2D.get_closest_point_to_segment(cover, pos, point)
+	return nearest.distance_to(cover) < 0.95
 
 
 func parryable() -> bool:

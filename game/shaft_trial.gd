@@ -85,6 +85,7 @@ func advance(delta: float) -> void:
 			_cast()
 		4: _hammer()
 		5: _shadow()
+		6: _sweep()
 
 
 func _hook() -> void:
@@ -115,6 +116,7 @@ func _resolve(clear: bool, at_goal: bool) -> void:
 			else:
 				_wait(0.8, "Stimme folgt · Versuche denselben Keil noch einmal.")
 		5: _raise_support(clear, at_goal)
+		6: _link(clear and at_goal)
 
 
 func _resolve_hook(clear: bool, at_goal: bool) -> void:
@@ -253,3 +255,45 @@ func _raise_support(clear: bool, at_goal: bool) -> void:
 		if secured < 3:
 			beat = 0
 			_shadow()
+
+
+func _sweep() -> void:
+	var point := center
+	var text := ""
+	match beat:
+		0, 1:
+			axis = Vector2.LEFT if beat == 0 else Vector2.RIGHT
+			var turn := center + axis * 1.65
+			lanes = [Lane.new(turn + Vector2.UP * 2.4, turn + Vector2.DOWN * 2.4, 1.07, center)]
+			point -= axis * 1.95
+			text = "Backbord · In die freie Banklücke!" if beat == 0 else "Steuerbord · Wechsle die Seite!"
+		2:
+			axis = Vector2.DOWN
+			lanes = [Lane.new(center - axis * 3.0, center + axis * 3.0, 0.71, center)]
+			point += Vector2.RIGHT * 1.95
+			text = "Pinne gerade · Die Mitte frei lassen!"
+		3:
+			axis = Vector2.UP
+			var back := center + Vector2.DOWN * 1.45
+			lanes = [Lane.new(back + Vector2.RIGHT * 2.4, back + Vector2.LEFT * 2.4, 0.72, center)]
+			point += Vector2((secured - 1) * 0.86, -2.58)
+			text = "Rücklauf · Glied %d von 3 einhängen!" % (secured + 1)
+	_prompt(point, text, 2.3)
+
+
+func _link(success: bool) -> void:
+	if not success:
+		_wait(0.7, "Bank verpasst · Gesicherte Glieder halten.")
+		return
+	if beat == 3:
+		secured += 1
+		game.warden.health_floor -= 40
+		game.warden.take_damage(40)
+		if secured == 3:
+			return
+		beat = 0
+	else:
+		beat += 1
+		if beat == 2 and secured < 2:
+			beat = 3
+	_sweep()

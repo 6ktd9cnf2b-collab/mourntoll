@@ -10,6 +10,7 @@ const TYPES := [
 	["gnome", "Formknecht", "boss", "Former"],
 	["lancer", "Klopfer", "cantor", "Feldkantor"],
 	["troll", "Lastträger", "troll", "Armabdruck"],
+	["skeleton_pike", "Dollenwache", "boss", "Steuermann"],
 ]
 
 var game: Encounter
@@ -53,10 +54,14 @@ func setup(elite_types: Array, boss: bool) -> void:
 	cover = Vector2.INF
 	if not boss and (side_used and floor_no in [2, 7, 10] or floor_no in [5, 6, 8] or 5 in elite_types):
 		cover = Vector2(-2, 2)
+	elif not boss and floor_no == 2:
+		cover = Vector2(2, 2)
+	elif not boss and floor_no in [4, 9, 11, 13, 14, 15, 16, 23]:
+		cover = Vector2(-2, 2)
 	for i in game.enemies.size():
 		var foe := game.enemies[i]
 		var role: int = elite_types[i] if i < elite_types.size() else 0
-		if foe.kind in Enemy.BOWS:
+		if foe.line or foe.kind in ["mage", "cantor"]:
 			foe.cover = cover
 		if floor_no == 15 and foe.kind == "gnome" and not game.chant_target():
 			for singer in game.enemies:
@@ -78,6 +83,8 @@ func setup(elite_types: Array, boss: bool) -> void:
 		if role == 4:
 			foe.wall_wave = true
 			foe.radius = 0.6
+		if role == 6:
+			foe.radius = 0.72
 		foe.struck.connect(_counter)
 
 
@@ -105,6 +112,9 @@ func _counter(foe: Enemy) -> void:
 				foe.fighter.interrupt()
 				return
 			reprisals.append(lane)
+		6:
+			var side := foe.center.direction_to(foe.end).orthogonal() * 1.24
+			reprisals.append(Lane.new(foe.end + side, foe.center + side, 0.54, foe.center))
 	remaining = reprisals[0].duration
 	game.extra_attack = true
 
@@ -167,6 +177,7 @@ func hint() -> String:
 		3: return "Abdruck · Bleib draußen, bis die Rippen schließen."
 		4: return "Zweite Welle · Hinter den Pfeiler!" if reprisals.size() == 2 else "Rücklauf · Seitlich bleiben!"
 		5: return "Ansturm · Weiche gegen die Querstriche aus."
+		6: return "Ruder kehrt außen zurück · Bleib am Drehzapfen."
 	return "Tau straff · Bleib neben der gekerbten Bahn." if game.extra_attack else ""
 
 

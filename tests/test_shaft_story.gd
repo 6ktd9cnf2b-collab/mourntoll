@@ -9,6 +9,7 @@ func run(check: Callable) -> void:
 	for level in range(1, Book.TITLES.size() + 1):
 		_route(level, check)
 	_thresholds(check)
+	_ship(check)
 	_road(check)
 	_hammers(check)
 	_bird(check)
@@ -195,3 +196,22 @@ func _road(check: Callable) -> void:
 	props.build(plain, 20, 6)
 	check.call(props.has_node("Family"), "Familien warten erst hinter freier Tür")
 	props.free()
+
+
+func _ship(check: Callable) -> void:
+	var places: Array[int] = []
+	var story := Story.new(6)
+	for floor_no in [22, 23]:
+		for room in Story.HALLS:
+			places.append_array(story.seats(floor_no, room))
+			for slot in story.controls(floor_no, room).size():
+				story.use(floor_no, room, slot)
+		check.call(story.tied() == (floor_no - 21) * 20, "Zwanzig Dollen pro Bordseite")
+	check.call(places == range(1, 41), "Jede Banknummer kommt genau einmal vor")
+	story.use(24, 10, 1)
+	check.call(story.next_slot(24, 10) == 0, "Ohne Tafel kein Wachsabdruck")
+	story.use(24, 10, 0)
+	story.use(24, 10, 1)
+	var loaded := Story.new(6)
+	check.call(loaded.restore(story.save()) and loaded.tied() == 40 and loaded.next_slot(24, 10) < 0,
+		"Vierzig Wachsabdrücke bleiben gesichert")

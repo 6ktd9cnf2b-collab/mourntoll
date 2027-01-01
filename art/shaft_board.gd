@@ -28,6 +28,8 @@ func build(cleared: int) -> void:
 		_bowl()
 	if cleared >= 5:
 		_nested_bowls()
+	if cleared >= 6:
+		_quay_tablet()
 
 
 # Die Ufer liegen im Koordinatensystem der Viertel. Alle Erinnerungen
@@ -91,3 +93,15 @@ func _nested_bowls() -> void:
 	bowls._post(Vector3.UP * 0.425, 0.34, 0.34, 0.01, OAK.darkened(0.35), 16)
 	bowls._contact(Vector3.ZERO, 1.24, 0.83)
 	bowls._finish()
+
+
+func _quay_tablet() -> void:
+	# Unter den Hauszeichen hängt die kleine Tafel vom Kai.
+	var tablet := _district("QuayTablet", Vector3(3.18, 0.79, -3.69))
+	tablet._box(Vector3.ZERO, Vector3(1.47, 0.55, 0.086), OAK)
+	tablet._box(Vector3.BACK * 0.052, Vector3(1.4, 0.49, 0.034), Color("432e38"))
+	for row in 4:
+		for i in 10:
+			var at := Vector3((i - 4.5) * 0.126, (row - 1.5) * 0.115, 0.09)
+			tablet._box(at, Vector3(0.033, 0.081, 0.022), BONE, Basis.IDENTITY, true)
+	tablet._finish(1.05)

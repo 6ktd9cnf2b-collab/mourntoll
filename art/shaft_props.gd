@@ -20,6 +20,7 @@ var _hammers: Array[Node3D] = []
 var _rings: Array[Node3D] = []
 var _story: Story
 var _carts: Array[Node3D] = []
+var _oars: Array[Node3D] = []
 
 
 func build(story: Story, floor_no: int, room: int) -> void:
@@ -31,6 +32,7 @@ func build(story: Story, floor_no: int, room: int) -> void:
 	_story = story
 	_time = 0.0
 	_carts.clear()
+	_oars.clear()
 	_hammers.clear()
 	_rings.clear()
 	var tools := story.controls(floor_no, room)
@@ -43,6 +45,11 @@ func build(story: Story, floor_no: int, room: int) -> void:
 		if tool.active:
 			_notches(1, Vector3(0, 0.04, 0.88), 0.55)
 		match tool.kind:
+			"chain", "wet": _chain(tool.kind == "wet", tool.used)
+			"spoon": _spoon()
+			"bench": _bench(story.seats(floor_no, room)[i * 5], tool.used)
+			"cleat": _cleat(tool.used)
+			"plate", "wax": _plate(tool.kind == "plate" or tool.used)
 			"ramp": _ramp(tool.used)
 			"cart", "blanket", "trial": _cart(tool.kind, tool.used)
 			"track", "gap": _track(tool.kind == "track", tool.used)
@@ -82,6 +89,8 @@ func build(story: Story, floor_no: int, room: int) -> void:
 
 func advance(delta: float) -> void:
 	_time += delta
+	for oar in _oars:
+		oar.rotation.x = 0.24 * sin(_time * 2.8)
 	for cart in _carts:
 		var start: Vector3 = cart.get_meta("start")
 		cart.position = start + cart.basis.z * (1.45 * smoothstep(0.0, 1.15, _time) - 1.45)
@@ -98,6 +107,15 @@ func advance(delta: float) -> void:
 	if _ripples:
 		_ripples.position.x = sin(_time * 3.1) * 0.035
 		_ripples.position.z = sin(_time * 2.7) * 0.07
+
+
+# Außerhalb des Lampenkegels muss das Werkstück hinter dem hellen
+# Griff zu erkennen sein. Nur die Werkstücke fangen das Streulicht.
+func _block_material() -> ShaderMaterial:
+	var material := Ashlar.material()
+	material.set_shader_parameter("depth", -1)
+	material.set_shader_parameter("bounce_tint", Vector3(1.42, 1.53, 1.64))
+	return material
 
 
 func _notches(count: int, center: Vector3, height: float) -> void:
@@ -213,7 +231,7 @@ func _hook(kind: String, used: bool) -> void:
 func _channel(clear: bool) -> void:
 	for side: int in [-1, 1]:
 		_box(Vector3(side * 0.48, 0.17, 0), Vector3(0.17, 0.34, 2.7), IRON)
-	_box(Vector3(0, 0.12, 0), Vector3(0.82, 0.04, 2.63), WATER, Basis.IDENTITY, true)
+	_box(Vector3(0, 0.12, 0), Vector3(0.82, 0.04, 2.63), Color("284458"), Basis.IDENTITY, true)
 	if not clear:
 		for i in 12:
 			var turn := Basis(Vector3.UP, sin(i * 3.7))
@@ -365,7 +383,7 @@ func _hammer(story: Story, slot: int, secured: bool) -> void:
 	_finish()
 	var start := get_child_count()
 	_box(Vector3(0, 0.63, 0), Vector3(1.25, 0.5, 0.7), IRON)
-	_box(Vector3(0, 0.87, 0), Vector3(1.33, 0.05, 0.74), SILVER, Basis.IDENTITY, true)
+	_box(Vector3(0, 0.87, 0), Vector3(1.33, 0.05, 0.74), SILVER)
 	_notches(slot + 1, Vector3(0, 0.64, 0.37), 0.26)
 	_finish()
 	var head := _group(start, Vector3.ZERO)
@@ -501,3 +519,74 @@ func _family() -> void:
 		person.position = Vector3(i * 0.82, 0, 0)
 		person.scale = Vector3.ONE * (0.59 if i else 0.71)
 		family.add_child(person)
+
+
+func _chain(wet: bool, taut: bool) -> void:
+	var turn := Basis(Vector3.BACK, PI / 4)
+	for i in 7:
+		var y := 0.27 if taut else 0.24 + absf(i - 3) * 0.19
+		var point := Vector3((i - 3) * 0.26, y, 0)
+		_box(point, Vector3(0.33, 0.33, 0.09), BRASS if i == 6 else SILVER, turn)
+		_box(point + Vector3.BACK * 0.052, Vector3(0.17, 0.17, 0.035), DARK, turn)
+	if wet:
+		_box(Vector3(0, 0.18, 0), Vector3(2.4, 0.02, 0.96), WATER, Basis.IDENTITY, true)
+
+
+func _spoon() -> void:
+	_box(Vector3(0, 0.4, 0), Vector3(1.86, 0.8, 0.84), PINE)
+	_post(Vector3(-0.49, 0.82, 0), 0.11, 0.26, 0.17, BRASS)
+	_box(Vector3(0.13, 0.96, 0), Vector3(0.93, 0.056, 0.13), BRASS)
+	_box(Vector3(0.59, 1.03, 0), Vector3(0.12, 0.18, 0.13), BRASS)
+	_box(Vector3(0.49, 1.11, 0), Vector3(0.3, 0.06, 0.13), BRASS)
+
+
+func _bench(first: int, tied: bool) -> void:
+	for i in 5:
+		var point := Vector3((i - 2) * 0.48, 0.43, 0)
+		_box(point, Vector3(0.43, 0.15, 1.53), OAK)
+		for side: int in [-1, 1]:
+			_box(point + Vector3(0, -0.22, side * 0.56), Vector3(0.16, 0.42, 0.12), PINE)
+		var pin := point + Vector3(0, 0.11, -0.52)
+		_post(pin, 0.06, 0.06, 0.46, BRASS)
+		if i == 4:
+			_post(pin + Vector3.UP * 0.34, 0.104, 0.104, 0.08, CHALK, 8, true)
+		_number(first + i, point + Vector3(0, 0.26, 0.61))
+	if tied:
+		_box(Vector3(0, 0.78, -0.52), Vector3(2.35, 0.046, 0.046), CHALK, Basis.IDENTITY, true)
+	_finish()
+	var start := get_child_count()
+	for i in 5:
+		var point := Vector3((i - 2) * 0.48 + 0.09, 0.75, -0.68)
+		_box(point, Vector3(0.056, 0.056, 1.42), OAK)
+		_box(point + Vector3.FORWARD * 0.88, Vector3(0.18, 0.055, 0.49), SILVER)
+	_finish()
+	_oars.append(_group(start, Vector3(0, 0.75, -0.48)))
+
+
+func _number(value: int, point: Vector3) -> void:
+	var tag := Label3D.new()
+	tag.name = "Seat%d" % value
+	tag.text = str(value)
+	tag.font_size = 34
+	tag.pixel_size = 0.0065
+	tag.modulate = CHALK
+	tag.outline_size = 9
+	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	tag.position = _frame * point
+	add_child(tag)
+
+
+func _cleat(tied: bool) -> void:
+	_box(Vector3(0, 0.44, 0), Vector3(0.41, 0.88, 0.43), IRON)
+	_box(Vector3(0, 0.81, 0), Vector3(1.72, 0.21, 0.43), BRASS)
+	if tied:
+		for side: int in [-1, 1]:
+			_box(Vector3(0, 0.79, 0.24), Vector3(1.48, 0.055, 0.05), CHALK, Basis(Vector3.BACK, side * 0.29), true)
+
+
+func _plate(marked: bool) -> void:
+	_box(Vector3(0, 0.75, 0), Vector3(1.7, 1.18, 0.25), PINE)
+	_box(Vector3(0, 0.75, 0.13), Vector3(1.57, 1.07, 0.05), DARK)
+	if marked:
+		for row in 4:
+			_notches(10, Vector3(0, 0.39 + 0.24 * row, 0.16), 0.18)

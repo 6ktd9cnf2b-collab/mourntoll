@@ -1232,6 +1232,8 @@ func _tips(right: Vector2) -> void:
 		var title := ShaftBook.title(_run.shaft_story.level)
 		if _run.shaft_story.level == 1:
 			title = "%d von 12 Schwellen" % count
+		elif _run.shaft_story.level == 6:
+			title = "%d von 40 Plätzen" % _run.shaft_story.tied()
 		var action := "Wähle den goldenen Weg."
 		if _run.shaft_story.objective(_run.shaft_floor(), _run.current):
 			action = "Klicke aufs Schild · [E] nächster Griff"

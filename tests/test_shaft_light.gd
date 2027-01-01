@@ -67,15 +67,15 @@ func _lamps(scene: Duel, depth: int, check: Callable) -> void:
 func _shaft(scene: Duel, check: Callable) -> void:
 	var crypt := scene.get_node("Crypt")
 	var room := Dungeon.new(1873).room(Dungeon.ENTRY)
-	for number in range(1, 5):
+	for number in range(1, 9):
 		for zoom in [0.0, 1.0]:
 			var base := Light.world(2, 0, zoom)
 			var expected: Vector2 = base * (100 - number) * 0.01
 			check.call(Light.world((number - 1) % 4, number, zoom).is_equal_approx(expected),
 				"Streulicht auf Ebene %d bleibt auf die Glutgießerei bezogen" % number)
 		crypt.build(room, 1873, Vector2.INF, false, Light.material_depth(number), false, number)
-		check.call(crypt.get_node_or_null("Glint") != null and crypt.lighting.curve == Light.MOONSTEEL,
-			"Silberblauer Widerschein auf Ebene %d" % number)
+		check.call(crypt.get_node_or_null("Glint") != null and crypt.lighting.curve == (
+			Light.MOONSTEEL if number <= 4 else Light.BONE_ASH), "Widerschein auf Ebene %d" % number)
 		check.call(is_equal_approx(crypt._lantern.light_energy, 11.6),
 			"Unverändertes Pilgerlicht")
 		check.call(crypt.find_children("*", "OmniLight3D", true, false).size() <= 8,

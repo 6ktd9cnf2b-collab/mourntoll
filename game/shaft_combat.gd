@@ -6,6 +6,7 @@ const Lane = preload("res://game/shaft_lane.gd")
 const Trial = preload("res://game/shaft_trial.gd")
 const TYPES := [
 	["skeleton_pike", "Pfahlwache", "boss", "Pfahlzieher"],
+	["skeleton_sword", "Zehntknecht", "boss", "Zehntner"],
 ]
 
 var game: Encounter
@@ -45,7 +46,9 @@ func setup(elite_types: Array, boss: bool) -> void:
 	roles.clear()
 	_clear()
 	trial = Trial.new(ceili(floor_no / 4.0), game) if boss else null
-	cover = Vector2(-2, 2) if side_used and floor_no == 2 else Vector2.INF
+	cover = Vector2.INF
+	if not boss and (side_used and floor_no in [2, 7] or floor_no in [5, 6, 8]):
+		cover = Vector2(-2, 2)
 	for i in game.enemies.size():
 		var foe := game.enemies[i]
 		var role: int = elite_types[i] if i < elite_types.size() else 0
@@ -59,6 +62,10 @@ func setup(elite_types: Array, boss: bool) -> void:
 		foe.fighter.damage = 15
 		foe.fighter.windup = 1.1
 		foe.fighter.reach = 3.25
+		if role == 2:
+			foe.line = true
+			foe.radius = 0.62
+			foe.cover = cover
 		foe.struck.connect(_counter)
 
 
@@ -66,7 +73,15 @@ func _counter(foe: Enemy) -> void:
 	if not reprisals.is_empty():
 		return
 	_source = foe
-	reprisals.append(Lane.new(foe.end, foe.center, foe.radius, foe.center))
+	match roles[foe]:
+		1: reprisals.append(Lane.new(foe.end, foe.center, foe.radius, foe.center))
+		2:
+			var side := foe.center.direction_to(foe.end).orthogonal() * 2.2
+			for other in roles:
+				if roles[other] == 2 and other != foe and other.fighter.hp > 0:
+					_source = other
+					break
+			reprisals.append(Lane.new(foe.aim - side, foe.aim + side, 0.62, _source.pos))
 	remaining = reprisals[0].duration
 	game.extra_attack = true
 
@@ -87,12 +102,19 @@ func advance(delta: float) -> void:
 	if remaining > 0.0:
 		return
 	var lane: Lane = reprisals.pop_front()
-	if lane.contains(game.hero_pos) and game.room.clear(lane.origin, game.hero_pos):
+	if lane.contains(game.hero_pos) and game.room.clear(lane.origin, game.hero_pos) and not _sheltered(lane):
 		game.hero.take_damage(11)
 	if reprisals.is_empty():
 		_clear()
 	else:
 		remaining = reprisals[0].duration
+
+
+func _sheltered(lane: Lane) -> bool:
+	if not cover.is_finite() or not _source.cover.is_finite():
+		return false
+	var nearest := Geometry2D.get_closest_point_to_segment(cover, lane.origin, game.hero_pos)
+	return nearest.distance_to(cover) < 0.95
 
 
 func _clear() -> void:
@@ -107,4 +129,6 @@ func hint() -> String:
 		return ""
 	if trial:
 		return trial.hint
+	if _source and roles[_source] == 2:
+		return "Staub von der Seite · Hinter die Schütte!"
 	return "Tau straff · Bleib neben der gekerbten Bahn." if game.extra_attack else ""

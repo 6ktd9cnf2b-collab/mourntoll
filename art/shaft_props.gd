@@ -28,6 +28,11 @@ func build(story: Story, floor_no: int, room: int) -> void:
 		if tool.active:
 			_notches(1, Vector3(0, 0.04, 0.88), 0.55)
 		match tool.kind:
+			"wheat", "millstone", "hook": _hook(tool.kind, tool.used)
+			"channel": _channel(tool.used)
+			"sieve": _sieve(i)
+			"grain", "meal": _grain(tool.kind == "grain", tool.used)
+			"shovel": _shovel(tool.used)
 			"key": _door(i + 1, tool.used)
 			"bolt": _door(0, tool.used)
 			"raft": _planks(tool.used)
@@ -130,3 +135,68 @@ func _drawing(open: bool) -> void:
 	for side: int in [-1, 1]:
 		_box(Vector3(0.31 * side, 0.41, 0.06), Vector3(0.065, 0.43, 0.05), DARK)
 	_frame = frame
+
+
+func _hook(kind: String, used: bool) -> void:
+	for side: int in [-1, 1]:
+		_box(Vector3(0.61 * side, 1.08, 0), Vector3(0.13, 2.16, 0.15), PINE)
+	_box(Vector3(0, 2, 0), Vector3(1.7, 0.18, 0.22), OAK)
+	_box(Vector3(0, 1.41, 0), Vector3(1.1, 1.09, 0.16), DARK)
+	if kind == "wheat":
+		_box(Vector3(0, 1.38, 0.12), Vector3(0.04, 0.79, 0.04), CHALK, Basis.IDENTITY, true)
+		for j in 3:
+			for side: int in [-1, 1]:
+				_box(Vector3(side * 0.11, 1.33 + j * 0.19, 0.12),
+					Vector3(0.25, 0.09, 0.06), CHALK, Basis(Vector3.BACK, side * 0.78), true)
+	elif kind == "millstone":
+		for j in 12:
+			var turn := Basis(Vector3.BACK, TAU * j / 12)
+			_box(Vector3(0, 1.4, 0.11) + turn.y * 0.31, Vector3(0.15, 0.22, 0.05), SILVER, turn, true)
+	else:
+		_box(Vector3(0, 1.43, 0.11), Vector3(0.09, 0.71, 0.05), SILVER)
+		_box(Vector3(0.13, 1.1, 0.11), Vector3(0.34, 0.09, 0.05), SILVER)
+		_box(Vector3(0.27, 1.18, 0.11), Vector3(0.09, 0.21, 0.05), SILVER)
+	if used:
+		_grain(kind == "wheat", false)
+
+
+func _channel(clear: bool) -> void:
+	for side: int in [-1, 1]:
+		_box(Vector3(side * 0.48, 0.17, 0), Vector3(0.17, 0.34, 2.7), IRON)
+	_box(Vector3(0, 0.12, 0), Vector3(0.82, 0.04, 2.63), WATER, Basis.IDENTITY, true)
+	if not clear:
+		for i in 12:
+			var turn := Basis(Vector3.UP, sin(i * 3.7))
+			_box(Vector3(0, 0.17 + i * 0.03, i * 0.08 - 0.45), Vector3(0.9, 0.06, 0.06), OAK, turn)
+
+
+func _sieve(index: int) -> void:
+	var frame := _frame
+	_frame = _frame.translated_local(Vector3.UP * 0.67).rotated_local(Vector3.BACK, 0.44 - 0.88 * index)
+	for side: int in [-1, 1]:
+		_box(Vector3(side * 0.78, 0, 0), Vector3(0.1, 0.19, 1.33), OAK)
+		_box(Vector3(0, 0, side * 0.61), Vector3(1.5, 0.19, 0.1), OAK)
+	for i in range(-4, 5):
+		_box(Vector3(i * 0.16, 0, 0), Vector3(0.027, 0.03, 1.24), SILVER, Basis.IDENTITY, true)
+		_box(Vector3(0, 0, i * 0.13), Vector3(1.52, 0.03, 0.027), SILVER, Basis.IDENTITY, true)
+	_frame = frame
+
+
+func _grain(whole: bool, lifted: bool) -> void:
+	_post(Vector3.ZERO, 0.35, 0.5, 0.45, PINE, 16)
+	_post(Vector3.UP * 0.41, 0.51, 0.51, 0.04, BRASS, 16)
+	_post(Vector3.UP * 0.45, 0.48, 0.48, 0.02, DARK, 16)
+	if lifted:
+		return
+	for i in 24:
+		var turn := Basis(Vector3.UP, i * 2.4)
+		var point := turn.x * (0.014 * i) + Vector3.UP * (0.6 - i * 0.003)
+		var size := Vector3(0.21, 0.09, 0.09) if whole else Vector3(0.09, 0.07, 0.09)
+		_box(point, size, BRASS if whole else SILVER, turn)
+
+
+func _shovel(used: bool) -> void:
+	_box(Vector3(0, 0.34, 0), Vector3(0.68, 0.65, 0.09), SILVER)
+	if not used:
+		_box(Vector3(0, 1.16, 0), Vector3(0.1, 1.64, 0.12), OAK)
+		_box(Vector3(0, 1.91, 0), Vector3(0.47, 0.12, 0.12), BRASS)

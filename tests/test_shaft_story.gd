@@ -9,6 +9,7 @@ func run(check: Callable) -> void:
 	for level in range(1, Book.TITLES.size() + 1):
 		_route(level, check)
 	_thresholds(check)
+	_baskets(check)
 
 
 func _route(level: int, check: Callable) -> void:
@@ -95,3 +96,24 @@ func _thresholds(check: Callable) -> void:
 		var broken := JSON.parse_string(JSON.stringify(before)) as Array
 		broken[0] = bad
 		check.call(not restored.restore(broken) and restored.save() == before, "Ungültiger Fortschritt")
+
+
+func _baskets(check: Callable) -> void:
+	for order in [[0, 1, 2, 3], [2, 3, 0, 1]]:
+		var story := Story.new(2)
+		story.use(7, 10, 0)
+		story.use(7, 10, 3)
+		check.call(story.controls(7, 10)[0].active, "Falsche Ladung kehrt zurück")
+		for i in 2:
+			story.use(7, 10, order[i])
+		var loaded := Story.new(2)
+		check.call(loaded.restore(story.save()), "Zwischen beiden Körben laden")
+		var before := loaded.save()
+		loaded.use(7, 10, order[0])
+		loaded.use(7, 10, order[1])
+		check.call(loaded.save() == before and loaded.next_slot(7, 10) == order[2], "Erster Korb bleibt trocken")
+		for i in range(2, 4):
+			loaded.use(7, 10, order[i])
+		check.call(loaded.next_slot(7, 10) < 0, "Beide Reihenfolgen möglich")
+		loaded.use(8, 10, 1)
+		check.call(loaded.next_slot(8, 10) == 0, "Keine Abgabe vor Sicherung der Aussaat")

@@ -13,6 +13,7 @@ const LAMP_TINT := [Color("ffcd88"), Color("a8dcf3"), Color("dbbb9e")]
 const WELL_TINT := [Color("ffcf93"), Color("99dfec"), Color("e6ad88")]
 const GUIDE := [Color("e7daba"), Color("b8e4ed"), Color("b6cadb")]
 const MOONSTEEL := [Color("14202f"), Color("506f84"), Color("a2bdcd")]
+const BONE_ASH := [Color("1d1d1f"), Color("726e66"), Color("bfb8a9")]
 const LAMP_ENERGY := 16.0
 const BELL_ENERGY := 8.0
 const BELL_PULSE := 9.0
@@ -35,8 +36,8 @@ static func material_depth(_floor_no: int) -> int:
 	return 0
 
 
-static func palette(_floor_no: int) -> Array:
-	return MOONSTEEL
+static func palette(floor_no: int) -> Array:
+	return BONE_ASH if floor_no > 4 else MOONSTEEL
 
 
 static func scatter(floor_no: int) -> float:

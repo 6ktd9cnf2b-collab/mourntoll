@@ -48,7 +48,10 @@ func display(combat: Combat, figures: Array) -> void:
 		_boss(combat.trial)
 	else:
 		if combat.cover.is_finite():
-			_tub(combat.cover)
+			if combat.floor_no in [2, 7]:
+				_tub(combat.cover)
+			else:
+				_chute(combat.cover)
 		if not combat.reprisals.is_empty():
 			var lane := combat.reprisals[0]
 			var progress := 1.0 - combat.remaining / lane.duration
@@ -74,6 +77,20 @@ func _dress(figure, combat: Combat, i: int) -> void:
 			fiber.scale = Vector3(0.152, 0.31, 0.153)
 			fiber.rotation.z = 0.15 - j * 0.05
 			figure._head.add_child(fiber)
+	elif combat.roles.get(foe, 0) == 2:
+		# Sack und Salzflicken folgen dem Rücken auch beim Ausholen.
+		_badge(figure._chest, _round, Vector3(0, 0.25, 0.26), Vector3(0.55, 0.39, 0.5), ROPE)
+		_badge(figure._chest, _box, Vector3(0, 0.28, 0.5), Vector3(0.24, 0.23, 0.03), IRON)
+
+
+func _badge(parent: Node3D, shape: Mesh, point: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
+	var badge := MeshInstance3D.new()
+	badge.mesh = shape
+	badge.material_override = _paint(color)
+	badge.position = point
+	badge.scale = size
+	parent.add_child(badge)
+	return badge
 
 
 func _warn(lane: Combat.Lane, progress: float, delayed := false) -> void:
@@ -100,7 +117,9 @@ func _tip(lane: Combat.Lane, progress: float) -> void:
 func _boss(trial: Trial) -> void:
 	for lane in trial.lanes:
 		_warn(lane, 1.0 - trial.remaining / trial.duration)
-	_posts(trial)
+	match trial.level:
+		1: _posts(trial)
+		2: _scales(trial)
 	if trial.goal.is_finite():
 		# Eine vollständige Doppellinie markiert den Tritt, Kerben die Gefahr.
 		_circle(trial.goal, Trial.REACH, LIGHT)
@@ -207,3 +226,31 @@ func _label(point: Vector2, title: String, height: float) -> void:
 	mark.show()
 	mark.text = title
 	mark.position = _point(point, height)
+
+
+func _chute(point: Vector2) -> void:
+	for i in 4:
+		_piece(_box, _point(point, i * 0.27 + 0.14), Vector3(1.86, 0.25, 0.78), WOOD)
+	for side: int in [-1, 1]:
+		_piece(_box, _point(point + Vector2(0.72 * side, 0), 0.54), Vector3(0.1, 1.18, 0.86), IRON)
+
+
+func _scales(trial: Trial) -> void:
+	for i in trial.anchors.size():
+		var p := trial.anchors[i]
+		_piece(_round, _point(p, 0.007), Vector3(2.1, 0.007, 2.1), IRON)
+		_circle(p, 1.1, CHALK)
+		if i in trial.order:
+			for grain in 11:
+				var seed_pos := p + Vector2.from_angle(grain * 2.4) * sqrt(grain) * 0.21
+				_piece(_round, _point(seed_pos, 0.092), Vector3(0.24, 0.064, 0.14), ROPE)
+	if trial.stage == Trial.Stage.WINDUP:
+		var seal := trial.anchors[trial.order[0]]
+		for j in 2:
+			var stamp := _piece(_box, _point(seal, 0.15), Vector3(1.1, 0.04, 0.15), CHALK)
+			stamp.rotation.y = PI / 4.0 + j * PI / 2.0
+		var fake := trial.feint and trial.remaining > trial.duration * 0.6
+		var aim := trial.goal if fake else seal
+		var head := _point(trial.center.lerp(aim, 0.52), 0.72 + trial.remaining * 0.38)
+		_beam(_point(trial.center, 1.58), head, 0.14, WOOD)
+		_piece(_round, head, Vector3(0.68, 0.21, 0.68), IRON)

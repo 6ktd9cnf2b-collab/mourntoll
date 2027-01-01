@@ -12,6 +12,8 @@ func run(check: Callable) -> void:
 	_hook(check)
 	_cover(check)
 	_play(check, 1)
+	_scales(check)
+	_play(check, 2)
 
 
 func _room() -> Encounter:
@@ -111,3 +113,28 @@ func _play(check: Callable, level: int) -> void:
 		combat.advance(0.05)
 	check.call(game.warden.hp == 0 and game.hero.hp > 0, "Endkampf %d mit Laufwegen und Grundwaffe" % level)
 	view.free()
+
+
+func _scales(check: Callable) -> void:
+	var combat := _start(2)
+	var duel := combat.trial
+	var view := Battle.new()
+	combat.advance(0.1)
+	var game := combat.game
+	game.hero_pos = duel.center + Vector2.UP * 5.2
+	combat.advance(3.0)
+	check.call(game.hero.hp == game.hero.max_hp and game.warden.take_damage(100) == 0,
+		"Außen bleibt ein sicherer Weg um den Zehntner")
+	combat.advance(1.0)
+	game.hero_pos = duel.goal
+	combat.advance(3.0)
+	check.call(game.warden.take_damage(60) == 60, "Die leere Schale hält den Stempel fest")
+	combat.advance(0.1)
+	check.call(duel.feint and duel.order[0] != duel.order[1] and duel.lanes.size() == 2,
+		"Der zweite Abdruck bleibt trotz Finte markiert")
+	view.display(combat, [])
+	view.free()
+	var guard := _start(2, false)
+	guard.game.advance(1.1)
+	check.call(guard.reprisals.size() == 1 and absf(guard.reprisals[0].start.y - 3.0) < 0.1,
+		"Zweite Staubbahn verläuft quer zum Schaufelschlag")

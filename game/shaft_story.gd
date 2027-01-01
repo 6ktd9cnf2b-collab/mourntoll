@@ -32,10 +32,8 @@ func _index(floor_no: int, room: int) -> int:
 
 
 static func _next(task: Task, mask: int) -> int:
-	for slot: int in task.order:
-		if not mask & (1 << slot):
-			return slot
-	return -1
+	var slots := task.choices[mask]
+	return -1 if slots.is_empty() else slots[0]
 
 
 func next_slot(floor_no: int, room: int) -> int:
@@ -70,7 +68,7 @@ func shortcut(floor_no: int, room: int) -> int:
 		return -1
 	if floor_no == 3 and room in HALLS and next_slot(floor_no, room) < 0:
 		return room - 2
-	if floor_no == 1 and room == Book.side_room(floor_no) and side_used(floor_no):
+	if floor_no in [1, 5] and room == Book.side_room(floor_no) and side_used(floor_no):
 		return 0
 	return -1
 
@@ -82,6 +80,11 @@ func objective(floor_no: int, room: int) -> String:
 	var slot := _next(_tasks[i], _used[i])
 	if slot < 0:
 		return ""
+	if floor_no == 7 and room == 10:
+		if _used[i] in [1, 13]:
+			return "Saat · Haken mit der Ähre"
+		if _used[i] in [4, 7]:
+			return "Bruch · Haken mit dem Mühlstein"
 	if _used[i]:
 		return "Jetzt · " + _tasks[i].tools[slot][1]
 	return _tasks[i].hint
@@ -110,7 +113,10 @@ func use(floor_no: int, room: int, slot: int) -> String:
 	var next := _next(task, _used[i])
 	if next < 0 or _used[i] & (1 << slot):
 		return ""
-	if slot != next:
+	if slot not in task.choices[_used[i]]:
+		if floor_no == 7 and room == 10:
+			# Erst der passende Haken sichert einen Korb dauerhaft.
+			_used[i] &= (0b0011 if _used[i] & 0b0010 else 0) | (0b1100 if _used[i] & 0b1000 else 0)
 		return task.retry
 	_used[i] |= 1 << slot
 	if _next(task, _used[i]) < 0:
@@ -140,16 +146,6 @@ func save() -> Array:
 	return _used.duplicate()
 
 
-static func _valid_mask(task: Task, mask: int) -> bool:
-	# Nur erreichbare Zwischenstände einer Aufgabe akzeptieren.
-	var prefix := 0
-	for slot: int in task.order:
-		if mask == prefix:
-			return true
-		prefix |= 1 << slot
-	return mask == prefix
-
-
 func restore(data: Variant) -> bool:
 	if not data is Array or data.size() != _tasks.size():
 		return false
@@ -160,7 +156,7 @@ func restore(data: Variant) -> bool:
 			return false
 		if value < 0 or value >= 1 << _tasks[i].tools.size() or int(value) != value:
 			return false
-		if not _valid_mask(_tasks[i], int(value)):
+		if not _tasks[i].choices.has(int(value)):
 			return false
 		read.append(int(value))
 	_used = read

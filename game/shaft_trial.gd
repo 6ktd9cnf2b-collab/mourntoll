@@ -16,6 +16,7 @@ var stage := Stage.WAIT
 var hint := ""
 var beat := 0
 var turns := 0
+var feint := false
 var remaining := 0.0
 var duration := 0.0
 
@@ -45,15 +46,18 @@ func advance(delta: float) -> void:
 		_resolve(not hit, goal.distance_to(game.hero_pos) <= REACH)
 		return
 	if game.hero_pos.distance_to(center) > 7.5:
-		_wait(0.0, "Komm näher an die Pfosten.")
+		_wait(0.0, "Komm näher an den Gegner.")
 		return
 	game.warden.health_floor = game.warden.hp
 	beat = 0
 	order = [turns % 3]
-	if game.warden.hp * 2 <= game.warden.max_hp:
-		order.append((turns + 1) % 3)
 	turns += 1
-	_hook()
+	match level:
+		1:
+			if game.warden.hp * 2 <= game.warden.max_hp:
+				order.append(turns % 3)
+			_hook()
+		2: _scales()
 
 
 func _hook() -> void:
@@ -64,6 +68,13 @@ func _hook() -> void:
 
 
 func _resolve(clear: bool, at_goal: bool) -> void:
+	if level == 2:
+		if at_goal and clear:
+			feint = true
+			_open("Stempel fest · Jetzt angreifen!")
+		else:
+			_wait(0.8, "Außen um die Waage · Achte auf den nächsten Abdruck.")
+		return
 	if not clear or not at_goal:
 		_wait(0.8, "Der Haken ist frei · Versuch es am nächsten Pfosten.")
 	elif beat + 1 < order.size():
@@ -95,3 +106,12 @@ func _open(text: String, seconds := 4.5) -> void:
 	_wait(seconds, text)
 	stage = Stage.OPEN
 	game.warden.health_floor = floori(game.warden.max_hp / 2.0) if game.warden.hp * 2 > game.warden.max_hp else 0
+
+
+func _scales() -> void:
+	# Zwei gefüllte Schalen, eine freie. Außen endet die Front vor dem Ring.
+	order.append(turns % 3)
+	var empty := anchors[(turns + 1) % 3]
+	for i in order:
+		lanes.append(Lane.new(center, anchors[i], 1.05, center))
+	_prompt(empty, "Tritt auf die leere Schale · Nur der Abdruck zählt.", 2.8)

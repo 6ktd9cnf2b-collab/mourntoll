@@ -1,5 +1,6 @@
 extends "res://art/village_parts.gd"
 
+const Parts = preload("res://art/village_parts.gd")
 const OAK := Color("75452b")
 const BRASS := Color("c48f4e")
 const BONE := Color("ffdea3")
@@ -19,3 +20,37 @@ func build(cleared: int) -> void:
 	if cleared > 0:
 		_box(Vector3(0.83, 1.62, 0.12), Vector3(0.23, 0.075, 0.065), BONE)
 	_finish(1.35)
+	if cleared >= 2:
+		_winter_grain()
+
+
+# Die Ufer liegen im Koordinatensystem der Viertel. Alle Erinnerungen
+# gehören zum Brett und verschwinden gemeinsam beim Laden eines alten Stands.
+func _district(label: String, at: Vector3) -> Parts:
+	var group := Parts.new()
+	group.name = label
+	var facing := Basis(Vector3.UP, PI / 4)
+	group.transform = transform.affine_inverse() * Transform3D(facing, facing * at)
+	add_child(group)
+	return group
+
+
+func _winter_grain() -> void:
+	var grain := _district("SeedGrain", Vector3(-18.22, 0, -3.2))
+	grain._box(Vector3(0, 0.06, 0), Vector3(1.17, 0.12, 0.87), OAK)
+	for side: int in [-1, 1]:
+		var at := Vector3(side * 0.26, 0.12, -0.07 * side)
+		var linen := Color("bd9560") if side > 0 else Color("daa65e")
+		grain._post(at, 0.21, 0.28, 0.16, linen, 12)
+		grain._post(at + Vector3.UP * 0.16, 0.28, 0.24, 0.42, linen, 12)
+		grain._post(at + Vector3.UP * 0.58, 0.24, 0.07, 0.19, linen, 12)
+		grain._post(at + Vector3.UP * 0.77, 0.07, 0.15, 0.11, linen)
+		grain._post(at + Vector3.UP * 0.74, 0.1, 0.09, 0.06, OAK)
+		var sign := at + Vector3(0, 0.35, 0.27)
+		grain._box(sign, Vector3(0.026, 0.28, 0.035), BONE, Basis.IDENTITY, true)
+		for i in 3:
+			for tip: int in [-1, 1]:
+				grain._box(sign + Vector3(0.049 * tip, i * 0.078 - 0.064, 0.005),
+					Vector3(0.1, 0.033, 0.025), BONE, Basis(Vector3.BACK, tip * 0.68), true)
+	grain._contact(Vector3.ZERO, 1.65, 1.16)
+	grain._finish(1.18)

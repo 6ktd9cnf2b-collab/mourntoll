@@ -53,3 +53,15 @@ zwölfte zählte einmal. Erst die Planke gab die Treppe frei. Sechs Durchläufe
 endeten mit 144 Raumkämpfen und 1.260 festen Gegnern. Beim Review fiel auf,
 dass Beschriftungen das Brett verdeckten. Im korrigierten Bild bleiben alle
 zwölf Striche sichtbar.
+
+### 02 · Das Winterkorn · #120
+
+Ebenen 05–08, Knochenasche, 95 bis 92 % Streulicht. Ganze Körner gehören
+zur Ähre, Bruch zum Mühlstein. Am Aufzug funktionieren beide Reihenfolgen.
+Eine falsche Zuordnung ruft nur den noch ungesicherten Korb zurück.
+
+Beide Folgen wurden zwischen den Fahrten gespeichert und wieder geladen.
+Die sechs Spielproben endeten nach je 258 festen Gegnern im Dorf. Im Review
+verdeckte ein Brunnen einen Teil der leeren Waagschale. Die Sichtprüfung
+bezieht jetzt alle drei Schalen ein. Der Szenentest klickt den freien Tritt
+in beiden Zoomstufen an. Der äußere Weg bleibt während der Finte frei.

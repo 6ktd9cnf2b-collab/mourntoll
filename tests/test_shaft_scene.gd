@@ -54,7 +54,39 @@ func run(check: Callable) -> void:
 	scene._portal()
 	check.call(not trip.visiting and scene.descent.shaft_story.thresholds() == 1, "Tor zurück zum geöffneten Riegel")
 	check.call(scene.store.read().run.shaft_story.thresholds() == 1, "Bedienung auf Platte gesichert")
+	_scales(scene, check)
 	scene.free()
 	for suffix in ["", ".bak", ".tmp", ".audio"]:
 		if FileAccess.file_exists(file + suffix):
 			DirAccess.remove_absolute(file + suffix)
+
+
+func _scales(scene: Duel, check: Callable) -> void:
+	var trip := Duel.Journey.new(1873)
+	trip.returned = true
+	trip.completed = true
+	trip.shaft_cleared = 1
+	trip.enter_shaft()
+	var run := trip.run
+	run.depth = 3
+	run._enter(10, Duel.Dungeon.START, run.game.hero)
+	run._wave = run._waves.size() - 1
+	run.shaft_waves.mark(run._wave, run.game.room, run.game.hero_pos)
+	run._setup_wave()
+	run.shaft_combat.advance(0.1)
+	scene.journey = trip
+	scene._begin()
+	var trial := run.shaft_combat.trial
+	for zoom in [0.0, 1.0]:
+		scene._overview = zoom
+		scene._resize()
+		scene._update_view(0.0)
+		var crypt := scene.get_node("Crypt")
+		for pan in trial.anchors:
+			check.call(scene._world(pan) in crypt._view_points, "Sicht auf alle drei Waagschalen")
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = true
+		click.position = scene.camera.unproject_position(scene._world(trial.goal))
+		scene._unhandled_input(click)
+		check.call(not run.game.route.is_empty() and run.game.route[-1].is_equal_approx(trial.goal), "Freie Schale anklickbar")

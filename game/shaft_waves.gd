@@ -8,10 +8,13 @@ const MIN_DISTANCE := 3.0
 # Typen teilen sich das Kontingent, kein zusätzlicher Gegner entsteht.
 const GUESTS := [
 	[], [], [], [],
+	[], [], [], [],
 ]
 const GUARDS := [
 	["skeleton_sword", "skeleton_pike"], ["skeleton_axe", "skeleton_sword"],
 	["hound", "skeleton_pike"], ["skeleton_pike", "lancer"],
+	["hound", "skeleton_sword"], ["gnome", "gnome"],
+	["stalker", "archer"], ["lancer", "skeleton_pike"],
 ]
 
 var groups: Array[Dictionary] = []

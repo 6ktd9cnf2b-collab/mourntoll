@@ -20,9 +20,22 @@ void fragment() {
 		streak = panes * (1.0 - smoothstep(0.27, 0.31, abs(q.x)))
 				* (1.0 - smoothstep(0.55, 0.68, abs(q.y)));
 		streak *= smoothstep(0.29, 0.7, ripple) * (floor_no == 3 ? 0.09 : 0.35);
-	} else {
+	} else if (floor_no == 4) {
 		// Unter dem Riegel liegt nur noch ein schmaler Lichtsaum.
 		streak = (1.0 - smoothstep(0.007, 0.026, abs(p.y))) * (1.0 - smoothstep(0.51, 0.59, abs(p.x)));
+	} else if (floor_no == 5) {
+		// Fahle Strohhälme im Staub der Rinne.
+		vec2 straw = fract(vec2(p.x * 17.0 + p.y * 1.8, p.y * 2.8 + p.x)) - 0.5;
+		streak = float(abs(straw.x) < 0.11 && abs(straw.y) < 0.34) * smoothstep(0.39, 0.73, grainy) * 0.34;
+	} else if (floor_no == 6) {
+		vec2 sieve = abs(fract(p * 7.0) - 0.5);
+		streak = 0.22 * (1.0 - smoothstep(0.02, 0.14, min(sieve.x, sieve.y)));
+	} else if (floor_no == 7) {
+		float ropes = smoothstep(0.032, 0.051, abs(abs(p.x) - 0.29));
+		streak = ropes * (1.0 - smoothstep(0.06, 0.23, abs(p.y + p.x * 0.52))) * 0.38;
+	} else if (floor_no == 8) {
+		float pan = length(vec2(abs(p.x) - 0.41, p.y));
+		streak = 0.41 * (1.0 - smoothstep(0.006, 0.022, abs(pan - 0.32)));
 	}
 	ALBEDO = tint * energy * streak * (0.25 + 0.58 * grainy);
 	ALPHA = 1.0 - smoothstep(0.66, 1.0, r);

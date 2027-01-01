@@ -135,3 +135,17 @@ aus. In der Speicherprobe überschritt ein Einkauf über das Tor zusammen
 mit unberührten Vorräten das bisherige Limit. Jetzt bleibt das 65. Stück
 im Rucksack. 256 abgelegte Gegenstände auf vier Ebenen, die Vorräte und
 ein voller Rucksack ließen sich gemeinsam wieder laden.
+
+### 08 · Das Gericht in der Tür · #126
+
+Ebenen 29–32, Nachtviolett, 71 bis 68 % Streulicht. Der Faden des Bürgen
+reißt am Pfosten oder wenn sein Griff unterbrochen wird. Beim Käufer bleibt
+der Durchgang zwischen den versetzten Kreisen offen. Beide Türflügel lassen
+sich mit der Maus wählen.
+
+Jede Klasse prüfte nach dem Laden die Zählerstände 10, 20, 30 und 40.
+Beide Wege führten durch je 546 feste Gegner. Die Zeugen stehen während
+der Lesung im Raum und gehören zu keiner Gruppe von Kampfzielen. Beim
+Review banden zwei Bürgen dieselbe Wache. Nun wechselt die Bindung an
+eine freie Wache. Der erste Hieb hat eine geschlossene Warnlinie, der
+Nachschlag eine schraffierte Bahn.

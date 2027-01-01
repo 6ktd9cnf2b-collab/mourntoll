@@ -14,6 +14,7 @@ const GUESTS := [
 	[], [], [], [4],
 	[], [], [5], [],
 	[], [], [], [],
+	[], [5], [], [7],
 ]
 const GUARDS := [
 	["skeleton_sword", "skeleton_pike"], ["skeleton_axe", "skeleton_sword"],
@@ -30,6 +31,8 @@ const GUARDS := [
 	["skeleton_pike", "skeleton_sword"], ["archer", "skeleton_sword"],
 	["skeleton_axe", "gnome"], ["cantor", "gnome"],
 	["vampire", "hound"], ["archer", "skeleton_sword"],
+	["skeleton_pike", "lancer"], ["skeleton_sword", "hound"],
+	["stalker", "skeleton_pike"], ["vampire", "skeleton_pike"],
 ]
 
 var groups: Array[Dictionary] = []

@@ -59,6 +59,9 @@ func run(check: Callable) -> void:
 		_marks(scene, check, level)
 	_supports(scene, check)
 	await _ledger(scene, check)
+	var trial := _last_gate(scene, 8)
+	check.call(scene.shaft_props.has_node("Witnesses") and trial.game.enemies.size() == 1
+		and trial.shaft_combat.threads.is_empty(), "Die Zeugen warten während des Kampfes außerhalb der Zielwahl")
 	scene.free()
 	for suffix in ["", ".bak", ".tmp", ".audio"]:
 		if FileAccess.file_exists(file + suffix):

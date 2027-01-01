@@ -616,11 +616,18 @@ func _show_devices() -> void:
 	if shaft_props:
 		shaft_props.free()
 	shaft_props = null
-	if descent.shaft_story and not descent.guarded():
-		shaft_props = ShaftProps.new()
-		$Crypt.add_child(shaft_props)
-		shaft_props.build(descent.shaft_story, descent.shaft_floor(), descent.current)
-		$Crypt.work_done(descent.shaft_story.complete(descent.shaft_floor()))
+	if not descent.shaft_story:
+		return
+	var guarded := descent.guarded()
+	if guarded and (descent.shaft_story.level != 8 or descent.current != Descent.ShaftPlan.LAST):
+		return
+	shaft_props = ShaftProps.new()
+	$Crypt.add_child(shaft_props)
+	if guarded:
+		shaft_props.show_witnesses()
+		return
+	shaft_props.build(descent.shaft_story, descent.shaft_floor(), descent.current)
+	$Crypt.work_done(descent.shaft_story.complete(descent.shaft_floor()))
 
 
 func _enter_room() -> void:

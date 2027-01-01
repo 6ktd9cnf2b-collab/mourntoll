@@ -78,6 +78,9 @@ func _chapter(level: int, fallback: bool) -> bool:
 				return false
 			if not _reload():
 				return false
+		if level == 8 and run.shaft_story.released() != 10 * (depth + 1):
+			failure = "Falsche Zahl abgelegter Riemen nach dem Laden"
+			return false
 		if not run.shaft_story.complete(run.shaft_floor()) or trip.shaft_cleared != level - 1:
 			return false
 		if depth < 3 and not _walk(Descent.DOWN):
@@ -149,6 +152,10 @@ func _fight() -> bool:
 			failure = "Glockenschlag im Schacht"
 			return false
 		if wave != run._wave:
+			for source in run.shaft_combat.threads:
+				if source not in game.enemies or run.shaft_combat.threads[source] not in game.enemies:
+					failure = "Faden außerhalb der Wache"
+					return false
 			guards += game.enemies.size()
 			wave = run._wave
 		var trial := run.shaft_combat.trial

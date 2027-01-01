@@ -7,6 +7,9 @@ const GLINT = preload("res://art/shaft_glint.gdshader")
 # Die Lichtreste liegen unter Standring und Angriffsschraffur. Sie erzeugen
 # keine zusätzlichen Punktlichter und teilen das Korn der Steinplatten.
 static func build(crypt, number: int) -> void:
+	if number == 32:
+		# An der Tür zur See bleiben nur die Konturen der Fäden.
+		return
 	var surface := ShaderMaterial.new()
 	surface.shader = GLINT
 	surface.set_shader_parameter("grain", Ashlar.grain())
@@ -73,3 +76,5 @@ static func build(crypt, number: int) -> void:
 				var tint := Color("403631") if number == 25 else Color("695d53")
 				var block := Vector3(2.03, 0.012, 0.79 if number == 28 else 1.92)
 				crypt._box(mark.position - Vector3.UP * 0.008, block, tint)
+			29:
+				crypt._box(mark.position - Vector3.UP * 0.008, Vector3(1.99, 0.012, 1.56), Color("797287"))

@@ -200,6 +200,16 @@ func tied() -> int:
 	return count
 
 
+func released() -> int:
+	var count := 0
+	if level == 8:
+		for floor_no in range(29, 33):
+			for tool in controls(floor_no, 10):
+				if tool.kind == "oars" and tool.used:
+					count += 5
+	return count
+
+
 func waiting() -> float:
 	if level == 4 and not (hammer_ready(0) and hammer_ready(1)):
 		return fposmod(1.2 - _beat, CYCLE)

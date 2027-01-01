@@ -32,6 +32,8 @@ func build(cleared: int) -> void:
 		_quay_tablet()
 	if cleared >= 7:
 		_ledger()
+	if cleared >= 8:
+		_oars()
 
 
 # Die Ufer liegen im Koordinatensystem der Viertel. Alle Erinnerungen
@@ -123,3 +125,12 @@ func _ledger() -> void:
 			var line := paper + turn * Vector3(0, (j - 4.5) * 0.036, 0.013)
 			ledger._box(line, Vector3(0.14 + 0.02 * (j % 3), 0.013, 0.008), OAK, turn)
 	ledger._finish()
+
+
+func _oars() -> void:
+	var oars := _district("RestingOars", Vector3(13.55, 0, 4.1))
+	for side: int in [-1, 1]:
+		oars._box(Vector3(side * 0.62, 0.21, 0), Vector3(0.13, 0.42, 0.56), OAK)
+		oars._box(Vector3(0, 0.47, 0.12 * side), Vector3(1.95, 0.083, 0.09), BRASS)
+		oars._box(Vector3(0.8 * side, 0.49, 0.12 * side), Vector3(0.54, 0.075, 0.19), BONE)
+	oars._finish()

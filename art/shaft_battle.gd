@@ -45,19 +45,27 @@ func display(combat: Combat, figures: Array) -> void:
 	_count = 0
 	_text = 0
 	_shown = 0
+	if not combat.trial:
+		_opening(combat)
 	for i in mini(figures.size(), combat.game.enemies.size()):
 		if not figures[i].has_meta(&"shaft_dressed"):
 			_dress(figures[i], combat, i)
 	if combat.trial:
 		_boss(combat.trial)
 	else:
+		for source in combat.threads:
+			var post := combat.pin(source)
+			_piece(_round, _point(post, 0.67), Vector3(0.36, 0.67, 0.36), WOOD)
+			_circle(post, Trial.REACH, LIGHT)
+			_thread(_point(source.pos, 1.18), _point(post, 1.02))
+			_thread(_point(post, 1.02), _point(combat.threads[source].pos, 1.13))
 		for foe in combat.roles:
 			if combat.roles[foe] == 7 and foe.fighter.phase == Combat.Encounter.Fighter.Phase.WINDUP:
 				var corner := foe.end + combat.fold(foe) * 0.64
 				_beam(_point(foe.center, 0.08), _point(foe.end, 0.08), 0.056, CHALK)
 				_beam(_point(foe.end, 0.08), _point(corner, 0.26), 0.16, CHALK)
 		if combat.cover.is_finite():
-			if combat.floor_no in [2, 7]:
+			if combat.floor_no in [2, 7, 30]:
 				_tub(combat.cover)
 			elif combat.floor_no in [4, 13, 14, 15, 16]:
 				_piece(_round, _point(combat.cover, 0.62), Vector3(1.37, 0.62, 1.37), IRON)
@@ -151,6 +159,8 @@ func _dress(figure, combat: Combat, i: int) -> void:
 			band.rotation.x = PI * 0.5
 	elif combat.roles.get(foe, 0) == 7:
 		_badge(figure._head, _round, Vector3(0, 0.026, -0.086), Vector3(0.18, 0.094, 0.11), ROPE)
+	elif combat.roles.get(foe, 0) == 8:
+		_badge(figure._chest, _ring, Vector3(0, 0.41, -0.22), Vector3(0.12, 0.31, 0.12), CHALK).rotation.x = PI * 0.5
 
 
 func _ribs(lane: Combat.Lane, progress: float) -> void:
@@ -160,6 +170,20 @@ func _ribs(lane: Combat.Lane, progress: float) -> void:
 		for side: int in [-1, 1]:
 			var edge := axis * side * lane.radius
 			_beam(_point(center + edge, 0.08), _point(center + edge * (0.9 - progress * 0.9), 0.08), 0.07, LIGHT)
+
+
+func _opening(combat: Combat) -> void:
+	# Der geschlossene Rand des ersten Hiebs und die Schraffur des Rücklaufs
+	# bleiben auch bei stummer Wiedergabe unterscheidbar.
+	for foe in combat.game.enemies:
+		if not foe.line or foe.fighter.phase != Combat.Encounter.Fighter.Phase.WINDUP:
+			continue
+		var lane := Combat.Lane.new(foe.center, foe.end, foe.radius, foe.pos)
+		var progress := foe.fighter.progress()
+		_warn(lane, progress)
+		if combat.roles.get(foe) == 4:
+			_ribs(lane, progress)
+			_tip(lane, progress)
 
 
 func _badge(parent: Node3D, shape: Mesh, point: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
@@ -195,7 +219,8 @@ func _tip(lane: Combat.Lane, progress: float) -> void:
 
 func _boss(trial: Trial) -> void:
 	for lane in trial.lanes:
-		_warn(lane, 1.0 - trial.remaining / trial.duration, trial.level == 6 and trial.beat == 3)
+		var progress := (trial.duration - trial.remaining) / (lane.duration if trial.level == 8 else trial.duration)
+		_warn(lane, progress, trial.level == 6 and trial.beat == 3)
 	match trial.level:
 		1: _posts(trial)
 		2: _scales(trial)
@@ -204,6 +229,7 @@ func _boss(trial: Trial) -> void:
 		5: _arch(trial)
 		6: _tiller(trial)
 		7: _coin(trial)
+		8: _bench(trial)
 	if trial.goal.is_finite():
 		# Eine vollständige Doppellinie markiert den Tritt, Kerben die Gefahr.
 		_circle(trial.goal, Trial.REACH, LIGHT)
@@ -256,8 +282,11 @@ func _point(p: Vector2, height: float) -> Vector3:
 
 func _beam(a: Vector3, b: Vector3, thickness: float, tint: Color) -> void:
 	var direction := b - a
+	if direction.is_zero_approx():
+		return
 	var bar := _piece(_box, a.lerp(b, 0.5), Vector3(thickness, thickness, direction.length()), tint)
-	bar.rotation = Basis.looking_at(direction).get_euler()
+	var up := Vector3.RIGHT if absf(direction.normalized().y) > 0.99 else Vector3.UP
+	bar.rotation = Basis.looking_at(direction, up).get_euler()
 
 
 func _circle(p: Vector2, radius: float, tint: Color) -> void:
@@ -471,3 +500,30 @@ func _coin(trial: Trial) -> void:
 		var stern := bow + direction * 0.42 + direction.orthogonal() * side * 0.21
 		_beam(_point(bow, 0.14), _point(stern, 0.14), 0.1, CHALK)
 	_label(bow, "Boot", 0.55)
+
+
+func _thread(a: Vector3, b: Vector3) -> void:
+	# Die Schachtkamera blickt in beiden Zoomstufen entlang derselben Achse.
+	# Ein Versatz zur Kamera hält den schwarzen Kern mittig im hellen Saum.
+	var front := Vector3(12, 9.8, 12).normalized() * 0.123
+	_beam(a, b, 0.124, LIGHT)
+	_beam(a + front, b + front, 0.071, Color("111117"))
+
+
+func _bench(trial: Trial) -> void:
+	var trough := trial.center + Vector2.DOWN * 0.91
+	_piece(_box, _point(trough, 0.32), Vector3(1.48, 0.64, 0.77), WOOD)
+	_piece(_box, _point(trough, 0.67), Vector3(1.34, 0.05, 0.64), IRON)
+	for i in trial.anchors.size():
+		var p := trial.anchors[i]
+		var print_pos := p + Vector2.UP * 1.64
+		_piece(_box, _point(print_pos, 0.89), Vector3(1.28, 1.78, 0.34), IRON)
+		_piece(_box, _point(p, 0.87), Vector3(0.23, 1.74, 0.56), WOOD)
+		if i in trial.silent:
+			_piece(_box, _point(p, 0.93), Vector3(1.32, 0.22, 0.68), ROPE)
+		else:
+			_circle(p, Trial.REACH, LIGHT)
+			_thread(_point(trough, 0.77), _point(p, 1.11))
+			_thread(_point(p, 1.11), _point(print_pos, 1.17))
+			_piece(_round, _point(print_pos + Vector2.DOWN * 0.19, 1.22), Vector3(0.37, 0.19, 0.26), CHALK)
+			_piece(_box, _point(print_pos + Vector2.DOWN * 0.19, 0.7), Vector3(0.59, 0.62, 0.13), ROPE)

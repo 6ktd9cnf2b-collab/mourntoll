@@ -25,6 +25,8 @@ func run(check: Callable) -> void:
 	_play(check, 6)
 	_coin(check)
 	_play(check, 7)
+	_thread(check)
+	_play(check, 8)
 
 
 func _room() -> Encounter:
@@ -93,6 +95,19 @@ func _hook(check: Callable) -> void:
 
 
 func _cover(check: Callable) -> void:
+	var view := Battle.new()
+	for role in range(1, 8):
+		var awake := _start(role, false)
+		var foe := awake.game.enemies[0]
+		foe.begin_attack(awake.game.hero_pos, awake.game.hero_pos, awake.game.room)
+		view.display(awake, [])
+		check.call(view._shown == 1 and view._areas[0].visible
+			and is_equal_approx(view._areas[0]._material.get_shader_parameter("half_length"),
+				foe.center.distance_to(foe.end) * 0.5), "Bodenbahn schon beim Ausholen von " + awake.name_of(0))
+		foe.fighter.interrupt()
+		view.display(awake, [])
+		check.call(view._shown == 0, "Unterbrechung entfernt die erste Warnung")
+	view.free()
 	var game := _room()
 	game.setup(["skeleton_axe"], Vector2.ZERO, [Vector2(-2, 0)])
 	var combat := Combat.new(2, game)
@@ -373,3 +388,62 @@ func _coin(check: Callable) -> void:
 	var lane := guard.reprisals[0]
 	check.call(lane.start == guard.game.enemies[0].end and lane.start.y == lane.end.y,
 		"Schaber dreht die Klinge am Ende der Kreidelinie")
+
+
+func _thread(check: Callable) -> void:
+	var team := _room()
+	team.setup(["vampire", "lancer", "skeleton_pike"], Vector2.ZERO, [Vector2.LEFT, Vector2.UP, Vector2.RIGHT])
+	var pair := Combat.new(29, team)
+	pair.setup([8, 0, 0], false)
+	check.call(pair.threads[team.enemies[0]] == team.enemies[2], "Speerwache zuerst an der Richterstiege")
+	team.setup(["vampire", "vampire", "skeleton_pike", "lancer", "stalker"], Vector2.ZERO,
+		[Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN, Vector2.ONE])
+	var line := Combat.new(31, team)
+	line.setup([8, 8, 0, 0, 0], false)
+	team.enemies[2].fighter.take_damage(999)
+	line.advance(0.1)
+	check.call(line.threads.get(team.enemies[0]) == team.enemies[4], "Zwei Bürgen reichen die Bindung weiter")
+	team.hero_pos = line.pin(team.enemies[0])
+	line.advance(0.1)
+	check.call(not line.threads.has(team.enemies[0]), "Absichtlich getrennter Faden bleibt durchtrennt")
+	for first in 2:
+		var combat := _start(8)
+		var game := combat.game
+		var duel := combat.trial
+		combat.advance(0.1)
+		check.call(duel.steps().size() == 2, "Beide freien Türflügel lassen sich anwählen")
+		game.hero_pos = duel.anchors[first]
+		combat.advance(3.0)
+		check.call(duel.goal == duel.anchors[1 - first] and duel.lanes.size() == 2,
+			"Zweiter Faden führt zur anderen Tür")
+		game.hero_pos = duel.center
+		combat.advance(2.4)
+		check.call(duel.lanes.size() == 1 and game.hero.hp == game.hero.max_hp,
+			"Versetzte Kreise lassen die Mitte frei")
+		game.hero_pos = duel.goal
+		combat.advance(1.0)
+		check.call(duel.secured == 2 and game.warden.take_damage(15) == 15,
+			"Erst ohne fremden Puls ist der Käufer angreifbar")
+	var game := _room()
+	game.setup(["vampire", "skeleton_pike"], Vector2.ZERO, [Vector2(-2, -2), Vector2(2, -2)])
+	var combat := Combat.new(29, game)
+	combat.setup([8, 0], false)
+	var before := game.warden.hp
+	game.enemies[1].fighter.take_damage(1)
+	check.call(game.warden.hp > before and combat.threads.size() == 1, "Verbündeter nährt den Bürgen")
+	game.hero_pos = combat.pin(game.enemies[0])
+	combat.advance(0.1)
+	check.call(combat.threads.is_empty(), "Pfosten trennt die Bindung")
+	game.setup(["vampire", "vampire", "skeleton_pike", "lancer"], Vector2.ZERO,
+		[Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN])
+	combat.setup([8, 8, 0, 0], false)
+	check.call(combat.threads.size() == 2 and combat.threads[game.enemies[0]] != combat.threads[game.enemies[1]],
+		"Zwei Bürgen greifen nach verschiedenen Wachen")
+	game.enemies[2].fighter.take_damage(1)
+	game.enemies[3].fighter.take_damage(1)
+	check.call(game.warden.hp == before + 6 and game.enemies[1].fighter.hp == before + 6,
+		"Jede Wache nährt nur ihren eigenen Bürgen")
+	game.setup(["vampire", "skeleton_pike"], Vector2.ZERO, [Vector2(-2, -2), Vector2(2, -2)])
+	combat.setup([8, 0], false)
+	game.warden.take_damage(1)
+	check.call(combat.threads.is_empty(), "Direkter Treffer löst den Griff")

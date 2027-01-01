@@ -9,6 +9,7 @@ func run(check: Callable) -> void:
 	for level in range(1, Book.TITLES.size() + 1):
 		_route(level, check)
 	_thresholds(check)
+	_witnesses(check)
 	_ledger(check)
 	_ship(check)
 	_road(check)
@@ -238,3 +239,25 @@ func _ledger(check: Callable) -> void:
 	for slot in [2, 1, 3, 0, 3]:
 		story.use(28, 10, slot)
 	check.call(story.next_slot(28, 10) < 0 and Book.ledger(0).contains("Löffel mit dem krummen Stiel"), "Alle Zehnerreihen übertragen")
+
+
+func _witnesses(check: Callable) -> void:
+	var story := Story.new(8)
+	for row in 4:
+		var floor_no: int = 29 + row
+		story.use(floor_no, 10, 0)
+		story.use(floor_no, 10, 1)
+		var loaded := Story.new(8)
+		check.call(loaded.restore(story.save()) and loaded.released() == (row + 1) * 10,
+			"Zehnerreihe nach Niederlegen laden")
+		loaded.use(floor_no, 10, 0)
+		check.call(loaded.released() == story.released(), "Keine zweite Freigabe")
+		var props := Props.new()
+		props.build(loaded, floor_no, 10)
+		check.call(props.has_node("Witnesses") and props.has_node("Seat%d" % (10 * row + 1)),
+			"Zeugen und erste geschlossene Dolle bleiben sichtbar")
+		props.free()
+		story = loaded
+	check.call(story.next_slot(32, 10) == 2, "Sicherung erst nach vierzig Griffen lösen")
+	story.use(32, 10, 2)
+	check.call(story.next_slot(32, 10) < 0 and story.released() == 40, "Schiff bleibt still")

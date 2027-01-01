@@ -110,6 +110,15 @@ void fragment() {
 		float serif = abs(abs(p.y) - 0.127);
 		float edge = min(stem, max(serif * 4.0, stem - 0.24));
 		streak = float(abs(p.x) < 0.51 && abs(p.y) < 0.14) * (1.0 - smoothstep(0.03, 0.082, edge)) * 0.61;
+	} else if (floor_no == 29) {
+		float linen = sin(p.y * 19.0 + 1.4 * cos(p.x * 6.0));
+		streak = float(abs(p.x) < 0.59 && abs(p.y) < 0.41) * (0.12 + linen * 0.12) * grainy;
+	} else if (floor_no == 30) {
+		vec2 sole = vec2(abs(p.x) - 0.157, p.y + sign(p.x) * 0.227);
+		float boot = min(length(sole * vec2(1.0, 0.57)), length(sole - vec2(0.0, 0.26)) + 0.011);
+		streak = (1.0 - smoothstep(0.061, 0.099, boot)) * (0.5 + p.x) * grainy * 0.67;
+	} else if (floor_no == 31) {
+		streak = (1.0 - smoothstep(0.007, 0.024, abs(handprint(p)))) * (0.58 + grainy * 0.33);
 	}
 	ALBEDO = tint * energy * streak * (0.25 + 0.58 * grainy);
 	ALPHA = 1.0 - smoothstep(0.66, 1.0, r);

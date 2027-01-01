@@ -9,6 +9,7 @@ const TITLES := [
 	"Die Straße der kleinen Leute",
 	"Vierzig Riemen",
 	"Der Zoll der Westfahrer",
+	"Das Gericht in der Tür",
 ]
 const CHAPTERS := [
 	{
@@ -74,6 +75,16 @@ const CHAPTERS := [
 			+ "krummen Stiel.« In der Spalte für die Ablösung ist vierzigmal dieselbe Hand zu sehen. Sie hat "
 			+ "jedes Mal nur den Preis eingetragen. Unter dem Zollhaus führt ein Gang zur alten Richtbank.",
 	},
+	{
+		"boss": "Der Käufer mit dem nassen Kopf",
+		"intro": "»Wie weit wollt ihr denn fahren?«, fragte die Frau mit der Tür. Sie stellte ihren Tisch auf die "
+			+ "Kante. »Das Schiff ist längst da.«\nIvo liest, die Leute vom Unterland treten ans Holz. "
+			+ "Übernimm die Griffe und lege sie vor den Zeugen nieder.",
+		"home": "Die vierzigste Dolle klappert einmal und bleibt stehen. Jara nimmt die Sicherung in beide "
+			+ "Hände. Der Rumpf lässt sich zum ersten Mal vom Auslass wegdrehen. Als die Flut dreht, schießt "
+			+ "Wasser in der falschen Richtung durch die Öffnung. Maras alte Pegelpunkte führen tiefer in die "
+			+ "Bucht.",
+	},
 ]
 # Feste Banknummern, auch beim Lesen der Blätter in anderer Folge.
 const CREW := [
@@ -129,6 +140,10 @@ const FLOORS := [
 	["Die Rückseite", "Buchbindersteg", "Falzkammer", "Presse", 11, ""],
 	["Der Preis einer Bank", "Pfandgang", "Händlerloge", "Wachsboden", 7, "mana"],
 	["Der letzte Abdruck", "Kassenbogen", "Siegelpresse", "Schreibstube", 11, ""],
+	["Die erste Bank", "Richterstiege", "Leinentür", "Westbank", 7, ""],
+	["Die Schuhe des Priesters", "Fischkeller", "Korbsteg", "Ostbank", 3, ""],
+	["Die geliehene Hand", "Zeugengang", "Kerbholz", "Hinterbank", 11, ""],
+	["Die Tür zur See", "Wachsgang", "Löschtrog", "Letzte Schwelle", 7, ""],
 ]
 
 
@@ -228,6 +243,7 @@ static func tasks(floor_no: int) -> Array[Task]:
 		4: return _road(floor_no)
 		5: return _ship(floor_no)
 		6: return _customs(floor_no)
+		7: return _hearing(floor_no)
 	return []
 
 
@@ -518,3 +534,47 @@ static func _customs(floor_no: int) -> Array[Task]:
 				_aside("spoon", "Bild", "Der Mann aß, als der Schreiber ihn zeichnete. Der Löffel hängt in einer Schlaufe."),
 			]
 	return []
+
+
+static func _hearing(floor_no: int) -> Array[Task]:
+	match floor_no:
+		29:
+			return [
+				Task.new("Türblatt in die Schwelle setzen", [["bolt", "Schwelle"]], "Die Zeugin tritt an die Tür."),
+				Task.new("Vor der ersten Zeugin den Griff übernehmen", [["hands", "Übernehmen"]], "Ivo liest von der ersten Bank."),
+				_row(1),
+				_aside("chain", "Leinenknoten", "Ein Zug genügt. Die Kapellentür schwingt frei."),
+			]
+		30:
+			return [
+				Task.new("Korb aufnehmen", [["basket", "Aufnehmen"]], "Die Schuhe des Priesters sind noch nass."),
+				Task.new("Korb über die Schwelle tragen", [["basket", "Abstellen"]], "Am Ende der Bank ist Platz."),
+				_row(11),
+				_aside("shoes", "Schuhe", "Ivo schrieb den Lohn des Priesters ab. Ein Paar Schuhe."),
+			]
+		31:
+			return [
+				Task.new("Suche das erste Zeichen der dritten Reihe", [["spoon", "Löffel"], ["ladle", "Kelle"]],
+					"Ivo liest den ersten Namen der dritten Reihe.", [1], "Runas Löffel gehört zur ersten Bank."),
+				Task.new("Handabdruck der Zeugin bestätigen", [["hands", "Bestätigen"]], "Die Hand am Riemen ist warm."),
+				_row(21),
+				_aside("drawing", "Grübchen", "Eine kleine Mulde in der Wange, wo Hallveig beim Lachen ein Grübchen hatte."),
+			]
+		32:
+			return [
+				Task.new("Tür für die letzte Lesung öffnen", [["bolt", "Öffnen"]], "Ivo tritt in die Tür."),
+				Task.new("Türflügel während der Lesung verkeilen", [["wedge", "Feststellen"]], "Die Tür hält dem Zug stand."),
+				_row(31),
+				_aside("spoon", "Zeichnung", "Runas Löffel in einer Schlaufe aus Segeltuch."),
+			]
+	return []
+
+
+static func _row(first: int) -> Task:
+	var groups := []
+	for seat in [first, first + 5]:
+		groups.append(["oars", "%d–%d" % [seat, seat + 4]])
+	if first == 31:
+		groups.append(["cleat", "Eine Rast"])
+	return Task.new("Ivo liest · " + person(first) + " · Griffe niederlegen", groups,
+		"%d Riemen stehen still." % (first + 9), [], "Ivo wartet auf die vorherige Reihe.")

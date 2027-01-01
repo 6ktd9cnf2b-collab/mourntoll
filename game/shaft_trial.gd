@@ -34,6 +34,9 @@ func _init(number: int, encounter: Encounter) -> void:
 	game.warden.max_hp = 120
 	game.warden.hp = game.warden.max_hp
 	game.warden.health_floor = game.warden.hp
+	if level == 8:
+		anchors = [center + Vector2.LEFT * 2.77, center + Vector2.RIGHT * 2.77]
+		return
 	if level == 3:
 		anchors = [center + Vector2.LEFT * 1.56, center + Vector2.RIGHT * 1.56]
 		return
@@ -49,6 +52,10 @@ func advance(delta: float) -> void:
 				_hammer(i)
 				return
 	remaining = move_toward(remaining, 0.0, delta)
+	if level == 8 and lanes.size() == 2 and remaining <= 0.85:
+		var first: Lane = lanes.pop_front()
+		if first.contains(game.hero_pos):
+			game.hero.take_damage(18)
 	if stage == Stage.OPEN and game.warden.hp == game.warden.health_floor:
 		remaining = 0.0
 	if remaining > 0.0:
@@ -90,6 +97,7 @@ func advance(delta: float) -> void:
 		5: _shadow()
 		6: _sweep()
 		7: _coin()
+		8: _blood()
 
 
 func _hook() -> void:
@@ -132,6 +140,7 @@ func _resolve(clear: bool, at_goal: bool) -> void:
 					_unguard("Vier Abzüge · Jetzt den Zöllner angreifen!")
 				else:
 					_coin()
+		8: _latch(clear)
 
 
 func _resolve_hook(clear: bool, at_goal: bool) -> void:
@@ -160,6 +169,10 @@ func steps() -> Array[Vector2]:
 		var behind := post.move_toward(center, -1.0)
 		points.append(behind)
 		points.append(2.0 * center - behind)
+	elif level == 8:
+		for i in anchors.size():
+			if i not in silent and anchors[i] != goal:
+				points.append(anchors[i])
 	return points
 
 
@@ -332,3 +345,27 @@ func _turn_coin() -> void:
 	lanes = [Lane.new(center + axis * 2.45, center - axis * 2.45, 0.85, center)]
 	var plate := center + axis.orthogonal() * 2.87
 	_prompt(plate, "Rückweg am Boot · Platte %d von 4 einschieben." % (secured + 1))
+
+
+func _blood() -> void:
+	var front := center + Vector2.DOWN * 1.77
+	var back := center + Vector2.UP * 1.77
+	if secured == 0:
+		lanes = [Lane.new(front, front, 1.47, center, 2.65)]
+		_prompt(anchors[0], "Faden an einem der beiden Türflügel lösen.", 2.65)
+	else:
+		lanes = [Lane.new(front, front, 1.04, center, 2.3), Lane.new(back, back, 1.04, center, 3.15)]
+		_prompt(anchors[1 - silent[0]], "Zwischen den Kreisen zum zweiten Türflügel!", 3.15)
+
+
+func _latch(clear: bool) -> void:
+	for i in anchors.size():
+		if clear and i not in silent and game.hero_pos.distance_to(anchors[i]) <= REACH:
+			silent.append(i)
+			secured += 1
+			if secured == 2:
+				_unguard("Die Zeugin schiebt den Riegel vor · Greif den Käufer an!")
+			else:
+				_blood()
+			return
+	_wait(0.7, "Der Faden hält noch · Wechsel zum freien Türflügel.")

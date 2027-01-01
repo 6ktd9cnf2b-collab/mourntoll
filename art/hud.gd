@@ -1235,6 +1235,8 @@ func _tips(right: Vector2) -> void:
 			title = "%d von 12 Schwellen" % count
 		elif _run.shaft_story.level == 6:
 			title = "%d von 40 Plätzen" % _run.shaft_story.tied()
+		elif _run.shaft_story.level == 8:
+			title = "%d von 40 Riemen" % _run.shaft_story.released()
 		var action := "Wähle den goldenen Weg."
 		if _run.shaft_story.objective(_run.shaft_floor(), _run.current):
 			action = "Klicke aufs Schild · [E] nächster Griff"
@@ -1418,6 +1420,8 @@ func _combat_tip(right: Vector2, index: int) -> void:
 			"moth": hint = "Verlasse beide Augenflecken."
 			"owl": hint = "Unter den Flügeln ist es sicher." if foe.inner > 0 else "Verlasse den Frostkreis."
 			"boss": hint = "Weiche seitlich aus." if foe.line else "Verlasse den Kreis."
+		if _run.shaft_combat and foe.line:
+			hint = "Weiche seitlich aus."
 		if foe.parryable() and foe.threatens(_game.hero_pos, _game.room):
 			if _game.guarding:
 				hint = "In Deckung"
@@ -1712,9 +1716,6 @@ func _enemy() -> void:
 		_squad()
 		if not _game.ambushed:
 			return
-	if _game.horde:
-		_horde()
-		return
 	var thread := _chant_thread()
 	if not thread.is_empty():
 		draw_polyline(thread, INK, 5, true)
@@ -1722,6 +1723,9 @@ func _enemy() -> void:
 		for i in [0, 6, 12]:
 			_diamond(thread[i], 6, INK)
 			_diamond(thread[i], 4, MINT)
+	if _game.horde:
+		_horde()
+		return
 	var points := _bar_positions()
 	for i in _game.enemies.size():
 		var foe := _game.enemies[i]

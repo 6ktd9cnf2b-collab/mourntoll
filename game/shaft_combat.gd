@@ -12,6 +12,7 @@ const TYPES := [
 	["troll", "Lastträger", "troll", "Armabdruck"],
 	["skeleton_pike", "Dollenwache", "boss", "Steuermann"],
 	["skeleton_sword", "Schaber", "boss", "Zöllner"],
+	["vampire", "Bürge", "vampire", "Käufer mit dem nassen Kopf"],
 ]
 
 var game: Encounter
@@ -23,6 +24,7 @@ var remaining := 0.0
 var side_used := false
 var cover := Vector2.INF
 var muffled := false
+var threads: Dictionary[Enemy, Enemy] = {}
 var _source: Enemy
 
 
@@ -49,6 +51,7 @@ func name_of(index: int) -> String:
 
 
 func setup(elite_types: Array, boss: bool) -> void:
+	threads.clear()
 	roles.clear()
 	_clear()
 	trial = Trial.new(ceili(floor_no / 4.0), game) if boss else null
@@ -93,6 +96,10 @@ func setup(elite_types: Array, boss: bool) -> void:
 				if other.kind == "cantor":
 					foe.receive_chant(other, game.room)
 					break
+		if role == 8:
+			foe.fighter.max_hp = 36
+			_bind(i, elite_types)
+			continue
 		foe.struck.connect(_counter)
 
 
@@ -135,6 +142,15 @@ func advance(delta: float) -> void:
 	if trial:
 		trial.advance(delta)
 		return
+	for source: Enemy in threads.keys():
+		var target := threads[source]
+		if floor_no == 31 and threads.size() > 1 and target.fighter.hp == 0:
+			# Nur nach dem Fall der Wache. Am Pfosten gelöste Fäden bleiben getrennt.
+			_bind(game.enemies.find(source), [], true)
+			target = threads[source]
+		if (source.fighter.hp == 0 or target.fighter.hp == 0 or source.stagger > 0.0
+				or source.fighter.interrupted or pin(source).distance_to(game.hero_pos) <= Trial.REACH):
+			threads.erase(source)
 	if reprisals.is_empty():
 		return
 	if _source.fighter.hp == 0 or _source.stagger > 0.0:
@@ -188,6 +204,8 @@ func hint() -> String:
 		5: return "Ansturm · Weiche gegen die Querstriche aus."
 		6: return "Ruder kehrt außen zurück · Bleib am Drehzapfen."
 		7: return "Quer zur Kreide · Bleib auf der Seite ohne Eselsohr."
+	if not threads.is_empty() and not game.extra_attack:
+		return "Faden · Zum Pfosten laufen oder den Bürgen treffen."
 	return "Tau straff · Bleib neben der gekerbten Bahn." if game.extra_attack else ""
 
 
@@ -214,3 +232,47 @@ func fold(foe: Enemy) -> Vector2:
 		if roles[other] == 7:
 			next *= -1
 	return foe.center.direction_to(foe.end).orthogonal() * next
+
+
+func _bind(index: int, elite_types: Array, relay := false) -> void:
+	var source := game.enemies[index]
+	var partner := -1
+	# Nur Kampfteilnehmer können gebunden werden. Zeugen gehören zur Kulisse.
+	for offset in range(1, game.enemies.size()):
+		var other := (index + offset) % game.enemies.size()
+		var target := game.enemies[other]
+		var role: int = elite_types[other] if other < elite_types.size() else roles.get(target, 0)
+		if role == 8 or target.fighter.hp == 0 or target in threads.values():
+			continue
+		if partner == -1:
+			partner = other
+		if floor_no == 29 and target.kind == "skeleton_pike":
+			partner = other
+			break
+	if partner < 0:
+		return
+	var guard := game.enemies[partner]
+	threads[source] = guard
+	if not relay:
+		source.fighter.damaged.connect(_sever.bind(index))
+	guard.fighter.damaged.connect(_feed.bind(index, partner))
+
+
+func pin(source: Enemy) -> Vector2:
+	var rank := 0
+	for other in roles:
+		if other == source:
+			break
+		if roles[other] == 8:
+			rank += 1
+	return Vector2.LEFT.rotated(rank * PI) * 2.45
+
+
+func _sever(index: int) -> void:
+	threads.erase(game.enemies[index])
+
+
+func _feed(index: int, other: int) -> void:
+	var source := game.enemies[index]
+	if threads.get(source) == game.enemies[other] and source.fighter.hp > 0:
+		source.fighter.hp = mini(source.fighter.max_hp, source.fighter.hp + 6)

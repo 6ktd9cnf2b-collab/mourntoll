@@ -45,6 +45,9 @@ func build(story: Story, floor_no: int, room: int) -> void:
 		if tool.active:
 			_notches(1, Vector3(0, 0.04, 0.88), 0.55)
 		match tool.kind:
+			"oars": _bench(1 + 10 * (floor_no - 29) + 5 * i, false, tool.used)
+			"shoes": _shoes()
+			"ladle": _ladle()
 			"coin", "bell", "boat": _coin(tool.kind)
 			"page", "proof", "coal": _sheet(floor_no, i, tool)
 			"steam": _steam(tool.used)
@@ -86,6 +89,8 @@ func build(story: Story, floor_no: int, room: int) -> void:
 	_frame = Transform3D.IDENTITY
 	if floor_no == 20 and room == 10:
 		_free_bearer(tools[0].used)
+	if story.level == 8 and room == 10:
+		show_witnesses()
 	if story.level == 5 and room in Story.HALLS and story.next_slot(floor_no, room) < 0:
 		_family()
 	_finish(1.45)
@@ -544,17 +549,22 @@ func _spoon() -> void:
 	_box(Vector3(0.49, 1.11, 0), Vector3(0.3, 0.06, 0.13), BRASS)
 
 
-func _bench(first: int, tied: bool) -> void:
+func _bench(first: int, tied: bool, resting := false) -> void:
 	for i in 5:
 		var point := Vector3((i - 2) * 0.48, 0.43, 0)
 		_box(point, Vector3(0.43, 0.15, 1.53), OAK)
 		for side: int in [-1, 1]:
 			_box(point + Vector3(0, -0.22, side * 0.56), Vector3(0.16, 0.42, 0.12), PINE)
 		var pin := point + Vector3(0, 0.11, -0.52)
-		_post(pin, 0.06, 0.06, 0.46, BRASS)
-		if i == 4:
-			_post(pin + Vector3.UP * 0.34, 0.104, 0.104, 0.08, CHALK, 8, true)
+		if resting:
+			_box(pin + Vector3.UP * 0.035, Vector3(0.35, 0.075, 0.12), CHALK, Basis.IDENTITY, true)
+		else:
+			_post(pin, 0.06, 0.06, 0.46, BRASS)
+			if i == 4:
+				_post(pin + Vector3.UP * 0.34, 0.104, 0.104, 0.08, CHALK, 8, true)
 		_number(first + i, point + Vector3(0, 0.26, 0.61))
+	if resting:
+		return
 	if tied:
 		_box(Vector3(0, 0.78, -0.52), Vector3(2.35, 0.046, 0.046), CHALK, Basis.IDENTITY, true)
 	_finish()
@@ -641,3 +651,29 @@ func _press(raised: bool) -> void:
 	_box(Vector3(0, 0.69 + lift, 0), Vector3(1.4, 0.19, 1.04), IRON)
 	_post(Vector3.UP * (0.78 + lift), 0.091, 0.091, 1.24, BRASS)
 	_box(Vector3(0, 1.98 + lift, 0), Vector3(1.29, 0.062, 0.071), BRASS)
+
+
+func show_witnesses() -> void:
+	var witnesses := Node3D.new()
+	witnesses.name = "Witnesses"
+	witnesses.rotation.y = PI / 4
+	add_child(witnesses)
+	for side: int in [-1, 1]:
+		var role := Resident.Role.SEXTON if side < 0 else Resident.Role.MERCHANT
+		var witness := Resident.new().model(role)
+		witness.rotation.y = -0.5 * side
+		witness.position = Vector3(1.37 * side, 0, -4.01)
+		witnesses.add_child(witness)
+
+
+func _shoes() -> void:
+	for side: int in [-1, 1]:
+		_box(Vector3(0.23 * side, 0.12, 0), Vector3(0.36, 0.24, 0.88), PINE)
+		_box(Vector3(0.23 * side, 0.36, -0.22), Vector3(0.36, 0.33, 0.44), OAK)
+		_box(Vector3(0.23 * side, 0.52, -0.22), Vector3(0.26, 0.025, 0.31), DARK)
+
+
+func _ladle() -> void:
+	_post(Vector3.ZERO, 0.17, 0.43, 0.41, BRASS)
+	_post(Vector3.UP * 0.41, 0.39, 0.39, 0.012, DARK)
+	_box(Vector3(0.54, 0.93, 0), Vector3(0.11, 1.37, 0.11), OAK, Basis(Vector3.BACK, -0.29))

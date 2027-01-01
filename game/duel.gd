@@ -31,7 +31,7 @@ const TombTrace = preload("res://art/tomb_trace.gd")
 const Inscription = preload("res://art/inscription.gd")
 const Lore = preload("res://art/lore.gd")
 const Soundscape = preload("res://audio/soundscape.gd")
-const CAMERA_OFFSET := Vector3(12, 14, 12)
+const CAMERA_OFFSET := Village.CAMERA_OFFSET
 const VAULT_OFFSET := Vector3(12, 9.8, 12)
 const VIEW_SIZE := Vector2(18.56, 11.6)
 const HALL_VIEW := Vector2(23.04, 14.4)
@@ -98,7 +98,7 @@ var props := preload("res://art/breakables.gd").new()
 func _ready() -> void:
 	get_window().min_size = Vector2i(720, 480)
 	# Nur Figuren, Standring und Kamera folgen den Physikschritten.
-	# Die Umgebung animiert unter anderem Fähre und Mühlrad pro Bild.
+	# Die Umgebung animiert unter anderem Nebel und Mühlrad pro Bild.
 	hero.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_ON
 	halo.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_ON
 	hero.name = "Hero"
@@ -432,7 +432,7 @@ func _town_step(delta: float) -> void:
 			shop.open(journey.inventory, 0 if destination == Village.SMITH else 1, journey.returned,
 				journey.completed, journey.shaft_cleared)
 		Village.WEST_LAMP:
-			reader.open("Westbrücke", Lore.bridge(journey.completed))
+			reader.open("Westlaterne", Lore.bridge(journey.completed))
 
 
 func _read_resident(who: String) -> void:
@@ -442,7 +442,11 @@ func _read_resident(who: String) -> void:
 func _resize() -> void:
 	var viewport := get_viewport().get_visible_rect().size
 	var view := VIEW_SIZE
-	if descent and game.room.hall:
+	if not descent:
+		view = Village.VIEW
+		# In schmalen Fenstern dürfen die äußeren Äste aus dem Bild rücken.
+		view.x = clampf(view.y * viewport.aspect(), 20.4, view.x)
+	elif game.room.hall:
 		# Bei 45° Grunddrehung und 30° Neigung ist der Boden im Bild halb
 		# so hoch wie breit. Für Gegneranzeige und Leiste jeweils 15 % frei lassen.
 		var span := game.room.bounds.size.dot(Vector2.ONE.normalized())
@@ -892,9 +896,9 @@ func _reserve_containers() -> void:
 
 
 func _approach_container(point: Vector2) -> bool:
-	# Die Fässer am Zaun und vor der Stollenwand stehen knapp außerhalb der Laufzone.
+	# Die Fässer am Wegrand und vor der Stollenwand stehen knapp außerhalb der Laufzone.
 	if in_village():
-		var approach := point.clamp(Vector2(-4.35, -4.35), Vector2(4.35, 4.35))
+		var approach := Village.Paths.approach(point)
 		_target = Vector2.INF
 		game.stop_actions()
 		game.route = Village.path(game.hero_pos, approach)
@@ -1503,7 +1507,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if in_village() and target is String:
 		match target:
 			"arena": _request_arena("start")
-			"tablet": $HUD.read_here()
+			"tablet": reader.open("Namenstafel", Lore.well(journey))
 			"shaft": _enter_shaft()
 			"shaft_log": _shaft_log()
 		return
@@ -1526,12 +1530,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		var goal_point := _floor_point(cursor)
 		if target is Vector2:
 			goal_point = target
-		if not Village.walkable(goal_point):
+		var path := Village.path(game.hero_pos, goal_point)
+		if path.is_empty():
 			$HUD.reject(cursor)
 			return
 		game.stop_actions()
 		_target = goal_point if target is Vector2 else Vector2.INF
-		game.route = Village.path(game.hero_pos, goal_point)
+		game.route = path
 	elif target is String and target == descent.inscription():
 		descent.read_inscription()
 	elif target is Vector2:
@@ -1679,7 +1684,7 @@ func _position_camera(cut: bool) -> Vector3:
 		focus += Vector3(1, 0, 1) * front * 0.35
 	else:
 		var shift := Village.Paths.camera_offset(game.hero_pos)
-		focus += Vector3(shift.x, 0, shift.y)
+		focus = Vector3(shift.x, 0, shift.y)
 	var offset := VAULT_OFFSET if descent else CAMERA_OFFSET
 	if _shock > 0 and sound.levels.shake:
 		focus += Vector3(sin(125 * _shock), cos(86 * _shock), 0) * 0.11 * (_shock / 0.18) ** 2

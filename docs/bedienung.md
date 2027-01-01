@@ -46,10 +46,10 @@ Kisten und Fässern. Seed 42 erreichte im zweiten Profil den ersten Sieg.
 
 ## Lesen und nachfragen
 
-Auf der Westbrücke kannst du die Laterne anklicken. Warte, bis deine
-Figur neben dem Pfosten steht. Dieselbe Beobachtung erreichst du am
-Mühlensteg über **Westbrücke [L]** oben links. Am Dorfplatz gehört
-die Taste dem Brunnen. In einem Gespräch mit Odo, Jara oder Ivo
+Klicke auf die Laterne am Mühlweg. Sobald deine Figur am Pfosten steht,
+öffnet sich die Beobachtung. Bei Jara und am Pfosten erreichst du sie auch
+über **Westlaterne [L]** oben links. Bei Ivo öffnet **L** die Seite
+**Bei den Gräbern**, sonst im Dorf die Seite zum Brunnen. In einem Gespräch mit Odo, Jara oder Ivo
 öffnet sie **Erzählungen**.
 
 | Wo | Wie du liest |
@@ -201,10 +201,10 @@ verdeckte Stelle in drei Fensterformaten bei jeweils zwei Zoomstufen nach.
 Figuren, Standring und Kamera verwenden in Godot Zwischenbilder. Bei
 einem Raumwechsel beginnt die Bewegung direkt am neuen Standort. Die
 Kämpfe laufen weiterhin mit 60 Physikschritten pro Sekunde. Das Mühlrad,
-die Fähren und die große Glocke werden mit jedem Bild animiert.
+der Nebel und die große Glocke werden mit jedem Bild animiert.
 
 Der [Szenentest](../tests/test_motion.gd) prüft den Takt und die Ankunft
-in allen drei Gebieten. Für die Sichtprüfung unter Metal ging der Pilger
+in allen drei Gebieten. Für die frühere Sichtprüfung unter Metal ging der Pilger
 vom Mühlensteg zum Totengarten. In zwei Durchläufen bei 1280 × 800 und
 einer Obergrenze von 120 Bildern pro Sekunde dauerte der Weg jeweils
 rund sieben Sekunden. Vor der Änderung war die Position der Figur in

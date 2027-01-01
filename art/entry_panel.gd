@@ -67,16 +67,16 @@ func show_title(detail: String, status: String, locked: bool) -> void:
 func talk(returned: bool, completed := false, invited := false, moth := false, spoke := false) -> void:
 	var lines: Array[String] = ["„Seit hundert Jahren ist der Glockenstuhl leer. Heute hat es geläutet.",
 		"Auf den Stufen im Brunnen liegt Bronzestaub.",
-		"Am Mühlensteg hängt eine Laterne. Zähl mal die Lichter im Fluss.“"]
+		"Am Mühlweg hängt eine Laterne. Zähl mal die Lichter in der Pfütze.“"]
 	if completed:
 		lines = ["„Mara, Veit, Ilse und Jon. Mein Vater konnte sie dir alle vier nennen.",
 			"Ich hab immer nur nach dem Schuh gefragt.“"]
 	elif returned:
 		lines = ["„Früher stand über dem Schacht unser Gießerhaus.",
 			"Die Glocke muss noch tiefer liegen. Folge ihrem Klang.",
-			"Am Mühlensteg hängt eine Laterne. Zähl mal die Lichter im Fluss.“"]
+			"Am Mühlweg hängt eine Laterne. Zähl mal die Lichter in der Pfütze.“"]
 	if spoke and not completed:
-		lines[-1] = "Die Leiter am Steg? Gestern hab ich den Docht selbst angezündet.“"
+		lines[-1] = "Die Leiter am Pfosten? Gestern hab ich den Docht selbst angezündet.“"
 	if moth:
 		lines.append("Der Nachtpfau leuchtet mir jetzt den Heimweg durch den Nachtwald.")
 	elif invited:
@@ -94,8 +94,8 @@ func visit(mill: bool, completed: bool, freed := false, lesson := "", offer_mill
 			else "„Greif in den Sack. Zwischen den Körnern. Fühlst du die Zähne?“")
 		if freed:
 			lines.append("Der Moorhirsch frisst mir aus der Hand. Im Bruch kämpft sein Schatten.")
-		lines.append("Unter dem Steg steht das Schöpfwerk still. Stell dort das Wehr." if offer_mill
-			else "Die Fähre bringt dich in den Erlenbruch. Meide die Dornenkreise.")
+		lines.append("Unter der Mühle steht das Schöpfwerk still. Stell dort das Wehr." if offer_mill
+			else "Der Hirsch zeigt den Weg in den Erlenbruch. Meide die Dornenkreise.")
 		_speak("Jara", lines, false, lesson, offer_mill)
 	else:
 		lines.append("„Die Triebe stehen schon einen Finger breit vor. Morgen mess ich wieder.“"

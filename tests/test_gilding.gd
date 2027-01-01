@@ -44,10 +44,11 @@ func _square(check: Callable) -> void:
 	var tree: SceneTree = Engine.get_main_loop()
 	var village := Village.new()
 	tree.root.add_child(village)
-	var reflections := village.get_node_or_null("Lamplight") as MultiMeshInstance3D
-	check.call(reflections and reflections.multimesh.instance_count == 2
-		and reflections.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
-		"Die beiden Zaunlaternen spiegeln sich in einem gemeinsamen Durchlauf auf dem Boden")
+	var lantern := village.get_node_or_null("Mill/LampReflection") as MeshInstance3D
+	var echo := village.get_node_or_null("Mill/SecondReflection") as MeshInstance3D
+	check.call(lantern and echo and lantern.mesh == echo.mesh
+		and lantern.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
+		"Die beiden Lichtspuren teilen sich das Material am Mühlweg")
 	village.free()
 
 

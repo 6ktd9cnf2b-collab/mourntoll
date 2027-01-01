@@ -120,7 +120,7 @@ const NOTES := {
 	"frost": "„Unter der Ofentür bleibt das Erz länger flüssig. Schick das Eis am Boden entlang.“\n\n" +
 		"An der Ofentür ist der Lehrling weggeschabt. Mit frischer Tinte hat einer einen kleinen Mann " +
 		"ins Feuer gezeichnet.",
-	"lure": "„Der Hirsch ist weit weg. Was du hier hörst, ist seine Schelle im Wasser.“\n\nJara am Mühlensteg",
+	"lure": "„Der Hirsch ist weit weg. Was du hier hörst, ist seine Schelle im Wasser.“\n\nJara am Mühlweg",
 	"anchor": "„Ich brauch bloß die Spur von einem Absatz. Dann find ich dich wieder.“\n\nIvo am Schlehdorn",
 	"heal": "„Die Knoten an den Handgelenken zuerst. Dann kann er selber helfen.“",
 	"portal": "„Denk an das kalte Wasser. Den Eimer kannst du dir sparen.“",

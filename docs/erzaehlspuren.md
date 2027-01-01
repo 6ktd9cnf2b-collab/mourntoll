@@ -74,7 +74,7 @@ an ihren ursprünglichen Orten entdecken.
 
 | Person | Vor dem Sieg | Nach der Heimkehr mit der Tafel |
 | --- | --- | --- |
-| Odo | „Am Mühlensteg hängt eine Laterne. Zähl mal die Lichter im Fluss.“ | „Mara, Veit, Ilse und Jon. Mein Vater konnte sie dir alle vier nennen. Ich hab immer nur nach dem Schuh gefragt.“ |
+| Odo | „Am Mühlweg hängt eine Laterne. Zähl mal die Lichter in der Pfütze.“ | „Mara, Veit, Ilse und Jon. Mein Vater konnte sie dir alle vier nennen. Ich hab immer nur nach dem Schuh gefragt.“ |
 | Jara | „Greif in den Sack. Zwischen den Körnern. Fühlst du die Zähne?“ | „Vier Kornblumen im Mehl. Ich hab sie Odo ans Bett gestellt.“ |
 | Ivo | „Vier Stümpfe am Dorn. Such die Schnittflächen. Ich finde keine.“ | „Die Triebe stehen schon einen Finger breit vor. Morgen mess ich wieder.“ |
 | Raban | „Der Vogel auf der Waage? Für ein Viertelpfund ist er einen Schnabel zu schwer.“ | „Siehst du den Doppelstrich am E? Da ist ihm der Meißel verrutscht.“ |
@@ -82,17 +82,17 @@ an ihren ursprünglichen Orten entdecken.
 
 Bei Raban und Enna öffnet **Gespräch** die Seiten zum Stand und den Sagen.
 Die Pfennige gehören in Odos Rechnung. Bezahlt wird weiter in
-Gold. Die Hinweise für Unterricht, Fähren, Nachtwald und Schöpfwerk
+Gold. Die Hinweise für Unterricht, Nebenpfade, Nachtwald und Schöpfwerk
 bleiben erreichbar, wenn mehrere Geschichten zugleich zutreffen.
 
 ### Die Westbrücke
 
 Vor dem Sieg zeigt das Wasser am versetzten Pfosten zwei Lichter. Am
-Geländer hängt eine einzige Laterne. Aus der Nähe ist die Beobachtung
+Haken hängt eine einzige Laterne. Aus der Nähe ist die Beobachtung
 auch als Text lesbar. Nach der Heimkehr mit der Namenstafel lässt sich
 am Brunnen unter **Die Westbrücke** das folgende Gespräch nachlesen.
 
-> *Jara legt eine Leiter an das Geländer. Im Fluss brennen zwei Lichter.*
+> *Jara legt eine Leiter an den Pfosten. Im Wasser brennen zwei Lichter.*
 >
 > **Jara** „Dein Vater hat drei Pfennige die Woche dafür gekriegt.“
 >
@@ -139,7 +139,7 @@ auch nach dem ersten Abstieg dort. Niemand muss etwas im Gepäck haben.
 
 | Ort | Was ins Auge fällt | Antwort |
 | --- | --- | --- |
-| Mühlensteg | Zwei Paar nackte Füße sind in den Balken unter der Bank geschnitzt. | **Jara** „Fenja und Menja haben längst aufgehört zu mahlen. Leg dein Ohr auf die Bank. Wer stemmt denn da noch die Füße gegen das Holz?“ |
+| Mühlweg | Zwei Paar nackte Füße sind in den Balken unter der Bank geschnitzt. | **Jara** „Fenja und Menja haben längst aufgehört zu mahlen. Leg dein Ohr auf die Bank. Wer stemmt denn da noch die Füße gegen das Holz?“ |
 | Kapelle | In einer großen Muschelschale liegt ein verknoteter Leinenstreifen. | **Ivo** „Lazarus kam aus dem Grab, wie man ihn hineingelegt hatte. Gebunden an Händen und Füßen. Die Knoten mussten die Nachbarn lösen. Gib her, ich zeig dir, wie.“ |
 | Kapelle | In Ivos Abschrift der Geschichte von der Fischhütte fehlt am Ende ein Name. | **Ivo** „Was meinst du, wer an dem Tag den Abfall rausgetragen hat? Der Priester. In meiner Abschrift hat er das weggelassen.“ |
 | Schmiede | Auf der Waage steht ein zu schwerer Bronzevogel. | **Raban** „Um Baldr hat sogar das Eisen geweint. Ilse hat als Kind wissen wollen, was der arme Kerl der einzigen Frau getan hat, die nicht mitweinte.“ |
@@ -235,7 +235,7 @@ bleiben erhalten.
 | `ring` | Flammenring | Salzstollen, Eingang | „Pass auf den Saum auf. Der Kreis kommt mit.“ |
 | `wall` | Flammenwand | Salzstollen, Glockenschacht | „Stell dich quer zur Rinne. Jemand muss den Lehrling noch sehen können.“ |
 | `frost` | Frostschuss | Glutgießerei, Eingang | „Unter der Ofentür bleibt das Erz länger flüssig. Schick das Eis am Boden entlang.“ |
-| `lure` | Lockgeläut | Jara am Mühlensteg | „Der Hirsch ist weit weg. Was du hier hörst, ist seine Schelle im Wasser.“ |
+| `lure` | Lockgeläut | Jara am Mühlweg | „Der Hirsch ist weit weg. Was du hier hörst, ist seine Schelle im Wasser.“ |
 | `anchor` | Reifanker | Ivo am Schlehdorn | „Ich brauch bloß die Spur von einem Absatz. Dann find ich dich wieder.“ |
 | `heal` | Heilung | Von Anfang an | „Die Knoten an den Handgelenken zuerst. Dann kann er selber helfen.“ |
 | `portal` | Tor ins Dorf | Von Anfang an | „Denk an das kalte Wasser. Den Eimer kannst du dir sparen.“ |

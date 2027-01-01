@@ -263,9 +263,10 @@ func _show_actions() -> void:
 func _reading_title() -> String:
 	if _run:
 		return Lore.room_title(_run)
-	match _district():
-		-1: return "Westbrücke"
-		1: return "Am Schlehdorn"
+	if _near_lamp():
+		return "Westlaterne"
+	if _game.hero_pos.distance_to(Village.SEXTON) < 1.8:
+		return "Bei den Gräbern"
 	return "Namenstafel" if _journey.completed else "Am Brunnen"
 
 
@@ -275,9 +276,9 @@ func read_here() -> void:
 		return
 	if _run:
 		read_requested.emit(title, Lore.room(_run))
-	elif _district() < 0:
+	elif _near_lamp():
 		read_requested.emit(title, Lore.bridge(_journey.completed))
-	elif _district() > 0:
+	elif _game.hero_pos.distance_to(Village.SEXTON) < 1.8:
 		read_requested.emit(title, Lore.resident("Ivo", _journey))
 	else:
 		read_requested.emit(title, Lore.well(_journey))
@@ -364,15 +365,24 @@ func target_at(cursor: Vector2) -> Variant:
 		if _targets[target].has_point(cursor):
 			return target
 	if not _run:
-		if cursor.distance_to(_screen(Village.landmark(Village.WEST_LAMP), 1.18)) < 36:
-			return Village.WEST_LAMP
-		for point in [Village.STAIRS, Village.SMITH, Village.MERCHANT, Village.RESIDENT,
-				Village.MILLER, Village.SEXTON, Village.FEN, Village.FROST]:
-			var foot := _screen(Village.landmark(point))
-			var nearest := Geometry2D.get_closest_point_to_segment(cursor, foot, foot + Vector2.UP * 100)
-			if cursor.distance_to(nearest) < 52 or cursor.distance_to(_screen(point)) < 36:
-				return point
-		return null
+		for sign: Vector2 in Village.SIGNS:
+			if cursor.distance_to(_screen(Village.SIGNS[sign])) < 26:
+				return sign
+		var best: Variant = null
+		var radius := clampf(size.y / _camera.size * 0.66, 22.0, 48.0)
+		for point: Vector2 in Village.TARGETS:
+			var base := Village.landmark(point)
+			var head := _screen(base, 1.83)
+			var foot := _screen(point if point == Village.STAIRS else base)
+			# Vor den Händlern stehen anklickbare Fässer direkt unter den Füßen.
+			if point in [Village.SMITH, Village.MERCHANT] and cursor.y > foot.y + 8.0:
+				continue
+			var nearest := Geometry2D.get_closest_point_to_segment(cursor, foot, head)
+			var gap := cursor.distance_to(nearest)
+			if gap < radius:
+				best = point
+				radius = gap
+		return best
 	if _run.current == Dungeon.CACHE and _run.plan.story and not _run.plan.story.solved():
 		for point in _run.plan.story.controls():
 			var top := _screen(point, 1.15 if point == Story.WEDGE else 2.15)
@@ -551,16 +561,14 @@ func _destination(index: int) -> String:
 	return NAMES[index]
 
 
-func _district() -> int:
-	var x := _game.hero_pos.dot(Village.Paths.EAST)
-	return int(signf(x)) if absf(x) > 8.0 else 0
+func _near_lamp() -> bool:
+	return _game.hero_pos.distance_to(Village.WEST_LAMP) < 1.7 or _game.hero_pos.distance_to(Village.MILLER) < 1.6
 
 
 func _title() -> void:
 	var p := Vector2(152, -3)
 	Tracery.bevel(self, Rect2(12, -20, 280, 105), 18, INK, Color("12121600"), Color.TRANSPARENT)
-	const PLACES := {-1: "Mühlensteg", 0: "Dorfplatz", 1: "Totengarten"}
-	var caption := place(_run) if _run else str(PLACES[_district()])
+	var caption := place(_run) if _run else "Dorf"
 	var font_size := 28
 	while font_size > 16 and _heading.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > 267:
 		font_size -= 1
@@ -589,29 +597,16 @@ func _title() -> void:
 func _village() -> void:
 	Tracery.bevel(self, Rect2(size.x - 406, -20, 388, 138), 18, INK, Color("12121655"), Color.TRANSPARENT)
 	Tracery.divider(self, Vector2(size.x - 212, 58), 161)
-	var side := _district()
-	if side != 0:
-		_label(Vector2.ZERO, Vector2.ZERO, "Dorfplatz", GOLD)
-		var dock := Village.FEN if side < 0 else Village.FROST
-		var region := Expedition.FEN if side < 0 else Expedition.FROST
-		var route: String = REGIONS[region]
-		_label(dock, Village.landmark(dock), "↓   " + route, MINT)
-		var tip := Vector2(size.x - 211, 48)
-		_text(tip, "Fähre zum " + route, 28, GOLD, _heading)
-		var info := "Nebenpfad   ·   Vier Orte"
-		if region in _journey.freed:
-			info = "Moorhirsch befreit" if side < 0 else "Eisuhu befreit"
-		_text(tip + Vector2(0, 30), info, 17, PAPER)
-		if (Story.RILL if side < 0 else Story.NICHE) in _journey.keepsakes:
-			_text(tip + Vector2(0, 55), "Jaras Handbecken" if side < 0 else "Ivos Abdruck", 17, MINT)
-		if side < 0:
-			var jara := "Jara  ·  Lockgeläut" if _journey.can_study("lure") else "Jara  ·  Sprechen"
-			_label(Village.MILLER, Village.landmark(Village.MILLER), jara, PAPER)
-			_label(Village.WEST_LAMP, Village.landmark(Village.WEST_LAMP), "Westlaterne", GOLD)
-		else:
-			var ivo := "Ivo  ·  Reifanker" if _journey.can_study("anchor") else "Ivo  ·  Sprechen"
-			_label(Village.SEXTON, Village.landmark(Village.SEXTON), ivo, PAPER)
-		return
+	# Im selben Bild bleiben Köpfe, Laterne und der offene Abstieg anklickbar.
+	for barrel: Vector2 in Village.BARRELS:
+		_ground_space.append(Rect2(_screen(barrel, 0.45) - Vector2(18, 19), Vector2(36, 38)))
+	for sign: Vector2 in Village.SIGNS.values():
+		_ground_space.append(Rect2(_screen(sign) - Vector2(25, 27), Vector2(50, 54)))
+	for target: Vector2 in Village.TARGETS:
+		var foot := _screen(Village.landmark(target))
+		var top := _screen(Village.landmark(target), 1.85)
+		_ground_space.append(Rect2(top, foot - top).grow(48 if target == Village.STAIRS else 16))
+	_ground_space.append(Rect2(_screen(Village.STAIRS) - Vector2(32, 18), Vector2(64, 36)))
 	var p := Vector2(size.x - 212, 48)
 	if _journey.visiting:
 		_text(p, "Tor geöffnet", 28, GOLD, _heading)
@@ -630,8 +625,7 @@ func _village() -> void:
 		_text(p + Vector2(0, 57), "Bronzestaub liegt auf den Stufen.", 17, MINT)
 		_waves(Village.STAIRS)
 	if _journey.completed and _journey.returned:
-		var sign := Village.landmark(Village.STAIRS) + Village.Paths.EAST * 3.18 + Village.Paths.FRONT * 0.44
-		var board := _screen(sign, 1.53)
+		var board := _screen(Village.BOARD, 1.53)
 		var unit := size.y / _camera.size
 		_ground_space.append(Rect2(board - Vector2(1.13, 0.45) * unit, Vector2(2.26, 0.94) * unit))
 	if _journey.completed:
@@ -643,8 +637,7 @@ func _village() -> void:
 		_targets["tablet"] = Rect2(corner, end - corner).grow(4)
 	var stairs := "Tor · Rückkehr" if _journey.visiting else "↓   Ins Gewölbe"
 	if _journey.shaft_open():
-		var board := Village.landmark(Village.STAIRS) + Village.Paths.EAST * 3.18
-		_label("shaft", board, "Zweiter Schacht · %02d" % (_journey.shaft_cleared + 1), GOLD)
+		_label("shaft", Village.BOARD, "Zweiter Schacht · %02d" % (_journey.shaft_cleared + 1), GOLD)
 	if _journey.shaft_cleared and not _journey.visiting:
 		var log_title := "Heimkehr · Ivos Abzüge" if _journey.shaft_cleared >= 7 else "Letzte Heimkehr"
 		_label("shaft_log", Village.landmark(Village.STAIRS), log_title, PAPER)
@@ -657,8 +650,13 @@ func _village() -> void:
 	_label(Village.MERCHANT, Village.landmark(Village.MERCHANT), "Krämerin Enna", PAPER)
 	var odo := "Odo  ·  Nachtwald" if _journey.grove_open() else "Odo  ·  Sprechen"
 	_label(Village.RESIDENT, Village.landmark(Village.RESIDENT), odo, GOLD if _journey.grove_open() else PAPER)
-	_label(Village.MILLER, Village.MILLER, "Mühlensteg", MINT)
-	_label(Village.SEXTON, Village.SEXTON, "Totengarten", MINT)
+	var jara := "Jara · Lockgeläut" if _journey.can_study("lure") else "Müllerin Jara"
+	var ivo := "Ivo · Reifanker" if _journey.can_study("anchor") else "Totengräber Ivo"
+	_label(Village.MILLER, Village.landmark(Village.MILLER), jara, PAPER)
+	_label(Village.SEXTON, Village.landmark(Village.SEXTON), ivo, PAPER)
+	_label(Village.WEST_LAMP, Village.landmark(Village.WEST_LAMP), "Westlaterne", GOLD)
+	_label(Village.FEN, Village.landmark(Village.FEN), "Erlenbruch", MINT)
+	_label(Village.FROST, Village.landmark(Village.FROST), "Frostchor", MINT)
 
 
 func _arena_status() -> void:
@@ -982,21 +980,13 @@ func _map_has_note() -> bool:
 func _label(key: Variant, point: Vector2, caption: String, color: Color) -> void:
 	var foot := _screen(point)
 	var distant := _offscreen(foot) or (_map_has_note() and foot.y < 181 and foot.x > size.x - 267)
-	var w := _serif.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE).x
+	var w := _serif.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE if _run else 16).x
 	w += 68 if distant else 40
 	var icon_width := 0
 	if key is Loot and key.slot != Loot.BOOK:
 		icon_width = 56 if key.rare else 30
 		w += icon_width
 	var anchor := foot
-	if not _run and key is Vector2 and key == Village.WEST_LAMP:
-		anchor = _screen(point, 1.35)
-	if not _run and key is String and _journey.completed:
-		# Platz für beide Zeilen der Bronzetafel lassen.
-		if _journey.returned and key == "arena":
-			anchor.x -= 213
-		else:
-			anchor.x += 213 if anchor.x < size.x - 336 else -213
 	if _run and key is String:
 		anchor = _screen(point, 1.15)
 	if _run and _run.current == Dungeon.CACHE and _run.plan.story:
@@ -1008,35 +998,56 @@ func _label(key: Variant, point: Vector2, caption: String, color: Color) -> void
 				anchor = _screen(point, 1.5)
 			else:
 				anchor += Vector2(w * 0.78, 120 if key == Story.NEAR else -60)
-	if distant and not _run and key in [Village.MILLER, Village.SEXTON]:
-		anchor.y = size.y * 0.5 + 173
-	var rect := _label_rect(anchor, w)
-	# Im Dorf endet der Zeiger über dem Kopf der angesprochenen Person.
 	var pin := foot
-	if not _run and key in [Village.FEN, Village.FROST]:
-		pin = _screen(point, 0.43)
-	elif not _run and key is Vector2 and key == Village.WEST_LAMP:
-		pin = _screen(point, 1.53)
-	elif _run and key is Vector2:
-		pin = _screen(point, 2.1 if key == Story.FAR else 1.1)
-	elif _run and key is String:
-		pin = _screen(point, 0.78)
-	elif not _run and key is String:
-		pin = _screen(point, 2.45 if _journey.completed else 1.65)
-	elif not _run and key != Village.STAIRS and key != Vector2.ZERO:
-		pin = _camera.unproject_position(Vector3(point.x, 2.1, point.y))
-	elif not _run and key == Village.STAIRS and _journey.completed:
-		# Über dem Querbalken zwischen Ortsanzeige und Heimkehrtext bleiben,
-		# auch wenn die Kamera schon zum nächsten Steg schwenkt.
-		pin = _camera.unproject_position(Vector3(point.x, 2.7, point.y))
-		rect.position.y = maxf(12.0, pin.y - 62)
-		if rect.position.y < 125:
-			rect.position.x = clampf(rect.position.x, 298, size.x - 414 - rect.size.x)
+	var rect: Rect2
+	if not _run and key is String and key in ["arena", "shaft_log"]:
+		var x := size.x * 0.5 - 36
+		rect = Rect2(x - w * 0.5, 14 if key == "arena" else 56, w, 34)
+	elif _run:
+		rect = _label_rect(anchor, w)
+		if key is Vector2:
+			pin = _screen(point, 2.1 if key == Story.FAR else 1.1)
+		elif key is String:
+			pin = _screen(point, 0.78)
+	else:
+		pin = _screen(point, 2.03)
+		if key is Vector2 and key == Village.STAIRS:
+			pin = _screen(point, 2.36 if _journey.completed else 0.65)
+		elif key is Vector2 and key == Village.WEST_LAMP:
+			pin = _screen(point, 1.53)
+		rect = _village_rect(pin, foot, w)
+		if rect.get_center().y > foot.y:
+			pin = foot
 	_targets[key] = rect
-	if not distant:
+	if not distant and not (key is String and key in ["arena", "shaft_log"]):
 		draw_line(rect.get_center(), pin, Color(color, 0.65), 1.5, true)
 		_diamond(pin, 5, color)
 	_labels.append(_label_body.bind(rect, caption, color, foot, distant, key if icon_width else null, icon_width))
+
+
+# Kurze Verbindungen auch bei mehreren Bewohnern in derselben Bildspalte.
+func _village_rect(head: Vector2, foot: Vector2, width: float) -> Rect2:
+	var best := Rect2()
+	var distance := INF
+	var player := Rect2(_screen(_game.hero_pos) - Vector2(36, 98), Vector2(72, 110))
+	for row in range(-4, 5):
+		for column in [0, -1, 1, -2, 2]:
+			var center := Vector2(head.x + column * (width * 0.5 + 32), head.y - 30 + row * 41)
+			var pos := (center - Vector2(width * 0.5, 17)).round()
+			pos = pos.clamp(Vector2(12, 125), Vector2(size.x - width - 12, _playfield_bottom() - 34))
+			var rect := Rect2(pos, Vector2(width, 34))
+			var score := rect.get_center().distance_to(head)
+			if rect.position.y > foot.y:
+				score = rect.get_center().distance_to(foot) + 62
+			if score >= distance or rect.intersects(player) or _over_side_panel(pos.x, rect.end.x, rect.end.y):
+				continue
+			if _ground_space.any(func(r: Rect2): return r.intersects(rect)):
+				continue
+			if _targets.values().any(func(r: Rect2): return r.grow(3).intersects(rect)):
+				continue
+			best = rect
+			distance = score
+	return best if best.has_area() else _label_rect(foot, width)
 
 
 func _label_body(rect: Rect2, caption: String, color: Color, foot: Vector2, distant: bool,
@@ -1056,7 +1067,7 @@ func _label_body(rect: Rect2, caption: String, color: Color, foot: Vector2, dist
 		_icons.draw(item.symbol, icon, 30)
 		if item.rare:
 			_icons.crown(icon + Vector2.RIGHT * 27)
-	_text(rect.get_center() + Vector2(icon_width * 0.5, 7), caption, LABEL_SIZE, color, _serif)
+	_text(rect.get_center() + Vector2(icon_width * 0.5, 7), caption, LABEL_SIZE if _run else 16, color, _serif)
 
 
 func _offscreen(point: Vector2) -> bool:
@@ -1275,7 +1286,7 @@ func _tips(right: Vector2) -> void:
 				tip = "Zum Maschinenraum." if _run.plan.mill.bank else "Stell das Wehr."
 		elif not _run.plan.expedition.is_empty():
 			if _run.current == Dungeon.EXIT:
-				tip = "Heimweg zu Odo." if _run.plan.expedition == Expedition.GROVE else "Die Fähre wartet."
+				tip = "Heimweg zu Odo." if _run.plan.expedition == Expedition.GROVE else "Der Heimweg ist frei."
 			elif _run.warded:
 				tip = "Der Schrein schützt dich."
 			elif _run.current == Dungeon.HUB:

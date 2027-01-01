@@ -24,8 +24,8 @@ func run(check: Callable) -> void:
 				and board.get_node("Orchard").has_node("Graue Renette"), "Drei Reiser auf dem trockenen Hang")
 			var tree := board.get_node("Orchard") as Node3D
 			var foot := board.transform * tree.position
-			check.call(Vector2(foot.x, foot.z).dot(Paths.EAST) + 1.0 < -20.25,
-				"Der Hang lässt bis zum Rand des Mühlenstegs Platz")
+			check.call(Vector2(foot.x, foot.z).dot(Paths.EAST) + 1.0 < -3.1,
+				"Der Hang lässt bis zum Rand des Karrenwegs Platz")
 		_result(board, "Shift", cleared >= 10, check)
 		_result(board, "Drive", cleared == 10, check)
 		if cleared == 10:

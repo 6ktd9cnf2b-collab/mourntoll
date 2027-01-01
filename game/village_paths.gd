@@ -1,51 +1,67 @@
 extends RefCounted
 
-# Die beiden Stege laufen waagrecht durchs Kamerabild. Innerhalb jedes
-# Teilstücks ist die Fläche konvex. Die vier Übergänge liegen in den Überlappungen.
+# Ortsplan in Kamerarichtung. X läuft nach rechts, Z zum Betrachter.
 const EAST := Vector2(1, -1) * 0.70710678118
 const FRONT := Vector2(1, 1) * 0.70710678118
-const CROSSINGS := [-11.8, -4.55, 4.55, 11.8]
-const MILLER := -17.4 * EAST - 2.2 * FRONT
-const SEXTON := 17.4 * EAST - 2.2 * FRONT
 const OUTSIDE := 99
+const START := FRONT * 7.87
+const MILLER := -5.85 * EAST - 3.15 * FRONT
+const SEXTON := 5.84 * EAST - 2.15 * FRONT
+const BORDER := [
+	# Hinter der Schmiede führt der Karrenweg bis vor die Mühle.
+	Vector2(-5.65, 2.8), Vector2(-5.55, -0.5), Vector2(-6.97, -3.16),
+	Vector2(-6.0, -3.8), Vector2(-4.83, -2.0), Vector2(-3.3, -1.7),
+	# Säulenrest, Gräber und der offene Treppenschacht.
+	Vector2(-2.1, -0.45), Vector2(-0.88, -0.4), Vector2(0.0, -1.85),
+	Vector2(1.05, -1.85), Vector2(1.43, 0.21), Vector2(3.92, 0.21),
+	Vector2(5.47, -2.9), Vector2(6.96, -2.0), Vector2(6.35, 0.6),
+	# Vor dem Markt knickt die Fahrspur um die eingestürzte Mauer.
+	Vector2(6.08, 2.91), Vector2(4.5, 3.52), Vector2(3.2, 5.0),
+	Vector2(2.0, 7.15), Vector2(1.56, 8.1), Vector2(-3.48, 8.1),
+	Vector2(-3.07, 6.72), Vector2(-2.85, 4.45), Vector2(-4.7, 3.22),
+]
+
+# Der Mauerstumpf in der östlichen Fahrspur lässt sich beidseitig umgehen.
+const RUBBLE := [Vector2(3.12, 0.92), Vector2(4.23, 0.45), Vector2(4.66, 1.4), Vector2(3.44, 1.87)]
+
+static var _paths := _build()
+
+
+static func _build() -> PolygonPathFinder:
+	var graph := PolygonPathFinder.new()
+	var corners := PackedVector2Array()
+	var edges := PackedInt32Array()
+	for loop: Array in [BORDER, RUBBLE]:
+		var start := corners.size()
+		for i in loop.size():
+			var point: Vector2 = loop[i]
+			corners.append(EAST * point.x + FRONT * point.y)
+			edges.append(start + i)
+			edges.append(start + (i + 1) % loop.size())
+	graph.setup(corners, edges)
+	return graph
 
 
 static func zone(point: Vector2) -> int:
-	var x := point.dot(EAST)
-	var width := absf(x)
-	var z := point.dot(FRONT)
-	if width >= 11.45 and width <= 20.25 and z >= -2.6 and z <= 3.65:
-		return 2 * int(signf(x))
-	if width >= 4.35 and width <= 11.92 and z >= 0.25 and z <= 1.88:
-		return int(signf(x))
-	if absf(point.x) <= 4.35 and absf(point.y) <= 4.35 and point.x + point.y >= -3.85 and point.x + point.y <= 6.5:
+	# Auch beim Zielwechsel genau an einer Polygonecke weiterlaufen.
+	if point.is_finite() and (_paths.is_point_inside(point)
+			or point.distance_squared_to(_paths.get_closest_point(point)) < 0.000001):
 		return 0
 	return OUTSIDE
 
 
+static func approach(point: Vector2) -> Vector2:
+	return _paths.get_closest_point(point)
+
+
 static func route(start: Vector2, finish: Vector2) -> PackedVector2Array:
-	var result := PackedVector2Array()
-	var current := zone(start)
-	var goal := zone(finish)
-	if current == OUTSIDE or goal == OUTSIDE:
-		return result
-	var step := signi(goal - current)
-	while current != goal:
-		var gate := mini(current, current + step) + 2
-		result.append(EAST * CROSSINGS[gate] + FRONT)
-		current += step
-	result.append(finish)
-	return result
+	if zone(start) == OUTSIDE or zone(finish) == OUTSIDE:
+		return PackedVector2Array()
+	var path := _paths.find_path(start, finish)
+	if path.size() > 1:
+		path.remove_at(0)
+	return path
 
 
-# Am Platz steht die Kamera still, an beiden Stegenden beschleunigt und
-# bremst sie auf je zwei Metern. In der Mitte ist die Geschwindigkeit konstant.
 static func camera_offset(position: Vector2) -> Vector2:
-	var x := position.dot(EAST)
-	var d := clampf(absf(x) - 4.8, 0.0, 12.6)
-	var shift := d - 1.0
-	if d < 2:
-		shift = d * d * 0.25
-	elif d > 10.6:
-		shift = 10.6 - (12.6 - d) ** 2 * 0.25
-	return EAST * signf(x) * shift * (16.0 / 10.6)
+	return (position - START) * 0.064

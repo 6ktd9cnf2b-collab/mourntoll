@@ -25,7 +25,7 @@ void fragment() {
 	float rim = smoothstep(0.8, 0.91, edge);
 	vec3 water = mix(vec3(0.003, 0.057, 0.077), vec3(0.06, 0.47, 0.5), swell * grit * 1.65)
 		+ vec3(0.39, 0.8, 0.8) * (foam * 0.67 + rim * 0.32);
-	ALBEDO = water * (0.14 + 0.86 * smoothstep(-1.26, 0.0, p.y));
+	ALBEDO = mix(vec3(dot(water, vec3(0.28, 0.55, 0.17))), water, 0.13) * (0.14 + 0.86 * smoothstep(-1.26, 0.0, p.y));
 	// Durch das flache Wasser sieht man noch die goldenen Vorderkanten der Stufen.
 	float steps = (1.0 - smoothstep(0.53, 0.76, abs(p.x))) * smoothstep(-0.48, -0.1, p.y);
 	ALPHA = (0.87 - 0.66 * steps) * (1.0 - smoothstep(0.87, 0.91, edge));

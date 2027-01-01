@@ -25,22 +25,22 @@ func _west_bridge(village: Village, check: Callable) -> void:
 	var mill: Node3D = village.get_node("Mill")
 	var first := mill.get_node_or_null("LampReflection") as MeshInstance3D
 	var second := mill.get_node_or_null("SecondReflection") as MeshInstance3D
-	check.call(first != null and second != null, "Zwei Lichter unter der Westbrücke")
+	check.call(first != null and second != null, "Zwei Lichter am Mühlweg")
 	if not first or not second:
 		return
 	var glass := Village.Models.mesh(preload("res://art/fixtures.glb"), "Glass")
 	var lamps := 0
 	for light in mill.get_children():
-		if light is MeshInstance3D and light.mesh == glass and light.position.x > -11 and light.position.x < -7:
+		if light is MeshInstance3D and light.mesh == glass and light.position.is_equal_approx(Village.District.WEST_LAMP):
 			lamps += 1
 			var point: Vector3 = light.global_position
 			check.call(Vector2(point.x, point.z).is_equal_approx(Village.landmark(Village.WEST_LAMP))
 				and Village.walkable(Village.WEST_LAMP), "Der erreichbare Hinweis zeigt auf die Laterne")
-	check.call(lamps == 1 and mill.has_node("WestPost"), "Am versetzten Pfosten hängt die einzige Laterne des Stegs")
-	var river: Node3D = mill.get_node("River")
+	check.call(lamps == 1 and mill.has_node("WestPost"), "Am versetzten Pfosten hängt die einzige Laterne des Mühlwegs")
+	var ground: Node3D = village.get_node("November")
 	for reflection in [first, second]:
-		check.call(reflection.position.y > river.position.y
-			and reflection.position.y - river.position.y < 0.03 and reflection.position.z > 2.5
+		check.call(reflection.position.y > ground.position.y
+			and reflection.position.y - ground.position.y < 0.03 and reflection.position.z > Village.District.WEST_LAMP.z
 			and reflection.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
 			"Das Licht liegt direkt auf dem Wasser")
 	check.call(second.position.x - first.position.x > 0.6

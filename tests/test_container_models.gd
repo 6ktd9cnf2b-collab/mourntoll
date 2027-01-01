@@ -106,8 +106,9 @@ func _town(props: Props, village: Village, effects: Props.Effects, check: Callab
 	var before := _containers(props)
 	check.call(before.values() == [0, 1, 2, 3], "Vier Dorffässer mit festen Nummern")
 	for point: Vector2 in before:
-		var near := point.clamp(Vector2(-4.35, -4.35), Vector2(4.35, 4.35))
-		check.call(Village.walkable(near) and point.distance_to(near) < 1.3 and not Village.walkable(point),
+		var near := Village.Paths.approach(point)
+		check.call(Village.walkable(near) and point.distance_to(near) < 1.3 and not Village.walkable(point)
+			and not Village.path(Village.START, near).is_empty(),
 			"Dorffass vom Platz erreichbar, Wege bleiben frei")
 		var radius := props.intact[point].mesh.get_aabb().size.x * 0.5
 		for peer: Vector2 in before:

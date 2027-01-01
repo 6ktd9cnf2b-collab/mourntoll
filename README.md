@@ -7,7 +7,7 @@ Mourntoll ist ein eigenständiges, isometrisches Dark-Fantasy-Action-Rollenspiel
 Im Mittelpunkt stehen die Erkundung unterirdischer Gewölbe, Kämpfe in Echtzeit
 und die Entwicklung der Spielfigur durch Ausrüstung und Fähigkeiten.
 
-Am Mühlensteg hängt eine Laterne. Warum brennen im Fluss zwei Lichter?
+Am Mühlweg hängt eine Laterne. Warum brennen in der Pfütze zwei Lichter?
 In [Die Namen im Erz](docs/die-namen-im-erz.md) muss Laternenwart Odo
 vor der offenen Mühlentür darüber Auskunft geben. Die Erzählung in
 17 Kapiteln verrät das Ende des ersten Abstiegs.
@@ -26,11 +26,11 @@ zwischen [Pilger, Eisenwacht und Dornläufer](docs/faehigkeiten.md) wechseln.
 Die Vorschau zeigt dir die Grundwaffe und die besondere Fähigkeit für **Q**.
 Klicke beim aufgebrochenen Brunnen auf **Ins Gewölbe**. Die Treppe ist
 auch stumm sichtbar. Wenn du möchtest, sprich vorher mit Odo oder besuche
-Schmied Raban und Krämerin Enna. Die Wegweiser **Mühlensteg** und
-**Totengarten** führen über zwei Brücken zu Jara und Ivo. Über **Dorfplatz**
-kommst du mit einem Klick zurück.
+Schmied Raban und Krämerin Enna. Im [Dorf](docs/dorf.md) führen die
+Karrenspuren links zur Mühle mit Jara und rechts zu Ivo bei den Gräbern.
+Alle fünf Bewohner erreichst du vom Start aus mit einem Klick.
 
-Mit **L** liest du am Brunnen, am Steg und in geräumten Hallen, was dir
+Mit **L** liest du am Brunnen, am Mühlweg und in geräumten Hallen, was dir
 am Ort auffällt. Eine **Inschrift** öffnest du mit **E** oder per Klick.
 Im Inventar und im Handel steht neben dem ausgewählten Stück **Herkunft**.
 Die **Randnotizen** findest du unter **K → Kampfzauber**. Mit **Esc**
@@ -149,26 +149,24 @@ Heimkehr wählen.
 
 ## Die drei Nebenpfade
 
-- **Mühlensteg → Erlenbruch** führt über die Fähre ins Moor. Tritt aus dem
+- **Erlenbruch** führt beim Hirsch links ins Moor. Tritt aus dem
   Dornenkreis, sobald er am Boden erscheint. Die Dornen treffen auch Gegner.
   Weiche im Faulgrund dem Geweih des Moorhirschs seitlich aus.
-- **Totengarten → Frostchor** führt in die Eisklüfte. Verlasse die gestrichelte
+- **Frostchor** führt beim Uhu rechts in die Eisklüfte. Verlasse die gestrichelte
   Spur zur Seite, bevor das Eis aufbricht. Beim Eisuhu schützt dich die
   Mitte des Rings vor seinem zweiten Flügelschlag.
 - **Odo → Zum Nachtwald** wird nach der Heimkehr mit beiden Hütern
   freigeschaltet. Laufe schräg aus dem Sporenkreuz und weiche in der
   Purpurkrone beiden Augenflecken des Nachtpfaus aus.
 
-Die Fähren zu den ersten beiden [Nebenpfaden](docs/ebenen.md#nebenpfade)
-stehen schon zu Beginn bereit.
-Klicke nach dem Gespräch auf **Zurück** und dann auf den Gebietsnamen am
-Boot. Der Schrein auf dem Seitenweg schützt dich bis zur Heimkehr vor
+Beide [Nebenpfade](docs/ebenen.md#nebenpfade) stehen von Beginn an offen.
+Klicke auf das geschnitzte Tier oder auf den Gebietsnamen. Der Schrein auf dem Seitenweg schützt dich bis zur Heimkehr vor
 den Fallen. Besiegst du einen Hüter ohne Treffer, erhältst du 4 Gold
 zusätzlich. Nach deiner Heimkehr leben die [befreiten Hüter](docs/dorf.md#die-rückkehr-der-hüter)
-an der Mühle, im Totengarten und bei Odo. Der Brunnen bleibt der Einstieg in die
+an der Mühle, bei den Gräbern und bei Odo. Der Brunnen bleibt der Einstieg in die
 Hauptgeschichte.
 
-Nach der Heimkehr mit dem Moorhirsch bietet Jara am Mühlensteg zusätzlich
+Nach der Heimkehr mit dem Moorhirsch bietet Jara am Mühlweg zusätzlich
 **[Zum Schöpfwerk](docs/ebenen.md#das-schöpfwerk)** an. Stelle am Wehr
 das West- oder Ostufer trocken und löse nach dem Kampf die Sperre am Rad.
 Der Unterricht bei Jara bleibt freiwillig.

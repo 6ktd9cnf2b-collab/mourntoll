@@ -24,16 +24,16 @@ func run(check: Callable) -> void:
 		for model: MeshInstance3D in neck.get_children():
 			shape = shape.merge(person.transform * neck.transform * model.transform * model.get_aabb())
 		check.call(absf(shape.position.y) < 0.015 and shape.end.y > 1.65 and shape.end.y < 2,
-			"Die Person steht auf dem Pflaster und passt unter die Markise")
+			"Die Person steht auf dem Weg und passt unter die Markise")
 		check.call(person.mesh not in meshes, "Jede Rolle trägt eine eigene Silhouette")
 		meshes.append(person.mesh)
 	var hammer := village.get_node_or_null("SMITH/HandHammer") as MeshInstance3D
-	var anvil := village.get_node_or_null("Anvil") as MeshInstance3D
+	var scale := village.get_node_or_null("BirdScale") as MeshInstance3D
 	check.call(hammer and hammer.position == preload("res://art/resident.gd").GRIP
 		and hammer.get_aabb().has_point(Vector3.ZERO) and hammer.basis.y.y > 0.9,
 		"Rabans Hammer sitzt am Griffpunkt und zeigt nach oben")
-	check.call(anvil and anvil.get_aabb().end.y > 1.0 and village.has_node("Hearth"),
-		"Amboss und Esse bleiben neben Raban sichtbar")
+	check.call(scale and scale.get_aabb().end.y > 1.0 and scale.position.dot(Vector3(1, 0, -1)) < 0,
+		"Die Waage steht neben Raban")
 	const Models = preload("res://art/models.gd")
 	const Fixtures = preload("res://art/fixtures.glb")
 	for id in ["Cage", "Glass"]:

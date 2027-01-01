@@ -55,7 +55,7 @@ const CHAPTERS := [
 		"intro": "Der kleine Mann stellte die eine Schüssel in die andere. Jetzt hatte er eine Hand frei. Die gab "
 			+ "er Jara für den Weg nach unten.\nStelle die Straße für die Familien wieder her. Bring Stützholz "
 			+ "zum Bogen und löse den Träger ab.",
-		"home": "Am Mühlensteg stehen zwei Schüsseln ineinander. Die kleinen Leute schieben einen Karren voll "
+		"home": "Am Mühlweg stehen zwei Schüsseln ineinander. Die kleinen Leute schieben einen Karren voll "
 			+ "Holz zum Schacht und bringen ein fremdes Brett zurück. In der Aussparung steckt ein Stück vom "
 			+ "Griff eines Ruders. Unter der Straße liegt der Rumpf eines Schiffs.",
 	},
@@ -103,7 +103,7 @@ const CHAPTERS := [
 			+ "erste Probe gefahren. Jetzt braucht die Schicht eine Ablösung.",
 		"home": "Das Rad läuft mit der Strömung. Auf Jaras Tafel stehen die nächste Schicht und der freie "
 			+ "Sonntag. Das Becken bleibt Wasser, die drei Bäume stehen am Hang. Die Tafel der vier hängt am "
-			+ "Brunnen. An der Westbrücke brennt eine Laterne. Darunter ein Licht.\n»Enna legte ein Brot auf "
+			+ "Brunnen. Am Mühlweg brennt eine Laterne. Darunter ein Licht.\n»Enna legte ein Brot auf "
 			+ "den Tisch und fragte, wer den Anschnitt wolle. Ich hatte die Hand schon halb oben. Der Mann, "
 			+ "der mich ablösen sollte, war schneller. Er aß ihn auf dem Weg nach unten.«",
 	},

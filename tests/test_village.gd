@@ -10,13 +10,15 @@ func run(check: Callable) -> void:
 	await _arena(check)
 	_light_groups(check)
 	var targets := [Village.SMITH, Village.MERCHANT, Village.RESIDENT, Village.STAIRS]
-	var stops := targets + [Village.START, Village.RETURN]
 	for target: Vector2 in targets:
 		check.call(not Village.walkable(Village.landmark(target)),
 			"Brunnen und Personen stehen außerhalb der Laufwege")
-	check.call(_paths_clear(stops), "Alle Laufziele im Dorf sind direkt voneinander erreichbar")
-	check.call(not Village.walkable(Vector2(4, 4)) and not Village.walkable(Vector2(-4, -4)),
-		"Zaun und Brunnen begrenzen den Platz")
+	check.call(Village.path(Village.START, Village.STAIRS).size() == 1, "Freier Weg vom Start zur Treppe")
+	check.call(Village.path(Village.MILLER, Village.SEXTON).size() > 1, "Der Weg umgeht die Ruinen")
+	check.call(not Village.walkable(Village.Paths.EAST * 3.9 + Village.Paths.FRONT * 1.1),
+		"Der Mauerstumpf sperrt den Boden in der rechten Spur")
+	check.call(not Village.walkable(Village.Paths.FRONT * 9.5)
+		and not Village.walkable(Village.Paths.FRONT * -6.0), "Die Ruinen begrenzen den Platz")
 	var village := Village.new()
 	var tree: SceneTree = Engine.get_main_loop()
 	tree.root.add_child(village)
@@ -62,20 +64,10 @@ func run(check: Callable) -> void:
 
 
 func _square(village: Node3D, check: Callable) -> void:
-	var house := village.get_node_or_null("Cottage") as MeshInstance3D
-	var market := village.get_node_or_null("Market") as MeshInstance3D
-	var well := village.get_node_or_null("BrokenWell") as MeshInstance3D
-	check.call(house and market and well, "Dorfplatz mit Fachwerkhaus, Markt und Brunnen")
-	if not (house and market and well):
-		return
-	var houses := village.get_children().filter(func(n): return n is MeshInstance3D and n.mesh == house.mesh)
-	check.call(houses.size() == 4 and houses.any(func(n): return n.transform == market.transform),
-		"Vier Fassaden teilen ein Netz, Ennas Stand sitzt vor ihrem Haus")
 	var stairs := Village.landmark(Village.STAIRS)
 	var plate := village.get_node_or_null("Memorial/Plaque") as MeshInstance3D
-	check.call(plate and well.position.is_equal_approx(Vector3(stairs.x, 0, stairs.y))
-		and well.get_aabb().position.y < -0.37 and well.transform == plate.get_parent().transform,
-		"Treppe führt unter das Pflaster, Namenstafel und Brunnen stehen am Einstieg")
+	check.call(plate and plate.get_parent().position.is_equal_approx(Vector3(stairs.x, 0, stairs.y)),
+		"Die Namenstafel steht direkt am Abstieg")
 	var label := village.get_node("Memorial").find_children("*", "Label3D", false, false)
 	check.call(plate and label.size() == 1 and label[0].position.z > plate.position.z + plate.get_aabb().end.z,
 		"Die Namen stehen vor der Tafel und bleiben lesbar")
@@ -139,8 +131,8 @@ func _idle(tree: SceneTree, check: Callable) -> void:
 	await tree.process_frame
 	await tree.process_frame
 	check.call(marked > initial and draws.size() > marked, "Ein Fehlklick erscheint und verschwindet auch im Stand")
-	# Die Projektion am Steg kann der letzten Spielerbewegung um ein Bild folgen.
-	scene.game.hero_pos = Village.Paths.EAST * 15.0 + Village.Paths.FRONT
+	# Die Projektion im Dorf kann der letzten Spielerbewegung um ein Bild folgen.
+	scene.game.hero_pos = Village.SEXTON
 	scene._update_view(0.0)
 	await tree.process_frame
 	await tree.process_frame
@@ -150,7 +142,7 @@ func _idle(tree: SceneTree, check: Callable) -> void:
 	await tree.process_frame
 	await tree.process_frame
 	check.call(label != hud._targets[Village.SEXTON],
-		"Am Steg folgt der Wegweiser auch im Stand der letzten Kamerabewegung")
+		"Im Dorf folgt Ivos Name auch im Stand der letzten Kamerabewegung")
 	scene.sound.stop()
 	scene.free()
 
@@ -271,15 +263,6 @@ func _key(window: Window, key: Key) -> void:
 	window.push_input(event)
 	event.pressed = false
 	window.push_input(event)
-
-
-func _paths_clear(stops: Array) -> bool:
-	for start: Vector2 in stops:
-		for finish: Vector2 in stops:
-			for i in 21:
-				if not Village.walkable(start.lerp(finish, i / 20.0)):
-					return false
-	return true
 
 
 func _arena(check: Callable) -> void:

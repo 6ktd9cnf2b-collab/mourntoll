@@ -222,7 +222,7 @@ läutete und woran die Person die sichere Stelle erkannt hat.
 
 ## Nebenpfade
 
-Zwei Fähren im [Dorf](dorf.md) bringen dich in die Wildnis. Sobald beide
+Hirsch und Uhu im [Dorf](dorf.md) weisen dir den Weg in die Wildnis. Sobald beide
 Hüter im Dorf angekommen sind, öffnet Odo den dritten Pfad. Nach dem
 ersten Kampf kannst du am Eingang umkehren oder den goldenen Wegweiser
 zur Weggabelung wählen. Von dort führen zwei Wege weiter.
@@ -276,8 +276,8 @@ Irrlichter und Sporen brauchen je einen Zeichenaufruf pro Feld.
 
 Die [Wege- und Speichertests](../tests/test_expeditions.gd) prüfen sieben
 Seeds, die Vorwarnung, den Schutz und die Rückkehr mit allen drei Klassen.
-Der [Szenentest](../tests/test_landscapes.gd) klickt beide Fähren an,
-prüft den Kampfneustart, die Platzierung auf dem Wasser und die acht Orte.
+Der [Szenentest](../tests/test_landscapes.gd) klickt beide Nebenpfade an,
+prüft den Kampfneustart, die Heimkehr und die acht Orte.
 Der Bildvergleich unter Godot 4.8 mit Metal bei 1280 × 800 umfasste auch
 die herausgezoomten Übersichten und die Lesbarkeit der Wegweiser.
 Der [Test des Nachtwalds](../tests/test_nightwood.gd) prüft den Zugang
@@ -287,8 +287,8 @@ damit die Ziele am Spielfeldrand lesbar bleiben.
 
 ## Das Schöpfwerk
 
-Nach der Rückkehr mit dem Moorhirsch öffnet Jara den Zugang unter dem
-Mühlensteg. Sprich sie ohne offenes Tor an und wähle **Zum Schöpfwerk**.
+Nach der Rückkehr mit dem Moorhirsch öffnet Jara den Zugang unter der
+Mühle. Sprich sie ohne offenes Tor an und wähle **Zum Schöpfwerk**.
 Du erreichst das Wehr vom trockenen Einstieg aus. Klicke auf **Wehr
 stellen** oder drücke **E**. Das Modell zeigt beide möglichen Wasserstände.
 Der Pfeil markiert den Zugang, die Speichen das Rad. Wellen stehen für
@@ -309,7 +309,7 @@ Beim nächsten Besuch kannst du das Wehr neu stellen.
 
 Die Wache bringt die übliche Raumprämie. Im Schöpfwerk gibt es keine
 Hüterprämie, keinen Schrein und keine automatische Falle. Die beiden
-Fähren, der Nachtwald und der Hauptauftrag bleiben unabhängig vom Wehr.
+Nebenpfade, der Nachtwald und der Hauptauftrag bleiben unabhängig vom Wehr.
 
 Der [Rundwegtest](../tests/test_expeditions.gd) spielt beide Ufer für die
 Seeds 0 bis 127 je zweimal mit der Grundwaffe. Im zweiten Lauf lädt er

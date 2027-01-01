@@ -19,7 +19,7 @@ func run(check: Callable) -> void:
 		and scene.camera.is_physics_interpolated_and_enabled(),
 		"Figur und Kamera bewegen sich im selben Takt")
 	check.call(not scene.village.is_physics_interpolated() and not scene.get_node("Crypt").is_physics_interpolated(),
-		"Rad, Fähre und Glocke bleiben unabhängig animiert")
+		"Rad, Nebel und Glocke bleiben unabhängig animiert")
 	# Der erste Positionsabruf richtet den Verlauf für Zwischenbilder ein.
 	# Den Wechsel im Physiktakt auch bei mehr als 60 Bildern/s prüfen.
 	await tree.process_frame

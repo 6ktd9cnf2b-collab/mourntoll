@@ -15,7 +15,7 @@ const MEMORIES := {
 	"chain": "Mein Fuß steckte zwischen zwei Bohlen. Jon band sich die Kette um den Bauch und kroch zu mir. Er fand die Schnalle unter Wasser. Den Schuh ließ er da.",
 }
 
-const BRIDGE := """Jara legt eine Leiter an das Geländer. Im Fluss brennen zwei Lichter.
+const BRIDGE := """Jara legt eine Leiter an den Pfosten. Im Wasser brennen zwei Lichter.
 
 Jara   „Dein Vater hat drei Pfennige die Woche dafür gekriegt.“
 Odo   „Die hab ich gekriegt.“
@@ -35,9 +35,9 @@ const APPLES := """Im Riss der Glocke steckte ein Zettel. Ragnas Tochter hält i
 
 „Weißer Klarapfel, Roter Herbstkalvill, Graue Renette. Mein Großvater wollte einen Garten. Ketil hat die Sorten für meine Mutter aufgeschrieben.“"""
 
-const LAMP := """Der Pfosten steht eine Handbreit neben dem alten Loch. Am Geländer hängt eine einzige Laterne.
+const LAMP := """Der Pfosten steht eine Handbreit neben dem alten Loch. Am Haken hängt eine einzige Laterne.
 
-Im Fluss brennen zwei Lichter. Eins tanzt unter der Flamme, das andere unter dem leeren Loch.
+In der Pfütze brennen zwei Lichter. Eins tanzt unter der Flamme, das andere unter dem leeren Loch.
 
 Im Glas der Westlaterne steht ein Daumenabdruck aus Salz."""
 

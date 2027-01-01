@@ -221,15 +221,20 @@ func _world_targets(scene, check: Callable) -> void:
 		and hud.target_at(hud._targets[Village.STAIRS].get_center()) == Village.STAIRS,
 		"Treppe und Wegweiser bleiben frei")
 	for side in [-1, 1]:
-		scene.game.hero_pos = 7.99 * side * Village.Paths.EAST + Village.Paths.FRONT
+		scene.game.hero_pos = Village.MILLER if side < 0 else Village.SEXTON
 		scene._update_view(0.0)
 		await tree.process_frame
 		await tree.process_frame
+		click.position = hud._targets.tablet.get_center()
+		scene._unhandled_input(click)
+		check.call(scene.reader.visible and "Ketil" in scene.reader.accessibility_description,
+			"Die Namenstafel öffnet auch in Rufweite von Jara und Ivo den Brunnenbericht")
+		scene.reader.close()
 		var stairs: Rect2 = hud._targets[Village.STAIRS]
 		check.call(not stairs.intersects(Rect2(hud.size.x - 406, 0, 388, 118))
 			and not stairs.intersects(hud.get_node("Read").get_rect()),
-			"Auf dem Weg zum Steg bleiben die Folgen und die Lesetaste frei · %d" % side)
-	scene.game.hero_pos = -7.0 * Village.Paths.EAST + Village.Paths.FRONT
+			"Vor Mühle und Gräbern bleiben die Folgen und die Lesetaste frei · %d" % side)
+	scene.game.hero_pos = Village.START
 	scene._update_view(0.0)
 	await tree.process_frame
 	await tree.process_frame

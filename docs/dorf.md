@@ -1,28 +1,25 @@
-# Dorfplatz, Mühlensteg und Totengarten
+# Das Novemberdorf
 
-Eine Spur aus Bronzestaub führt vom Start über den gepflasterten Platz
-zum aufgebrochenen Brunnen. Dort steigen goldene Partikel über den
-freigelegten Stufen auf. Nach der Rückkehr steht die Figur näher an der
-Treppe und kann direkt wieder absteigen.
+Vom Start blickst du über die schlammige Weggabelung auf eine dachlose
+Kirche. Durch beide Spitzbögen sieht man die kahlen Bäume. Vor der Ruine
+führt die offene Treppe in die Krypta. Nach der Rückkehr stehst du näher
+an der Treppe und kannst direkt wieder absteigen.
 
-Links arbeitet Raban mit Hammer und Amboss an der Esse. Rechts verkauft
-Enna ihre Waren unter dem gestreiften Vordach. Odo mit der Laterne steht
-am Zaun. Handel und Gespräch sind freiwillig.
+Links findest du Raban unter dem Amboss, rechts Enna unter der Flasche.
+Beide Schilder lassen sich anklicken. Odo steht mit seiner Laterne
+vor dem Markt. Hinter der Schmiede liegt die Mühle mit Jara. Rechts
+von der Kirche wartet Ivo bei den schiefen Grabsteinen. Alle Wege liegen
+auf einer gemeinsamen Fläche. Du kannst dein Ziel unterwegs wechseln.
 
-Die beiden Wegweiser am Bildrand führen zum Mühlensteg im Westen und
-zum Totengarten im Osten. Am Wasser dreht sich das Schaufelrad hinter
-Jara. Auf der anderen Seite wartet Ivo an der Kapelle zwischen Gräbern
-und Schlehdorn. Beide erzählen nach dem Ende der Hauptgeschichte mehr.
-Ein Klick auf **Dorfplatz** führt von beiden Vierteln zurück. An den
-beiden Kais legen die Fähren zu den [Nebenpfaden](ebenen.md#nebenpfade)
-ab. Ein Klick auf **Erlenbruch** oder **Frostchor** führt automatisch
-zum Boot und startet den Ausflug.
+Zwei geschnitzte Tiere markieren die [Nebenpfade](ebenen.md#nebenpfade).
+Wähle links den Hirsch für **Erlenbruch** oder rechts den Uhu für
+**Frostchor**. Deine Figur läuft zum Zeichen und bricht von dort auf.
 
 ### Die versetzte Laterne
 
 Odo bittet dich bei der ersten Begegnung, die Lichter zu zählen.
 Frag ihn noch einmal und er erzählt dir von der Leiter.
-Am Mühlensteg hängt die Westlaterne neben dem alten Pfostenloch.
+Am Mühlweg hängt die Westlaterne neben dem alten Pfostenloch.
 Im Wasser darunter bewegen sich [zwei Lichtspuren](../art/twin_lights.gdshader).
 Klicke auf die Lampe oder drücke **L**. Im Gespräch mit Jara kannst du
 nach den Füßen fragen, die unter der Bank ins Holz geschnitten sind.
@@ -30,17 +27,17 @@ Auch Ivos Muschel, Rabans Bronzevogel und Ennas Mantel haben eine
 [eigene Geschichte](erzaehlspuren.md#was-die-kinder-im-dorf-zu-hören-kriegen).
 Niemand verlangt dafür einen Fund.
 
-Nach dem Sieg lehnt eine Leiter am Geländer. Am Brunnen steht Wasser
+Nach dem Sieg lehnt eine Leiter am Pfosten. Am Brunnen steht Wasser
 über den untersten Stufen. Die Eimer hängen still. Klicke direkt auf
 die vier Namen über der Treppe. Der Apfelzettel und beide Berichte
-sind auch dann da, wenn du nie am Steg warst. Erinnerungen von den
+sind auch dann da, wenn du nie bei Jara warst. Erinnerungen von den
 Steinplatten kommen beim Lesen hinzu, selbst nach dem ersten Sieg.
 
 ## Andenken aus der Vorkrypta
 
 Nach einer gelösten [Aufgabe in der Grabkammer](ebenen.md#spuren-in-der-grabkammer)
-und der Heimkehr steht bei Jara am Mühlensteg ein gefülltes Handbecken
-oder bei Ivo im Totengarten ein Abdruck der Inschrift. Beide Andenken
+und der Heimkehr steht bei Jara am Mühlweg ein gefülltes Handbecken
+oder bei Ivo bei den Gräbern ein Abdruck der Inschrift. Beide Andenken
 bleiben bei weiteren Abstiegen und nach dem Laden erhalten. Pro Geschichte
 gibt es genau ein Andenken. Ein Besuch durch das Tor bringt noch keines.
 Wähle bei Jara oder Ivo **Erzählungen**. Am Handbecken erzählt Jara
@@ -50,22 +47,22 @@ Versuche, eine Flamme in den Stein zu ritzen.
 ## Die Rückkehr der Hüter
 
 Wenn du den Moorhirsch im Faulgrund befreit hast, findest du ihn nach
-der Heimkehr am Waldrand neben der Mühle. Der Eisuhu aus dem Blauen Dom
-lässt sich auf einem Grabstein im Totengarten nieder. Jara und Ivo
+der Heimkehr zwischen Mühle und Kirche. Der Eisuhu aus dem Blauen Dom
+lässt sich bei Ivo nieder. Jara und Ivo
 erzählen dir, was seitdem im Dorf geschehen ist. Beide Tiere bleiben
 auch nach dem Laden. Auf weiteren Ausflügen kannst du ihre Schatten
 erneut herausfordern. Die Hauptgeschichte bleibt unabhängig davon.
 
 Mit dem Moorhirsch an der Mühle bietet dir Jara kostenlos das
 [Lockgeläut](gegner.md#lockgeläut) an. Nach der Rettung des Eisuhus
-unterrichtet dich Ivo im Totengarten kostenlos im Gebrauch des
+unterrichtet dich Ivo bei den Gräbern kostenlos im Gebrauch des
 [Reifankers](faehigkeiten.md#reifanker). Sprich nach der regulären Heimkehr
 mit ihnen, solange kein Tor offen ist. Nach dem Unterricht öffnet sich die
 Zauberauswahl. Ist die Leiste voll, kannst du einen Platz neu belegen oder mit
 **Esc** alle zehn Plätze behalten. Auch dann bleibt der Zauber gelernt.
 
 Sobald der Moorhirsch zurück ist, kannst du bei Jara auch **Zum Schöpfwerk**
-wählen. Der [Rundweg unter dem Mühlensteg](ebenen.md#das-schöpfwerk)
+wählen. Der [Rundweg unter der Mühle](ebenen.md#das-schöpfwerk)
 steht dir mit und ohne Lockgeläut offen. Während eines Torbesuchs wartet
 Jara mit beiden Angeboten bis zur nächsten regulären Heimkehr.
 
@@ -154,17 +151,16 @@ Fassung oder Gleichstand sowie eine konkrete Spielsituation notieren.
 
 ## Aufbau und lokale Prüfung
 
-Die [Dorfansicht](../art/village.gd) und ihre [Bauteile](../art/village_parts.gd)
-setzen die eigenen Blender-Modelle in Godot zusammen. Das
-[Pflaster](../art/paving.gdshader) nutzt denselben
-[Materialatlas](raumteile.md#quellen-und-prüfung) wie das Gewölbe.
-Die schmalen Adern wechseln von Stein zu Stein. Nasse Stellen setzen
-sich über die Fugen hinweg fort und spiegeln das Laternenlicht.
-Die [Schieferdächer und die Brunnenverzierung](../tools/square.py) bestehen
-aus einzelnen Schindeln und Metallprofilen. Der [Shader für Holz und
-Schiefer](../art/joinery.gdshader) legt die Maserung entlang der Balken.
-Die [Galerie Eisen und Gold](galerien/Eisen-und-Gold/Vergleich.html)
-zeigt den Platz auch mit Spielanzeige.
+Die [Dorfansicht](../art/village.gd) verwendet die glockenlose Kirche aus
+[Issue #130](https://github.com/tokenanvil/mourntoll/issues/130). Für die
+[Kulisse](../art/november.png) wurden die drei Figuren mit ImageGen aus
+dem eigenen Entwurf entfernt. Der [Bodenshader](../art/november.gdshader)
+gleicht die Neigung der orthografischen Kamera aus. Architektur und
+Karrenspuren sind fest im Bild. Figuren, Mühlrad, Fässer, Erinnerungsstücke
+und Lichtspuren bleiben eigene Objekte in Godot. Die [Nebelbänke](../art/november_mist.gd)
+teilen sich ein MultiMesh. Im [Shader](../art/november_mist.gdshader)
+ziehen die feinen Ausläufer schneller als der dichte Kern. In der Pause
+und unter der Erde stehen die Schwaden still.
 
 Die fünf [Dorfbewohner](../art/resident.gd) tragen Schürze, Schultertuch
 oder Mantel. Jara hält eine Garbe in den Händen. Bei Ivo hängen drei
@@ -179,70 +175,29 @@ Filzkappe](../art/riverfolk.glb) gehören zu den [Gesichtern](../tools/faces.py)
 von Jara und Ivo. Der [Bewohnertest](../tests/test_resident.gd) prüft
 fünf verschiedene Modelle und die Wiederverwendung im Dialog.
 
-Die [Wege](../game/village_paths.gd) verbinden fünf konvexe Flächen.
-Ein Klick am anderen Ufer setzt automatisch die nötigen Zwischenziele
-auf die Stege. Auch unterwegs lässt sich das Ziel ändern. Die Kamera
-bleibt auf dem Dorfplatz ruhig und folgt der Figur über die Brücken.
-Beim Abstieg verschwinden die Lichter des Dorfs. Die Bewegung von
-Bronzestaub, Wasserrad und Gischt pausiert.
-
-In der Kapelle bilden Bleiruten und farbige Scheiben eine
-[Fensterrose und zwei Spitzbögen](../art/stained_glass.gd). Auf dem
-[Wasser](../art/current.gdshader) spiegeln sich die Laternen am Kai und
-am Boot. Während die Schaufeln ins Gerinne eintauchen, spritzt
-[Gischt](../art/mill_spray.gdshader) in kurzen Bögen über den Schaum.
-
-Das [Modell des Schlehdorns](../art/blackthorn.glb) entsteht aus einem
-[eigenen Blender-Skript](../tools/blackthorn.py). Die Verzweigung folgt
-dem Wuchs eines windschiefen Baums mit freigespülten Wurzeln, Flechten
-und Baumpilzen. Um den Baum und die [beiden neuen Köpfe](../tools/riverfolk.py)
-mit Blender 5.3.1 neu zu erzeugen, im Projektordner ausführen und
-anschließend das Projekt in Godot importieren.
-
-```sh
-blender --background --factory-startup --python-exit-code 1 --python tools/blackthorn.py
-blender --background --factory-startup --python-exit-code 1 --python tools/riverfolk.py
-```
-
-Der [Vierteltest](../tests/test_districts.gd) prüft 289 Wege zwischen
-Zielen, Brücken und Ufern. Er prüft auch Kamerafahrt, Rückkehr, Wegweiser
-sowie die Fenster, Spiegelungen und die Bewegung von Rad und Gischt.
-Die beiden Ufer, die Übergänge und die Porträts wurden mit Godot 4.8
-und Metal bei 1280 × 800 und 960 × 540 geprüft.
-
-Der [Dorftest](../tests/test_village.gd) prüft die Wege zwischen den sechs
-Haltepunkten, die Grenzen des Platzes und das Aus- und Einblenden der
-Szene. Für die Grafikprüfung wurden die sechs Positionen in einer
-isolierten Szene mit Godot 4.8 und Metal bei 1280 × 800 angesehen.
-Dabei wurden störende Bäume an den Dächern versetzt und die Stufen
-mit hellen Kanten vom Brunnenboden abgehoben.
+Der [Ortsplan](../game/village_paths.gd) begrenzt die Laufwege mit einer
+Außenkontur und spart einen Mauerstumpf in der östlichen Fahrspur aus.
+Die Kamera folgt der Figur nur ein Stück, damit alle Ziele sichtbar bleiben.
+Der [Wegetest](../tests/test_november.gd) prüft jedes Teilstück zwischen
+allen Zielpaaren. Der [Szenentest](../tests/test_districts.gd) prüft die
+Klickflächen vor und nach der Heimkehr. Der [Grafiktest](../tests/test_village_art.gd)
+prüft Projektion, Wegzeichen und Bewegung. Die Sichtprüfung mit und ohne
+Spielanzeige läuft unter Godot 4.8 mit Metal bei 1280 × 800, 1440 × 810
+und 720 × 1080.
 
 ### Blender-Modelle des Dorfs
 
-| Ort | Was sich im Spiel erkennen lässt | Quelle |
-| --- | --- | --- |
-| Brunnen | Über dem leeren Joch hängen zwei Laternen unter einem Kupferdach. Die Namenstafel passt unter den Giebel. | [Dorfplatz](../tools/square.py) |
-| Drei Plätze | Eine gesprungene Glocke, ein Schaufelrad und eine Fensterrose kennzeichnen die Orte im Pflaster. | [Intarsien](../tools/inlays.py) |
-| Fachwerkhäuser | Auf den Stegen kommen die Seitenfenster, Läden und Blumenkästen unter den Schieferdächern in Sicht. | [Häuser](../tools/square.py) |
-| Schmiede | Amboss im Zunftschild, Klingenständer, glühender Rohling und Flammen über der Esse zeigen Rabans Handwerk. | [Schmiede](../tools/guilds.py) |
-| Markt | Die Flasche im Schild weist zu Enna. An der gestreiften Markise trocknen Kräuter über geflochtenen Obstkörben. | [Markt](../tools/guilds.py) |
-| Stege | Die Bohlen haben abgenutzte Kanten. Taue und verzierte Metallbögen verbinden die Pfosten. | [Brücken](../tools/waterfront.py) |
-| Ufer | Am Mühlensteg steht eine herbstliche Eberesche. Farne, Blüten und Dornsträucher wachsen zwischen den Steinen. | [Pflanzen](../tools/greenery.py) |
-| Mühle | Bei Jara stehen ein beladener Kornwagen und ein gerillter Mühlstein. Das neu beschlagene Rad dreht sich auch im Schöpfwerk, sobald die Sperre gelöst ist. | [Mühle](../tools/mill.py) |
-| Kapelle | Kerzen flankieren das Spitzbogenportal. In der Fensterrose und den seitlichen Scheiben bricht sich das Licht unterschiedlich. | [Kapelle](../tools/chapel.py) |
-| Fähren | Am Westkai trägt das Boot einen Hirsch, am Ostkai einen Uhu. Riemen und Tau liegen über dem geschlossenen Innenboden. | [Galionsfiguren](../tools/figureheads.py) |
-| Dorf und Schöpfwerk | Pfosten, Leiter, Eimer, Halme, Türbeschlag, Bank, Muschel, Waage mit Vogel und Mantel | [Neun Modelle der Erzählung](../tools/story_props.py) |
+Die [Köpfe von Jara und Ivo](../tools/riverfolk.py), das [Mühlrad](../tools/mill.py),
+die [geschnitzten Tiere](../tools/figureheads.py) und die [Gegenstände der
+Erzählung](../tools/story_props.py) stammen aus den eigenen Blender-Quellen.
+Die Galerien [Eisen und Gold](galerien/Eisen-und-Gold/Vergleich.html) und
+[Dorflichter](galerien/Dorflichter/Vergleich.html) zeigen den früheren Platz.
 
-Die [Werkstatt](../tools/workshop.py) verdunkelt enge Fugen ausgewählter
-Bauteile bereits in Blender mit kurzen Sichtstrahlen. Dieser Schattenanteil
-steckt in den Scheitelpunktfarben. In Godot teilen sich die Lichtkränze und
-die Kontaktschatten jeweils ein MultiMesh pro Baugruppe.
-
-Im Projektordner mit Blender 5.3.1 und Godot 4.8 ausführen. Die sechs
-Skripte schreiben die gleichnamigen GLB-Dateien unter `art/` neu.
+Mit Blender 5.3.1 und Godot 4.8 im Projektordner ausführen, um die
+ausgewählten Modelle neu zu erzeugen und das Spiel zu prüfen.
 
 ```sh
-for kit in square flora waterfront mill chapel story_props; do
+for kit in square waterfront mill riverfolk story_props; do
     blender --background --factory-startup --threads 5 --python-exit-code 1 \
         --python "tools/$kit.py" || exit 1
 done
@@ -250,10 +205,3 @@ GODOT="/Applications/Godot.app/Contents/MacOS/Godot"
 "$GODOT" --headless --path . --import
 "$GODOT" --headless --path . --script tests/run.gd
 ```
-
-Der [Grafiktest](../tests/test_village_art.gd) prüft unter anderem die freien
-Wege vor den Läden, den Abstand der Intarsien zum Fußring und die Wasserlinie
-in vier offenen Fächern beider Fähren während einer Schaukelbewegung.
-Bei der Sichtprüfung mit Metal in 960 × 540 und 1280 × 800 blieben die Ziele
-erkennbar. Für die freigespielten Zustände wurden auch die Namenstafel und
-die Standorte von Hirsch und Uhu geprüft.

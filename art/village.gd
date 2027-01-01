@@ -7,6 +7,8 @@ const District = preload("res://art/district.gd")
 const TombRelic = preload("res://art/tomb_relic.gd")
 const MILLER := Paths.MILLER
 const SEXTON := Paths.SEXTON
+# Ein Stück neben dem Licht stehen, damit der Mantel es nicht verdeckt.
+const WEST_LAMP := (District.WEST_LAMP.x + 0.9) * Paths.EAST + 1.24 * Paths.FRONT
 const FEN := -District.FERRY_X * Paths.EAST + 3.43 * Paths.FRONT
 const FROST := District.FERRY_X * Paths.EAST + 3.43 * Paths.FRONT
 const START := Vector2(2.4, 2.4)
@@ -15,6 +17,7 @@ const SMITH := Vector2(-4.3, 2.4)
 const MERCHANT := Vector2(2.4, -4.3)
 const RESIDENT := Vector2(4.3, 0.45)
 const STAIRS := Vector2(-1.9, -1.9)
+const PLAQUE := Vector3(0, 1.65, 0.31)
 const SHADE := Color("2c2530")
 const IRON := Color("404455")
 const STONE := Color("766f72")
@@ -45,6 +48,7 @@ static func path(start: Vector2, finish: Vector2) -> PackedVector2Array:
 static func landmark(target: Vector2) -> Vector2:
 	match target:
 		FEN, FROST: return target + Paths.FRONT * 1.94
+		WEST_LAMP: return District.WEST_LAMP.x * Paths.EAST + District.WEST_LAMP.z * Paths.FRONT
 		MILLER, SEXTON: return target - Paths.FRONT * 1.16
 		SMITH: return target + Vector2.LEFT
 		MERCHANT: return target + Vector2.UP
@@ -98,6 +102,7 @@ func commemorate(completed: bool, freed: Array[String] = [], keepsakes: Array[St
 		if visiting:
 			_flutter(0.0)
 	_memorial.visible = completed
+	$Mill/Ladder.visible = completed
 	_motes.visible = not completed
 	_sync_visibility()
 
@@ -259,6 +264,7 @@ func _forge() -> void:
 	_light(Vector3(-0.54, 2.02, 2.3), FIRE, 2.25, 3.5)
 	Models.place(self, FORGE, "Anvil", _frame * Vector3(-1.12, 0, 1.18), _frame.basis)
 	_barrel(Vector3(-2.05, 0, 1.44), 2)
+	Models.place(self, STORY_PROPS, "BirdScale", _frame * Vector3(-2.49, 0, 0.81), Basis(Vector3.UP, PI / 4))
 
 
 func _forge_fire() -> void:
@@ -289,6 +295,7 @@ func _market() -> void:
 		_contact(_frame * Vector3(x, 0, 2.013), 1.5, 1.37)
 	_contact(_frame * Vector3(0, 0, 1.02), 6.4, 2.82, _frame.basis)
 	_sign("HerbSign", -1)
+	Models.place(self, STORY_PROPS, "TornCoat", _frame * Vector3(1.76, 0, 1.96), Basis(Vector3.UP, 0.39))
 	_lantern(Vector3(-1.7, 1.63, 1.77))
 	_light(Vector3(-0.62, 1.92, 2.12), FIRE, 4.4, 4.5)
 
@@ -325,18 +332,45 @@ func _well() -> void:
 
 
 func _plaque() -> void:
+	const Inscription = preload("res://art/inscription.gd")
+	const MARKS = preload("res://game/descent.gd").INSCRIPTIONS
 	_memorial.name = "Memorial"
 	_memorial.transform = _frame
 	_memorial.hide()
 	add_child(_memorial)
-	var plate := Models.place(_memorial, SQUARE, "Plaque", Vector3(0, 1.65, 0.31))
+	var plate := Models.place(_memorial, SQUARE, "Plaque", PLAQUE)
+	var letters := Models.Sculpture.raiment()
+	letters.set_shader_parameter("fill", 0.96)
+	var people: Array[String] = []
+	for i in MARKS.size():
+		var id: String = MARKS[i]
+		people.append(Inscription.CAPTIONS[id].person.to_upper())
+		var at := Vector3(0.962 if i % 2 else -0.962, 0.151 if i < 2 else -0.151, 0.075)
+		Models.place(plate, TombRelic.KIT, id.capitalize(), at, Basis.from_scale(Vector3.ONE * 0.29), letters)
 	var names := Label3D.new()
-	names.text = "MARA  ·  VEIT\nILSE  ·  JON"
+	names.text = "%s  ·  %s\n%s  ·  %s" % people
 	names.font_size = 34
 	names.pixel_size = 0.008
 	names.modulate = Color("ffe6a5")
 	names.position = plate.position + Vector3.BACK * 0.071
 	_memorial.add_child(names)
+	Models.place(_memorial, STORY_PROPS, "Buckets", Vector3.ZERO)
+	_high_water()
+
+
+func _high_water() -> void:
+	var water := MeshInstance3D.new()
+	water.name = "HighWater"
+	var pool := PlaneMesh.new()
+	pool.size = Vector2(4.5, 3.3)
+	var surface := ShaderMaterial.new()
+	surface.shader = preload("res://art/high_water.gdshader")
+	surface.set_shader_parameter("grain", Ashlar.grain())
+	pool.material = surface
+	water.mesh = pool
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	water.position = Vector3(0, 0.011, 0.9)
+	_memorial.add_child(water)
 
 
 func _bronze_dust() -> void:

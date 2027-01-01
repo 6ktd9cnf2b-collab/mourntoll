@@ -1,0 +1,296 @@
+extends RefCounted
+
+const Journey = preload("res://game/journey.gd")
+const Descent = Journey.Descent
+const Dungeon = Journey.Dungeon
+const Expedition = Dungeon.Expedition
+const Story = Dungeon.TombStory
+const Inscription = preload("res://art/inscription.gd")
+const ItemLore = preload("res://art/item_lore.gd")
+
+const MEMORIES := {
+	"candle": "Sie zählte uns bei jeder Runde. Einmal kam sie auf einen zu wenig. Oben rief einer, alle wären da. Da schrie sie meinen Namen.",
+	"ladle": "Der Splitter sah aus wie brauner Zucker. Ich schnitt mir gerade Brot ab, da nahm Veit mir das Messer weg. Hör mal, sagte er. Unter den Eimern pfiff einer. Veit hat noch mitgepfiffen, bis der Boden aufging.",
+	"tongs": "Den Beschlag bekam sie los. Das Holz saß fest. Da kam schon das Meer die Stufen herauf.",
+	"chain": "Mein Fuß steckte zwischen zwei Bohlen. Jon band sich die Kette um den Bauch und kroch zu mir. Er fand die Schnalle unter Wasser. Den Schuh ließ er da.",
+}
+
+const BRIDGE := """Jara legt eine Leiter an das Geländer. Im Fluss brennen zwei Lichter.
+
+Jara   „Dein Vater hat drei Pfennige die Woche dafür gekriegt.“
+Odo   „Die hab ich gekriegt.“
+Jara   „Und wer hat die Lampen angezündet?“
+Odo   „Arnt. Am Abend nach seiner Beerdigung stand er wieder hier. Ich wollte ihn noch einen Winter haben.“
+Jara   „Dreiundzwanzig, Odo.“
+
+Er steigt auf die Leiter. Jara hält sie unten fest."""
+
+const FIRST_TOLL := """Odo fährt über fünf kleine Abdrücke im Salz am Hammerstiel.
+
+„Jon hat meinem Vater das Leben gerettet. Als Ketil für die vier läutete, sollte Arnt vom Kai aus mit dem Hammer antworten. Seine Mutter hielt ihm den Arm fest.
+
+Jetzt sind die hundert Jahre aus dem Kaufbrief um. Gestern hab ich den Hammer aus seinem kleinen Rockärmel gewickelt. Als ich damit auf die Platte im Wasser schlug, konnte ich für einen Atemzug bis auf den Grund sehen.“"""
+
+const APPLES := """Im Riss der Glocke steckte ein Zettel. Ragnas Tochter hält ihn gegen das Licht.
+
+„Weißer Klarapfel, Roter Herbstkalvill, Graue Renette. Mein Großvater wollte einen Garten. Ketil hat die Sorten für meine Mutter aufgeschrieben.“"""
+
+const LAMP := """Der Pfosten steht eine Handbreit neben dem alten Loch. Am Geländer hängt eine einzige Laterne.
+
+Im Fluss brennen zwei Lichter. Eins tanzt unter der Flamme, das andere unter dem leeren Loch.
+
+Im Glas der Westlaterne steht ein Daumenabdruck aus Salz."""
+
+const SHADOWS := {
+	Expedition.FEN: """Der Moorhirsch senkt den Kopf und frisst. Seine Schelle bleibt stumm.
+
+Im Wasser nimmt er noch einmal Anlauf. Das Geweih trifft das Mühlrad genau an der alten Kerbe. Der Hirsch am Ufer kaut weiter.""",
+	Expedition.FROST: """Am kleinsten Grab ist der Schnee unter den Krallen des Eisuhus geschmolzen.
+
+Im Blauen Dom breitet sein Schatten die Flügel aus. Der Reif zieht dieselbe Spur wie gestern, bis an die Stelle, wo ihm eine Feder fehlt.""",
+	Expedition.GROVE: """Der Nachtpfau begleitet Odo mit der Laterne heim. Als Odo das Licht ausbläst, bleiben zwei Augen über seiner Schulter stehen.
+
+In der Purpurkrone schlägt der Schatten des Falters weiter mit den Flügeln. Auf der Hellebarde unter dem Baum liegt ein Fingerbreit Staub.""",
+}
+
+# Die Schachtbücher und die Spuren ihrer Verfasser liegen auf denselben Ebenen.
+const TRACES := [
+	{
+		Dungeon.ENTRY: {"Am Salzdamm": """Die Knochenwache trägt einen Lederriemen unterm Kinn. Als die Schnalle aufgeht, fällt ihr der Kiefer auf die Brust.
+
+In der Ritze zwischen den Steinen stecken zwei Pfeile. Beide haben eine lange und eine kurze Feder. So haben die Hornschützen am Damm ihre Pfeile gekennzeichnet."""},
+		Dungeon.EXIT: {"Das Ofenbuch": """Die alten Gießer haben an den Rand geschrieben, wo der Lehrling mit dem Löscheimer warten muss. Aus dem Schornstein schaut ein rundes, vergnügtes Gesicht.
+
+Der Magier hat die Seite so dünn geschabt, dass das Licht durchscheint. Zwei kleine Füße sind noch am Rand zu sehen. Den Jungen hat er mitten ins Feuer gezeichnet."""},
+	},
+	{
+		Dungeon.ENTRY: {"Die Straße im Fels": """Dort unten hat ein Steintroll mit beiden Händen die Decke gehalten. Zwischen seinen Beinen schoben die Grubengnome ihre Karren ins Freie.
+
+An seinen Handballen fehlt die Haut, zwei lange Streifen. Sie passen genau auf die Kanten der Platte über dem Weg."""},
+		Dungeon.EXIT: {"Siebzehn Eier": """Eine Schüssel voll Eier, mitten auf dem Weg. Der Grubengnom hatte sie abgestellt, als der Kantor zu singen anfing.
+
+Ein heller Faden spannte sich zwischen den beiden. Der Gesang hielt jeden Hieb von dem Kleinen ab. Er griff nach seinem Messer.
+
+Alle siebzehn sind heil geblieben."""},
+	},
+	{
+		Dungeon.ENTRY: {"Der Kaufbrief": """Beim ersten Schluck Blut kam wieder Farbe in die Wangen des Vampirs. Jetzt ist von ihm ein feuchter Fleck geblieben.
+
+Unter dem Kaufbrief für die Grube steht fein säuberlich sein Name. Ivo fand ihn auf einem Stein im Totengarten wieder. Der Mann lag schon vor dem Krieg um den Sonntag unter der Erde."""},
+		Dungeon.EXIT: {"Am Glockentor": """Am Halsband des Hetzers hängt ein Fetzen von der Plane des Knochenkarrens. Oben auf dem Wagen liegt ein Spieß, so lang, dass man damit aus der zweiten Reihe zustechen kann.
+
+Der Ruß vom Gießerhaus klebt noch an den Pfeilen des Ascheschützen."""},
+	},
+]
+
+
+static func inscription(id: String) -> Dictionary:
+	return {Inscription.nameplate(id): "%s\n\nArnt, damals sieben Jahre alt\n„%s“" % [
+		Inscription.CAPTIONS[id].line, MEMORIES[id]]}
+
+
+static func well(journey: Journey) -> Dictionary:
+	if not journey.completed:
+		return {
+			"Auf den Stufen": """Der Glockenstuhl über dem Dorf ist leer. Unten im Brunnen hängt noch der Ton vom ersten Schlag.
+
+Auf den neuen Stufen liegt Bronzestaub. Eine Spur davon führt bis zur Treppe ins Gewölbe.
+
+Odo reibt sich mit dem Daumen über die Handfläche. In den Falten glitzert es.""",
+			"Der Totenzoll": """Einmal für den, der unten blieb. Ein Schlag zurück für den, der seine Arbeit übernimmt.
+
+Eine Münze für einen Toten. Für einen Lebenden samt Gepäck die Hälfte.
+
+Mourntoll hieß die Abgabe im Hafenbuch der Westfahrer. Auf der Seekarte stand das Wort dicht an der Einfahrt. Beim Abzeichnen rückte es einem Schreiber ein Stück zu weit ins Land.
+
+Heute steht es auf unseren Briefen.""",
+		}
+	var names := PackedStringArray()
+	for id: String in Descent.INSCRIPTIONS:
+		names.append(Inscription.nameplate(id))
+	var pages := {
+		"Die Ablösung": """%s
+%s
+
+Die vier hielten die Winde in Gang, bis alle anderen aus dem Stollen waren. Im Salz ging die Arbeit der Toten weiter. Hundert Jahre lang schöpften ihre Eimer das Wasser aus unseren Äckern.
+
+Ketil starb beim Ruf zur Ablösung. Odo hat ihm endlich geantwortet. Du hast die Tafel heraufgebracht.
+
+Jetzt greifen Jara, Enna, Raban und Odo ans Holz. Die Eimer stehen still. Auf der Wiese schwimmt der erste Zaun.""" % [
+			names[0] + "\t" + names[1], names[2] + "\t" + names[3]],
+		"Der Apfelzettel": APPLES,
+		"Die Westbrücke": BRIDGE,
+		"Der erste Schlag": FIRST_TOLL,
+	}
+	for id: String in Descent.INSCRIPTIONS:
+		if id in journey.inscriptions:
+			pages.merge(inscription(id))
+	return pages
+
+
+static func bridge(completed: bool) -> Dictionary:
+	var pages := {"Die Westlaterne": LAMP}
+	if completed:
+		pages["Die Westbrücke"] = BRIDGE
+	return pages
+
+
+static func resident(who: String, journey: Journey) -> Dictionary:
+	match who:
+		"Odo": return _odo(journey)
+		"Jara": return _jara(journey)
+		"Ivo": return _ivo(journey)
+		"Raban": return _raban(journey.completed)
+		"Enna": return _enna(journey.completed)
+	return {}
+
+
+static func _odo(journey: Journey) -> Dictionary:
+	var done := journey.completed
+	var pages := {}
+	if done:
+		pages["Der erste Schlag"] = FIRST_TOLL
+		pages["Die Westbrücke"] = BRIDGE
+		pages["Der Docht"] = """„Ich hab die Hand aufs Glas gelegt. Draußen meine, drinnen seine. Ich hab meinen Vater zum ersten Mal Arnt genannt.
+
+‚Arnt, die Westbrücke mach ich heute.‘
+
+Weißt du, was ich längst vergessen hatte? Wie scheußlich so ein Docht schmeckt, wenn man ihn zwischen die Lippen nimmt.“"""
+	else:
+		pages["Der Pfosten"] = """„Der Pfosten steht jetzt eine Handbreit weiter links. Ich war dabei, wie Jara ihn versetzt hat.“
+
+Odo zieht einen Faden aus dem Ärmel.
+
+„Ich weiß, wo das zweite Licht bleibt. Aber frag mich heut nicht, wer’s anzündet.“"""
+	pages["Ein freier Sonntag"] = """„Mein Vater konnte noch das Lied, nach dem die Hauer im Kreis gingen. Am Sonntag mussten sie still sein. Einer legte das Ohr an die Wand und horchte, wo das Wasser kam.
+
+Die Herren brachten Tote an die Winde. Die kannten keinen Sonntag mehr. Darum ging der Krieg.“"""
+	if Expedition.GROVE in journey.freed:
+		pages["Die Purpurkrone"] = SHADOWS[Expedition.GROVE]
+	return pages
+
+
+static func _jara(journey: Journey) -> Dictionary:
+	var done := journey.completed
+	var pages := {}
+	pages["Im Mehlsack"] = ("„Vier Kornblumen im Mehl. Ich hab sie Odo ans Bett gestellt. Ein Schnapsglas voll Wasser hat gereicht. Vom Fenster aus seh ich, wie drüben das ganze Feld absäuft.“"
+		if done else "„Greif in den Sack. Zwischen den Körnern. Fühlst du die Zähne? Jetzt schau mal, wie fest die Bremse am Rad sitzt.“")
+	pages["Unter der Bank"] = """Zwei Paar nackte Füße sind in den Balken unter der Bank geschnitzt.
+
+„Fenja und Menja haben längst aufgehört zu mahlen. Leg dein Ohr auf die Bank. Wer stemmt denn da noch die Füße gegen das Holz?“"""
+	if Story.RILL in journey.keepsakes:
+		pages["Das Handbecken"] = """Jara fährt mit der Fingerspitze durch den Salzrand am Handbecken.
+
+„Hier hat Hinrik dem kleinen Arnt den Staub aus den Augen gewaschen. Vom Meißeln. Die Schale war damals schon zu schwer für ihn.
+
+Wie viele von seinen kleinen Händen hätten da wohl nebeneinander Platz gehabt?“"""
+	if Expedition.FEN in journey.freed:
+		pages["Der Faulgrund"] = SHADOWS[Expedition.FEN]
+		pages["Die zwei Ufer"] = ("„Unter den zwölf Häusern im Osten steht das Wasser. Im Westen steht unser Winterkorn. Ein Ufer krieg ich trocken. Wo fangen wir an?“"
+			if done else "„Im Schlamm am Westufer stecken Halme vom Winterkorn. Drüben im Osten hab ich den Beschlag einer Haustür rausgefischt.“")
+	return pages
+
+
+static func _ivo(journey: Journey) -> Dictionary:
+	var done := journey.completed
+	var pages := {}
+	pages["Am Schlehdorn"] = ("„Die Triebe stehen schon einen Finger breit vor. Morgen mess ich wieder.“"
+		if done else "„Vier Stümpfe am Dorn. Such die Schnittflächen. Ich finde keine.“")
+	pages["An der Kapelle"] = """In einer großen Muschelschale liegt ein verknoteter Leinenstreifen.
+
+„Lazarus kam aus dem Grab, wie man ihn hineingelegt hatte. Gebunden an Händen und Füßen. Die Knoten mussten die Nachbarn lösen. Gib her, ich zeig dir, wie.“"""
+	pages["Die Fischhütte"] = """„Sölva hatte ihrer toten Tochter vor Zeugen gute Reise gewünscht. Hallveig gab ihr noch einen Kuss. Das Messer in der Fischhütte schnitt weiter. Als ihnen die Fische ausgingen, schnitt es in den Tisch.
+
+Erst als Sölva die Finger in die Kerbe legte und sagte, den Rest schneide sie, fiel es um.
+
+Was meinst du, wer an dem Tag den Abfall rausgetragen hat? Der Priester. In meiner Abschrift hat er das weggelassen.“"""
+	if Story.NICHE in journey.keepsakes:
+		pages["Der Abdruck"] = "Ivo hält den Abdruck schräg ins Licht. „Wer Licht teilt, findet heim.“\n\n„Die krumme Flamme hier kenn ich. Arnts erste Arbeit. Siehst du die beiden Striche daneben? Dreimal hat er ansetzen müssen.“"
+	if Expedition.FROST in journey.freed:
+		pages["Der Blaue Dom"] = SHADOWS[Expedition.FROST]
+	return pages
+
+
+static func _raban(done: bool) -> Dictionary:
+	var pages := {}
+	pages["Die Waage"] = ("„Siehst du den Doppelstrich am E? Da ist Ketil der Meißel verrutscht. Odo hat die Tafel an die beiden Haken gehängt, an denen wir letztes Jahr die Gänse gewogen haben.“"
+		if done else "„Der Vogel auf der Waage? Für ein Viertelpfund ist er einen Schnabel zu schwer.“")
+	pages["Der Bronzevogel"] = """Auf der Waage steht ein schwerer Vogel. Im Schnabel hält er einen Tropfen.
+
+„Um Baldr hat sogar das Eisen geweint. Ilse hat als Kind wissen wollen, was der arme Kerl der einzigen Frau getan hat, die nicht mitweinte.“"""
+	if done:
+		pages["Die offene Form"] = "„Für den Antrieb fehlen mir noch Zähne. Ilses offene Gussform liegt bei der Rüstung in der Grabkammer der Glutgießerei. Und am Glockentor brauchen die Zimmerleute freie Bahn. Die fangen am zweiten Schacht an.“"
+	return pages
+
+
+static func _enna(done: bool) -> Dictionary:
+	var pages := {}
+	pages["Die Rechnung"] = ("„Elf Wochen war die Brücke fort. Das macht dreiunddreißig Pfennige. Für die Zeit, in der sie draußen auf dem Meer getrieben ist. Jetzt rechne mal den Rest aus.“"
+		if done else "„Von dem Lohn für zwei Brücken kann ein Mann gut leben.“")
+	pages["Der leere Ärmel"] = """Zwischen den Ballen hängt ein Mantel mit einem Ärmel. Die Naht an der anderen Schulter ist mit einem einzigen Faden geheftet.
+
+„Guðrún hat den anderen dem toten Diakon von Myrká im Grab gelassen. Ich kann dir einen annähen. Aber dann zahlst du den ganzen Preis.“"""
+	if done:
+		pages["Das Winterkorn"] = """Enna zieht eine nasse Ähre durchs Knopfloch.
+
+„Sein Haus hat Odo noch. Den Stall und das Boot haben wir ihm abgenommen. Die Anteile an der Fähre auch. Fürs Erste reicht das zum Kornkauf.“
+
+Sie zieht die Ähre wieder heraus. Die Körner fallen ihr in den Schoß."""
+	return pages
+
+
+static func solution(id: String) -> String:
+	if id == Story.RILL:
+		return "Rinne gelöst · Nach der Heimkehr weiß Jara mehr über die Schale."
+	return "Nische gelöst · Nach der Heimkehr zeigt dir Ivo den Abdruck."
+
+
+static func _book(run: Descent) -> String:
+	for item: Descent.Loot in run.ground():
+		if item.slot == Descent.Loot.BOOK:
+			return item.spell
+	return ""
+
+
+static func room_title(run: Descent) -> String:
+	if run.arena or run.finished() or run.guarded() or (run.patrol and not run.patrol.arrivals.is_empty()):
+		return ""
+	if run.plan.mill:
+		return "An den Ufern"
+	if run.plan.expedition in Expedition.IDS:
+		return "Im Schatten" if run.current == Dungeon.EXIT else ""
+	if run.current == Dungeon.CACHE and run.plan.story and run.plan.story.solved():
+		return "Handbecken" if run.plan.story.id == Story.RILL else "Abdruck"
+	if run.current == Dungeon.CHAMBER and run.completed:
+		return "Ketils Spur"
+	if TRACES[run.depth].has(run.current):
+		return "Spuren" if _book(run).is_empty() else "Spuren und Buch"
+	return ""
+
+
+static func room(run: Descent) -> Dictionary:
+	if room_title(run).is_empty():
+		return {}
+	if run.plan.mill:
+		return {"Am Westufer": "Zwischen den Zähnen des Rechens stecken Halme. Jara bricht einen auf. Die Körner sind noch weich.\n\n„Damit wollten wir durch den Winter kommen.“",
+			"Am Ostufer": "Ein eiserner Türbeschlag. An einem der Nägel hängt noch Birkenholz.\n\n„Zwölf Häuser stehen da drüben. Der Schmied hat die Angeln für alle zwölf gemacht.“"}
+	if run.plan.expedition in Expedition.IDS:
+		return {"Was zurückbleibt": SHADOWS[run.plan.expedition]}
+	if run.current == Dungeon.CACHE:
+		if run.plan.story.id == Story.RILL:
+			return {"In der Schale": "Der Salzrand löst sich im Wasser. Auf dem Boden der Schale kommt ein kleiner Handabdruck zum Vorschein. Der Daumen reicht kaum bis zum Rand.\n\n" + solution(Story.RILL)}
+		return {"Im Licht": "„Wer Licht teilt, findet heim.“\n\nDie Flamme ist schief. Links davon hat jemand zwei kurze Striche in den Stein geritzt.\n\n" + solution(Story.NICHE)}
+	if run.current == Dungeon.CHAMBER:
+		var ketil := "Auf der Rückseite der Tafel steht sein Name. Ketil, der letzte Glöckner. Er starb, als er zur Ablösung der vier an der Winde läutete."
+		if run.plan.version < Dungeon.FINAL_ARENA:
+			return {"Unter der Glocke": ketil}
+		return {"Unter der Glocke": """Eine Rille im Boden, gerade breit genug für einen Stiefel. Sie führt immer im selben Bogen unter die Glocke. Hier hielt der Erzgießer nach dem zweiten Hieb inne.
+
+%s
+
+In der Rille steckt noch ein Nagel aus seinem Absatz.""" % ketil}
+	var pages: Dictionary = TRACES[run.depth][run.current].duplicate()
+	var book := _book(run)
+	if book:
+		pages[Descent.Spells.NAMES[book]] = ItemLore.NOTES[book]
+	return pages

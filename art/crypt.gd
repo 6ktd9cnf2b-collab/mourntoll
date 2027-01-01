@@ -659,6 +659,7 @@ func _belfry() -> void:
 	if _hall and _hall.final_arena:
 		var center := _hall.belfry.get_center()
 		yoke = Vector3(center.x + 0.65, YOKE.y, center.y)
+		add_child(Bell.boot_track())
 	_model(Bell.BELLS, "BellFrame", yoke)
 	var parent: Node3D = self
 	if _hall:

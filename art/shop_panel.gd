@@ -1,5 +1,7 @@
 extends "res://art/item_window.gd"
 
+signal conversation_requested(merchant: int)
+
 const Shop := preload("res://game/shop.gd")
 const NAMES := ["Schmied Raban", "Krämerin Enna"]
 const ROWS := 6
@@ -12,7 +14,6 @@ var _mode := Mode.BUY
 var _grips: Dictionary[String, Button] = {}
 var _choice := ""
 var _items: Array[Loot] = []
-var _selected: Loot
 var _page := 0
 var _receipt := ""
 var _trade: Button
@@ -21,7 +22,9 @@ var _offers: Array[Button] = []
 
 func _ready() -> void:
 	super()
-	_back = _button("Close", "Zurück   [Esc]", Vector2(840, 41), Vector2(172, 48), close)
+	_navigation("Zurück   [Esc]", close)
+	_button("Conversation", "Gespräch", Vector2(434, 41), Vector2(168, 48),
+		func(): conversation_requested.emit(_merchant))
 	_button("Buy", "Kaufen", Vector2(48, 132), Vector2(222, 46), _browse.bind(Mode.BUY))
 	_button("Sell", "Verkaufen", Vector2(282, 132), Vector2(222, 46), _browse.bind(Mode.SELL))
 	_button("Grips", "Griffe", Vector2(360, 132), Vector2(144, 46), _browse.bind(Mode.GRIPS))
@@ -40,6 +43,7 @@ func _ready() -> void:
 func open(inventory: Inventory, merchant: int, returned := false) -> void:
 	_pack = inventory
 	_merchant = merchant
+	$Conversation.accessibility_name = "Gespräch mit " + NAMES[merchant]
 	var role := Portrait.Resident.Role.SMITH if merchant == Shop.SMITH else Portrait.Resident.Role.MERCHANT
 	_portrait = Portrait.resident(self, role)
 	_shop = Shop.new(merchant, returned)
@@ -60,7 +64,7 @@ func open(inventory: Inventory, merchant: int, returned := false) -> void:
 
 func close() -> void:
 	_dismiss()
-	_selected = null
+	_show_selection(null)
 	_pack = null
 	_items.clear()
 	_shop = null
@@ -83,7 +87,7 @@ func _turn(offset: int) -> void:
 
 
 func _refresh() -> void:
-	_selected = null
+	_show_selection(null)
 	for button in _grips.values():
 		button.hide()
 	_items.assign(_shop.stock if _mode == Mode.BUY else _pack.bag.keys())
@@ -110,7 +114,7 @@ func _pages() -> int:
 
 
 func _choose(row: int) -> void:
-	_selected = _items[_page * ROWS + row]
+	_show_selection(_items[_page * ROWS + row])
 	_receipt = ""
 	if _mode == Mode.GRIPS:
 		_preview(_selected.grip)

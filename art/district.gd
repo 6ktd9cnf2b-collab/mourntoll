@@ -15,6 +15,7 @@ const WATERFRONT = preload("res://art/waterfront.glb")
 const PIER := Vector2(12.28, 20.44)
 const FERRY_X := 15.34
 const BOAT_LAMP := 1.95
+const WEST_LAMP := Vector3(-10.08, 1.18, 2.41)
 const MECHANISM = preload("res://art/mill.glb")
 const WHEEL := Vector3(-13.42, 1.55, -4.1)
 const STREAM := Vector3(-13.42, 0.052, -4.25)
@@ -125,7 +126,35 @@ func _water(at: Vector3, size: Vector2, speed: float) -> ShaderMaterial:
 func _walkway(side: int) -> void:
 	Models.place(self, WATERFRONT, "Bridge", Vector3(8.6 * side, 0, 1.06))
 	for x in [7.29, 9.91]:
-		_lamp(Vector3(x * side, 1.05, -0.29), AMBER)
+		if side > 0:
+			_lamp(Vector3(x, 1.05, -0.29), AMBER)
+		else:
+			_post(Vector3(-x, 0.79, -0.29), 0.169, 0.044, 0.134, COPPER)
+	if side < 0:
+		_west_lamp()
+
+
+func _west_lamp() -> void:
+	var foot := Vector3(WEST_LAMP.x, 0, WEST_LAMP.z)
+	Models.place(self, STORY_PROPS, "WestPost", foot)
+	var ladder := Models.place(self, STORY_PROPS, "Ladder", foot + Vector3(-0.9, -0.2, 0.61))
+	ladder.rotation.x = -0.38
+	ladder.hide()
+	var old := foot + Vector3(0.65, 0, 0.21)
+	_lamp(WEST_LAMP, AMBER)
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(0.94, 2.84)
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://art/twin_lights.gdshader")
+	material.set_shader_parameter("grain", Ashlar.grain())
+	plane.material = material
+	for light in [WEST_LAMP, old]:
+		var beam := MeshInstance3D.new()
+		beam.name = "LampReflection" if light == WEST_LAMP else "SecondReflection"
+		beam.mesh = plane
+		beam.position = Vector3(light.x, $River.position.y + 0.012, light.z + 1.56)
+		beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(beam)
 
 
 func _lamp(at: Vector3, tint: Color) -> void:
@@ -135,7 +164,7 @@ func _lamp(at: Vector3, tint: Color) -> void:
 
 
 func _shore(side: int) -> void:
-	_box(Vector3(21.3 * side, -0.46, -5.3), Vector3(20.6, 0.76, 19.2), LEAF)
+	_box(Vector3(21.3 * side, -0.46, -5.3), Vector3(20.6, 0.76, 19.2), LEAF.darkened(0.69))
 	_box(Vector3(16 * side, -0.15, 0.25), Vector3(10, 0.24, 7.6), ROCK.darkened(0.35))
 	var stones := Architecture.Parts.new()
 	for j in 17:
@@ -163,6 +192,9 @@ func _shore(side: int) -> void:
 			_thicket(at + Vector3.UP * height * 0.78, 0.63, i * side)
 	for i in 36:
 		var at := Vector3(_rng.randf_range(7.84, 9.02) * side, -0.39, _rng.randf_range(2.67, 8.44))
+		if side < 0:
+			# Vor den beiden Spiegelbildern eine Handbreit Wasser frei lassen.
+			at.x += 0.38
 		var depth := _rng.randf_range(0.13, 0.34)
 		var size := Vector3(0.54, _rng.randf_range(0.26, 0.61), depth + 0.2)
 		_scatter(COAST, "Bank", at, Basis(Vector3.UP, i) * Basis.from_scale(size),
@@ -252,6 +284,7 @@ func _mill() -> void:
 	Models.place(self, FLORA, "Rowan", Vector3(-23.54, -0.08, -1.26), Basis.IDENTITY, leaves)
 	var facade := Vector3(-18.05, 0, -4.32)
 	Models.place(self, MECHANISM, "MillHouse", facade)
+	Models.place(self, STORY_PROPS, "CarvedBench", Vector3(-15.76, 0, -3.09))
 	Models.place(self, MECHANISM, "MillGlass", facade, Basis.IDENTITY, StainedGlass.panes())
 	var cart := Models.place(self, MECHANISM, "GrainCart", Vector3(-20.69, 0, -3.448))
 	_contact(cart.position, 3.68, 2.64)
@@ -301,6 +334,7 @@ static func waterwheel() -> Node3D:
 func _chapel() -> void:
 	var front := Vector3(17.3, 0, -4.12)
 	Models.place(self, CHAPEL, "Chapel", front)
+	Models.place(self, STORY_PROPS, "Shell", Vector3(16.33, 0, -3.17))
 	var candles := Models.place(self, CHAPEL, "VotiveLights", front, Basis.IDENTITY, _luminous(3.2))
 	candles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for side: int in [-1, 1]:

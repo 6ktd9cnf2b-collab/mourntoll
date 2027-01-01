@@ -68,22 +68,20 @@ func _crossing(district: Vector2, check: Callable) -> void:
 	await tree.process_frame
 	check.call(rest != boat.transform, "Nach der Pause schaukelt die Fähre weiter")
 	var targets: Dictionary = hud.get("_targets")
-	check.call(targets.size() == 3, "Dorfplatz, Gespräch und Fähre nach " + place)
-	for point in targets:
-		if point in [district, Vector2.ZERO]:
-			continue
-		var rect: Rect2 = targets[point]
-		check.call(hud.target_at(rect.get_center()) == point, "Fähre separat anklickbar")
-		var click := InputEventMouseButton.new()
-		click.button_index = MOUSE_BUTTON_LEFT
-		click.position = targets[Vector2.ZERO].get_center()
-		click.pressed = true
-		scene._unhandled_input(click)
-		scene._physics_process(Pilgrim.STEP)
-		check.call(not scene.game.route.is_empty(), "Zuerst führt der Weg zum Platz")
-		click.position = rect.get_center()
-		scene._unhandled_input(click)
-		break
+	var ferry := Village.FEN if mill else Village.FROST
+	check.call(targets.size() == (4 if mill else 3) and targets.has_all([district, Vector2.ZERO, ferry])
+		and targets.has(Village.WEST_LAMP) == mill, "Dorfplatz, Gespräch, Fähre und nur im Westen die Laterne")
+	var rect: Rect2 = targets[ferry]
+	check.call(hud.target_at(rect.get_center()) == ferry, "Fähre separat anklickbar")
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = targets[Vector2.ZERO].get_center()
+	click.pressed = true
+	scene._unhandled_input(click)
+	scene._physics_process(Pilgrim.STEP)
+	check.call(not scene.game.route.is_empty(), "Zuerst führt der Weg zum Platz")
+	click.position = rect.get_center()
+	scene._unhandled_input(click)
 	for i in 180:
 		if not scene.in_village():
 			break

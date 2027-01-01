@@ -7,7 +7,7 @@ Mourntoll ist ein eigenständiges, isometrisches Dark-Fantasy-Action-Rollenspiel
 Im Mittelpunkt stehen die Erkundung unterirdischer Gewölbe, Kämpfe in Echtzeit
 und die Entwicklung der Spielfigur durch Ausrüstung und Fähigkeiten.
 
-Warum hängt auf der Westbrücke ein Licht neben der Laterne?
+Am Mühlensteg hängt eine Laterne. Warum brennen im Fluss zwei Lichter?
 In [Die Namen im Erz](docs/die-namen-im-erz.md) muss Laternenwart Odo
 vor der offenen Mühlentür darüber Auskunft geben. Die Erzählung in
 17 Kapiteln verrät das Ende des ersten Abstiegs.
@@ -23,6 +23,13 @@ auch stumm sichtbar. Wenn du möchtest, sprich vorher mit Odo oder besuche
 Schmied Raban und Krämerin Enna. Die Wegweiser **Mühlensteg** und
 **Totengarten** führen über zwei Brücken zu Jara und Ivo. Über **Dorfplatz**
 kommst du mit einem Klick zurück.
+
+Mit **L** liest du am Brunnen, am Steg und in geräumten Hallen, was dir
+am Ort auffällt. Eine **Inschrift** öffnest du mit **E** oder per Klick.
+Im Inventar und im Handel steht neben dem ausgewählten Stück **Herkunft**.
+Die **Randnotizen** findest du unter **K → Kampfzauber**. Mit **Esc**
+kehrst du zur vorherigen Auswahl zurück. Du kannst alle drei Klassen
+auch ohne diese [Abstecher](docs/bedienung.md#lesen-und-nachfragen) spielen.
 
 ## Monsteransturm am Brunnen
 
@@ -265,6 +272,7 @@ Berge eine Gussform auf dem Umweg in der Glutgießerei oder halte das Glockentor
 gegen drei Gruppen. Bei der Verteidigung erhöht das freiwillige Risiko die
 Fundchance und halbiert die Erholung zwischen den Wellen. Mit **Frei
 absteigen** gehst du ohne Auftrag. Die Namen am Brunnen bleiben erhalten.
+Klicke zum Nachlesen auf die Bronze über den Stufen oder drücke **L**.
 
 Mourntoll speichert automatisch. **Fortsetzen** lädt nach einem Neustart
 den letzten sicheren Stand. Nach einer Niederlage beginnt **R** den
@@ -351,7 +359,8 @@ Abnahme, den isolierten Export und die Offline-Prüfung mit zwei Seeds.
 ## Spielinhalte und Prüfergebnisse
 
 - [Spielkonzept und Umfang der geplanten Demo](docs/spielkonzept.md)
-- [Erzählspuren für Dorf, Gewölbe und Gegenstände mit Quellen zur Sage](docs/erzaehlspuren.md) (Entwurf mit Spoilern)
+- [Erzählspuren für Dorf, Gewölbe und Gegenstände mit Quellen zur Sage](docs/erzaehlspuren.md) (mit Spoilern)
+- [Spielprobe zu #116 mit direktem Weg und Umwegen](docs/spielprobe-116.md) (mit Spoilern)
 - [Dorfplatz](docs/dorf.md) und [Raumteile im Gewölbe](docs/raumteile.md)
 - [Pilger und Fähigkeiten](docs/faehigkeiten.md) und [Wachen im Gewölbe](docs/gegner.md)
 - [Skelett mit 206 Einzelknochen und drei Waffen](docs/skelett.md)

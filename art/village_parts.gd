@@ -5,6 +5,7 @@ const Ashlar = preload("res://art/ashlar.gd")
 const StainedGlass = preload("res://art/stained_glass.gd")
 const HALO = preload("res://art/lamp_halo.gdshader")
 
+const STORY_PROPS = preload("res://art/story_props.glb")
 const COAST = preload("res://art/coast.glb")
 const FLORA = preload("res://art/flora.glb")
 const Architecture = preload("res://art/architecture.gd")

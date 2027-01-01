@@ -28,18 +28,19 @@ func open(action: String, arena: Arena = null, drops := 0) -> void:
 	_lines.clear()
 	if action == "start":
 		$Confirm.text = "In die Arena"
-		_lines.append("Überstehe so viele Wellen, wie du kannst.")
-		_lines.append("Jede Welle bringt Gold. In jeder fünften erwartet dich ein Boss.")
+		_lines.append("Der Brunnen kennt den Hieb des Erzgießers.")
+		_lines.append("Jede Welle bringt Gold. Jede fünfte ruft seinen Schatten ohne Tafel.")
 		_lines.append("Bosse lassen Ausrüstung fallen. Beim ersten ist sie zu 25 % selten.")
 		_lines.append("Nach jeder Welle kannst du mit deiner Beute ins Dorf zurück.")
 	else:
 		$Confirm.text = "Zum Dorf" if action == "leave" else "Weiter zu Welle %d" % (arena.wave + 1)
 		if action == "next" and arena.wave + 1 == arena.next_boss():
-			_lines.append("Bosswelle %d  ·  Der Arenawächter wartet." % arena.next_boss())
+			_lines.append("Bosswelle %d  ·  Schatten des Erzgießers ohne Tafel" % arena.next_boss())
 			_lines.append("Ein Ausrüstungsfund  ·  %d %% Chance auf seltene Beute" % arena.chance(true))
 		if drops > 0:
 			_lines.append("Du lässt alle Bodenfunde zurück (%d)." % drops)
 			_lines.append("Mit Esc kannst du vorher deinen Rucksack ordnen.")
+	$Confirm.accessibility_description = " ".join(_lines)
 	_present()
 	if drops > 0:
 		$Back.grab_focus()

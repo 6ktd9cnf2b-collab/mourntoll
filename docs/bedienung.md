@@ -44,6 +44,35 @@ ob der Mauszeiger auf einem Ziel liegt. Bei Seed 13 blieben nach Sieg,
 Neuladen und Heimkehr 500 EP und 162 Gold erhalten, davon 28 Gold aus
 Kisten und Fässern. Seed 42 erreichte im zweiten Profil den ersten Sieg.
 
+## Lesen und nachfragen
+
+Auf der Westbrücke kannst du die Laterne anklicken. Warte, bis deine
+Figur neben dem Pfosten steht. Dieselbe Beobachtung erreichst du am
+Mühlensteg über **Westbrücke [L]** oben links. Am Dorfplatz gehört
+die Taste dem Brunnen. In einem Gespräch mit Odo, Jara oder Ivo
+öffnet sie **Erzählungen**.
+
+| Wo | Wie du liest |
+| --- | --- |
+| Bei Raban und Enna | Im Handel **Gespräch** wählen. Es genügt, am Stand zu sein. |
+| Inventar, Fundvergleich, Kauf, Verkauf und Griffe | Stück auswählen und **Herkunft** öffnen. **Esc** führt zur Auswahl zurück. |
+| Gelernte Magie | **K → Kampfzauber → Randnotizen**. Auch Heilung, Tor und Zauber ohne Platz auf der Leiste sind dabei. |
+| Steinplatten im Gewölbe | Nach dem Kampf das Zeichen anklicken oder **E** drücken. Die Figur geht zur Platte. |
+| Geräumte Eingänge und Ausgänge | Über **Spuren [L]** den Ort untersuchen. Für die Platte bleibt **E** frei. |
+| Buch am Boden | Nach dem Kampf mit **Spuren und Buch [L]** die Randnotiz lesen. Klicke auf das Buch, um den Zauber zu lernen. |
+| Nach der Heimkehr mit der Tafel | Die Namen auf der Bronze anklicken oder **L** am Dorfplatz drücken. Die Stufen führen weiterhin zum Abstieg. |
+
+Die [Leseansicht](../art/reading_panel.gd) hält den Kampf an. Klicke
+auf den Seitentitel oder blättere mit den Pfeilen links und rechts.
+Auch **Bild auf** und **Bild ab** funktionieren. **Tab** wechselt zwischen
+den Schaltflächen, **Eingabe** wählt aus. **Esc** schließt jeweils nur die
+oberste Ansicht. Beim Lesen ändern Zifferntasten die Schnellauswahl nicht.
+
+Der [Szenentest](../tests/test_reading.gd) prüft den Fokus, die
+Vorlesetexte und den Platz auf dem Papier. Die
+[Spielprobe](spielprobe-116.md) beschreibt beide Wege bis zum Brunnen
+und verrät die Auflösung.
+
 ## Inventar und Schnellauswahl prüfen
 
 Die [Bedienung der Schnellplätze](beute.md#schnellauswahl) lässt sich schon

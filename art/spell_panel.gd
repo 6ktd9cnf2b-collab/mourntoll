@@ -2,7 +2,9 @@ extends "res://art/dialog.gd"
 
 signal changed
 signal closed
+signal read_requested(title: String, pages: Dictionary)
 
+const ItemLore = preload("res://art/item_lore.gd")
 const Journey = preload("res://game/journey.gd")
 const Spells = preload("res://game/spells.gd")
 const FRAME := Vector2(1080, 682)
@@ -12,6 +14,7 @@ var _choices: Dictionary[String, Button] = {}
 var _keys: Dictionary[int, Button] = {}
 var _back: Button
 var _forms: Button
+var _notes: Button
 var _frost := preload("res://art/frost_panel.gd").new()
 var _selected := ""
 var _message := ""
@@ -25,6 +28,7 @@ func _ready() -> void:
 	for key: int in Spells.SLOTS:
 		_keys[key] = _action("Place%d" % key, "", Vector2(240, 58), assign.bind(key))
 	_forms = _action("Forms", "Frostformen", Vector2(168, 46), _open_forms)
+	_notes = _action("Notes", "Randnotizen", Vector2(180, 46), _read_notes)
 	_frost.name = "FrostPanel"
 	add_child(_frost)
 	_frost.closed.connect(_back_to_book)
@@ -41,6 +45,7 @@ func _layout() -> void:
 	var start := _origin()
 	_back.position = start + Vector2(864, 38)
 	_forms.position = start + Vector2(684, 38)
+	_notes.position = start + Vector2(492, 38)
 	var y := 161
 	for id in _choices:
 		_choices[id].position = start + Vector2(862, y)
@@ -66,6 +71,10 @@ func open(trip: Journey, selected := "") -> void:
 		_select(selected)
 	else:
 		_back.find_next_valid_focus().grab_focus()
+
+
+func _read_notes() -> void:
+	read_requested.emit("Randnotizen", ItemLore.notes(_trip.skills.spells, _selected))
 
 
 func _open_forms() -> void:
@@ -151,6 +160,9 @@ func _refresh() -> void:
 	_forms.accessibility_name = "Frostformen · " + Spells.FROST_FORMS[skills.frost_form]
 	if _forms.visible and not _forms.disabled:
 		focus.append(_forms)
+	_notes.accessibility_name = "Randnotizen · " + Spells.NAMES[_selected] if _selected else (
+		"Randnotizen der gelernten Zauber")
+	focus.append(_notes)
 	for i in focus.size():
 		var button := focus[i]
 		button.focus_next = button.get_path_to(focus[(i + 1) % focus.size()])

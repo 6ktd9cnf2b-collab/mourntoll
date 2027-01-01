@@ -11,6 +11,7 @@ signal wrath_requested
 signal calling_requested
 signal pause_requested
 signal quick_requested(key: int)
+signal read_requested(title: String, pages: Dictionary)
 
 const ActionButton = preload("res://art/action_button.gd")
 const Globe = preload("res://art/globe.gd")
@@ -29,6 +30,7 @@ const Descent = preload("res://game/descent.gd")
 const Dungeon = preload("res://game/dungeon.gd")
 const Story = preload("res://game/tomb_story.gd")
 const Inscription = preload("res://art/inscription.gd")
+const Lore = preload("res://art/lore.gd")
 const Loot = preload("res://game/loot.gd")
 const NAMES := ["Eingang", "Wegscheide", "Glockenschacht", "Grabkammer", "Glockenkammer",
 	"Bogenhalle", "Lichtkammer", "Galerie", "Kehre"]
@@ -81,6 +83,7 @@ var rejected_wall := Vector2.INF
 var _wrath: Button
 var _calling: Button
 var _pause: ActionButton
+@onready var _read := Button.new()
 @onready var _life := Globe.new("Life", Color("f52c29"))
 @onready var _mana := Globe.new("Mana", Color("295afa"))
 var _quick: Array[QuickSlot] = []
@@ -130,6 +133,12 @@ func _ready() -> void:
 	_life.flank(_mana)
 	_button = _control("Restart", "Erneut versuchen   [R]", Vector2(268, 52))
 	_button.pressed.connect(func(): restart.emit())
+	_read.name = "Read"
+	_read.position = Vector2(42, 77)
+	_read.size = Vector2(220, 44)
+	Dialog.style_button(_read)
+	_read.pressed.connect(read_here)
+	add_child(_read)
 	_next_wave = Button.new()
 	_leave = Button.new()
 	_next_wave.name = "NextWave"
@@ -250,6 +259,13 @@ func reset(journey: Journey, game: Encounter, camera: Camera3D) -> void:
 
 
 func _show_actions() -> void:
+	var title := _reading_title()
+	_read.visible = not title.is_empty()
+	if _read.visible:
+		_read.position.y = 100 if _run and _run.guardian_bonus > 0 else 77
+		if _read.text != title + "   [L]":
+			_read.text = title + "   [L]"
+			_read.accessibility_name = title + " · Lesen mit L"
 	var resting := _run != null and _run.arena != null and _run.arena.resting
 	_next_wave.visible = resting
 	_leave.visible = resting
@@ -258,6 +274,29 @@ func _show_actions() -> void:
 	if _second.visible != dual:
 		_second.visible = dual
 		_layout()
+
+
+func _reading_title() -> String:
+	if _run:
+		return Lore.room_title(_run)
+	match _district():
+		-1: return "Westbrücke"
+		1: return "Am Schlehdorn"
+	return "Namenstafel" if _journey.completed else "Am Brunnen"
+
+
+func read_here() -> void:
+	var title := _reading_title()
+	if title.is_empty() or _read.focus_mode == FOCUS_NONE:
+		return
+	if _run:
+		read_requested.emit(title, Lore.room(_run))
+	elif _district() < 0:
+		read_requested.emit(title, Lore.bridge(_journey.completed))
+	elif _district() > 0:
+		read_requested.emit(title, Lore.resident("Ivo", _journey))
+	else:
+		read_requested.emit(title, Lore.well(_journey))
 
 
 func set_muted(muted: bool) -> void:
@@ -288,7 +327,7 @@ func block_controls(blocked: bool, assigning := false) -> void:
 	_next_wave.disabled = blocked
 	_leave.disabled = blocked
 	_aim.disabled = blocked
-	for button in [_bag, _skills, _cast, _second, _wrath, _sound, _pause, _calling, _aim]:
+	for button in [_bag, _skills, _cast, _second, _wrath, _sound, _pause, _calling, _aim, _read]:
 		button.focus_mode = FOCUS_NONE if blocked else FOCUS_ALL
 	# Die Leiste liegt zum Belegen über den Dialogen und erhält deren Schatten separat.
 	var tint := Color("827a76") if blocked and not assigning else Color.WHITE
@@ -353,6 +392,8 @@ func target_at(cursor: Vector2) -> Variant:
 		if _targets[target].has_point(cursor):
 			return target
 	if not _run:
+		if cursor.distance_to(_screen(Village.landmark(Village.WEST_LAMP), 1.18)) < 36:
+			return Village.WEST_LAMP
 		for point in [Village.STAIRS, Village.SMITH, Village.MERCHANT, Village.RESIDENT,
 				Village.MILLER, Village.SEXTON, Village.FEN, Village.FROST]:
 			var foot := _screen(Village.landmark(point))
@@ -580,6 +621,7 @@ func _village() -> void:
 		if side < 0:
 			var jara := "Jara  ·  Lockgeläut" if _journey.can_study("lure") else "Jara  ·  Sprechen"
 			_label(Village.MILLER, Village.landmark(Village.MILLER), jara, PAPER)
+			_label(Village.WEST_LAMP, Village.landmark(Village.WEST_LAMP), "Westlaterne", GOLD)
 		else:
 			var ivo := "Ivo  ·  Reifanker" if _journey.can_study("anchor") else "Ivo  ·  Sprechen"
 			_label(Village.SEXTON, Village.landmark(Village.SEXTON), ivo, PAPER)
@@ -590,12 +632,20 @@ func _village() -> void:
 		_text(p + Vector2(0, 30), "Rückkehr · " + place(_journey.run), 17, MINT)
 	elif _journey.completed:
 		_text(p, "Die Glocke schweigt", 28, GOLD, _heading)
-		_text(p + Vector2(0, 30), "Die Namen stehen wieder am Brunnen.", 17, PAPER)
-		_text(p + Vector2(0, 57), "Reise abgeschlossen", 17, MINT)
+		_text(p + Vector2(0, 30), "Die vier Toten ruhen. Die Eimer stehen.", 17, PAPER)
+		_text(p + Vector2(0, 57), "Die Äcker laufen voll. Wir schöpfen jetzt.", 17, MINT)
 	else:
 		_text(p, "Finde die Quelle des Läutens", 28, GOLD, _heading)
 		_text(p + Vector2(0, 30), "Die Treppe führt ins Gewölbe.", 17, PAPER)
+		_text(p + Vector2(0, 57), "Bronzestaub liegt auf den Stufen.", 17, MINT)
 		_waves(Village.STAIRS)
+	if _journey.completed:
+		# Nur die Bronze öffnet die Lektüre. Auf den Stufen beginnt weiter der Abstieg.
+		var front := Village.landmark(Village.STAIRS) + Village.Paths.FRONT * Village.PLAQUE.z
+		var edge := Village.Paths.EAST * 1.06
+		var corner := _screen(front - edge, Village.PLAQUE.y + 0.34)
+		var end := _screen(front + edge, Village.PLAQUE.y - 0.34)
+		_targets["tablet"] = Rect2(corner, end - corner).grow(4)
 	var stairs := "Tor · Rückkehr   [P]" if _journey.visiting else "↓   Ins Gewölbe"
 	if _journey.completed and not _journey.visiting:
 		stairs = "Fund abholen · Abstieg" if _journey.pending else "Aufträge · Abstieg"
@@ -618,7 +668,7 @@ func _arena_status() -> void:
 	if arena.resting:
 		text = "Zeit zum Ausrüsten"
 	elif arena.boss():
-		text = "Boss  ·  Arenawächter"
+		text = "Schatten des Erzgießers"
 	_text(p, text, 19, PAPER)
 	_text(p + Vector2.DOWN * 27, "Nächster Boss  ·  Welle %d" % arena.next_boss(), 17, GOLD)
 	var chance := "Bossfund  ·  %d %% selten" % arena.chance(arena.resting)
@@ -650,6 +700,9 @@ func _map() -> void:
 		if _run.completed:
 			_finale()
 		else:
+			# Unter dem Zähler kann das helle Gitter der Gussrinne durchlaufen.
+			Tracery.bevel(self, Rect2(size.x - 315, 12, 274, 87 if _game.toll else 58),
+				10, INK, Color("141017ea"), Dialog.EDGE)
 			_text(Vector2(size.x - 178, 53), "Die Namen im Erz", 28, GOLD, _heading)
 			if _game.toll:
 				_text(Vector2(size.x - 178, 81), "Spuren · %d von 4 gelesen" % _run.inscriptions.size(), 17, PAPER)
@@ -749,8 +802,8 @@ func _finale() -> void:
 	var p := Vector2(size.x * 0.5, 68)
 	var plate := Rect2(p - Vector2(330, 53), Vector2(660, 119))
 	Tracery.bevel(self, plate, 12, Tracery.WINE, Dialog.BASE, Dialog.BRASS)
-	_text(p + Vector2(0, -16), "Die Namen der Vermissten", 30, GOLD, _heading)
-	_text(p + Vector2(0, 15), "Der Erzgießer war der letzte Glöckner. Er läutete für die Verschütteten.", 18, PAPER)
+	_text(p + Vector2(0, -16), "Ketil, Erzgießer und letzter Glöckner", 30, GOLD, _heading)
+	_text(p + Vector2(0, 15), "Er starb, als er zur Ablösung der vier an der Winde läutete.", 18, PAPER)
 	for i in Descent.INSCRIPTIONS.size():
 		var id: String = Descent.INSCRIPTIONS[i]
 		var spot := p + Vector2((i - 1.5) * 156, 43)
@@ -834,7 +887,7 @@ func _landmarks() -> void:
 		if _run.has_seam:
 			_label(Descent.SEAM, _run.threshold(Descent.SEAM), "Lichtspalt untersuchen", GOLD)
 		if not id.is_empty():
-			var caption := Inscription.nameplate(id)
+			var caption := Inscription.nameplate(id) + "  [E]"
 			if id not in _run.inscriptions:
 				caption = "%s · Lesen [E]" % Inscription.CAPTIONS[id].mark
 			_label(id, _run.inscription_point(), caption, GOLD)
@@ -892,6 +945,11 @@ func _label(key: Variant, point: Vector2, caption: String, color: Color) -> void
 		icon_width = 56 if key.rare else 30
 		w += icon_width
 	var anchor := foot
+	if not _run and key is Vector2 and key == Village.WEST_LAMP:
+		anchor = _screen(point, 1.35)
+	if not _run and key is String and _journey.completed:
+		# Platz für beide Zeilen der Bronzetafel lassen.
+		anchor.x += 213 if anchor.x < size.x - 336 else -213
 	if _run and key is String:
 		anchor = _screen(point, 1.15)
 	if _run and _run.current == Dungeon.CACHE and _run.plan.story:
@@ -910,18 +968,23 @@ func _label(key: Variant, point: Vector2, caption: String, color: Color) -> void
 	var pin := foot
 	if not _run and key in [Village.FEN, Village.FROST]:
 		pin = _screen(point, 0.43)
+	elif not _run and key is Vector2 and key == Village.WEST_LAMP:
+		pin = _screen(point, 1.53)
 	elif _run and key is Vector2:
 		pin = _screen(point, 2.1 if key == Story.FAR else 1.1)
 	elif _run and key is String:
 		pin = _screen(point, 0.78)
 	elif not _run and key is String:
-		pin = _screen(point, 1.65)
+		pin = _screen(point, 2.45 if _journey.completed else 1.65)
 	elif not _run and key != Village.STAIRS and key != Vector2.ZERO:
 		pin = _camera.unproject_position(Vector3(point.x, 2.1, point.y))
 	elif not _run and key == Village.STAIRS and _journey.completed:
-		# Den Wegweiser über den Querbalken setzen, damit die Namen lesbar bleiben.
+		# Über dem Querbalken zwischen Ortsanzeige und Heimkehrtext bleiben,
+		# auch wenn die Kamera schon zum nächsten Steg schwenkt.
 		pin = _camera.unproject_position(Vector3(point.x, 2.7, point.y))
 		rect.position.y = maxf(12.0, pin.y - 62)
+		if rect.position.y < 125:
+			rect.position.x = clampf(rect.position.x, 298, size.x - 414 - rect.size.x)
 	_targets[key] = rect
 	if not distant:
 		draw_line(rect.get_center(), pin, Color(color, 0.65), 1.5, true)
@@ -1140,11 +1203,13 @@ func _tips(right: Vector2) -> void:
 		var story := _run.plan.story
 		var wet := story.id == Story.RILL
 		var hint := "Löse den Keil am Zulauf." if wet else "Lenke Licht in die Kerbe."
-		if _run.current == Dungeon.HUB:
-			hint = "Nasse Kerben zur Grabkammer" if wet else "Lichtspur zur Grabkammer"
-		elif story.solved():
+		var title := "Die versiegte Rinne" if wet else "Die blinde Nische"
+		if story.solved():
+			title = "Rinne gelöst" if wet else "Nische gelöst"
 			hint = "Wasser fließt in die Schale." if wet else Village.TombRelic.INSCRIPTION
-		_text(right, "Die versiegte Rinne" if wet else "Die blinde Nische", 19, GOLD)
+		elif _run.current == Dungeon.HUB:
+			hint = "Nasse Kerben zur Grabkammer" if wet else "Lichtspur zur Grabkammer"
+		_text(right, title, 19, GOLD)
 		_text(right + Vector2(0, 26), hint, 16, PAPER)
 	elif not _run.guarded():
 		var tip := "Die Glocke schweigt." if _run.completed else "Folge dem Läuten."
@@ -1585,7 +1650,7 @@ func _squad() -> void:
 
 
 func _enemy_name(foe: Enemy) -> String:
-	return "Arenawächter" if _run.arena and foe.kind == "boss" else Enemy.NAMES[foe.kind]
+	return "Gießerschatten" if _run.arena and foe.kind == "boss" else Enemy.NAMES[foe.kind]
 
 
 func _enemy() -> void:
@@ -1703,7 +1768,7 @@ func _meter(center: Vector2, width: float, height: float, fraction: float, color
 
 
 func defeat() -> void:
-	for control in [_bag, _sound, _skills, _cast, _second, _wrath, _pause]:
+	for control in [_bag, _sound, _skills, _cast, _second, _wrath, _pause, _read]:
 		control.hide()
 	block_controls(true)
 	_button.show()

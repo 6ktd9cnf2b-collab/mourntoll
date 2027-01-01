@@ -2,6 +2,7 @@ extends "res://art/dialog.gd"
 
 signal changed
 signal closed
+signal read_requested(title: String, pages: Dictionary)
 
 const Skills = preload("res://game/skills.gd")
 const Journey = preload("res://game/journey.gd")
@@ -35,6 +36,7 @@ func _ready() -> void:
 	add_child(book)
 	book.closed.connect(_back_to_skills.bind(_spells))
 	book.changed.connect(changed.emit)
+	book.read_requested.connect(read_requested.emit)
 	resized.connect(_layout)
 	_layout()
 

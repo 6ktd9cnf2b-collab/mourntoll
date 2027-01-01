@@ -27,6 +27,7 @@ const PowderTrail = preload("res://art/powder_trail.gd")
 const Sluice = preload("res://art/sluice.gd")
 const TombTrace = preload("res://art/tomb_trace.gd")
 const Inscription = preload("res://art/inscription.gd")
+const Lore = preload("res://art/lore.gd")
 const Soundscape = preload("res://audio/soundscape.gd")
 const CAMERA_OFFSET := Vector3(12, 14, 12)
 const VAULT_OFFSET := Vector3(12, 9.8, 12)
@@ -52,6 +53,7 @@ var mixer := AudioPanel.new()
 var _levels_dirty := false
 var panel := InventoryPanel.new()
 var menu := EntryPanel.new()
+var reader := preload("res://art/reading_panel.gd").new()
 var weir := preload("res://art/weir_panel.gd").new()
 var contracts := preload("res://art/contract_panel.gd").new()
 var mold: Node3D
@@ -158,6 +160,13 @@ func _ready() -> void:
 	menu.enter_grove.connect(_enter_grove)
 	menu.enter_mill.connect(_enter_mill)
 	menu.study_requested.connect(_study)
+	add_child(reader)
+	reader.visibility_changed.connect(_pause)
+	for source in [$HUD, panel, shop, skills]:
+		source.read_requested.connect(reader.open)
+	menu.stories_requested.connect(_read_resident)
+	shop.conversation_requested.connect(func(merchant: int):
+		_read_resident("Raban" if merchant == ShopPanel.Shop.SMITH else "Enna"))
 	_show_village()
 	$HUD.hide()
 	_resume = store.read()
@@ -381,12 +390,18 @@ func _town_step(delta: float) -> void:
 			menu.visit(mill, journey.completed, region in journey.freed,
 				lesson if journey.can_study(lesson) else "", mill and journey.mill_open())
 		Village.RESIDENT:
-			journey.spoke = true
 			menu.talk(journey.returned, journey.completed, journey.grove_open(),
-				Dungeon.Expedition.GROVE in journey.freed)
+				Dungeon.Expedition.GROVE in journey.freed, journey.spoke)
+			journey.spoke = true
 			_save()
 		Village.SMITH, Village.MERCHANT:
 			shop.open(journey.inventory, 0 if destination == Village.SMITH else 1, journey.returned)
+		Village.WEST_LAMP:
+			reader.open("Westbrücke", Lore.bridge(journey.completed))
+
+
+func _read_resident(who: String) -> void:
+	reader.open(who, Lore.resident(who, journey))
 
 
 func _resize() -> void:
@@ -529,8 +544,8 @@ func _show_inscription() -> void:
 
 
 func _read_inscription(id: String) -> void:
-	$HUD.notice(Inscription.CAPTIONS[id].line, 5200)
 	_save()
+	reader.open("Inschrift", Lore.inscription(id))
 
 
 func _recovered() -> void:
@@ -543,6 +558,9 @@ func _recovered() -> void:
 
 func _story_changed() -> void:
 	trace.reflect()
+	var story := descent.plan.story
+	if story.solved():
+		$HUD.notice(Lore.solution(story.id), 4600)
 	_save()
 
 
@@ -630,7 +648,7 @@ func _enter_room() -> void:
 	if descent.arena:
 		var arena := descent.arena
 		if arena.boss() and not arena.resting:
-			$HUD.notice("Bosswelle %d  ·  Arenawächter" % arena.wave)
+			$HUD.notice("Bosswelle %d  ·  Schatten des Erzgießers" % arena.wave)
 	elif plan.fallback:
 		$HUD.notice("Ersatzplan für Seed %d auf Ebene %d" % [journey.seed_value, descent.depth + 1])
 	_announce_defense()
@@ -767,12 +785,15 @@ func _end_run() -> void:
 		$HUD.defeat()
 		return
 	var contract := descent.contract
+	var brought_plate := descent.completed and not contract and Dungeon.CHAMBER in descent.floors[-1].visited
 	var seed_value := journey.seed_value
 	var before := journey.inventory.gold
 	var freed := journey.return_home()
 	_show_village()
 	_town_sound()
 	var note := "Zurück im Dorf. Deine Funde sind gesichert."
+	if brought_plate:
+		note = "Odo antwortete Ketil mit dem Hammer am Kai. Hundert Jahre zu spät."
 	if contract:
 		note = "Auftrag aufgegeben · Deine Funde bleiben bei dir."
 		if contract.done:
@@ -786,7 +807,7 @@ func _end_run() -> void:
 		Dungeon.Expedition.GROVE: note = "Der Nachtpfau begleitet jetzt Odo."
 	if freed in [Dungeon.Expedition.FEN, Dungeon.Expedition.FROST] and journey.grove_open():
 		note += " · Odo öffnet den Nachtwald"
-	$HUD.notice(note, 5400 if freed else 3200)
+	$HUD.notice(note, 6400 if brought_plate or freed else 3200)
 	_save()
 
 
@@ -925,7 +946,7 @@ func _dress() -> void:
 
 
 func _paused() -> bool:
-	return (pause_menu.visible or mixer.visible or menu.visible or shop.visible
+	return (reader.visible or pause_menu.visible or mixer.visible or menu.visible or shop.visible
 		or skills.visible or panel.visible or callings.visible or weir.visible or contracts.visible or arena_panel.visible)
 
 
@@ -934,7 +955,7 @@ func _pause() -> void:
 		_cancel_aim()
 		game.release()
 	sound.suspend(_paused() and not mixer.visible)
-	$HUD.block_controls(_paused(), panel.visible)
+	$HUD.block_controls(_paused(), panel.visible and not reader.visible)
 
 
 func _quick(key: int, keyboard := false) -> void:
@@ -1253,6 +1274,15 @@ func _notification(what: int) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if reader.visible:
+		if event is InputEventKey and event.pressed and not event.echo:
+			match event.keycode:
+				KEY_ESCAPE: reader.close()
+				KEY_LEFT, KEY_PAGEUP: reader.turn(-1)
+				KEY_RIGHT, KEY_PAGEDOWN: reader.turn(1)
+				_: return
+			get_viewport().set_input_as_handled()
+		return
 	if descent and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		game.release()
 		if event.pressed:
@@ -1293,6 +1323,11 @@ func _input(event: InputEvent) -> void:
 				if window.visible:
 					window.close()
 					break
+	elif event.keycode == KEY_L:
+		if menu.visible:
+			menu.read_stories()
+		elif not _paused():
+			$HUD.read_here()
 	elif event.keycode == KEY_A and in_village():
 		_request_arena("start")
 	elif event.keycode in [KEY_N, KEY_D] and descent and descent.arena:
@@ -1398,8 +1433,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var index := _enemy_at(cursor)
 	var target: Variant = $HUD.target_at(cursor)
-	if in_village() and target is String and target == "arena":
-		_request_arena("start")
+	if in_village() and target is String:
+		match target:
+			"arena": _request_arena("start")
+			"tablet": $HUD.read_here()
 		return
 	if game.powder and target is Vector2 and Encounter.Powder.POINTS.find(target) in Encounter.Powder.CASKS:
 		var i := Encounter.Powder.POINTS.find(target)

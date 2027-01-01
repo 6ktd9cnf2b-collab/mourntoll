@@ -45,6 +45,11 @@ void fragment() {
 		float ring = smoothstep(0.67, 1.0, wake) * (1.0 - smoothstep(0.61, 1.34, radius));
 		ALBEDO += boat_light * ring * (0.016 + 0.14 * smoothstep(0.32, 0.74, light));
 	}
+	if (reflections.w > 0.0) {
+		// Nur die beiden Dorfflüsse tragen die Kaileuchten. Ihre Ränder liegen im Dunkeln.
+		vec2 edge = smoothstep(vec2(0.73, 0.41), vec2(0.98), abs(UV * 2.0 - 1.0));
+		ALBEDO *= (1.0 - edge.x) * (1.0 - edge.y);
+	}
 	if (millrace) {
 		vec2 foot = vec2(abs(p.x) - 0.65, p.y - 0.37);
 		float foam = 1. - smoothstep(0.14, 0.85, length(foot * vec2(1.47, 0.92)));

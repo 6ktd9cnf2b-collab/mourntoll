@@ -12,7 +12,6 @@ const SLOTS := {Loot.WEAPON: "Waffe", Loot.ARMOR: "Rüstung"}
 var _hero: Fighter
 var _skills: Skills
 var _allow_drop := true
-var _selected: Loot
 var _preview: Inventory
 var _notice := ""
 var _tradeoff := ""
@@ -26,7 +25,7 @@ func _ready() -> void:
 	_resolution = 1152
 	_detail_offset = Vector2(160, 0)
 	super()
-	_back = _button("Close", "Zurück   [I]", _detail_offset + Vector2(840, 41), Vector2(172, 48), close)
+	_navigation("Zurück   [I]", close)
 	_equip = _button("Equip", "Anlegen", _detail_offset + Vector2(578, 510), Vector2(204, 54), _change_gear)
 	_drop = _button("Drop", "Auf den Boden", _detail_offset + Vector2(794, 510), Vector2(206, 54), _drop_item)
 	for slot in SLOTS:
@@ -68,7 +67,7 @@ func open(inventory: Inventory, selected_item: Loot = null, hero: Fighter = null
 
 func close() -> void:
 	_dismiss()
-	_selected = null
+	_show_selection(null)
 	_preview = null
 	_pack = null
 	_hero = null
@@ -77,7 +76,11 @@ func close() -> void:
 
 
 func _select(item: Loot, notice := "") -> void:
-	_selected = item
+	# Ohne Auswahl zeigt die Übersicht die getragene Waffe, auch die feste Grundwaffe der Klasse.
+	var wielded: Loot = _pack.equipped.get(Loot.WEAPON)
+	if not item and not wielded:
+		wielded = Loot.make(_pack.weapon_id())
+	_show_selection(item, wielded)
 	_preview = _pack.preview(item) if item else null
 	_notice = notice
 	_equip.visible = item != null
@@ -312,10 +315,13 @@ func _frame(area: Rect2, item: Loot) -> void:
 		_text(at.x + 6, at.y + 16, str(_pack.quick_key(item)), 14, GOLD)
 
 
+func _detail_title() -> String:
+	return _origin_item.title if _origin_item else "Startklinge"
+
+
 func _draw_details() -> void:
+	_text(578, 172, _detail_title(), 40, GOLD, _heading)
 	if not _selected:
-		var id := _pack.weapon_id()
-		_text(578, 172, Loot.NAMES[id] if id else "Startklinge", 40, GOLD, _heading)
 		var grip := _pack.weapon_grip()
 		_text(578, 209, "Angelegt" if grip == "base" else "Angelegt · " + Loot.GRIPS[grip].name, 18, MUTED)
 		inset(self, Rect2(565, 230, 451, 94))
@@ -342,9 +348,8 @@ func _draw_details() -> void:
 		var rule: Dictionary = Loot.TRAITS[_selected.affix]
 		quality = "Einzelstück · " + Loot.NAMES[_selected.id] if rule.has("base") else "Selten · " + rule.name
 	elif _selected.rare:
-		var trait_name := "Scharf" if _selected.slot == Loot.WEAPON else "Gefüttert"
+		var trait_name: String = ItemLore.AFFIX_NAMES[_selected.affix]
 		quality = "Selten  ·  %s +%d" % [trait_name, _selected.bonus]
-	_text(578, 172, _selected.title, 40, GOLD, _heading)
 	_text(578, 209, quality + "  ·  " + _footprint(_selected), 18, PAPER)
 	if _selected.mana:
 		_text(578, 247, "Füllt bis zu %d Mana auf" % _selected.mana, 19, MINT)

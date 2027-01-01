@@ -1,10 +1,12 @@
 # Erzählspuren für Mourntoll
 
-**Entwurf mit Auflösung der Geschichte.** Die [Erzählung](die-namen-im-erz.md)
-schildert einen möglichen Abstieg. Die folgenden Texte und Szenendetails sind
-Vorschläge für das Spiel. Die aktuellen Regeln beschreiben die Seiten zur
-[Glockenkammer](ebenen.md#die-glockenkammer), zum [Dorf](dorf.md) und
-zur [Beute](beute.md).
+**Diese Seite verrät das Ende.** Die [Erzählung](die-namen-im-erz.md)
+schildert einen möglichen Abstieg. Im Spiel kannst du die [Stimmen und
+Beobachtungen](../art/lore.gd) in anderer Reihenfolge entdecken. Die
+[Herkunft der Funde und die Randnotizen](../art/item_lore.gd) richten
+sich nach dem ausgewählten Stück und den gelernten Zaubern.
+Die [Bedienung](bedienung.md#lesen-und-nachfragen) und die
+[Spielprobe](spielprobe-116.md) beschreiben die Wege zu den Texten.
 
 ## Was in Mourntoll geschehen ist
 
@@ -27,21 +29,20 @@ hundert Jahren auch die anderen Familien.
 Ein **Verstorbener** kann wie Hallveig noch einmal lachen. Ein **Schatten**
 wiederholt, was das Salz behalten hat. Das erkennt man am Hirsch, der
 das Geweih senkt, während sein Spiegelbild die Mühle angreift. Bei Ketil
-sieht man Angriff, Gang zur Glocke und Lauschen. Ob er beim letzten
+bleibt zwischen Hieb und Lauschen eine Rille im Stein. Ob er beim letzten
 Schlag noch jemanden hört, bleibt offen.
 
 ## Der kürzeste Weg zur Auflösung
 
 Auch wer an Odo vorbeiläuft, keine Platte liest und alle Funde verkauft,
-soll am Ende wissen, wer geläutet hat, für wen und warum es jetzt still
-wird. Die Geschichte braucht dafür drei kurze Momente. Die Texte stehen
-außerhalb der Gefahrenanzeige und lassen sich in Ruhe erneut lesen.
+erfährt in der Kammer, wer geläutet hat. Was die Ablösung das Dorf kostet,
+zeigt sich am Brunnen.
 
-| Ort | Vorhandener Anker | Vorschlag für die knappe Fassung |
+| Ort | Was ins Auge fällt | Was auf dem direkten Weg zu lesen ist |
 | --- | --- | --- |
-| Aufbruch | Bronzestaub, leerer Glockenstuhl, Brunnen | „Im Glas der Westlaterne steht ein Daumenabdruck aus Salz.“ Die Treppe bleibt das erste Ziel. |
-| Sieg in der Kammer | Namenstafel mit allen vier Zeichen | „Ketil, der letzte Glöckner, starb beim Ruf zur Ablösung. Die vier an der Winde schafften es nie herauf.“ |
-| Zurück im Dorf | Tafel zwischen den Laternen | „Vier Leute greifen ans Holz. Unten stehen die Eimer still. Auf der Wiese schwimmt der erste Zaun.“ Darunter die vier Namen mit Zeichen. |
+| Aufbruch | Bronzestaub, leerer Glockenstuhl, Brunnen | „Die Treppe führt ins Gewölbe. Bronzestaub liegt auf den Stufen.“ |
+| Sieg in der Kammer | Namenstafel mit allen vier Zeichen | „Ketil, Erzgießer und letzter Glöckner. Er starb, als er zur Ablösung der vier an der Winde läutete.“ |
+| Zurück im Dorf | Wasser über den Stufen, zwei reglose Eimer | „Die vier Toten ruhen. Die Eimer stehen. Die Äcker laufen voll. Wir schöpfen jetzt.“ |
 
 Das Wort **Erzgießer** bleibt während des Kampfes stehen. Erst am Ende
 erfährt man, dass er Ketil heißt. Die Rille seines Stiefels im Boden und
@@ -54,17 +55,16 @@ Der Zettel aus dem Riss der Glocke braucht keinen Platz im Rucksack.
 
 ## Die vier Wegzeichen
 
-Die bisherige Zeile jeder [Inschrift](../art/inscription.gd) bleibt erhalten.
-Eine zweite Zeile kann beim Nachlesen ein Stück von Arnts Bericht zeigen.
+Unter jeder [Inschrift](../art/inscription.gd) steht ein Stück von Arnts Bericht.
 Jede funktioniert auch allein. Die Positionen bestimmt der
 [Abstieg](../game/descent.gd).
 
 | Fundort | Zeichen | Arnts Erinnerung | Wer antwortet am Brunnen |
 | --- | --- | --- | --- |
-| Vorkrypta, Eingang nach dem Kampf | `candle` · Mara · Kerze | „Sie zählte uns bei jeder Runde. Einmal kam sie auf einen zu wenig.“ | Jara |
-| Vorkrypta, Wegscheide | `ladle` · Veit · Kelle | „Ich hielt den Splitter für Zucker. Veit nahm mir das Messer weg.“ | Enna |
-| Salzstollen, Wegscheide | `tongs` · Ilse · Zange | „Den Beschlag bekam sie los. Das Holz saß fest.“ | Raban |
-| Glutgießerei, Wegscheide | `chain` · Jon · Kette | „Er fand die Schnalle unter Wasser. Den Schuh ließ er da.“ | Odo |
+| Vorkrypta, Eingang nach dem Kampf | `candle` · Mara · Kerze | „Sie zählte uns bei jeder Runde. Einmal kam sie auf einen zu wenig. Oben rief einer, alle wären da. Da schrie sie meinen Namen.“ | Jara |
+| Vorkrypta, Wegscheide | `ladle` · Veit · Kelle | „Der Splitter sah aus wie brauner Zucker. Ich schnitt mir gerade Brot ab, da nahm Veit mir das Messer weg. Hör mal, sagte er. Unter den Eimern pfiff einer. Veit hat noch mitgepfiffen, bis der Boden aufging.“ | Enna |
+| Salzstollen, Wegscheide | `tongs` · Ilse · Zange | „Den Beschlag bekam sie los. Das Holz saß fest. Da kam schon das Meer die Stufen herauf.“ | Raban |
+| Glutgießerei, Wegscheide | `chain` · Jon · Kette | „Mein Fuß steckte zwischen zwei Bohlen. Jon band sich die Kette um den Bauch und kroch zu mir. Er fand die Schnalle unter Wasser. Den Schuh ließ er da.“ | Odo |
 
 Eine fehlende Spur bleibt ungelesen. Das Finale zeigt trotzdem alle
 Namen. Wer erst danach zurückkehrt, kann die vier Erinnerungen noch
@@ -74,14 +74,14 @@ an ihren ursprünglichen Orten entdecken.
 
 | Person | Vor dem Sieg | Nach der Heimkehr mit der Tafel |
 | --- | --- | --- |
-| Odo | „Der Pfosten steht jetzt eine Handbreit weiter links. Geh mal hin und zähl die Lichter im Fluss.“ | „Mara, Veit, Ilse und Jon. Mein Vater konnte sie dir alle vier nennen. Ich hab immer nur nach dem Schuh gefragt.“ |
+| Odo | „Am Mühlensteg hängt eine Laterne. Zähl mal die Lichter im Fluss.“ | „Mara, Veit, Ilse und Jon. Mein Vater konnte sie dir alle vier nennen. Ich hab immer nur nach dem Schuh gefragt.“ |
 | Jara | „Greif in den Sack. Zwischen den Körnern. Fühlst du die Zähne?“ | „Vier Kornblumen im Mehl. Ich hab sie Odo ans Bett gestellt.“ |
 | Ivo | „Vier Stümpfe am Dorn. Such die Schnittflächen. Ich finde keine.“ | „Die Triebe stehen schon einen Finger breit vor. Morgen mess ich wieder.“ |
 | Raban | „Der Vogel auf der Waage? Für ein Viertelpfund ist er einen Schnabel zu schwer.“ | „Siehst du den Doppelstrich am E? Da ist ihm der Meißel verrutscht.“ |
 | Enna | „Von dem Lohn für zwei Brücken kann ein Mann gut leben.“ | „Elf Wochen war die Brücke fort. Das macht dreiunddreißig Pfennige.“ |
 
-Die Zeilen für Raban und Enna passen ins freiwillige Gespräch beim
-Handel. Die Pfennige gehören in Odos Rechnung. Bezahlt wird weiter in
+Bei Raban und Enna öffnet **Gespräch** die Seiten zum Stand und den Sagen.
+Die Pfennige gehören in Odos Rechnung. Bezahlt wird weiter in
 Gold. Die Hinweise für Unterricht, Fähren, Nachtwald und Schöpfwerk
 bleiben erreichbar, wenn mehrere Geschichten zugleich zutreffen.
 
@@ -112,8 +112,10 @@ die Glocke ausgerechnet in dieser Nacht wieder zu hören war.
 
 > „Jon hat meinem Vater das Leben gerettet. Als Ketil für die vier
 > läutete, sollte Arnt vom Kai aus mit dem Hammer antworten. Seine
-> Mutter hielt ihm den Arm fest. Den Hammer hab ich aus seinem kleinen
-> Rockärmel gewickelt. Als ich damit auf die Platte im Wasser schlug,
+> Mutter hielt ihm den Arm fest.
+>
+> Jetzt sind die hundert Jahre aus dem Kaufbrief um. Gestern hab ich den
+> Hammer aus seinem kleinen Rockärmel gewickelt. Als ich damit auf die Platte im Wasser schlug,
 > konnte ich für einen Atemzug bis auf den Grund sehen.“
 
 Beide Einträge sind unabhängig vom Besuch der Brücke und von den
@@ -132,20 +134,20 @@ bleiben voneinander unabhängig.
 
 ### Was die Kinder im Dorf zu hören kriegen
 
-Vier kurze Geschichten eignen sich als Antworten, wenn jemand bei den
-Bewohnern nach einem der Stücke fragt. Die Gegenstände am Ort bleiben
+Bei den Bewohnern kannst du nach den Sagen fragen. Die Gegenstände am Ort bleiben
 auch nach dem ersten Abstieg dort. Niemand muss etwas im Gepäck haben.
 
 | Ort | Was ins Auge fällt | Antwort |
 | --- | --- | --- |
 | Mühlensteg | Zwei Paar nackte Füße sind in den Balken unter der Bank geschnitzt. | **Jara** „Fenja und Menja haben längst aufgehört zu mahlen. Leg dein Ohr auf die Bank. Wer stemmt denn da noch die Füße gegen das Holz?“ |
 | Kapelle | In einer großen Muschelschale liegt ein verknoteter Leinenstreifen. | **Ivo** „Lazarus kam aus dem Grab, wie man ihn hineingelegt hatte. Gebunden an Händen und Füßen. Die Knoten mussten die Nachbarn lösen. Gib her, ich zeig dir, wie.“ |
+| Kapelle | In Ivos Abschrift der Geschichte von der Fischhütte fehlt am Ende ein Name. | **Ivo** „Was meinst du, wer an dem Tag den Abfall rausgetragen hat? Der Priester. In meiner Abschrift hat er das weggelassen.“ |
 | Schmiede | Auf der Waage steht ein zu schwerer Bronzevogel. | **Raban** „Um Baldr hat sogar das Eisen geweint. Ilse hat als Kind wissen wollen, was der arme Kerl der einzigen Frau getan hat, die nicht mitweinte.“ |
 | Stand am Platz | Enna hat einen Mantel mit einem Ärmel ausgestellt. | **Enna** „Guðrún hat den anderen dem toten Diakon von Myrká im Grab gelassen. Ich kann dir einen annähen. Aber dann zahlst du den ganzen Preis.“ |
 
 ## Was an den Gegenständen zu lesen ist
 
-Die folgenden Zeilen passen in eine freiwillige Detailansicht für die
+Die folgenden Zeilen stehen unter **Herkunft** bei den 31
 [vorhandenen Vorlagen](../game/loot.gd). Namen, Werte, Griff, Preis und
 Wirkung bleiben am gewohnten Ort. Ein Fund kann mehrfach auftauchen.
 Gebrauchsspuren dürfen auf eine Werkstatt oder einen Brauch hindeuten,
@@ -199,11 +201,11 @@ auch wenn niemand mehr sagen kann, wem gerade dieses Stück gehörte.
 
 ### Einzelstücke und Zusätze
 
-**Stollenecho** und **Blutguss** bekommen jeweils ihre eigene Zeile.
-Sie ersetzt die der Vorlage. Sonst genügt die Herkunft der Vorlage auch
-bei einem anderen Griff oder einem Zusatz. Die folgenden kurzen Zusätze
-können bei Platz im Vergleich aufgeklappt werden. Für die Spielwirkung
-bleibt [Loot](../game/loot.gd) maßgeblich.
+**Stollenecho** und **Blutguss** ersetzen die Herkunft ihrer jeweiligen
+Vorlage. Auf der zweiten Seite schreit der hintere Schütze zuerst oder Hinrik
+zählt Arnts Pulsschläge an der Werkbank. Zusätze erscheinen auf einer
+eigenen Seite. Rabans Griffe ändern die Herkunft nicht. Für die
+Spielwirkung bleibt [Loot](../game/loot.gd) maßgeblich.
 
 | ID | Name | Herkunft |
 | --- | --- | --- |
@@ -216,7 +218,9 @@ bleibt [Loot](../game/loot.gd) maßgeblich.
 | `rune` | Runenritzung | Im Schlagloch eines alten Hammers fand Raban die Kerbe ein zweites Mal. |
 | `verdict` | Unerbittlich | Vor Sölvas Tür musste jeder seinen eigenen Spruch anhören. |
 
-**Einmal im Buch, später im Menü.** Im ersten Buch steht am Rand ein
+**Randnotizen am Fundort und unter K → Kampfzauber.** Solange das Buch
+am Boden liegt, öffnet **Spuren und Buch [L]** seine Seite neben der
+Beobachtung aus dem Raum. Im ersten Buch steht am Rand ein
 Ofen mit Gesicht. In den folgenden drei hat jemand die Lehrlinge aus
 den Zeichnungen gekratzt. Die Zeilen gehören zum gelernten Zauber, damit
 sie bei automatischem Aufheben, voller Leiste und nach dem Laden lesbar
@@ -237,20 +241,22 @@ bleiben erhalten.
 ## Wer im Berg bleibt
 
 Die [Kämpfe](gegner.md) zeigen, wie der Gegner seine Arbeit tut.
-Die Ergänzungen können als Umgebung, kurzer Satz am Fundort oder
-Erzählung nach dem Kampf erscheinen.
+Die folgende Übersicht ordnet die Gegner der Erzählung zu. Über **L**
+findest du an den drei Eingängen und drei Ausgängen nach dem Kampf
+jeweils eine Spur. In der Kammer erscheint **Ketils Spur** erst nach
+dem Sieg.
 
 | Begegnung | Was die Spielfigur beobachten kann |
 | --- | --- |
 | Knochenwache, Hornschütze, Speerwache | Der Lederriemen am Kiefer hält die Knochen zusammen. Die Pfeile vom Damm tragen zwei verschieden lange Federn. |
-| Glockenhüter und Gratspieß | Der Hüter hat ein altes Soldzeichen am Hammer. In der zweiten Reihe des Heeres brauchte man die Länge des Spießes. |
-| Ascheschütze und Wegschneider | Auf dem Pfeilschaft klebt der Ruß vom Gießerhaus. Der Wegschneider kennt die Pfade der Dornläufer. |
+| Gratspieß | Auf dem Knochenkarren liegt ein Spieß, mit dem sich aus der zweiten Reihe zustechen lässt. |
+| Ascheschütze | Auf dem Pfeilschaft klebt der Ruß vom Gießerhaus. |
 | Hetzer | Am Halsband hängt noch ein Fetzen von der Plane des Knochenkarrens. |
 | Teuflischer Magier | Unter einer Zeichnung sind noch die Füße des Lehrlings zu erkennen. |
 | Kantor und Grubengnom | Der Schutzgesang bindet den Gnom an den Sänger. Wo er vor dem Kampf stand, bleibt seine Schüssel zurück. |
 | Steintroll | Alte Druckstellen an den Händen verraten, wo er den Flüchtenden die Decke hielt. |
 | Vampir | Beim Entzug kehrt die Farbe ins Gesicht zurück. Unter dem Kaufbrief stehen Namen vom Friedhof. |
-| Erzgießer | Kreis, gerader Hieb, horchende Pause. Seine Schürze verdeckt die Beule in der Platte. |
+| Erzgießer | Kreis, gerader Hieb, horchende Pause. Im Stein steckt ein Nagel aus seinem Absatz. Bei alten Kammern vor Generator 10 fehlt die Rille. |
 
 ### Drei Schatten und zwei Ufer
 
@@ -321,5 +327,4 @@ Glockenkammer tot. Der Schatten trägt keine Tafel.
   gegen Odo spricht die Spielfigur selbst aus.
 
 Der Zoll der Westfahrer und die Herkunft des Ortsnamens sind Teil der
-erfundenen Welt. Die Vorschläge führen die Dialoge und Inschriften des Spiels mit
-eigenen Texten fort.
+erfundenen Welt.

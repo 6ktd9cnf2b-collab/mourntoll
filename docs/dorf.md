@@ -18,6 +18,24 @@ beiden Kais legen die Fähren zu den [Nebenpfaden](ebenen.md#nebenpfade)
 ab. Ein Klick auf **Erlenbruch** oder **Frostchor** führt automatisch
 zum Boot und startet den Ausflug.
 
+### Die versetzte Laterne
+
+Odo bittet dich bei der ersten Begegnung, die Lichter zu zählen.
+Frag ihn noch einmal und er erzählt dir von der Leiter.
+Am Mühlensteg hängt die Westlaterne neben dem alten Pfostenloch.
+Im Wasser darunter bewegen sich [zwei Lichtspuren](../art/twin_lights.gdshader).
+Klicke auf die Lampe oder drücke **L**. Im Gespräch mit Jara kannst du
+nach den Füßen fragen, die unter der Bank ins Holz geschnitten sind.
+Auch Ivos Muschel, Rabans Bronzevogel und Ennas Mantel haben eine
+[eigene Geschichte](erzaehlspuren.md#was-die-kinder-im-dorf-zu-hören-kriegen).
+Niemand verlangt dafür einen Fund.
+
+Nach dem Sieg lehnt eine Leiter am Geländer. Am Brunnen steht Wasser
+über den untersten Stufen. Die Eimer hängen still. Klicke direkt auf
+die vier Namen über der Treppe. Der Apfelzettel und beide Berichte
+sind auch dann da, wenn du nie am Steg warst. Erinnerungen von den
+Steinplatten kommen beim Lesen hinzu, selbst nach dem ersten Sieg.
+
 ## Andenken aus der Vorkrypta
 
 Nach einer gelösten [Aufgabe in der Grabkammer](ebenen.md#spuren-in-der-grabkammer)
@@ -25,6 +43,9 @@ und der Heimkehr steht bei Jara am Mühlensteg ein gefülltes Handbecken
 oder bei Ivo im Totengarten ein Abdruck der Inschrift. Beide Andenken
 bleiben bei weiteren Abstiegen und nach dem Laden erhalten. Pro Geschichte
 gibt es genau ein Andenken. Ein Besuch durch das Tor bringt noch keines.
+Wähle bei Jara oder Ivo **Erzählungen**. Am Handbecken erzählt Jara
+vom Staub in Arnts Augen. Auf dem Abdruck erkennt Ivo die ersten
+Versuche, eine Flamme in den Stein zu ritzen.
 
 ## Die Rückkehr der Hüter
 
@@ -64,6 +85,8 @@ Version 6 und beschädigte Einträge.
 
 Nach dem ersten Sieg bietet die Treppe zwei Aufträge und den freien Abstieg.
 **Esc** bringt dich ohne Entscheidung zurück auf den Dorfplatz.
+Raban will für den Antrieb die fehlenden Zähne nachgießen. Während
+die Zimmerleute den zweiten Schacht ausbauen, brauchen sie am Tor Schutz.
 
 | Wahl | Ziel | Chance bei erfolgreicher Heimkehr |
 | --- | --- | --- |
@@ -202,17 +225,18 @@ mit hellen Kanten vom Brunnenboden abgehoben.
 | Mühle | Bei Jara stehen ein beladener Kornwagen und ein gerillter Mühlstein. Das neu beschlagene Rad dreht sich auch im Schöpfwerk, sobald die Sperre gelöst ist. | [Mühle](../tools/mill.py) |
 | Kapelle | Kerzen flankieren das Spitzbogenportal. In der Fensterrose und den seitlichen Scheiben bricht sich das Licht unterschiedlich. | [Kapelle](../tools/chapel.py) |
 | Fähren | Am Westkai trägt das Boot einen Hirsch, am Ostkai einen Uhu. Riemen und Tau liegen über dem geschlossenen Innenboden. | [Galionsfiguren](../tools/figureheads.py) |
+| Dorf und Schöpfwerk | Pfosten, Leiter, Eimer, Halme, Türbeschlag, Bank, Muschel, Waage mit Vogel und Mantel | [Neun Modelle der Erzählung](../tools/story_props.py) |
 
 Die [Werkstatt](../tools/workshop.py) verdunkelt enge Fugen ausgewählter
 Bauteile bereits in Blender mit kurzen Sichtstrahlen. Dieser Schattenanteil
 steckt in den Scheitelpunktfarben. In Godot teilen sich die Lichtkränze und
 die Kontaktschatten jeweils ein MultiMesh pro Baugruppe.
 
-Im Projektordner mit Blender 5.3.1 und Godot 4.8 ausführen. Die fünf
+Im Projektordner mit Blender 5.3.1 und Godot 4.8 ausführen. Die sechs
 Skripte schreiben die gleichnamigen GLB-Dateien unter `art/` neu.
 
 ```sh
-for kit in square flora waterfront mill chapel; do
+for kit in square flora waterfront mill chapel story_props; do
     blender --background --factory-startup --threads 5 --python-exit-code 1 \
         --python "tools/$kit.py" || exit 1
 done

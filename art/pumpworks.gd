@@ -34,6 +34,11 @@ func build(_crypt, room: Room, value: int) -> void:
 			_bar(Vector2i.UP)
 		Dungeon.EXIT:
 			_machine()
+			# Beim Trockenlegen gibt nur eine Uferseite den Schlamm frei.
+			for side in [-1, 1]:
+				var bank := Vector2(4.09 * side, -1.96)
+				if room.walkable(bank):
+					_flotsam(side < 0, Vector3(bank.x, 0, bank.y))
 			_bar(Vector2i.LEFT)
 		Dungeon.CACHE: _boardwalk(room)
 	lock._finish()
@@ -111,7 +116,16 @@ func _weir() -> void:
 		add_child(water)
 		_gates[side] = Models.place(self, KIT, "Gate", Vector3(x, 0.29, -0.8))
 		_gates[side].name = "Gate_" + side
+		_flotsam(side == Mill.WEST, Vector3(x * 2.81, 0, 2.17))
 	_light(Vector3(0, 2.7, 0), _tint, 3.0, 6.0)
+
+
+func _flotsam(west: bool, at: Vector3) -> void:
+	var turn := Basis(Vector3.UP, 0.64 if west else -0.4)
+	var mud := Models.Sculpture.raiment()
+	mud.set_shader_parameter("fill", 0.43)
+	Models.place(self, STORY_PROPS, "Straw" if west else "DoorIron", at, turn, mud)
+	_contact(at, 2.67, 1.64, turn)
 
 
 func _machine() -> void:

@@ -6,9 +6,9 @@ signal collect
 const Contract := preload("res://game/contract.gd")
 const FRAME := Vector2(940, 640)
 const ROWS := {
-	Contract.RECOVER: ["Bergung", "Suche die Gussform auf dem Umweg in der Glutgießerei.",
-		"Umgehe die Wachen und bring die Form heim."],
-	Contract.DEFEND: ["Verteidigung", "Halte den Ofengang am Glockentor gegen drei Gruppen.",
+	Contract.RECOVER: ["Bergung für Rabans Antrieb", "Hol die offene Form aus der Grabkammer der Gießerei.",
+		"Nimm den Umweg an den Wachen vorbei und bring sie heim."],
+	Contract.DEFEND: ["Schutz für die Zimmerleute am zweiten Schacht", "Halte den Ofengang am Glockentor gegen drei Gruppen.",
 		"Mit Risiko heilen pro Pause nur 50 % des fehlenden Lebens."],
 }
 var _pending := ""
@@ -22,6 +22,11 @@ func _ready() -> void:
 	_action("Risk", "Mit Risiko · %d %%" % Contract.RISK_CHANCE, Vector2(218, 52), _choose.bind(Contract.DEFEND, true))
 	_action("Claim", "Fund abholen", Vector2(218, 52), collect.emit)
 	_action("Back", "Zurück   [Esc]", Vector2(176, 48), close)
+	for button: Button in [$Recover, $Defend, $Risk]:
+		var kind := Contract.RECOVER if button == $Recover else Contract.DEFEND
+		var chance := Contract.RISK_CHANCE if button == $Risk else Contract.BASE_CHANCE
+		button.accessibility_description = "%s Bei Heimkehr %d Gold und zu %d %% %s." % [
+			" · ".join(ROWS[kind]), Contract.GOLD, chance, Contract.reward(kind).title]
 	resized.connect(_layout)
 	_layout()
 
@@ -39,6 +44,7 @@ func _layout() -> void:
 
 func open(pending: String) -> void:
 	_pending = pending
+	$Claim.accessibility_description = Contract.reward(pending).title if pending else ""
 	$Claim.visible = not pending.is_empty()
 	for button in [$Recover, $Defend, $Risk]:
 		button.disabled = $Claim.visible

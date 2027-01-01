@@ -13,6 +13,12 @@ Vorteil. Unter dem Vergleich steht in Worten, wie sich Schaden,
 Reichweite und Tempo der Waffe ändern. Auch bei vollem Rucksack siehst
 du vorab, welche Waffeneigenschaft du gewinnen oder verlieren würdest.
 
+Mit **Herkunft** öffnest du die [Geschichte des Stücks](../art/item_lore.gd).
+Sie ist auch beim Handel und bei Rabans Griffen lesbar. Ein Zusatz
+bekommt eine eigene Seite. Stollenecho und Blutguss erzählen jeweils
+ihre eigene Geschichte. **Esc** führt zum selben Vergleich zurück.
+Beim automatischen Einsammeln bleibt die Leseansicht geschlossen.
+
 Ein **Doppelklick** auf ein beliebiges Feld der Waffe oder Rüstung im Rucksack
 tauscht sie mit der bisherigen Ausrüstung. Mit **Anlegen** geht das auch
 per Tastatur. **Ablegen** bringt den Gegenstand
@@ -109,6 +115,14 @@ Raumkampf lesen. Bei einer Niederlage gilt der Stand vor dem Kampf.
 Ungelesene Bücher bleiben bis zum Ende des Abstiegs liegen. Versäumte
 Bücher kannst du beim nächsten Abstieg finden. Bereits gelernte Zauber
 behältst du auch nach einem Klassenwechsel.
+
+Liegt das Buch nach dem Kampf noch am Boden, kannst du unter **Spuren und Buch [L]**
+die Randnotiz lesen, bevor du den Zauber lernst.
+Unter **K → Kampfzauber → Randnotizen** kannst du das Gelesene im
+Dorf und unterwegs wiederfinden. Die Auswahl zeigt nur gelernte
+Zauber, auch wenn gerade alle vier Plätze belegt sind. Heilung und
+Tor ins Dorf stehen von Beginn an darin. Nach dem Unterricht kommen
+Jaras und Ivos Notizen dazu.
 
 ## Am Pilger sichtbar
 

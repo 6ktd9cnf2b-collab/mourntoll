@@ -5,6 +5,7 @@ const Dungeon = preload("res://game/dungeon.gd")
 const Mill = Dungeon.Mill
 const FRAME := Vector2(944, 660)
 const CAPTIONS := {Mill.WEST: "West · Engpass am Gratspieß", Mill.EAST: "Ost · Deckung vor dem Ascheschützen"}
+const BANKS := {Mill.WEST: "Halme vom Kornfeld", Mill.EAST: "Türbeschlag vom unteren Hof"}
 const WATER := Color("206677")
 
 var _choices: Dictionary[String, Button] = {}
@@ -20,7 +21,7 @@ func _ready() -> void:
 	_back = _action("Back", "Zurück   [Esc]", Vector2(168, 48), close)
 	for side: String in Mill.BANKS:
 		var button := _action(side, CAPTIONS[side], Vector2(404, 52), _select.bind(side))
-		button.accessibility_name = CAPTIONS[side] + " · Dieses Ufer trockenlegen"
+		button.accessibility_name = CAPTIONS[side] + " · " + BANKS[side] + " · Dieses Ufer trockenlegen"
 		_choices[side] = button
 	_confirm = _action("Confirm", "", Vector2(314, 54), _commit)
 	resized.connect(_layout)
@@ -73,9 +74,10 @@ func _draw() -> void:
 	draw_string(font, Vector2(48, 143), "Welche Rinne soll ablaufen? Beide Wege führen zur Radsperre.",
 		HORIZONTAL_ALIGNMENT_LEFT, 848, 22, PAPER)
 	for side: String in Mill.BANKS:
-		var center := Vector2(254 if side == Mill.WEST else 690, 318)
-		var frame := Rect2(center - Vector2(209, 147), Vector2(418, 365))
+		var center := Vector2(254 if side == Mill.WEST else 690, 330)
+		var frame := Rect2(center - Vector2(209, 159), Vector2(418, 365))
 		inset(self, frame, side == _side)
+		draw_string(_serif, frame.position + Vector2(0, 29), BANKS[side], HORIZONTAL_ALIGNMENT_CENTER, 418, 20, GOLD)
 		_model(_preview[side], center)
 	draw_string(font, Vector2(48, 585), "Heller Stein ist trocken. Wellen markieren Wasser.",
 		HORIZONTAL_ALIGNMENT_LEFT, 528, 19, PAPER)
@@ -83,7 +85,7 @@ func _draw() -> void:
 
 
 func _model(room: Dungeon.Room, center: Vector2) -> void:
-	var unit := minf(384.0 / room.bounds.size.x, 264.0 / room.bounds.size.y)
+	var unit := minf(384.0 / room.bounds.size.x, 232.0 / room.bounds.size.y)
 	draw_rect(Rect2(center + room.bounds.position * unit, room.bounds.size * unit), GOLD)
 	for gap in room.hall.gaps:
 		var area := Rect2(center + gap.position * unit, gap.size * unit)

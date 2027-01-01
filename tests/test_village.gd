@@ -202,6 +202,8 @@ func _trace(tree: SceneTree, check: Callable) -> void:
 			check.call(scene.descent.plan.story.solved() and scene.store.read().run.plan.story.solved()
 				and scene.has_node("Crypt/Trace/Inscription") and scene.get_node("Crypt/Trace/Inscription").visible,
 				"Der zweite Spiegel macht die Inschrift sichtbar und speichert die Lösung")
+			check.call("Nische gelöst" in hud._message and "Heimkehr" in hud._message,
+				"Die Lösung weist auf den Zeitpunkt für Ivos Abdruck hin")
 	await _rill(tree, scene, check)
 	scene.sound.stop()
 	scene.free()
@@ -223,6 +225,8 @@ func _rill(tree: SceneTree, scene: Duel, check: Callable) -> void:
 		and not scene.trace.pool.visible, "Keil und Griff lassen sich vor der trockenen Rinne wählen")
 	_key(tree.root, KEY_E)
 	_walk(scene)
+	check.call("Rinne gelöst" in hud._message and "Heimkehr" in hud._message,
+		"Der Keil genügt, das Becken erfordert keinen weiteren Klick")
 	check.call(scene.trace.has_node("Channel") and scene.trace.has_node("Basin")
 		and scene.trace.get_node("Wedge") is MeshInstance3D,
 		"Rinne, offenes Becken und beweglicher Keil sind eigene Modelle")

@@ -2,18 +2,23 @@ extends "res://art/dialog.gd"
 
 signal closed
 signal changed
+signal read_requested(title: String, pages: Dictionary)
 
 const ItemIcon := preload("res://art/item_icon.gd")
+const ItemLore := preload("res://art/item_lore.gd")
 const Portrait := preload("res://art/portrait.gd")
 const Inventory := preload("res://game/inventory.gd")
 const Loot := preload("res://game/loot.gd")
 const FRAME := Vector2(1060, 680)
 
 var _pack: Inventory
+var _selected: Loot
 var _icons := ItemIcon.new(self)
 var _pictures: Dictionary[String, SubViewport] = {}
 var _resolution := 256
 var _back: Button
+var _origin_button: Button
+var _origin_item: Loot
 var _positions: Dictionary[Button, Vector2] = {}
 var _detail_offset := Vector2.ZERO
 
@@ -21,6 +26,24 @@ var _detail_offset := Vector2.ZERO
 func _ready() -> void:
 	super()
 	resized.connect(_layout)
+
+
+func _navigation(caption: String, on_close: Callable) -> void:
+	_back = _button("Close", caption, _detail_offset + Vector2(840, 41), Vector2(172, 48), on_close)
+	_origin_button = _button("Origin", "Herkunft", _detail_offset + Vector2(840, 132), Vector2(172, 46), _read_origin)
+	_origin_button.hide()
+
+
+func _show_selection(item: Loot, fallback: Loot = null) -> void:
+	_selected = item
+	_origin_item = item if item else fallback
+	_origin_button.visible = _origin_item != null
+	_origin_button.accessibility_name = "Herkunft · " + _origin_item.description() if _origin_item else ""
+
+
+func _read_origin() -> void:
+	if _origin_item:
+		read_requested.emit(_origin_item.title, ItemLore.origin(_origin_item))
 
 
 func _finish_layout() -> void:

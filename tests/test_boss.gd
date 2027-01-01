@@ -5,6 +5,7 @@ const Dungeon = preload("res://game/dungeon.gd")
 const Encounter = preload("res://game/encounter.gd")
 const Fighter = preload("res://game/fighter.gd")
 const Journey = preload("res://game/journey.gd")
+const Lore = preload("res://art/lore.gd")
 const Pilgrim = preload("res://tests/pilgrim.gd")
 const Room = preload("res://game/room.gd")
 
@@ -13,9 +14,21 @@ func run(check: Callable) -> void:
 	_warnings(check)
 	_toll(check)
 	_boundary(check)
-	var direct := Journey.new(1873)
-	check.call(_chamber(direct) and Pilgrim.fight(direct.run) and direct.inscriptions.is_empty()
-		and Pilgrim.visit(direct.run, Descent.HOME), "Hauptweg und Rückkehr bleiben ohne Spuren offen")
+	for value in [1873, 2828]:
+		var direct := Journey.new(value)
+		check.call(_chamber(direct) and Pilgrim.fight(direct.run) and direct.inscriptions.is_empty()
+			and Pilgrim.visit(direct.run, Descent.HOME), "Hauptweg ohne Spuren · %d" % value)
+		direct.return_home()
+		check.call(direct.completed and direct.keepsakes.is_empty() and Lore.well(direct).size() == 4,
+			"Die Namen und alle drei Berichte stehen ohne Umweg am Brunnen · %d" % value)
+	for value in [1873, 1874]:
+		var detour := Journey.new(value)
+		var relic := Dungeon.TombStory.NICHE if value == 1873 else Dungeon.TombStory.RILL
+		check.call(_chamber(detour, true, true) and Pilgrim.fight(detour.run)
+			and Pilgrim.visit(detour.run, Descent.HOME), "Alle Platten und die Grabkammer · %d" % value)
+		detour.return_home()
+		check.call(detour.completed and detour.keepsakes == [relic] and Lore.well(detour).size() == 8,
+			"Am Brunnen bleiben beide Arten der Erinnerung erhalten · %d" % value)
 	var trip := Journey.new(13)
 	if not _chamber(trip, true):
 		check.call(false, "Die Glockenkammer ist mit Startwerten erreichbar")
@@ -218,7 +231,7 @@ func _read(trial: Descent) -> bool:
 	return trial.inscription() in trial.inscriptions
 
 
-func _chamber(trip: Journey, read_all := false) -> bool:
+func _chamber(trip: Journey, read_all := false, solve_tomb := false) -> bool:
 	trip.depart()
 	var trial := trip.run
 	for depth in Descent.DEPTHS:
@@ -228,11 +241,26 @@ func _chamber(trip: Journey, read_all := false) -> bool:
 			return false
 		if not Pilgrim.visit(trial, Dungeon.HUB) or (read_all and not _read(trial)):
 			return false
+		if depth == 0 and solve_tomb and not _tomb(trial):
+			return false
 		if not Pilgrim.visit(trial, Dungeon.EXIT) or not Pilgrim.fight(trial):
 			return false
 		if depth + 1 < Descent.DEPTHS and not Pilgrim.visit(trial, Descent.DOWN):
 			return false
 	return Pilgrim.visit(trial, Dungeon.CHAMBER) and trial.current == Dungeon.CHAMBER
+
+
+func _tomb(trial: Descent) -> bool:
+	if not Pilgrim.visit(trial, Dungeon.CACHE):
+		return false
+	for point in trial.plan.story.controls():
+		if not trial.investigate(point):
+			return false
+		for tick in 600:
+			trial.advance(Pilgrim.STEP)
+			if trial.game.route.is_empty():
+				break
+	return trial.plan.story.solved() and not Lore.room(trial).is_empty() and Pilgrim.visit(trial, Dungeon.HUB)
 
 
 func _retry(trip: Journey, check: Callable) -> void:

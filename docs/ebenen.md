@@ -28,6 +28,13 @@ bleibt beim Laden erhalten. Ab Generator 7 bestimmt der Seed auch
 die [Begleitung der zweiten Wache](gegner.md#die-zweite-gruppe-am-glockentor).
 In älteren Abstiegen begleitet sie weiterhin der Vampir.
 
+Am Eingang und am Ausgang jeder Ebene erscheint nach dem Kampf
+**Spuren [L]**. Im ersten Glockenschacht findest du eine geschabte
+Zeichnung. Im zweiten steht eine Schüssel mit Eiern. Am Eingang
+der Gießerei liegt ein Kaufbrief. Die Beobachtungen sind auch ohne
+Buchfund oder besondere Beute lesbar. Liegt dort ein Buch, öffnet
+**Spuren und Buch [L]** auch seine Randnotiz.
+
 Die [Wachen](gegner.md) reagieren auf Annäherung und Angriffe. Im
 Salzstollen kannst du den Gratspieß einzeln anlocken. Auf alten Karten
 ohne große Hallen folgen die beiden Wachen weiter nacheinander.
@@ -83,7 +90,9 @@ Weg von der Wegscheide zum Schacht bleibt offen.
 Klicke auf den Keil, den Spiegel oder die jeweilige Beschriftung.
 **E** wählt das nächstgelegene Ziel mit diesem Zeichen. Die Figur läuft
 hin und bedient es. Ein neuer Laufbefehl bricht den Anlauf ab. Das Spiel
-speichert jeden Dreh und das Lösen des Keils. Mit **P** kannst du
+speichert jeden Dreh und das Lösen des Keils. Sobald **Rinne gelöst**
+oder **Nische gelöst** erscheint, bist du fertig. Mit **L** gehst du
+der Spur in der Schale oder an der Tafel nach. Mit **P** kannst du
 zwischendurch ins Dorf. Erst die reguläre Heimkehr bringt das
 [Andenken](dorf.md#andenken-aus-der-vorkrypta).
 
@@ -107,9 +116,9 @@ greifen gleichzeitig an. Die Anzeige oben zählt die Reserven mit.
 
 Kreise mit Ausrufezeichen kündigen Nachrücker für 0,9 Sekunden an.
 Besetzt du den Zugang, suchen sie einen anderen. Vor jeder fünften Welle
-erscheint eine Warnung. Dann kämpfst du allein gegen den Arenawächter.
-Er wird mit jeder Begegnung zäher. Sein Fall hat keine Auswirkungen auf
-den Erzgießer oder die Glocke im Dorf.
+erscheint eine Warnung. Dann kämpfst du allein gegen den **Schatten des
+Erzgießers**. Er trägt keine Tafel und wird mit jeder Begegnung zäher.
+Sein Fall hat keine Auswirkungen auf den Erzgießer oder die Glocke im Dorf.
 
 Jede gewonnene Welle gibt ihre Nummer plus vier in Gold, höchstens 25.
 Der Boss lässt zusätzlich genau eine Waffe oder Rüstung fallen. Die
@@ -161,7 +170,9 @@ kalt, auch wenn du durch das Tor ins Dorf gehst oder die Reise lädst.
 Ab Generator 10 findest du nach dem ersten Kampf im Eingang der Vorkrypta
 eine eingeritzte Kerze. An den drei Wegscheiden folgen Kelle, Zange und
 Kette. Klicke auf die Platte oder ihren Wegweiser. Mit **E** liest du sie
-ebenfalls. Danach steht der Name neben dem Zeichen. Die vier Spuren
+ebenfalls. Neben dem Satz im Stein steht jeweils eine Erinnerung
+des siebenjährigen Arnt. **Esc** schließt die Seite. Danach steht
+der Name neben dem Zeichen. Die vier Spuren
 sind freiwillig. Du kannst direkt zur Glocke gehen und später weiterlesen.
 
 Das Glockentor führt zum verschütteten Stollen. Der Erzgießer, einst der
@@ -183,7 +194,8 @@ Warnung. Die Schraffur zeigt die gesamte Gefahr, der laufende Ring die Zeit.
   Sie tragen den Abdruck der Glocke. Die Anzeige bestätigt deine Position
   mit „In Deckung“ oder „Außer Reichweite“.
 
-Nach der Welle bleibt der Erzgießer 2,35 Sekunden stehen. Klicke zum
+Eine ausgetretene Rille führt unter die Glocke. Nach der Welle bleibt
+der Erzgießer 2,35 Sekunden stehen und lauscht. Klicke zum
 Gegenangriff auf ihn. Nach jeweils zwei weiteren Hammerschlägen folgt
 erneut eine Welle mit einfacher Glockenwarnung. Nach einer Niederlage
 beginnt **R** vor diesem Kampf mit vollem Leben und intakter Deckung.
@@ -191,8 +203,10 @@ beginnt **R** vor diesem Kampf mit vollem Leben und intakter Deckung.
 Die Namenstafel beansprucht keinen Platz im Rucksack. Der erste Sieg
 bringt außerdem 32 Gold bis zur Obergrenze von 9.999. Vom Glockentor
 aus kannst du wieder in die Kammer gehen. Die Treppe dort führt direkt
-ins Dorf. Am Brunnen stehen nun die Namen. Odo erinnert sich an die vier
-Verschütteten. Die Glocke schweigt auch beim nächsten Abstieg.
+ins Dorf. Die Tafel nennt alle vier mit ihren Zeichen, selbst wenn du
+an jeder Platte vorbeigegangen bist. Am [Brunnen](dorf.md#die-versetzte-laterne)
+kannst du die Namen direkt anklicken. Die Glocke schweigt auch beim
+nächsten Abstieg.
 
 Der [Kampftest](../tests/test_boss.gd) prüft den Zeitpunkt der Treffer,
 den Neustart und die einmalige Belohnung. Die [Szenenprobe](../tests/test_warning.gd)

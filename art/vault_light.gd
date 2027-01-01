@@ -14,6 +14,9 @@ const WELL_TINT := [Color("ffcf93"), Color("99dfec"), Color("e6ad88")]
 const GUIDE := [Color("e7daba"), Color("b8e4ed"), Color("b6cadb")]
 const MOONSTEEL := [Color("14202f"), Color("506f84"), Color("a2bdcd")]
 const BONE_ASH := [Color("1d1d1f"), Color("726e66"), Color("bfb8a9")]
+const SLATE := [Color("16202c"), Color("536d7e"), Color("a4bbc8")]
+const SALT := [Color("101e1f"), Color("4d6661"), Color("a6baaf")]
+const IRON := [Color("16191d"), Color("5f6362"), Color("b7b8b2")]
 const LAMP_ENERGY := 16.0
 const BELL_ENERGY := 8.0
 const BELL_PULSE := 9.0
@@ -32,12 +35,24 @@ var bounce := Vector3(0.089, 0.137, 0.22)
 var curve: Array = []
 
 
-static func material_depth(_floor_no: int) -> int:
-	return 0
+const MATERIALS := [
+	0, 0, 0, 0,
+	0, 0, 0, 0,
+	0, 1, 2, 2,
+]
+const LOOKS := [
+	MOONSTEEL, MOONSTEEL, MOONSTEEL, MOONSTEEL,
+	BONE_ASH, BONE_ASH, BONE_ASH, BONE_ASH,
+	SLATE, SALT, IRON, IRON,
+]
+
+
+static func material_depth(floor_no: int) -> int:
+	return MATERIALS[floor_no - 1]
 
 
 static func palette(floor_no: int) -> Array:
-	return BONE_ASH if floor_no > 4 else MOONSTEEL
+	return LOOKS[floor_no - 1]
 
 
 static func scatter(floor_no: int) -> float:

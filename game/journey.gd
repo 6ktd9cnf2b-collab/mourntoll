@@ -24,6 +24,8 @@ var inscriptions: Array[String] = []
 var run: Descent
 var visiting := false
 var shaft_cleared := 0
+# Dauerhafte Vorarbeiten, unabhängig von Auszahlung und Waffenwurf.
+var preparations := 0
 var active_run: Descent:
 	get: return null if visiting else run
 var completed := false:
@@ -166,6 +168,7 @@ func enter_shaft(force_fallback := false) -> bool:
 		return false
 	run = Descent.new(seed_value, inventory, skills, Dungeon.VERSION, "", null, shaft_cleared + 1, force_fallback)
 	run.completed = true
+	run.shaft_story.contracts = preparations
 	run.inscriptions = inscriptions
 	return true
 
@@ -223,6 +226,7 @@ func return_home() -> String:
 	var contract := run.contract
 	run = null
 	if contract and contract.done:
+		preparations |= 1 if contract.id == Contract.RECOVER else 2
 		inventory.gold = mini(Inventory.MAX_GOLD, inventory.gold + Contract.GOLD)
 		if contract.prize(seed_value):
 			pending = contract.id

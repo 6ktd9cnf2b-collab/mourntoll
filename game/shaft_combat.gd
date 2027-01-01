@@ -7,6 +7,7 @@ const Trial = preload("res://game/shaft_trial.gd")
 const TYPES := [
 	["skeleton_pike", "Pfahlwache", "boss", "Pfahlzieher"],
 	["skeleton_sword", "Zehntknecht", "boss", "Zehntner"],
+	["gnome", "Formknecht", "boss", "Former"],
 ]
 
 var game: Encounter
@@ -47,7 +48,7 @@ func setup(elite_types: Array, boss: bool) -> void:
 	_clear()
 	trial = Trial.new(ceili(floor_no / 4.0), game) if boss else null
 	cover = Vector2.INF
-	if not boss and (side_used and floor_no in [2, 7] or floor_no in [5, 6, 8]):
+	if not boss and (side_used and floor_no in [2, 7, 10] or floor_no in [5, 6, 8]):
 		cover = Vector2(-2, 2)
 	for i in game.enemies.size():
 		var foe := game.enemies[i]
@@ -62,7 +63,7 @@ func setup(elite_types: Array, boss: bool) -> void:
 		foe.fighter.damage = 15
 		foe.fighter.windup = 1.1
 		foe.fighter.reach = 3.25
-		if role == 2:
+		if role in [2, 3]:
 			foe.line = true
 			foe.radius = 0.62
 			foe.cover = cover
@@ -82,6 +83,7 @@ func _counter(foe: Enemy) -> void:
 					_source = other
 					break
 			reprisals.append(Lane.new(foe.aim - side, foe.aim + side, 0.62, _source.pos))
+		3: reprisals.append(Lane.new(foe.center, foe.end, foe.radius, foe.center))
 	remaining = reprisals[0].duration
 	game.extra_attack = true
 
@@ -124,11 +126,16 @@ func _clear() -> void:
 	remaining = 0.0
 
 
+func attacker_role() -> int:
+	return roles.get(_source, 0) if _source else 0
+
+
 func hint() -> String:
 	if game.finished():
 		return ""
 	if trial:
 		return trial.hint
-	if _source and roles[_source] == 2:
-		return "Staub von der Seite · Hinter die Schütte!"
+	match attacker_role():
+		2: return "Staub von der Seite · Hinter die Schütte!"
+		3: return "Abdruck · Bleib draußen, bis die Rippen schließen."
 	return "Tau straff · Bleib neben der gekerbten Bahn." if game.extra_attack else ""

@@ -41,6 +41,8 @@ static func encode(trip: Journey) -> Dictionary:
 	}
 	if trip.pending:
 		result.pending = trip.pending
+	if trip.preparations:
+		result.preparations = trip.preparations
 	if trip.shaft_cleared:
 		result.shaft_cleared = trip.shaft_cleared
 	var run := trip.run
@@ -221,6 +223,10 @@ static func decode(source: Variant) -> Journey:
 			if trip.inventory.empty_key(key):
 				trip.inventory.bind_action(key, "portal")
 				break
+	if data.has("preparations"):
+		if data.version < 25 or not trip.completed or not trip.returned or not _int_in(data.preparations, 1, 3):
+			return null
+		trip.preparations = int(data.preparations)
 	if data.has("shaft_cleared"):
 		if data.version < 25 or not trip.completed or not trip.returned:
 			return null

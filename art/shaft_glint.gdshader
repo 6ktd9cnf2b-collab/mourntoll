@@ -36,6 +36,18 @@ void fragment() {
 	} else if (floor_no == 8) {
 		float pan = length(vec2(abs(p.x) - 0.41, p.y));
 		streak = 0.41 * (1.0 - smoothstep(0.006, 0.022, abs(pan - 0.32)));
+	} else if (floor_no == 9) {
+		// Sägeschnitte über dem Schiefer.
+		streak = float(abs(p.x) < 0.58 && abs(p.y) < 0.56) * pow(abs(sin(p.y * 19.0 + p.x * 11.0)), 42.0) * 0.19;
+	} else if (floor_no == 10) {
+		float rim = abs(r - 0.43 - 0.04 * sin(atan(p.y, p.x) * 12.0));
+		streak = 0.45 * (1.0 - smoothstep(0.012, 0.039, rim));
+	} else if (floor_no == 11) {
+		streak = float(abs(p.y) < 0.6 && abs(p.x) < 0.5) * pow(abs(sin(p.x * 18.0)), 26.0) * 0.085;
+	} else if (floor_no == 12) {
+		// Der kalte Grat an der abgezogenen Welle.
+		float line = p.y + sin(p.x * 13.0 + TIME * 1.5) * 0.036;
+		streak = float(abs(p.x) < 0.83) * (1.0 - smoothstep(0.006, 0.025, abs(line))) * 0.72;
 	}
 	ALBEDO = tint * energy * streak * (0.25 + 0.58 * grainy);
 	ALPHA = 1.0 - smoothstep(0.66, 1.0, r);

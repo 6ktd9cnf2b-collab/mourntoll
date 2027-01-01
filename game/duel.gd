@@ -608,6 +608,7 @@ func _show_devices() -> void:
 		shaft_props = ShaftProps.new()
 		$Crypt.add_child(shaft_props)
 		shaft_props.build(descent.shaft_story, descent.shaft_floor(), descent.current)
+		$Crypt.work_done(descent.shaft_story.complete(descent.shaft_floor()))
 
 
 func _enter_room() -> void:

@@ -312,3 +312,9 @@ Heimkehren bei einem neuen freien Abstieg erhalten.
 Das Laden prüft erreichbare Besuchsfolgen, benutzte Werkstücke, Bodenfunde,
 Raumgrenzen und die Reihenfolge der Schichten. Zwischen zwei Wellen gilt
 der letzte Stand vor dem Raumkampf. Das Dateilimit bleibt bei 64 KiB.
+
+Die optionale Bitmaske `preparations` vermerkt „Form bergen“ (1) und
+„Tor halten“ (2) ab der Heimkehr mit erfülltem Auftrag. Eine ausstehende
+Belohnung hat darauf keinen Einfluss. Fehlt der Nachweis in einem älteren
+Spielstand, stellt Hinrik die Lehmkopie oder die passende Stütze bereit.
+Beide Aufträge können weiterhin angenommen werden.

@@ -9,12 +9,15 @@ const MIN_DISTANCE := 3.0
 const GUESTS := [
 	[], [], [], [],
 	[], [], [], [],
+	[1], [], [], [],
 ]
 const GUARDS := [
 	["skeleton_sword", "skeleton_pike"], ["skeleton_axe", "skeleton_sword"],
 	["hound", "skeleton_pike"], ["skeleton_pike", "lancer"],
 	["hound", "skeleton_sword"], ["gnome", "gnome"],
 	["stalker", "archer"], ["lancer", "skeleton_pike"],
+	["skeleton_pike", "skeleton_sword"], ["archer", "gnome"],
+	["mage", "skeleton_sword"], ["troll", "gnome"],
 ]
 
 var groups: Array[Dictionary] = []

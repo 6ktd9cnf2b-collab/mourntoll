@@ -8,6 +8,7 @@ const Waves = preload("res://game/shaft_waves.gd")
 
 
 func run(check: Callable) -> void:
+	_preparations(check)
 	var trip := Journey.new(1873)
 	check.call(not trip.enter_shaft(), "Ohne Heimkehr bleibt der Schacht geschlossen")
 	trip.completed = true
@@ -126,3 +127,25 @@ func _returns(check: Callable, level: int, value: int, detour: bool) -> void:
 			check.call(waves.clear_for(Vector2.ZERO) and not waves.clear_for(waves.arrivals[0])
 				and waves.arrivals.size() == waves.groups[wave].kinds.size() and Waves.WARNING >= 1.1,
 				"Belegter Zugang muss neu markiert werden")
+
+
+func _preparations(check: Callable) -> void:
+	for mask in 4:
+		var trip := Journey.new(1873)
+		trip.completed = true
+		trip.returned = true
+		for i in 2:
+			var id: String = [Journey.Contract.RECOVER, Journey.Contract.DEFEND][i]
+			check.call(trip.accept(id), "Beide Aufträge bleiben erreichbar")
+			trip.run.contract.done = bool(mask & (1 << i))
+			trip.run.returned = true
+			trip.return_home()
+			trip = Checkpoint.decode(Checkpoint.encode(trip))
+		check.call(trip.preparations == mask, "Nur erfüllte Aufträge verändern die Werkbank")
+		trip.shaft_cleared = 2
+		trip.enter_shaft()
+		var loaded := Checkpoint.decode(Checkpoint.encode(trip))
+		check.call(loaded.run.shaft_story.contracts == mask, "Vorarbeiten erhalten")
+		var bad := Checkpoint.encode(trip)
+		bad.preparations = 4
+		check.call(Checkpoint.decode(bad) == null, "Keine weiteren Auftragsbits")

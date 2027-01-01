@@ -7,6 +7,8 @@ const RIGHT := Vector2(0.707107, -0.707107)
 const SIDE := 3
 
 var level: int
+var contracts := 0
+var _cooldown := 0.0
 var _tasks: Array[Task] = []
 # Vier Bitmasken pro Ebene. Jedes Werkstück kann nur einmal einrasten.
 var _used: Array[int] = []
@@ -80,6 +82,12 @@ func objective(floor_no: int, room: int) -> String:
 	var slot := _next(_tasks[i], _used[i])
 	if slot < 0:
 		return ""
+	if room == 2 and floor_no == 11:
+		return "Präge die geborgene Gussform" if contracts & 1 else "Präge Hinriks Lehmkopie"
+	if room == 2 and floor_no == 12:
+		return "Stütze der Torwache einsetzen" if contracts & 2 else "Stütze nach Hinriks Maß einpassen"
+	if floor_no == 11 and room == 10 and _cooldown > 0.0:
+		return "Kühlung läuft · %.1f s" % _cooldown
 	if floor_no == 7 and room == 10:
 		if _used[i] in [1, 13]:
 			return "Saat · Haken mit der Ähre"
@@ -113,12 +121,18 @@ func use(floor_no: int, room: int, slot: int) -> String:
 	var next := _next(task, _used[i])
 	if next < 0 or _used[i] & (1 << slot):
 		return ""
+	if floor_no == 11 and room == 10 and _cooldown > 0.0:
+		return objective(floor_no, room)
 	if slot not in task.choices[_used[i]]:
+		if floor_no == 11 and room == 6:
+			_used[i] = 0
 		if floor_no == 7 and room == 10:
 			# Erst der passende Haken sichert einen Korb dauerhaft.
 			_used[i] &= (0b0011 if _used[i] & 0b0010 else 0) | (0b1100 if _used[i] & 0b1000 else 0)
 		return task.retry
 	_used[i] |= 1 << slot
+	if floor_no == 11 and room == 10 and slot == 0:
+		_cooldown = 0.45 if side_used(floor_no) else 1.8
 	if _next(task, _used[i]) < 0:
 		return task.success
 	return objective(floor_no, room)
@@ -138,16 +152,23 @@ func thresholds() -> int:
 	return count
 
 
-func advance(_delta: float) -> void:
-	pass
+func waiting() -> float:
+	return _cooldown
+
+
+func advance(delta: float) -> void:
+	_cooldown = move_toward(_cooldown, 0.0, delta)
 
 
 func save() -> Array:
-	return _used.duplicate()
+	var result := _used.duplicate()
+	if level == 3:
+		result.append(roundi(_cooldown * 1000))
+	return result
 
 
 func restore(data: Variant) -> bool:
-	if not data is Array or data.size() != _tasks.size():
+	if not data is Array or data.size() != _tasks.size() + int(level == 3):
 		return false
 	var read: Array[int] = []
 	for i in _tasks.size():
@@ -159,6 +180,13 @@ func restore(data: Variant) -> bool:
 		if not _tasks[i].choices.has(int(value)):
 			return false
 		read.append(int(value))
+	if level == 3:
+		var ms: Variant = data.back()
+		if not (ms is int or ms is float) or not is_finite(ms) or ms < 0 or ms > 1800 or int(ms) != ms:
+			return false
+		if ms > 0 and read[_index(11, 10)] != 1:
+			return false
+		_cooldown = float(ms) / 1000.0
 	_used = read
 	return true
 

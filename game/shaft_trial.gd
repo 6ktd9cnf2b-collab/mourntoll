@@ -17,6 +17,7 @@ var hint := ""
 var beat := 0
 var turns := 0
 var feint := false
+var tap := Vector2.INF
 var remaining := 0.0
 var duration := 0.0
 
@@ -29,6 +30,9 @@ func _init(number: int, encounter: Encounter) -> void:
 	game.warden.max_hp = 120
 	game.warden.hp = game.warden.max_hp
 	game.warden.health_floor = game.warden.hp
+	if level == 3:
+		anchors = [center + Vector2.LEFT * 1.56, center + Vector2.RIGHT * 1.56]
+		return
 	for i in 3:
 		anchors.append(center + Vector2.DOWN.rotated(i * TAU / 3) * 2.85)
 
@@ -40,6 +44,9 @@ func advance(delta: float) -> void:
 	if remaining > 0.0:
 		return
 	if stage == Stage.WINDUP:
+		if level == 3 and game.hero_pos.distance_to(tap) <= REACH:
+			_open("Abdruck fortgespült · Der Zapfen liegt frei!", 6.5)
+			return
 		var hit := lanes.any(func(lane: Lane): return lane.contains(game.hero_pos))
 		if hit:
 			game.hero.take_damage(18)
@@ -58,6 +65,11 @@ func advance(delta: float) -> void:
 				order.append(turns % 3)
 			_hook()
 		2: _scales()
+		3:
+			order = [0, 1]
+			if game.warden.hp * 2 <= game.warden.max_hp:
+				order.reverse()
+			_cast()
 
 
 func _hook() -> void:
@@ -68,6 +80,13 @@ func _hook() -> void:
 
 
 func _resolve(clear: bool, at_goal: bool) -> void:
+	if level == 3:
+		if beat == 0:
+			beat += 1
+			_cast()
+		else:
+			_open("Sand leer · Greif den Former an!")
+		return
 	if level == 2:
 		if at_goal and clear:
 			feint = true
@@ -115,3 +134,11 @@ func _scales() -> void:
 	for i in order:
 		lanes.append(Lane.new(center, anchors[i], 1.05, center))
 	_prompt(empty, "Tritt auf die leere Schale · Nur der Abdruck zählt.", 2.8)
+
+
+func _cast() -> void:
+	var point := anchors[order[beat]]
+	var axis := Vector2.DOWN if beat == 0 else Vector2.UP
+	lanes = [Lane.new(point - axis * 2.45, point + axis * 2.45, 0.79, center)]
+	tap = point + axis * 2.45
+	_prompt(center + axis * 1.94, "Über den Rücken oder zum offenen Hahn.", 2.3)

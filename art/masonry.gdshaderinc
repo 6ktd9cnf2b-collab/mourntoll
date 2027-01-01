@@ -17,6 +17,7 @@ uniform int depth;
 uniform vec3 bounce_tint;
 uniform float polish_energy;
 uniform bool graded;
+uniform bool cooled;
 uniform vec3 tones[3];
 uniform vec2 half_room = vec2(8.0, 7.0);
 #endif
@@ -238,6 +239,12 @@ void fragment() {
 			emission *= 0.47 * (1.0 - smoothstep(half_room.y - 2.4, half_room.y - 0.04, abs(world.z)));
 		}
 	}
+	#ifndef VILLAGE
+	if (cooled && hot > 0.0) {
+		emission = bounce_tint * 0.017;
+		ALBEDO *= 0.11;
+	}
+#endif
 	EMISSION = emission * rim;
 #ifdef FADE_OUT
 	if (faded_pixel(FRAGCOORD.xy)) {

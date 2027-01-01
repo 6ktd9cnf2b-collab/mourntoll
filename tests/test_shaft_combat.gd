@@ -14,6 +14,8 @@ func run(check: Callable) -> void:
 	_play(check, 1)
 	_scales(check)
 	_play(check, 2)
+	_cast(check)
+	_play(check, 3)
 
 
 func _room() -> Encounter:
@@ -138,3 +140,30 @@ func _scales(check: Callable) -> void:
 	guard.game.advance(1.1)
 	check.call(guard.reprisals.size() == 1 and absf(guard.reprisals[0].start.y - 3.0) < 0.1,
 		"Zweite Staubbahn verläuft quer zum Schaufelschlag")
+
+
+func _cast(check: Callable) -> void:
+	var combat := _start(3)
+	var game := combat.game
+	var duel := combat.trial
+	combat.advance(0.1)
+	check.call(duel.order == [0, 1], "Former schlägt zuerst links ein")
+	for i in 2:
+		game.hero_pos = duel.goal
+		combat.advance(3.0)
+	check.call(game.warden.take_damage(60) == 60, "Auch ohne Hahn bleibt Zeit zum Gegenschlag")
+	combat.advance(0.1)
+	check.call(duel.order == [1, 0], "Ziffern des zweiten Gusses sind umgekehrt")
+	game.hero_pos = duel.tap
+	combat.advance(3.0)
+	check.call(game.hero.hp == game.hero.max_hp and game.warden.take_damage(60) == 60,
+		"Wasserhahn wäscht den ersten Abdruck fort und gibt den Zapfen sofort frei")
+	var guard := _start(3, false)
+	guard.game.hero_pos = Vector2(0, 0.8)
+	guard.game.advance(1.1)
+	var view2 := Battle.new()
+	view2.display(guard, [])
+	view2.free()
+	var lane := guard.reprisals[0]
+	check.call(lane.start == guard.game.enemies[0].center and lane.end == guard.game.enemies[0].end,
+		"Abdruck des Formknechts bleibt am selben Ort")

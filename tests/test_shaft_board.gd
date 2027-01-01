@@ -5,12 +5,13 @@ const Paths = preload("res://game/village_paths.gd")
 
 
 func run(check: Callable) -> void:
-	for cleared in 3:
+	for cleared in 4:
 		var board := Board.new()
 		board.rotation.y = PI / 4
 		board.position = Vector3(-0.41, 0, -4.91)
 		board.build(cleared)
 		_result(board, "SeedGrain", cleared >= 2, check)
+		_result(board, "BirdTooth", cleared >= 3, check)
 		board.free()
 
 

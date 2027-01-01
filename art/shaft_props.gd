@@ -12,12 +12,14 @@ const WATER := Color("6297a7")
 
 var _time := 0.0
 var _ripples: Node3D
+var _spindle: Node3D
 
 
 func build(story: Story, floor_no: int, room: int) -> void:
 	for child in get_children():
 		child.free()
 	_ripples = null
+	_spindle = null
 	var tools := story.controls(floor_no, room)
 	for i in tools.size():
 		var tool := tools[i]
@@ -28,6 +30,14 @@ func build(story: Story, floor_no: int, room: int) -> void:
 		if tool.active:
 			_notches(1, Vector3(0, 0.04, 0.88), 0.55)
 		match tool.kind:
+			"beam", "notch", "template": _beam_end(tool.kind, tool.used)
+			"bird": _bird(0.0)
+			"blank": _blank(i)
+			"apron": _apron(tool.used)
+			"mold", "groove": _mold(i, tool.used, story.contracts & 1)
+			"cog", "wheel", "belt":
+				var active: bool = floor_no == 12 and room == 10 and tools[1].used
+				_drive(tool.kind, tool.used, active and (tool.kind == "wheel" or (tool.kind == "belt" and tool.used)))
 			"wheat", "millstone", "hook": _hook(tool.kind, tool.used)
 			"channel": _channel(tool.used)
 			"sieve": _sieve(i)
@@ -45,6 +55,8 @@ func build(story: Story, floor_no: int, room: int) -> void:
 
 func advance(delta: float) -> void:
 	_time += delta
+	if _spindle:
+		_spindle.rotation.z = -_time * 1.7
 	if _ripples:
 		_ripples.position.x = sin(_time * 3.1) * 0.035
 		_ripples.position.z = sin(_time * 2.7) * 0.07
@@ -200,3 +212,83 @@ func _shovel(used: bool) -> void:
 	if not used:
 		_box(Vector3(0, 1.16, 0), Vector3(0.1, 1.64, 0.12), OAK)
 		_box(Vector3(0, 1.91, 0), Vector3(0.47, 0.12, 0.12), BRASS)
+
+
+func _beam_end(kind: String, used: bool) -> void:
+	for i in 3:
+		var height := 0.14 + i * 0.26
+		var length := 1.13 if kind == "notch" and i == 2 else 1.8
+		_box(Vector3(0, height, 0), Vector3(length, 0.25, 0.52), OAK.darkened(0.08 * i))
+		_box(Vector3(0, height, 0.267), Vector3(length * 0.7, 0.024, 0.02), PINE)
+	if kind != "beam":
+		_notches(2 if kind == "template" else 1, Vector3(0, 0.54, 0.29), 0.42)
+	if used:
+		_box(Vector3(0, 0.84, 0), Vector3(1.95, 0.06, 0.6), SILVER)
+
+
+func _bird(tilt: float) -> void:
+	var frame := _frame
+	_frame = frame.translated_local(Vector3(-0.15, 1.06, 0)).rotated_local(Vector3.BACK, tilt)
+	_frame = _frame.translated_local(Vector3.LEFT * 0.34)
+	_box(Vector3(-0.13, 0.12, 0), Vector3(0.71, 0.39, 0.36), BRASS, Basis(Vector3.BACK, -0.12))
+	_box(Vector3(-0.53, 0.24, 0), Vector3(0.47, 0.12, 0.25), OAK, Basis(Vector3.BACK, -0.44))
+	_post(Vector3(0.15, 0.1, 0), 0.21, 0.18, 0.45, BRASS)
+	_box(Vector3(0.21, 0.45, 0.17), Vector3.ONE * 0.07, DARK)
+	_box(Vector3(0.56, 0.32, 0), Vector3(0.63, 0.11, 0.16), SILVER, Basis.IDENTITY, true)
+	for x: float in [0.34, 0.78]:
+		_box(Vector3(x, 0.13, 0), Vector3(0.07, 0.33, 0.1), BRASS, Basis.IDENTITY, true)
+	_frame = frame
+
+
+func _blank(index: int) -> void:
+	_box(Vector3(0, 0.37, 0), Vector3(2.08, 0.74, 0.68), PINE)
+	var separation := 0.28 + 0.16 * index
+	for side: int in [-1, 1]:
+		var x := -0.15 + (separation if side > 0 else 0.0)
+		_box(Vector3(x, 0.88, 0), Vector3(0.14, 0.28, 0.21), IRON)
+		_box(Vector3(x, 1.02, 0), Vector3(0.15, 0.04, 0.24), CHALK, Basis.IDENTITY, true)
+	_bird(0.17 * absi(index - 1))
+
+
+func _apron(strung: bool) -> void:
+	for side: int in [-1, 1]:
+		_post(Vector3(side * 0.82, 0, 0), 0.08, 0.08, 1.76, OAK)
+	for i in 7:
+		var height := 0.85 if strung else 0.35
+		var amount := 1.12 if strung else 0.4
+		_box(Vector3((i - 3) * 0.22, height - 0.03 * (i % 3), 0),
+			Vector3(0.22, amount, 0.08), PINE.darkened((i % 3) * 0.14))
+
+
+func _mold(mark: int, hot: bool, recovered: bool) -> void:
+	_box(Vector3(0, 0.32, 0), Vector3(1.7, 0.64, 1.1), IRON if recovered else PINE)
+	_box(Vector3(0, 0.63, 0), Vector3(1.48, 0.05, 0.89), DARK)
+	_notches(mark, Vector3(0, 0.35, 0.56), 0.39)
+	if hot:
+		_box(Vector3(0, 0.68, 0), Vector3(0.43, 0.06, 0.83), Color("e7944a"), Basis.IDENTITY, true)
+
+
+func _drive(kind: String, used: bool, spinning: bool) -> void:
+	if spinning:
+		_finish(1.45)
+	var start := get_child_count()
+	for i in 12:
+		var turn := Basis(Vector3.BACK, i * TAU / 12)
+		var at := Vector3(0, 1, 0) + turn.y * 0.69
+		_box(at, Vector3(0.38, 0.11, 0.13), PINE if kind == "belt" else IRON, turn)
+		if kind == "cog" and (i != 0 or used):
+			_box(at + turn.y * 0.12, Vector3(0.15, 0.14, 0.16), BRASS, turn)
+		if i % 3 == 0:
+			_box(at - turn.y * 0.33, Vector3(0.1, 0.69, 0.1), OAK, turn)
+		if i == 0 and spinning:
+			_box(at + turn.z * 0.08, Vector3(0.31, 0.065, 0.045), CHALK, turn, true)
+	if spinning:
+		_finish(1.45)
+		# Nach Abziehen des Riemens dreht sich nur sein Abdruck weiter.
+		_spindle = Node3D.new()
+		_spindle.transform = _frame.translated_local(Vector3.UP)
+		var pieces := get_children().slice(start)
+		add_child(_spindle)
+		for piece: Node3D in pieces:
+			piece.reparent(_spindle, false)
+			piece.transform = _spindle.transform.affine_inverse() * piece.transform

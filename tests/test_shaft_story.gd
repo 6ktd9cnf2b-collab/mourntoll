@@ -9,6 +9,7 @@ func run(check: Callable) -> void:
 	for level in range(1, Book.TITLES.size() + 1):
 		_route(level, check)
 	_thresholds(check)
+	_bird(check)
 	_baskets(check)
 
 
@@ -117,3 +118,35 @@ func _baskets(check: Callable) -> void:
 		check.call(loaded.next_slot(7, 10) < 0, "Beide Reihenfolgen möglich")
 		loaded.use(8, 10, 1)
 		check.call(loaded.next_slot(8, 10) == 0, "Keine Abgabe vor Sicherung der Aussaat")
+
+
+func _bird(check: Callable) -> void:
+	for contracts in 4:
+		var story := Story.new(3)
+		story.contracts = contracts
+		check.call(story.objective(11, 2).contains("geborgene") == bool(contracts & 1), "Gussform oder Lehmkopie")
+		check.call(story.objective(12, 2).contains("Torwache") == bool(contracts & 2), "Vorarbeit am Tor")
+		for blank: int in [2, 0, 1]:
+			story.use(10, 6, blank)
+		check.call(story.next_slot(10, 6) < 0, "Alle drei Rohlinge in beliebiger Folge prüfen")
+		for wrong: int in [0, 2]:
+			story.use(10, 10, wrong)
+			check.call(story.next_slot(10, 10) == 1, "Beide Berührungen nötig")
+			story.use(11, 6, 0)
+			story.use(11, 6, 1)
+			check.call(story.next_slot(11, 6) == 0, "Nach Fehlguss wiederverwendbar")
+		story.use(11, 6, 0)
+		story.use(11, 6, 2)
+		check.call(story.next_slot(11, 6) < 0, "Doppelte Gusskerbe führt zum Lager")
+		story.use(11, 10, 0)
+		story.use(11, 10, 1)
+		check.call(story.next_slot(11, 10) == 1, "Guss braucht Zeit zum Abkühlen")
+		var warm := Story.new(3)
+		check.call(warm.restore(story.save()) and warm.waiting() > 0, "Der Guss bleibt nach Laden heiß")
+		warm.advance(2.0)
+		warm.use(11, 10, 1)
+		check.call(warm.next_slot(11, 10) < 0, "Sauberer Zahn nach Kühlung")
+		var quick := Story.new(3)
+		quick.use(11, 3, 0)
+		quick.use(11, 10, 0)
+		check.call(quick.waiting() < story.waiting(), "Nebenrinne beschleunigt Kühlung")

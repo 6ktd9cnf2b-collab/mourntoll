@@ -102,6 +102,8 @@ func _operate() -> bool:
 					break
 		if slot < 0:
 			return true
+		if run.shaft_story.waiting() > 0.0:
+			run.advance(run.shaft_story.waiting())
 		if not run.use_device(slot):
 			failure = "Gerät %d" % slot
 			return false

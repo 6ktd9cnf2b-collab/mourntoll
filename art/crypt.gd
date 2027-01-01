@@ -48,6 +48,7 @@ var barrels: Array[Shapes.Cask] = []
 var _shaders: Dictionary[Shader, RID] = {}
 var _depth := 0
 var lighting: VaultLight
+var _shaft_floor := 0
 var _area := Room.BOUNDS
 var _hall: Hall
 var _land: Wilderness
@@ -119,12 +120,14 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 	_treads.clear()
 	_time = 0.0
 	_depth = depth
+	_shaft_floor = floor_no
 	_area = room.bounds
 	_hall = room.hall
 	_land = null
 	lighting = VaultLight.new(depth, floor_no, arena or (_hall and not _hall.expedition.is_empty()))
 	for surface in [_masonry, _cover]:
 		lighting.dress(surface)
+		surface.set_shader_parameter("cooled", false)
 		surface.set_shader_parameter("half_room", _area.size * 0.5)
 		surface.set_shader_parameter("depth", depth)
 		surface.set_shader_parameter("shift", Vector2(room_seed % 37, room_seed % 13) * 0.091)
@@ -212,6 +215,12 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 		_casting_channels()
 		if not _hall and is_exit and stairs.is_finite() and not chamber:
 			_bell(EXIT_YOKE + Vector3.RIGHT * stairs.x)
+
+
+func work_done(done: bool) -> void:
+	if _shaft_floor == 12:
+		for surface in [_masonry, _cover]:
+			surface.set_shader_parameter("cooled", done)
 
 
 func sync_mill(mill: Pumpworks.Mill) -> void:

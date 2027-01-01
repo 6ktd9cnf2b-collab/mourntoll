@@ -22,6 +22,8 @@ func build(cleared: int) -> void:
 	_finish(1.35)
 	if cleared >= 2:
 		_winter_grain()
+	if cleared >= 3:
+		_tooth()
 
 
 # Die Ufer liegen im Koordinatensystem der Viertel. Alle Erinnerungen
@@ -54,3 +56,14 @@ func _winter_grain() -> void:
 					Vector3(0.1, 0.033, 0.025), BONE, Basis(Vector3.BACK, tip * 0.68), true)
 	grain._contact(Vector3.ZERO, 1.65, 1.16)
 	grain._finish(1.18)
+
+
+func _tooth() -> void:
+	# Die zweite Schale von Ilses Vogelwaage vor Rabans Schmiede.
+	var tooth := _district("BirdTooth", Vector3(-7.28, 1.33, -0.85))
+	tooth._box(Vector3(0, 0.06, 0), Vector3(0.34, 0.12, 0.19), BRASS)
+	for side: int in [-1, 1]:
+		var edge := Vector3(side * 0.115, 0.22, 0)
+		tooth._box(edge, Vector3(0.105, 0.23, 0.17), BRASS)
+		tooth._box(edge + Vector3.UP * 0.115, Vector3(0.107, 0.025, 0.17), BONE, Basis.IDENTITY, true)
+	tooth._finish(1.4)

@@ -65,3 +65,16 @@ Die sechs Spielproben endeten nach je 258 festen Gegnern im Dorf. Im Review
 verdeckte ein Brunnen einen Teil der leeren Waagschale. Die Sichtprüfung
 bezieht jetzt alle drei Schalen ein. Der Szenentest klickt den freien Tritt
 in beiden Zoomstufen an. Der äußere Weg bleibt während der Finte frei.
+
+### 03 · Ilses Zahnrad · #121
+
+Ebenen 09–12, Salz und Asche, 91 bis 88 % Streulicht. Der Schnabel muss
+an beiden Anschlägen ruhen. Nach einem Fehlguss lässt sich der Sand erneut
+glätten. Beim Former bleibt zwischen den beiden nummerierten Abdrücken ein
+Rücken frei. Der offene Hahn verkürzt den Angriff.
+
+Der Review zeigte, dass eine ausgezahlte Belohnung keinen dauerhaften
+Nachweis für die Vorarbeit lieferte. Ein eigener Eintrag hält jetzt beide
+Aufträge unabhängig voneinander fest. Alle vier Kombinationen wurden vor
+und nach dem Laden geprüft, ebenso die Kühlzeit mit und ohne Seitenkammer.
+In sechs Durchläufen standen jeweils 306 feste Gegner auf dem Weg.

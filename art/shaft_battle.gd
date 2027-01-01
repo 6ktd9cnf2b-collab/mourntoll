@@ -50,13 +50,21 @@ func display(combat: Combat, figures: Array) -> void:
 		if combat.cover.is_finite():
 			if combat.floor_no in [2, 7]:
 				_tub(combat.cover)
+			elif combat.floor_no == 10:
+				for side: int in [-1, 1]:
+					var post := combat.cover + Vector2.RIGHT * side * 0.96
+					_piece(_round, _point(post, 0.84), Vector3(0.13, 0.84, 0.13), IRON)
+				_piece(_box, _point(combat.cover, 0.86), Vector3(1.91, 1.24, 0.09), WOOD)
 			else:
 				_chute(combat.cover)
 		if not combat.reprisals.is_empty():
 			var lane := combat.reprisals[0]
 			var progress := 1.0 - combat.remaining / lane.duration
 			_warn(lane, progress, true)
-			_tip(lane, progress)
+			if combat.attacker_role() == 3:
+				_ribs(lane, progress)
+			else:
+				_tip(lane, progress)
 	for i in range(_count, _marks.size()):
 		_marks[i].hide()
 	for i in range(_text, _texts.size()):
@@ -81,6 +89,21 @@ func _dress(figure, combat: Combat, i: int) -> void:
 		# Sack und Salzflicken folgen dem Rücken auch beim Ausholen.
 		_badge(figure._chest, _round, Vector3(0, 0.25, 0.26), Vector3(0.55, 0.39, 0.5), ROPE)
 		_badge(figure._chest, _box, Vector3(0, 0.28, 0.5), Vector3(0.24, 0.23, 0.03), IRON)
+	elif combat.roles.get(foe, 0) == 3:
+		_badge(figure._chest, _box, Vector3(0, 0.03, -0.26), Vector3(0.64, 0.89, 0.09), WOOD)
+		for side: int in [-1, 1]:
+			var sleeve := _badge(figure._chest, _round, Vector3(side * 0.34, 0.21, 0.18),
+				Vector3(0.17, 0.34, 0.18), IRON)
+			sleeve.rotation.z = side * 0.24
+
+
+func _ribs(lane: Combat.Lane, progress: float) -> void:
+	var axis := lane.start.direction_to(lane.end).orthogonal()
+	for i in 5:
+		var center := lane.start.lerp(lane.end, 0.1 + i * 0.2)
+		for side: int in [-1, 1]:
+			var edge := axis * side * lane.radius
+			_beam(_point(center + edge, 0.08), _point(center + edge * (0.9 - progress * 0.9), 0.08), 0.07, LIGHT)
 
 
 func _badge(parent: Node3D, shape: Mesh, point: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
@@ -120,6 +143,7 @@ func _boss(trial: Trial) -> void:
 	match trial.level:
 		1: _posts(trial)
 		2: _scales(trial)
+		3: _molds(trial)
 	if trial.goal.is_finite():
 		# Eine vollständige Doppellinie markiert den Tritt, Kerben die Gefahr.
 		_circle(trial.goal, Trial.REACH, LIGHT)
@@ -254,3 +278,21 @@ func _scales(trial: Trial) -> void:
 		var head := _point(trial.center.lerp(aim, 0.52), 0.72 + trial.remaining * 0.38)
 		_beam(_point(trial.center, 1.58), head, 0.14, WOOD)
 		_piece(_round, head, Vector3(0.68, 0.21, 0.68), IRON)
+
+
+func _molds(trial: Trial) -> void:
+	for side: int in [-1, 1]:
+		_piece(_box, _point(trial.center + Vector2(side * 0.52, 0), 0.05), Vector3(0.09, 0.09, 5.2), ROPE)
+	for i in trial.anchors.size():
+		var p := trial.anchors[i]
+		var rank := trial.order.find(i)
+		for j in 8:
+			_piece(_box, _point(p + Vector2(0, -2.22 + j * 0.63), 0.014), Vector3(1.48, 0.014, 0.1), ROPE)
+		if rank >= 0:
+			_label(p, str(rank + 1), 0.37 if rank != trial.beat else 0.7)
+	if trial.stage == Trial.Stage.WINDUP:
+		var at := trial.tap
+		_piece(_round, _point(at, 0.5), Vector3(0.2, 0.5, 0.2), IRON)
+		_beam(_point(at, 1.0), _point(at + Vector2.RIGHT * 0.46, 1.0), 0.15, CHALK)
+		_piece(_round, _point(at + Vector2.RIGHT * 0.46, 0.51), Vector3(0.08, 0.47, 0.08), LIGHT)
+		_label(at, "Hahn", 1.38)

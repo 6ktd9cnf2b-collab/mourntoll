@@ -3,6 +3,11 @@ extends RefCounted
 const Duel = preload("res://game/duel.gd")
 const Dungeon = Duel.Dungeon
 const Light = preload("res://art/vault_light.gd")
+const EXPECTED := [
+	Light.MOONSTEEL, Light.MOONSTEEL, Light.MOONSTEEL, Light.MOONSTEEL,
+	Light.BONE_ASH, Light.BONE_ASH, Light.BONE_ASH, Light.BONE_ASH,
+	Light.SLATE, Light.SALT, Light.IRON, Light.IRON,
+]
 
 
 func run(check: Callable) -> void:
@@ -67,15 +72,18 @@ func _lamps(scene: Duel, depth: int, check: Callable) -> void:
 func _shaft(scene: Duel, check: Callable) -> void:
 	var crypt := scene.get_node("Crypt")
 	var room := Dungeon.new(1873).room(Dungeon.ENTRY)
-	for number in range(1, 9):
+	for number in range(1, 13):
 		for zoom in [0.0, 1.0]:
 			var base := Light.world(2, 0, zoom)
 			var expected: Vector2 = base * (100 - number) * 0.01
 			check.call(Light.world((number - 1) % 4, number, zoom).is_equal_approx(expected),
 				"Streulicht auf Ebene %d bleibt auf die Glutgießerei bezogen" % number)
 		crypt.build(room, 1873, Vector2.INF, false, Light.material_depth(number), false, number)
-		check.call(crypt.get_node_or_null("Glint") != null and crypt.lighting.curve == (
-			Light.MOONSTEEL if number <= 4 else Light.BONE_ASH), "Widerschein auf Ebene %d" % number)
+		check.call(crypt.get_node_or_null("Glint") != null and crypt.lighting.curve == EXPECTED[number - 1],
+			"Widerschein auf Ebene %d" % number)
+		if number == 12:
+			crypt.work_done(true)
+			check.call(crypt._masonry.get_shader_parameter("cooled"), "Nach dem Guss erlischt die Glut")
 		check.call(is_equal_approx(crypt._lantern.light_energy, 11.6),
 			"Unverändertes Pilgerlicht")
 		check.call(crypt.find_children("*", "OmniLight3D", true, false).size() <= 8,

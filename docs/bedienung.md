@@ -25,9 +25,12 @@ die vertrauten Systemschriften und Godots Standardschrift erhalten.
 
 Öffne mit **I** das Inventar. Der doppelte Rahmen markiert die Auswahl,
 die Krone kennzeichnet seltene Stücke. Im Spitzbogenfenster trägt die Figur
-zunächst ihre aktuelle Ausrüstung. Wähle eine Rüstung aus dem Rucksack,
-um sie anzuprobieren. Bei einem Umhang oder einem Schild auf dem Rücken
-dreht sich die Figur um. Waffen und Tränke siehst du einzeln vergrößert.
+zunächst ihre aktuelle Ausrüstung. Wähle eine Rüstung und drücke **Anprobe**.
+Bei einem Umhang oder einem Schild auf dem Rücken dreht sich die Figur um.
+Bei Waffen und Tränken wechselt **3D-Modell** zur Spielansicht des Stücks.
+**Detailbild** führt zum Bild mit der Lupe zurück. Ein Klick auf dieses Bild
+oder **Tab** bis zur Lupe und **Eingabe** öffnet die Großansicht.
+**Esc**, **Eingabe** oder ein Klick schließt sie. Das geht auch beim Händler.
 Beim Belegen bleibt die Schnellauswahl hell. In der Pause wird sie mit dem
 Hintergrund abgedunkelt.
 
@@ -92,7 +95,8 @@ Ein Häkchen zeigt, was die Figur trägt.
    die Startwaffe auf jeden Platz legen.
 
 [Das Blender-Skript](../tools/quick_bar.py) erzeugt die Leiste mit zehn
-Fassungen (4960 × 500), die Auswahl (320 × 250) und die Symbole (2400 × 1500).
+Fassungen (4960 × 500), die Auswahl (320 × 250) und die acht Zaubersymbole
+(2400 × 300). Die Gegenstände verwenden die [Inventarbilder](beute.md#eisen-und-rost).
 Zum Neurendern mit Blender 5.3.1 aus dem Projektordner ausführen und
 anschließend mit Godot importieren.
 
@@ -119,7 +123,7 @@ in der Klassenwahl frei. Geprüft wurden außerdem die Waffenansicht bei
 
 Betritt das Gewölbe. Wähle vor dem ersten Angriff das Tor (anfangs **4**)
 und klicke mit der rechten Maustaste auf den Boden. Kaufe bei
-Enna einen Manatrank und lade die Reise neu. Klicke am Brunnen auf
+Enna einen kleinen Manatrank und lade die Reise neu. Klicke am Brunnen auf
 **Tor · Rückkehr**. Am Ausgangspunkt im Gewölbe hast du 20 Gold und
 85 Mana. **6** füllt den Vorrat auf 100 Mana und verbraucht einen Trank.
 

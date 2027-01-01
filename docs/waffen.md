@@ -115,7 +115,9 @@ Das [Modellskript](../tools/pilgrim_weapons.py) baut in Blender 5.3.1
 alle 36 Waffen und zwölf Varianten mit langem oder kurzem Griff.
 Der Schalter `--gallery`
 erzeugt über [das Licht und die Nischen](../tools/armory_gallery.py)
-zusätzlich den Symbolatlas, die Tafeln und die bearbeitbare Szene.
+zusätzlich die [Modellübersicht](galerien/Waffenkammer/weapon_icons.png),
+die Tafeln und die bearbeitbare Szene. Die [Inventarbilder](beute.md#eisen-und-rost)
+bleiben beim Neurendern der Galerie erhalten.
 `--preview` erneuert die [technische Übersicht](blender/pilgrim_weapons.jpg).
 
 ```sh

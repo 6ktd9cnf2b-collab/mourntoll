@@ -1,8 +1,9 @@
 # Funde und Handel
 
-Am Boden siehst du die Form der jeweiligen Waffe. Rüstungen erkennst
-du am Brustschutz und Heilmittel an der Flasche mit Kreuz.
-Eine Raute auf der Flasche steht für Mana. Über seltenen Funden und
+Am Boden siehst du die Form der jeweiligen Waffe oder Rüstung.
+Kleine Portionen stecken in schmalen Phiolen, große in runden Flaschen
+mit Messingfuß. Das Kreuz steht für Heilung, die Raute für Mana.
+Über seltenen Funden und
 Einzelstücken schwebt eine Krone. Du findest sie beim Namen am Boden
 und im Inventar wieder.
 
@@ -37,7 +38,7 @@ Ein anderes Laufziel bricht den Angriff ab. In den Kampfgebieten können auch
 Treffer in der Nähe und der Glockenzorn mehrere Behälter auf einmal zerschlagen.
 
 Jede Kiste und jedes Fass hat eine Chance von **50 % auf 1 bis 4 Gold** und
-unabhängig davon **15 % auf einen Heiltrank**. Du kannst beides finden oder
+unabhängig davon **15 % auf einen kleinen Heiltrank**. Du kannst beides finden oder
 leer ausgehen. Der Seed bestimmt den Inhalt jedes Behälters. Die Reihenfolge
 der Treffer ändert ihn nicht.
 
@@ -49,7 +50,7 @@ In einem neuen Abstieg kannst du wieder Kisten und Fässer finden.
 
 ## Beim Laufen sammeln
 
-Im Gewölbe und auf Nebenpfaden nimmst du Heiltränke und unbekannte
+Im Gewölbe und auf Nebenpfaden nimmst du Heil- und Manatränke sowie unbekannte
 Zauberbücher im Umkreis von **1,2 Metern** mit. Mauern und
 Abgründe verhindern das. In der Pause (**Esc**) schaltest du diese Hilfe
 und das Sammeln von Ausrüstung getrennt um. Die Einstellungen bleiben
@@ -68,10 +69,10 @@ aktivierst du einen Platz per Klick oder mit seiner Ziffer. Der helle
 Doppelrahmen mit Spitzen zeigt die Auswahl, ein Häkchen die getragene
 Ausrüstung. In der Pause sind die Plätze gesperrt.
 
-- **Tränke und Heilmittel** wählst du im Inventar mit **I** aus. Drücke
+- **Tränke** wählst du im Inventar mit **I** aus. Drücke
   eine Ziffer oder klicke auf den Platz. Die Zahl am Symbol zählt alle
-  Flaschen dieser Sorte im Rucksack. Jeder erfolgreiche Einsatz verbraucht
-  genau eine. Mit elf Heiltränken auf **3** kannst du elfmal trinken, sofern
+  Flaschen dieser Sorte und Größe im Rucksack. Jeder erfolgreiche Einsatz verbraucht
+  genau eine. Mit elf kleinen Heiltränken auf **3** kannst du elfmal trinken, sofern
   du jeweils verwundet bist. Bei vollem Leben oder vollem Mana behältst du
   die entsprechende Flasche. Steht der Zähler auf null, gilt die Belegung
   weiter für die nächste Flasche.
@@ -89,10 +90,23 @@ beide Plätze. Über **I → Leeren** und die gewünschte Ziffer entfernst du
 nur die Zuordnung. Die Belegung folgt denselben
 [Speicherpunkten](spielstand.md) wie die Ausrüstung.
 
-Das Inventar zeigt die Startklinge und alle 35 Waffen aus dem Katalog
-mit ihren 3D-Modellen. Für jede Kombination aus Waffe und Griff entsteht eine
-[Aufnahme](../art/portrait.gd) mit 1.152 Pixeln Höhe. Raster, Waffenplatz
-und Großansicht teilen sie. Ohne Auswahl siehst du die aktuelle Waffe.
+## Eisen und Rost
+
+Im Inventar und im Handel öffnet ein Klick auf das Bild mit der Lupe
+die Großansicht. Klicke erneut oder drücke **Esc**, um zurückzukehren.
+Im Inventar zeigt **3D-Modell** die Form der Waffe einschließlich ihres
+Griffs oder die Form der Flasche. **Anprobe** zeigt die gewählte Rüstung
+an der Figur. Für jede angezeigte Kombination aus Waffe und Griff entsteht
+eine [Aufnahme](../art/portrait.gd) mit 1.152 Pixeln Höhe.
+
+Die [Übersicht](galerien/Fundstuecke/Inventar.jpg) zeigt 36 Waffen einschließlich
+der Startklinge, zwölf Rüstungsteile, vier Tränke und vier Zauberbücher.
+Die [Bildtafeln](../art/items/) entstanden mit OpenAI ImageGen für Mourntoll
+nach dem [ersten Entwurf](galerien/Fundstuecke/Vergleich.html) und den
+eigenen Spielmodellen. [ItemIcon](../art/item_icon.gd) ordnet jedem Motiv
+seinen Ausschnitt zu. In der Welt verwenden die Figuren und die Bodenfunde
+dieselben Ausrüstungsmodelle. Der [Shader](../art/raiment.gdshaderinc)
+zeichnet Rost, blank gescheuerte Stellen und abgenutztes Leder.
 
 ## Zauberbücher
 
@@ -216,12 +230,17 @@ Platz, findet kein Tausch statt.
 Raban verkauft drei Waffen und drei Rüstungsteile für den Einstieg.
 Nach der Rückkehr mit der Namenstafel verkauft er auch die drei Waffen
 der Wegscheiden. Mit jeder abgeschlossenen Schicht kommen die zwei
-zugehörigen [Sagenwaffen](waffen.md) ins Angebot. Enna verkauft
-sechs Heilmittel und Manatränke. Ein Manatrank kostet 10 Gold. Zwei
-Heiltränke hast du von Anfang an, jeder weitere kostet bei Enna 8 Gold.
-Bei einer Verwundung wählst du im Inventar ein Heilmittel und klickst
-auf **Verwenden**. Die Vorschau zeigt die tatsächliche Heilung. Bei
-vollem Leben behältst du den Gegenstand.
+zugehörigen [Sagenwaffen](waffen.md) ins Angebot. Enna verkauft vier Tränke.
+Zwei kleine Heiltränke hast du von Anfang an.
+
+| Portion | Heiltrank mit Kreuz | Manatrank mit Raute |
+| --- | --- | --- |
+| Klein | 24 Leben für 8 Gold | 45 Mana für 10 Gold |
+| Groß | 72 Leben für 22 Gold | 90 Mana für 18 Gold |
+
+Wähle die Flasche im Inventar und klicke auf **Verwenden**.
+Die Vorschau zeigt, wie viel Leben oder Mana du zurückgewinnst.
+Ist der jeweilige Vorrat voll, behältst du die Flasche.
 
 ## Waffengriffe bei Raban
 
@@ -280,8 +299,8 @@ Der erste Hieb der nächsten Folge hat wieder den normalen Schaden.
 
 ## Katalog und Würfe
 
-Der [Katalog](../game/loot.gd) umfasst 35 Waffen, zwölf Rüstungsteile,
-sechs Heilmittel und einen Manatrank. Jede Vorlage hat eine feste ID und ein [eigenes Symbol](../art/item_icon.gd).
+Der [Katalog](../game/loot.gd) umfasst 35 Waffen, zwölf Rüstungsteile
+und vier Tränke. Jede Vorlage hat eine feste ID und ein [eigenes Symbol](../art/item_icon.gd).
 Alle Rüstungsteile teilen sich einen Ausrüstungsplatz. Einige Beispiele
 zeigen den Zusammenhang zwischen Platzbedarf und Wirkung.
 
@@ -291,9 +310,10 @@ zeigen den Zusammenhang zwischen Platzbedarf und Wirkung.
 | `greatsword` | Zweihänder | 1 × 3 | +7 Schaden | +9 bis +11 |
 | `mail` | Ringhemd | 2 × 2 | +24 max. Leben | +30 bis +36 |
 | `plate` | Brustpanzer | 2 × 3 | +36 max. Leben | +42 bis +48 |
-| `tonic` | Heiltrank | 1 | heilt 24 Leben | – |
-| `mana` | Manatrank | 1 | füllt bis zu 45 Mana auf | – |
-| `resin` | Mondharz | 2 × 1 | heilt 72 Leben | – |
+| `tonic` | Kleiner Heiltrank | 1 | heilt bis zu 24 Leben | – |
+| `tonic_large` | Großer Heiltrank | 1 | heilt bis zu 72 Leben | – |
+| `mana` | Kleiner Manatrank | 1 | füllt bis zu 45 Mana auf | – |
+| `mana_large` | Großer Manatrank | 1 | füllt bis zu 90 Mana auf | – |
 
 Die [23 festen Waffen](waffen.md) liegen unabhängig von den Würfen
 auf dem Hauptweg und im zweiten Schacht. Sie behalten ihren Griff und
@@ -301,9 +321,10 @@ bekommen keine zufälligen Zusätze.
 
 Der erste Raumkampf jeder Ebene im Hauptabstieg bringt eine Waffe. In der
 Grabkammer liegt eine Rüstung. Am jeweiligen Ausgang bleibt der Wurf mit
-25 % Wahrscheinlichkeit leer. Der Manatrank ist nur bei Enna erhältlich. Zauberbücher sind
-unabhängig vom Wurf. Beim Ausgang entfallen also je 30 % auf Waffen und
-Rüstung und 15 % auf Heilmittel. Die 30 Grundvorlagen sind gleich wahrscheinlich.
+25 % Wahrscheinlichkeit leer. Je 30 % entfallen auf Waffen und Rüstung.
+Die übrigen 15 % verteilen sich gleichmäßig auf Heilung und Mana.
+Pro Sorte liegt die Chance für eine kleine Portion bei 5 % und für eine
+große bei 2,5 %. Zauberbücher sind unabhängig vom Wurf.
 Bei Rüstungen und Waffen ohne besondere Wirkung gilt die bisherige Chance
 von 25 % auf einen Zahlenbonus. Nur Waffen können
 „Scharf“ (`sharp`, +2 bis +4 Schaden) erhalten, nur Rüstung „Gefüttert“

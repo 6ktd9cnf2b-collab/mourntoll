@@ -64,8 +64,8 @@ Raumprämie einmal, auch wenn du später auf dem anderen Weg zurückgehst.
 Ein Lichtspalt im Boden der Grabkammer verrät einen weiteren Zugang.
 Klicke auf den Spalt oder auf **Lichtspalt untersuchen**. Unterbrichst
 du den Anlauf, bleibt die Wand geschlossen. Erst beim Betreten erscheint
-die Lichtkammer auf der Karte. Im Stern liegt ein Goldnektar für
-60 Leben. Den Weg zurück zur Grabkammer zeigen die Glockenwellen.
+die Lichtkammer auf der Karte. Im Stern liegt ein großer Heiltrank für
+bis zu 72 Leben. Den Weg zurück zur Grabkammer zeigen die Glockenwellen.
 
 Die Karte wächst mit jedem besuchten Raum. Eine leere Raute zeigt
 den nächsten noch offenen Abzweig, eine gefüllte einen bekannten Raum.

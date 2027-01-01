@@ -147,7 +147,7 @@ auch nach dem ersten Abstieg dort. Niemand muss etwas im Gepäck haben.
 
 ## Was an den Gegenständen zu lesen ist
 
-Die folgenden Zeilen stehen unter **Herkunft** bei den 31 ursprünglichen
+Die folgenden Zeilen stehen unter **Herkunft** bei den 28 regulären
 [Vorlagen](../game/loot.gd). Die Geschichten der [23 festen Waffen](waffen.md)
 stehen auch in der [Waffenkammer](galerien/Waffenkammer/index.html).
 Namen, Werte, Griff, Preis und Wirkung bleiben am gewohnten Ort.
@@ -193,13 +193,10 @@ auch wenn niemand mehr sagen kann, wem gerade dieses Stück gehörte.
 
 | ID | Name | Herkunft |
 | --- | --- | --- |
-| `tonic` | Heiltrank | Enna hat am Topf zwei Kerben für die Flaschen vom Brunnen. |
-| `elixir` | Wurzelelixier | Im Erlenbruch gräbt man die Wurzeln erst aus, wenn die Fähre am Ufer liegt. |
-| `nectar` | Goldnektar | Hält man die Flasche ins Licht, sieht man den Stern am Boden. |
-| `salve` | Moossalbe | Der Fährmann streicht die Reste abends in die Risse seiner Handflächen. |
-| `balm` | Wundbalsam | Es riecht nach dem Tuch, das Arnt im Februar um die Finger trug. |
-| `resin` | Mondharz | Odo löst es mit warmem Öl vom Glas der Laternen. |
-| `mana` | Manatrank | Beim Verkorken wartet Enna, bis der letzte Wirbel in der Flasche stillsteht. |
+| `tonic` | Kleiner Heiltrank | Enna hat am Topf zwei Kerben für die Flaschen vom Brunnen. |
+| `tonic_large` | Großer Heiltrank | Hält man die Flasche ins Licht, sieht man den Stern am Boden. |
+| `mana` | Kleiner Manatrank | Beim Verkorken wartet Enna, bis der letzte Wirbel in der Flasche stillsteht. |
+| `mana_large` | Großer Manatrank | Am Messingfuß ist eine Stelle blank. Dort ruht Ennas Daumen beim Ausgießen. |
 
 ### Einzelstücke und Zusätze
 

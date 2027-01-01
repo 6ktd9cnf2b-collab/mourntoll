@@ -8,7 +8,7 @@ neue Reise im Dorf den bisherigen Fortschritt ersetzt.
 
 | Zeitpunkt | Sicherer Stand |
 | --- | --- |
-| Neues Spiel | Dorfplatz mit Startausrüstung, Wuchtstoß, 30 Gold, zwei Heiltränken und 100 Mana |
+| Neues Spiel | Dorfplatz mit Startausrüstung, Wuchtstoß, 30 Gold, zwei kleinen Heiltränken und 100 Mana |
 | Im Dorf | Nach Klassenwechsel, Gespräch, Handel und Änderungen im Inventar oder an der Fähigkeit |
 | Kiste oder Fass zerstört | Außerhalb eines Kampfes sofort, im Kampf zusammen mit dem nächsten sicheren Stand |
 | Raum- oder Ebenenwechsel | Am sicheren Eintrittspunkt des jeweiligen Raums |
@@ -88,7 +88,7 @@ passende Spielfassung. **Ohne Speichern spielen** lässt die Dateien unberührt.
 
 ## Datenformat
 
-[Version 25](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
+[Version 26](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
 (`pilgrim`, `sentinel` oder `ranger`). Spielstände bis Version 4 führen
 den Pilger fort. Die Klassenfähigkeit und die maximale Lebenszahl müssen
 zur Klasse passen. `quest` bezeichnet den Auftrag (`find_bell`). `completed` hält den Sieg
@@ -97,6 +97,15 @@ Gespräch. `xp` bestimmt die freigeschalteten Fähigkeiten. `active` ist die
 Fähigkeit auf **Q**. `gold` enthält den Goldbestand. Jeder Gegenstand
 speichert Vorlage, Zusatz und Bonus sowie
 Ausrüstungsplatz oder Rasterposition. Kampfwerte werden daraus berechnet.
+
+Seit Version 26 gibt es je zwei Größen für [Heilung und Mana](beute.md#katalog-und-würfe).
+Beim Laden älterer Spielstände werden Rucksack, Bodenfunde und Schnellplätze
+gemeinsam umgestellt. Heiltränke und Moossalben werden zu kleinen Heiltränken.
+Wurzelelixier, Goldnektar, Wundbalsam und Mondharz ergeben je einen großen
+Heiltrank. Bisherige Manatränke entsprechen der kleinen Portion. Jede
+Flasche behält die Position der alten Portion und belegt ein Feld.
+Fallen mehrere Tasten zusammen, bleibt die bisherige Heiltranktaste oder
+die erste passende Taste erhalten. Die übrigen werden frei.
 
 Seit Version 24 enthält `quick_bar` zehn Einträge in der Reihenfolge
 **1, 2, 3, 4, 5, 6, 7, 8, 9, 0**. Jeder Eintrag ist leer oder nennt die
@@ -107,7 +116,7 @@ Doppelte Belegungen, unbekannte IDs und ungelernte Zauber sind ungültig.
 Der Vorrat ergibt sich aus dem Rucksack. Die aktuelle Auswahl wird beim
 Laden zurückgesetzt.
 
-Beim Laden älterer Spielstände bleiben die Zuordnungen von Waffen,
+Beim Laden von Spielständen vor Version 24 bleiben die Zuordnungen von Waffen,
 Rüstungen und Zaubern erhalten. Grundwaffe und Tränke behalten die
 bisherigen Plätze. Das Tor kommt auf **4** oder einen anderen freien
 Platz. Bei voller Leiste ist es unter **K → Kampfzauber** verfügbar.
@@ -235,8 +244,8 @@ haben. In den beiden tieferen Ebenen von Generator 9 kommen die
 Bogenhalle (`arch`), die Lichtkammer (`secret`) und je nach Seed
 die Galerie (`gallery`) und Kehre (`bend`) hinzu. Jede neu besuchte
 Kammer muss an einen zuvor besuchten Raum anschließen. Erst der Besuch
-der Lichtkammer öffnet die Wand für diesen Abstieg. Bereits abgeholter
-Goldnektar erscheint nach dem Laden kein zweites Mal.
+der Lichtkammer öffnet die Wand für diesen Abstieg. Ein bereits abgeholter
+großer Heiltrank erscheint nach dem Laden kein zweites Mal.
 
 Bei einem Türwechsel hält `level.via` den vorherigen Raum fest, damit
 ein zweiter Versuch am Tor auf derselben Seite beginnt. Er muss besucht

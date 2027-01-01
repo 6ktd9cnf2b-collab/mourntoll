@@ -55,13 +55,16 @@ verändert weder die Geschichte noch den Seed des nächsten Gewölbes.
 
 ## Inventar und Schnellauswahl
 
-Im Gewölbe und auf Nebenpfaden sammelst du Heiltränke und neue Zauberbücher
+Im Gewölbe und auf Nebenpfaden sammelst du Heil- und Manatränke sowie neue Zauberbücher
 beim Laufen ein. Unter **Esc** kannst du das abschalten und die
 Aufnahme von Ausrüstung getrennt aktivieren. Ein Klick auf eine Waffe oder
 Rüstung öffnet nach dem Aufheben weiterhin den Vergleich.
 
-Drücke **I**. Ein Klick zeigt die Werte. In der Mitte siehst du deine Figur
-mit der ausgewählten Rüstung oder die Waffe als vergrößertes 3D-Modell.
+Drücke **I** und wähle einen Gegenstand. Ein Klick auf das Bild im Spitzbogen
+öffnet die Großansicht. Mit **Esc** kehrst du zum Vergleich zurück.
+Unter dem Bild wechselst du zur **Anprobe** oder zum **3D-Modell**.
+Die [Tafel „Eisen und Rost“](docs/galerien/Fundstuecke/Inventar.jpg)
+zeigt alle 56 Motive.
 Erst ein **Doppelklick** oder **Anlegen** wechselt die Ausrüstung.
 Die [Schnellauswahl](docs/beute.md#schnellauswahl) hat zehn frei belegbare Plätze.
 Wähle im Inventar einen Trank oder eine Waffe und drücke die gewünschte
@@ -74,8 +77,9 @@ zwei Ebenen weitere [Waffen aus Sagen und Epen](docs/waffen.md).
 Halte beim Angriff die linke Maustaste gedrückt, um den Rückhieb und
 den Abschluss der Schlagfolge zu sehen.
 
-Zu Beginn liegen die Grundwaffe auf **1**, das Tor auf **4**, Heiltränke
-auf **5** und Manatränke auf **6**. Du kannst alle zehn Plätze ändern.
+Zu Beginn liegen die Grundwaffe auf **1**, das Tor auf **4**, kleine Heiltränke
+auf **5** und kleine Manatränke auf **6**. Die großen Flaschen kannst du
+getrennt zuweisen. Du kannst alle zehn Plätze ändern.
 Der helle Doppelrahmen mit Spitzen zeigt deine aktuelle Auswahl.
 
 | Eingabe | Aktion |
@@ -88,12 +92,13 @@ Der helle Doppelrahmen mit Spitzen zeigt deine aktuelle Auswahl.
 | **E** | In der Grabkammer den Keil lösen oder den nächsten Spiegel drehen, in der Glutgießerei beim Vampirangriff den Zughebel ziehen, im Schöpfwerk das Wehr stellen oder die Radsperre lösen. |
 | **Q**, **W** | Erste oder zweite Fähigkeit einsetzen. Mit **K** wechselst du die Belegung. |
 
-Du startest mit **30 Gold**, **zwei Heiltränken** und **100 Mana**.
+Du startest mit **30 Gold**, **zwei kleinen Heiltränken** und **100 Mana**.
 Raban verkauft Ausrüstung. Nach der ersten regulären Heimkehr passt er unter
 [Griffe](docs/beute.md#waffengriffe-bei-raban) gewöhnliche Einhandwaffen im
 Rucksack kostenlos an. Ein langer Griff bringt mehr Reichweite, ein kurzer
-eine schnellere Schlagfolge. Bei Enna kosten Heiltränke 8 Gold und Manatränke
-10 Gold. Die Fähigkeiten auf **Q** und **W** kosten Kraft.
+eine schnellere Schlagfolge. Bei Enna kosten kleine und große Heiltränke
+8 und 22 Gold, kleine und große Manatränke 10 und 18 Gold.
+Die Fähigkeiten auf **Q** und **W** kosten Kraft.
 
 ## Magie und Zauberbücher
 
@@ -388,7 +393,7 @@ Seite. Die drei bearbeitbaren Szenen wurden mit Blender 5.3.1 geprüft.
 
 | Galerie | Inhalt | Blender-Szene |
 | --- | --- | --- |
-| [Fundstücke](docs/galerien/Fundstuecke/Vergleich.html) | Sechs Inventargegenstände im Vergleich mit zwei Entwürfen für abgenutzte Ausrüstung | – |
+| [Fundstücke](docs/galerien/Fundstuecke/Vergleich.html) | Zwei Entwürfe im Vergleich und [alle 56 Motive in „Eisen und Rost“](docs/galerien/Fundstuecke/Inventar.jpg) | – |
 | [Eisen und Gold](docs/galerien/Eisen-und-Gold/Vergleich.html) | Dorfplatz und Vorkrypta im Spiel, im KI-Entwurf und in der früheren Fassung | – |
 | [Waffenkammer](docs/galerien/Waffenkammer/index.html) | Sechs Bildtafeln und die 36 Waffen in Bewegung | [Waffenkammer.blend](docs/galerien/Waffenkammer/Waffenkammer.blend) |
 | [Dorflichter](docs/galerien/Dorflichter/Vergleich.html) | Dorfplatz, Fähren und Werkstätten | [Dorflichter.blend](docs/galerien/Dorflichter/Dorflichter.blend) |

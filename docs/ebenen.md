@@ -31,10 +31,13 @@ In älteren Abstiegen begleitet sie weiterhin der Vampir.
 Die [Wachen](gegner.md) reagieren auf Annäherung und Angriffe. Im
 Salzstollen kannst du den Gratspieß einzeln anlocken. Auf alten Karten
 ohne große Hallen folgen die beiden Wachen weiter nacheinander.
-Nach einem Sieg über eine Gruppe hast du wieder
-volles Leben und volle Kraft für die nächste. Eine Waffe am Eingang und
-eine Rüstung in der freiwilligen Grabkammer sind garantiert. Besiegte
-Wachen und aufgehobene Funde bleiben bei der Rückkehr verschwunden.
+Zwischen den regulären Wachgruppen erholst du dich für die nächste
+Welle. Eine Waffe am Eingang und eine Rüstung in der freiwilligen
+Grabkammer sind garantiert. Bei der Rückkehr bleiben besiegte Wachen
+und aufgehobene Funde verschwunden.
+In den [größeren Hallen](raumteile.md#maßstab-und-aufbau) können dir
+auch auf dem Rückweg [Streiftrupps](gegner.md#wiederkehrende-streiftrupps)
+begegnen. Freie Ausgänge bleiben dabei benutzbar.
 
 ## Zwei Wege zum Tor
 
@@ -95,9 +98,10 @@ mit und ohne Hinweis steht noch aus.
 
 ## Monsteransturm
 
-Am Dorfbrunnen öffnet **A** die Auswahl. Die Arena hat zwei Brunnen und
-Säulen als Deckung. Die erste Welle besteht aus sechs Skeletten. Dann
-kommen Speere und Bögen hinzu, ab Welle sechs auch Grubengnome und Hetzer.
+Am Dorfbrunnen öffnet **A** die Auswahl. In der 52 × 45 Meter großen
+Arena bieten zwei Brunnen und Säulen Deckung. Die erste Welle besteht
+aus sechs Skeletten. Dann kommen Speere und Bögen hinzu, ab Welle sechs
+auch Grubengnome und Hetzer.
 Die Zahl der Angreifer steigt pro Welle um zwei bis auf 60. Höchstens 18
 greifen gleichzeitig an. Die Anzeige oben zählt die Reserven mit.
 
@@ -310,10 +314,26 @@ die [Verbindungen](../game/passages.gd) neben der bisherigen Hauptachse.
 Scheitern alle 16 Versuche, führt der Ersatzweg von der Grabkammer
 direkt in die Bogenhalle. Die Ausrüstung liegt bei gleichem Seed
 unabhängig von der Reihenfolge der Besuche an denselben Fundorten.
+Generator 11 vergrößert alle Räume. Der Seed des Raums, dein Standort
+und dein Laufweg bestimmen, wo [Streiftrupps](../game/patrol.gd) erscheinen.
 Begonnene Abstiege behalten ihren Grundriss. Der [Spielstand](spielstand.md) enthält
 pro Ebene die bereits besuchten Räume und die noch liegenden Gegenstände.
 
 ## Lokale Prüfung mit Godot 4.8
+
+Die [Flächentests](../tests/test_large_rooms.gd) vergleichen neue und alte
+Grundrisse, prüfen die versetzten Schwellen und laden Spielstände mit
+einem Tor nahe am Rand. Die [Streiftrupptests](../tests/test_patrols.gd)
+decken wiederholte Angriffe, blockierte Zugänge, den Rückzug, die Pause
+und den Übergang in einen Eckhinterhalt ab.
+
+Eine zusätzliche lokale Stichprobe für Generator 11 umfasste die Seeds
+0 bis 999, 1873, 2828, 999898099 und 999999999. Sie berücksichtigte die
+drei Ebenen, die Nebenpfade und beide Ufer des Schöpfwerks. In 39.826
+erzeugten Räumen waren alle 522.085 geprüften Wege begehbar. An jedem
+der 325.370 untersuchten Standorte fand das Spiel in vier Versuchen
+jeweils mindestens einen freien Zugang. Der Streiftrupptest prüft die
+Engstellen am Westufer bei Seed 38 und im Nachtwald bei Seed 263.
 
 Die [Grundrisstests](../tests/test_dungeon.gd) vergleichen auf den
 Ebenen zwei und drei je 128 Seeds mit einer zweiten Erzeugung. Sie

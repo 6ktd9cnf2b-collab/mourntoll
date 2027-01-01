@@ -5,16 +5,24 @@
 Eine Godot-Einheit entspricht einem Meter. Im [Grundriss](../game/room.gd)
 sind die beiden Koordinaten X und Z der Szene. Y gibt die Höhe an. Der
 Ursprung liegt in der Mitte der jeweiligen Halle. Ab Generator 3 hängen
-die Abmessungen von der Aufgabe des Raums ab.
+die Abmessungen von der Aufgabe des Raums ab. Generator 11 verdreifacht
+die rechteckige Grundfläche jedes Raums gegenüber dem vorigen Grundriss.
+Pfeiler, Brunnen und Wasserflächen liegen innerhalb dieser Maße.
 
-| Raum | Breite × Tiefe | Fläche |
-| --- | ---: | ---: |
-| Eingang | 32 × 28 m | 896 m² |
-| Wegscheide ab Generator 5 | 28 × 24 m | 672 m² |
-| Wegscheide in Generator 3 und 4 | 40 × 32 m | 1.280 m² |
-| Glockenschacht und Glockentor | 36 × 28 m | 1.008 m² |
-| Grabkammer, Bogenhalle, Galerie, Kehre und Lichtkammer | 24 × 20 m | 480 m² |
-| Glockenkammer | 36 × 32 m | 1.152 m² |
+| Raum | Bisher | Neue Breite × Tiefe | Neue Fläche |
+| --- | ---: | ---: | ---: |
+| Eingang | 32 × 28 m | 56 × 48 m | 2.688 m² |
+| Wegscheide | 28 × 24 m | 48 × 42 m | 2.016 m² |
+| Glockenschacht und Glockentor | 36 × 28 m | 56 × 54 m | 3.024 m² |
+| Grabkammer, Bogenhalle, Galerie, Kehre und Lichtkammer | 24 × 20 m | 40 × 36 m | 1.440 m² |
+| Glockenkammer | 36 × 32 m | 64 × 54 m | 3.456 m² |
+| Arena | 30 × 26 m | 52 × 45 m | 2.340 m² |
+
+Auf den [Nebenpfaden](ebenen.md#nebenpfade) wächst eine Seite um die
+Hälfte, die andere auf das Doppelte. Neue Ufer, Lücken und Pfeiler
+säumen die Wege. Im [Schöpfwerk](ebenen.md#das-schöpfwerk) haben
+Einstieg, Wehr, Maschinenraum und Rücksteg jeweils einen eigenen
+[Grundriss](../game/mill.gd). Das Dorf behält seine Größe.
 
 Die [Raumdarstellung](../art/crypt.gd) übernimmt Lage und Größe von
 Säulen, Felsen, Öfen, Trennwänden und Durchgängen aus demselben Grundriss
@@ -24,12 +32,21 @@ verbundenen Außenwand bleiben zwei Meter offen. Der Klickpunkt liegt
 60 Zentimeter vor der Schwelle. Die Steine dahinter zeigen die Richtung
 zum Nachbarraum. Der Übergang erfolgt am Klickpunkt.
 
-Auf der kürzeren Wegscheide bleiben alle drei Türen und beide Brunnen
-erhalten. Der [Hallentest](../tests/test_halls.gd) durchquert die Halle
-vom Eingang zum Ausgang auf allen drei Ebenen mit den Seeds 1873 bis 1904.
-Bei 60 Physikschritten je Sekunde sank die mittlere Laufzeit (Median)
-von 4,63 auf 3,37 Sekunden, die längste von 7,27 auf 4,98 Sekunden
-im Vergleich zu Generator 3. Das Lauftempo ist unverändert.
+Auf der Wegscheide bleiben alle drei Türen und beide Brunnen erhalten.
+Der [Hallentest](../tests/test_halls.gd) durchquert sie auf allen drei
+Ebenen mit den Seeds 1873 bis 1904. Bei unverändertem Lauftempo und
+60 Physikschritten pro Sekunde ergeben sich für die 96 Wege vom Eingang
+zum Ausgang folgende Zeiten.
+
+| Generator | Wegscheide | Median | Längster Weg |
+| --- | ---: | ---: | ---: |
+| 3 | 40 × 32 m | 4,63 s | 7,27 s |
+| 10 | 28 × 24 m | 3,37 s | 4,98 s |
+| 11 | 48 × 42 m | 5,83 s | 8,80 s |
+
+Mit dem Mausrad lässt sich die ganze Halle überblicken. Die äußersten
+Ecken bleiben zwischen Gegneranzeige und Aktionsleiste sichtbar. Die
+Kampfansicht behält ihren Maßstab.
 
 An den kamerafernen Mauern stehen die hohen Bauten. Vorne lassen niedrige
 Sockel den Blick auf die Wege frei. Verdeckt ein Hindernis eine Figur,
@@ -54,6 +71,8 @@ einmal vergeben. Zerstörte Behälter bleiben beim erneuten Betreten fort.
 Von den Grabsteinen brechen Steinlagen ab. Aus den Knochenhaufen fliegen
 Schädel und Knochen. Die Teile bleiben bis zum Verlassen des Raums liegen.
 Ein Beutel hat an seinem Ablageort Vorrang. Die Wege bleiben frei.
+In Räumen mit [Streiftrupps](gegner.md#wiederkehrende-streiftrupps)
+bleiben die Überreste der letzten 32 zerfallenen Skelette liegen.
 
 Gewöhnliche Treffer wirken nur auf Gegenstände mit freier Sicht zum
 Trefferort. Die Welle des [Glockenzorns](faehigkeiten.md#glockenzorn)
@@ -169,6 +188,17 @@ wurden im isolierten Aufbau mit 60 Simulationsschritten pro Sekunde
 abgelaufen. Anhand der Bilder wurden die vordere Ecke geschlossen und
 die Bögen neben den Durchgängen abgestützt. Der zweite Durchlauf zeigte
 die Figur an allen vier Türseiten und auf beiden Treppen.
+
+### Dreifache Grundfläche mit Generator 11
+
+Im Metal-Fenster bei 1280 × 800 wurden die Übersicht, die Warnkreise
+bei laufendem Pilger, der Weg zum Schacht und die beiden Ufer in der
+Wehrvorschau geprüft. Im [Vollbildtest](../tests/measure_macos.py)
+erreichte der lokale macOS-Export auf einem M2 Pro bei 3456 × 2168
+Pixeln mit Seed 1873 sowohl in der Eingangshalle als auch im Kampf
+60,0 FPS. Die GPU-Zeit pro Bild lag in diesen beiden viersekündigen
+Abschnitten bei 10,22 und 11,46 ms. Raumwechsel und Ladezeiten sind
+in diesen Werten nicht enthalten.
 
 ### Erster Vergleich der Architektur in #27
 

@@ -34,6 +34,32 @@ an, um ihn anzugreifen. Erst nach beiden Siegen erholst du dich vor dem
 Magier. Ab dem ersten Alarm bleibt das Tor bis zum Ende des Raumkampfs
 gesperrt. Mit **R** nach einer Niederlage stehen beide wieder am Eingang.
 
+## Wiederkehrende Streiftrupps
+
+Ab Generator 11 kann nach einem Sieg wieder Bewegung in die Halle kommen.
+An der Wegscheide, in der Bogenhalle, der Galerie und der Kehre erscheint
+die erste Warnung nach drei Sekunden. In den übrigen freien Räumen und
+nach jedem Kampf hast du zehn Sekunden Zeit, etwa um Beute einzusammeln.
+
+**Streiftrupp naht** und ein oder zwei Kreise mit Ausrufezeichen kündigen
+die Gegner 1,1 Sekunden vorher an. Unterwegs suchen sie zuerst Platz
+seitlich vor dir. Bleibt ein Kreis frei, steigt dort ein Gegner aus dem
+Boden. Er braucht mindestens drei Meter Abstand zu dir und eine freie
+Laufbahn. Versperrst du die Stelle, braucht der nächste Versuch eine
+eigene Warnung. Auf den Nebenpfaden und im Schöpfwerk bleiben die
+Gegner auf trockenem Boden.
+
+Du kannst kämpfen oder durch eine offene Tür weiterlaufen. Die Verfolger
+bleiben im Raum. Der nächste Trupp wartet, bis der Kampf vorbei ist.
+Streiftrupps bringen keine weitere Raumprämie, Erfahrung oder Heilung.
+Betrittst du eine unerforschte Ecke, gelten die Regeln für den
+[Hinterhalt](#hinterhalte-in-den-ecken).
+
+Solange die Raumwache lebt, bleiben die Streiftrupps fern. Das gilt
+auch zwischen den Wellen, am ungelösten Rätsel der Vorkrypta und in
+der Glockenkammer. Das Dorf bleibt sicher. Die Arena hat ihren eigenen
+[Monsteransturm](ebenen.md#monsteransturm).
+
 ## Hinterhalte in den Ecken
 
 Wenn du zum ersten Mal eine begehbare Ecke betrittst, brechen dort bis zu

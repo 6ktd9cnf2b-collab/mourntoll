@@ -16,6 +16,7 @@ neue Reise im Dorf den bisherigen Fortschritt ersetzt.
 | Während eines laufenden Kampfes | Stand vor dem Kampf, einschließlich der damals vorhandenen Heilmittel |
 | Sieg über die Raumwache | Besiegte Wache, Erfahrung, Gold und gegebenenfalls ein Fund am Boden |
 | Sieg über Gegner aus einer Ecke | Die Ecke löst in diesem Abstieg keinen weiteren Angriff aus. |
+| Sieg über einen Streiftrupp | Lebenspunkte und Vorräte nach dem Kampf. Die reguläre Raumprämie bleibt einmalig. |
 | Sieg in der Glockenkammer | Abgeschlossener Auftrag und einmalige Goldprämie |
 | Aufträge nach dem Sieg | Nach der Wahl, der Bergung oder der letzten Welle. Erst die reguläre Heimkehr zahlt den Lohn aus. |
 | Spur der Vermissten | Nach dem Lesen jeder Platte, auch bei erneutem Besuch |
@@ -35,6 +36,10 @@ Auf dem Rückweg durch die drei Ebenen bleiben besiegte Wachen fort.
 Noch unerforschte Ecken können beim ersten Betreten Gegner hervorlocken.
 Nach dem Sieg merkt sich das Spiel die erkundeten Ecken auch bei einem
 Raumwechsel, einem Torbesuch oder nach dem Laden.
+Die [Streiftrupps](gegner.md#wiederkehrende-streiftrupps) ändern die
+gespeicherten Ecken nicht. Beim Laden beginnt ihre Wartezeit von vorn. Verlässt du
+den Raum während der Verfolgung, gilt der Eintritt in den nächsten
+Raum als neuer sicherer Stand.
 Liegen gelassene Funde kannst du später abholen, auch nach dem Laden.
 Ein Besuch durchs Tor unterbricht den Abstieg. Mit **P** gelangst du an
 dieselbe Stelle zurück. Erst die reguläre Heimkehr beendet den Abstieg.
@@ -55,6 +60,9 @@ Niederlage setzen **R** und die Rückkehr mit **D** Ausrüstung und
 verbrauchte Gegenstände auf den Stand vor dieser Welle zurück.
 Die im Dorf gesicherten Aufgaben, die Glocke und der nächste Seed bleiben
 erhalten. Solange ein Zaubertor offen ist, hat die Rückkehr Vorrang.
+Die Arena speichert keine eigene Generatorversion. Auch ältere Wellen
+starten in der vergrößerten Arena. Die bisherige Innenfläche mit ihren
+Deckungen und Fundorten bleibt erhalten.
 
 ## Dateien und Fehler
 
@@ -222,14 +230,14 @@ Raumkennungen bleiben erhalten.
 Auf den [Nebenpfaden](ebenen.md#nebenpfade) enthält `level.expedition`
 ab Version 6 den Wert `fen` oder `frost`. Ab Version 8 ist auch `grove`
 möglich, wenn `freed` bereits `fen` und `frost` enthält. Jeder Nebenpfad
-hat genau eine Ebene mit
-Generator 3 und Tiefe 0. Die Glockenkammer ist ausgeschlossen. Ist der
+hat genau eine Ebene auf Tiefe 0 mit Generator 3 oder 11.
+Die Glockenkammer ist ausgeschlossen. Ist der
 Schrein besucht und seine Wache besiegt, gilt der Schutz bis zur Rückkehr.
 Ein geladener Kampf beginnt vor der ersten Fallenwarnung. Version 5
 übernimmt die gespeicherte Klasse im Dorf oder in der Hauptgeschichte.
 
 Für den [Ausflug ins Schöpfwerk](ebenen.md#das-schöpfwerk) gilt ab Version 15
-`level.expedition = "mill"` mit Generator 4 und einer Ebene auf Tiefe 0.
+`level.expedition = "mill"` mit Generator 4 oder 11 und einer Ebene auf Tiefe 0.
 Der Moorhirsch muss bereits im Dorf sein. `level.mill.bank` bleibt bis zur
 Bestätigung leer und hält danach `west` oder `east` fest. Vor Betreten des
 Maschinenraums muss die Wahl gefallen sein. `level.mill.released` wird erst
@@ -259,10 +267,12 @@ Ab **v7** bestimmt der Startseed die
 [zweite Gruppe am Glockentor](gegner.md#die-zweite-gruppe-am-glockentor).
 Bis **v6** bleibt der Vampir am Tor. Ab **v8** gelten die zusätzlichen
 Waffenwirkungen. **v9** ergänzt die drei Wegenetze und die wachsende Karte.
-Neue Hauptabstiege verwenden **v10** mit vier Spuren und einer
-[Glockenkammer mit Gussformen](ebenen.md#die-glockenkammer). Bei älteren Abstiegen
-bleiben der Grundriss und die Beutewürfe bis zur Heimkehr erhalten.
-Die Nebenpfade bleiben bei **v3**.
+**v10** ergänzt vier Spuren und eine
+[Glockenkammer mit Gussformen](ebenen.md#die-glockenkammer).
+Neue Abstiege, Nebenpfade und Ausflüge ins Schöpfwerk verwenden **v11**
+mit [dreifacher Grundfläche](raumteile.md#maßstab-und-aufbau) und
+wiederkehrenden Streiftrupps. Bei begonnenen Reisen bleiben Grundriss,
+Begegnungen und Beutewürfe bis zur regulären Heimkehr erhalten.
 
 Spielstände der Versionen 1 und 2 setzen den bisherigen Abstieg auf Ebene
 eins fort. Besuchte Räume und Funde bleiben erhalten. Die beiden tieferen

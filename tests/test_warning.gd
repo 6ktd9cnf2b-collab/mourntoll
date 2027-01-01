@@ -63,9 +63,8 @@ func _inscription_scene(check: Callable) -> void:
 	await tree.process_frame
 	var hud := scene.get_node("HUD")
 	var plate: Vector2 = hud._screen(run.inscription_point(), 0.34)
-	check.call(hud.target_at(plate) == "candle" and hud._targets.has("candle")
-		and hud.target_at(hud._targets.candle.get_center()) == "candle",
-		"Die Platte und ihr Wegweiser bleiben neben einem seltenen Fund anklickbar")
+	check.call(hud.target_at(plate) == "candle" and not hud._targets.has("candle"),
+		"Die Platte bleibt neben einem seltenen Fund direkt anklickbar")
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
@@ -105,12 +104,9 @@ func _toll_scene(check: Callable) -> void:
 		await tree.process_frame
 		await tree.process_frame
 		var hud := scene.get_node("HUD")
-		# Zwischen Zeichnen und Prüfung kann die Kamera weiter interpolieren.
-		# Vergleiche deshalb die Rechtecke aus demselben gezeichneten Bild.
-		var span: float = 2 * toll.RADIUS * hud.size.y / scene.camera.size
-		var areas: Array = hud._ground_space.filter(func(r: Rect2): return r.size.x >= span)
-		check.call(areas.size() == 1 and hud._targets.has(item) and not areas[0].intersects(hud._targets[item]),
-			"Das Etikett eines abgelegten Gegenstands verdeckt die Nachhallwelle nicht")
+		var body: Vector2 = hud._screen(run.ground()[item], 0.25)
+		check.call(not hud._targets.has(item) and hud.target_at(body) == item and scene.volley.visible,
+			"Der Trank bleibt ohne Schild während der Nachhallwelle anklickbar")
 		var remaining := toll.remaining
 		scene._open_pause()
 		scene._physics_process(3.0)
@@ -262,18 +258,19 @@ func _lever_scene(check: Callable) -> void:
 	await tree.process_frame
 	var hud := scene.get_node("HUD")
 	var channel := run.channel
-	check.call(channel != null and hud._targets.has(channel), "Stumm ist der Zughebel beschriftet und anklickbar")
-	if channel and hud._targets.has(channel):
+	var grip: Vector2 = hud._screen(Descent.Channel.LEVER, 1.0)
+	check.call(channel != null and hud.target_at(grip) == channel, "Der Zughebel ist am Griff anklickbar")
+	if channel:
 		var event := InputEventMouseButton.new()
 		event.button_index = MOUSE_BUTTON_LEFT
 		event.pressed = true
-		event.position = hud._targets[channel].get_center()
+		event.position = grip
 		run.skills.learn("wall")
 		scene._quick(9)
 		event.button_index = MOUSE_BUTTON_RIGHT
 		scene._unhandled_input(event)
 		check.call(scene._aiming and run.game.route.is_empty() and run.magic.active.is_empty()
-			and channel.ready, "Rechtsklick auf die Hebelbeschriftung löst weder Wand noch Hebel aus")
+			and channel.ready, "Rechtsklick auf den Hebelgriff löst weder Wand noch Hebel aus")
 		event.button_index = MOUSE_BUTTON_LEFT
 		var key := InputEventKey.new()
 		key.keycode = KEY_E
@@ -308,13 +305,8 @@ func _lever_scene(check: Callable) -> void:
 		await tree.process_frame
 		await tree.process_frame
 		var mark: Vector2 = hud._screen(vampire.pos, 2.3) + Vector2.UP * 24
-		check.call(not hud._targets[book].grow(13).has_point(mark),
-			"Der Buchname lässt das Ausrufezeichen des Vampirs frei")
-		hud._targets["occupied"] = Rect2(Vector2.ZERO, hud.size)
-		var crowded: Rect2 = hud._label_rect(mark + Vector2.DOWN * 77, 220)
-		hud._targets.erase("occupied")
-		check.call(not crowded.grow(13).has_point(mark),
-			"Auch bei vollständig belegter Spalte hat das Warnzeichen Vorrang vor den Fundnamen")
+		check.call(hud._alerts.any(func(rect: Rect2): return rect.has_point(mark)) and not hud._targets.has(book),
+			"Das Ausrufezeichen des Vampirs bleibt neben dem Buch sichtbar")
 		check.call(scene.threat.visible and scene.sluice.surface.get_shader_parameter("charge") > 0
 			and scene.sluice.surface.render_priority < scene.threat._material.render_priority,
 			"Blutkreis und Schraffur warnen gleichzeitig, der Kreis bleibt im Vordergrund")

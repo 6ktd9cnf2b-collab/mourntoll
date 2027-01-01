@@ -142,7 +142,7 @@ func _idle(tree: SceneTree, check: Callable) -> void:
 	await tree.process_frame
 	await tree.process_frame
 	check.call(label != hud._targets[Village.SEXTON],
-		"Im Dorf folgt Ivos Name auch im Stand der letzten Kamerabewegung")
+		"Im Dorf folgt Ivos Klickfläche auch im Stand der letzten Kamerabewegung")
 	scene.sound.stop()
 	scene.free()
 
@@ -166,7 +166,6 @@ func _trace(tree: SceneTree, check: Callable) -> void:
 	var hud := scene.get_node("HUD")
 	await tree.process_frame
 	await tree.process_frame
-	check.call(hud._targets.has(Tomb.NEAR) and hud._targets.has(Tomb.FAR), "Beide Spiegel sind direkt auswählbar")
 	for mirror in scene.trace._mirrors:
 		check.call(mirror is MeshInstance3D and mirror.has_node("Silver")
 			and is_equal_approx(mirror.position.y, scene.trace.HEIGHT),
@@ -175,8 +174,8 @@ func _trace(tree: SceneTree, check: Callable) -> void:
 		var glass: Vector2 = hud._screen(point, scene.trace.HEIGHT)
 		check.call(not hud._targets.values().any(func(rect): return rect.grow(20).has_point(glass))
 			and hud.target_at(glass) == point, "Das Glas bleibt sichtbar und direkt anklickbar")
-	if hud._targets.has(Tomb.NEAR):
-		_click(tree.root, hud._targets[Tomb.NEAR].get_center())
+	if hud.target_at(hud._screen(Tomb.NEAR, scene.trace.HEIGHT)) == Tomb.NEAR:
+		_click(tree.root, hud._screen(Tomb.NEAR, scene.trace.HEIGHT))
 		_walk(scene)
 		scene._resume = scene.store.read()
 		check.call(scene._resume and scene._resume.run.plan.story.progress == 1,
@@ -191,7 +190,7 @@ func _trace(tree: SceneTree, check: Callable) -> void:
 			_click(tree.root, hud.size * 0.5, MOUSE_BUTTON_RIGHT)
 			await tree.process_frame
 			await tree.process_frame
-			_click(tree.root, hud._targets[Tomb.FAR].get_center())
+			_click(tree.root, hud._screen(Tomb.FAR, scene.trace.HEIGHT))
 			_walk(scene)
 			check.call(scene.descent.plan.story.solved() and scene.store.read().run.plan.story.solved()
 				and scene.has_node("Crypt/Trace/Inscription") and scene.get_node("Crypt/Trace/Inscription").visible,
@@ -215,7 +214,7 @@ func _rill(tree: SceneTree, scene: Duel, check: Callable) -> void:
 	var hud := scene.get_node("HUD")
 	await tree.process_frame
 	await tree.process_frame
-	check.call(hud._targets.has(Tomb.WEDGE) and hud.target_at(hud._screen(Tomb.WEDGE, 0.8)) == Tomb.WEDGE
+	check.call(hud.target_at(hud._screen(Tomb.WEDGE, 0.8)) == Tomb.WEDGE
 		and not scene.trace.pool.visible, "Keil und Griff lassen sich vor der trockenen Rinne wählen")
 	_key(tree.root, KEY_E)
 	_walk(scene)

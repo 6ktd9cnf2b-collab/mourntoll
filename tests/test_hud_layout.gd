@@ -12,11 +12,6 @@ class Probe extends "res://art/hud.gd":
 	var diamonds: Dictionary[Vector2, Color] = {}
 	var links: Dictionary[Vector2, bool] = {}
 	var edges: Array[Vector4] = []
-	var captions := 0
-
-	func _label(key: Variant, point: Vector2, caption: String, color: Color) -> void:
-		captions += 1
-		super._label(key, point, caption, color)
 
 	func _diamond(p: Vector2, radius: float, color: Color) -> void:
 		if p.x > size.x - 267 and p.y < 103:
@@ -43,8 +38,7 @@ func run(check: Callable) -> void:
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	tree.root.add_child(viewport)
 	var camera := Camera3D.new()
-	# Die Probe springt zwischen festen Ansichten. Etiketten und Modellpunkte
-	# müssen sich dabei auf dieselbe Kameraposition beziehen.
+	# Für jeden Bildausschnitt die aktuelle Projektion zum Anklicken verwenden.
 	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	viewport.add_child(camera)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -58,7 +52,7 @@ func run(check: Callable) -> void:
 	hud.reset(town, Duel.Encounter.new(), camera)
 	await tree.process_frame
 	await tree.process_frame
-	check.call(hud._targets.has(Duel.Village.STAIRS) and hud.captions == 0,
+	check.call(hud._targets.has(Duel.Village.STAIRS) and not hud.lines.has("Dorf"),
 		"Das Dorf bleibt ohne schwebende Schilder direkt anklickbar")
 	hud.lines.clear()
 	await _map_readability(hud, viewport, camera, check)
@@ -91,20 +85,21 @@ func run(check: Callable) -> void:
 		hud.queue_redraw()
 		await tree.process_frame
 		await tree.process_frame
-		check.call(hud.lines.has(message) and hud._targets.has(item), "Meldung und Beute sind sichtbar")
+		check.call(hud.lines.has(message) and item.title not in " ".join(hud.lines.keys())
+			and hud.target_at(hud._screen(trip.run.ground()[item], 0.25)) == item,
+			"Die Meldung bleibt sichtbar, der Fund ohne Namen anklickbar")
 		check.call(hud.lines.has("Mana") and hud.lines.has("100 / 100"),
 			"Mana und Maximalwert sind auch im Kampf sichtbar")
 		var cast: Button = hud.get_node("Cast")
 		check.call(cast.visible and cast.text == "Q" and cast.caption.contains(trip.skills.title())
 			and hud.lines.has(cast.caption), "Aktive Fähigkeit bleibt über der Tastenreihe lesbar")
 		var score := hud.lines[hud._score(trip.run.game.warden)]
-		check.call(score.end.y < cast.position.y and not score.intersects(hud._targets[item]),
-			"Die Lebenspunkte des Hetzers bleiben über der Leiste und neben der Beute")
-		_layout(hud, extent, message, check)
+		check.call(score.end.y < cast.position.y,
+			"Die Lebenspunkte des Hetzers bleiben über der Leiste")
+		_layout(hud, extent, check)
 		hud._notice_until = 0
 		hud.aim_hint = "Freien Boden wählen"
-		var label := hud._label_rect(Vector2(extent.x * 0.5, extent.y - 20), 220)
-		check.call(label.end.y <= extent.y - 164, "Fundname lässt den Zielhinweis der Flammenwand frei")
+		check.call(hud._playfield_bottom() <= extent.y - 164, "Zielhinweis der Flammenwand bleibt frei")
 		hud.aim_hint = ""
 	await _pair(hud, trip.run.game, viewport, camera, check)
 	await _distant_pair(hud, trip.run.game, viewport, camera, check)
@@ -140,7 +135,7 @@ func _notice_space(hud: Probe, viewport: SubViewport, camera: Camera3D, check: C
 		check.call(hud._wrath.visible and not notice.intersects(hud._wrath.get_rect()),
 			"Auch im breiten Fenster bleibt Glockenzorn neben langen Hinweisen frei")
 		check.call(hud._playfield_bottom() < notice.position.y,
-			"Fundnamen halten Abstand zum oberen Beschlag der Meldung")
+			"Gegneranzeigen halten Abstand zum oberen Beschlag der Meldung")
 	hud._notice_until = 0
 
 
@@ -172,12 +167,14 @@ func _map_readability(hud: Probe, viewport: SubViewport, camera: Camera3D, check
 			var open := 0 if trip.run.guarded() else (3 if current == Dungeon.HUB else 1)
 			check.call(hud.links.size() == count - 1 and hud.links.values().count(true) == open,
 				"Nur jetzt begehbare Verbindungen sind durchgezogen, Raum %d bei %s" % [current, extent])
-			var name := hud.lines[hud._destination(current)]
+			var text := " ".join(hud.lines.keys())
+			for name in ["Vorkrypta", "Eingang", "Wegscheide", "Grabkammer", "Glockenschacht",
+					"Salzstollen", "Rüstung", "Kerze", "Klicke auf den Fund"]:
+				check.call(name not in text, "Keine Orts- oder Fundbeschriftung „%s“ bei %s" % [name, extent])
 			var seed_line := hud.lines["Seed %d  ·  v%d" % [trip.seed_value, trip.run.plan.version]]
-			check.call(name.end.y <= seed_line.position.y and seed_line.end.y <= 146
-				and seed_line.end.x < extent.x and hud.diamonds.keys().all(func(p: Vector2):
-					return p.y - 18 > 0 and p.y + 18 < name.position.y),
-				"Rauten, Ortsname und Seed bleiben getrennt über den Wegweisern bei %s" % extent)
+			check.call(seed_line.end.y <= 146 and seed_line.end.x < extent.x
+				and hud.diamonds.keys().all(func(p: Vector2): return p.y - 18 > 0 and p.y + 18 < seed_line.position.y),
+				"Rauten und Seed bleiben getrennt bei %s" % extent)
 
 
 func _route_map(hud: Probe, viewport: SubViewport, camera: Camera3D, check: Callable) -> void:
@@ -206,11 +203,13 @@ func _route_map(hud: Probe, viewport: SubViewport, camera: Camera3D, check: Call
 			and points.size() == (6 if hidden else (7 if Dungeon.GALLERY not in visited else 8)),
 			"Die Karte zeigt nur bekannte Räume und Abzweige ohne Überlappungen")
 		if room == Dungeon.CACHE:
-			check.call(hud._targets.has(run.SEAM) == hidden and hud._targets.has(Dungeon.SECRET) != hidden,
-				"Erst beim Entdecken wird der Lichtspalt zum Durchgang")
+			var target := run.SEAM if hidden else Dungeon.SECRET
+			check.call(hud.target_at(hud._screen(run.threshold(target))) == target
+				and "Lichtspalt" not in " ".join(hud.lines.keys()),
+				"Erst beim Entdecken wird der unbeschriftete Lichtspalt zum Durchgang")
 		if room == Dungeon.ARCH:
-			check.call(hud.edges.size() == 9 and hud.lines.has("Glockentor  ·  Wachen"),
-				"Die Schleife schließt sich am bewachten Tor")
+			check.call(hud.edges.size() == 9 and "Glockentor" not in " ".join(hud.lines.keys()),
+				"Die Schleife schließt sich, ohne die Torwache zu verraten")
 
 
 func _mill_map(hud: Probe, camera: Camera3D, check: Callable) -> void:
@@ -232,16 +231,17 @@ func _mill_map(hud: Probe, camera: Camera3D, check: Callable) -> void:
 		hud.ring()
 		await hud.get_tree().process_frame
 		await hud.get_tree().process_frame
-		var title := hud.lines[hud._destination(run.current)]
+		var seed_line := hud.lines["Seed %d  ·  v%d" % [trip.seed_value, run.plan.version]]
 		check.call(hud.diamonds.size() == 4 and hud.diamonds.keys().all(func(p: Vector2):
-			return p.y > 18 and p.y + 18 < title.position.y), "Alle vier Orte bleiben innerhalb der Karte")
+			return p.y > 18 and p.y + 18 < seed_line.position.y), "Alle vier Orte bleiben innerhalb der Karte")
 		check.call(hud.links.size() == 4 and hud.links.values().count(true) == [1, 2, 4][phase],
 			"Die Karte öffnet erst das Wehr und dann beide Enden des Rückstegs")
 		if phase > 0:
 			var note := hud.lines["West trocken" + (" · Rad frei" if phase == 2 else "")]
-			var goal := hud._label_rect(Vector2(hud.size.x, 100), 200)
-			check.call(not note.intersects(goal), "Wegweiser verdecken den Wasserstand nicht")
-	var top := hud.lines["Über den Steg zum Einstieg."].position.y
+			check.call(not note.intersects(seed_line), "Die Karte lässt den Wasserstand frei")
+		check.call("Schöpfwerk" not in " ".join(hud.lines.keys()) and not hud.lines.has("Über den Steg zum Einstieg."),
+			"Kein Ortsname oder vorgegebener Weg im Schöpfwerk")
+	var top := hud.size.y - 189
 	for y: float in [top - 100, top - 42, top - 10]:
 		var angle := hud._wave_angle(y, 98.0)
 		check.call(y + sin(angle) * 98.0 + 1.25 < top, "Die Glockenwelle endet vor dem Hinweis")
@@ -298,14 +298,15 @@ func _patrol(hud: Probe, viewport: SubViewport, camera: Camera3D, check: Callabl
 		for point in run.patrol.arrivals:
 			var mark := hud._screen(point)
 			check.call(not hud._targets.values().any(func(rect: Rect2): return rect.has_point(mark)),
-				"Kein Wegweiser über der Markierung bei %s" % extent)
+				"Keine Klickfläche über der Markierung bei %s" % extent)
 	for i in 54:
 		run.advance(1.0 / 60)
 	hud.lines.clear()
 	hud.queue_redraw()
 	await viewport.get_tree().process_frame
 	await viewport.get_tree().process_frame
-	check.call(hud.lines.has("Die Ausgänge bleiben offen.") and hud._targets.has(Dungeon.EXIT)
+	check.call(hud.lines.has("Die Ausgänge bleiben offen.")
+		and hud.target_at(hud._screen(run.threshold(Dungeon.EXIT))) == Dungeon.EXIT
 		and not hud.lines.has("Streiftrupp naht"), "Nach der Warnung bleibt die Tür zum Schacht wählbar")
 	camera.position = saved
 
@@ -471,7 +472,7 @@ func _reward(hud: Probe, viewport: SubViewport, camera: Camera3D, check: Callabl
 	if hud.lines.has(goal):
 		var rect := hud.lines[goal]
 		check.call(rect.position.y > hud.lines["Stufe 1   ·   30 Gold"].end.y and rect.end.y < 146,
-			"Bonus zwischen Münzstand und Zielbeschriftungen")
+			"Bonus unter dem Münzstand")
 	run.game.hero_pos = run.game.warden_pos
 	run.game.warden.hp = 1
 	run.cast()
@@ -579,7 +580,7 @@ func _keyboard(hud: Probe, pause: Button, root: Viewport, check: Callable) -> vo
 	check.call(pause.focus_mode == Control.FOCUS_ALL, "Nach dem Schließen ist Pause wieder erreichbar")
 
 
-func _layout(hud: Probe, extent: Vector2, message: String, check: Callable) -> void:
+func _layout(hud: Probe, extent: Vector2, check: Callable) -> void:
 	var area := Rect2(Vector2.ZERO, extent)
 	var occupied: Array[Rect2] = []
 	for button in hud.get_children():
@@ -599,14 +600,6 @@ func _layout(hud: Probe, extent: Vector2, message: String, check: Callable) -> v
 			continue
 		check.call(area.encloses(line) and not occupied.any(func(r: Rect2): return r.grow(6).intersects(line)),
 			"Freier Platz für %s bei %s" % [caption, extent])
-	if hud.lines.has(message):
-		var notice := hud.lines[message].grow(5)
-		for rect in hud._targets.values():
-			check.call(area.encloses(rect) and not notice.intersects(rect), "Fundname neben der Meldung")
-		var foot := Vector2(extent.x * 0.5 - 340, extent.y - 20)
-		var label := hud._label_rect(foot, 280)
-		check.call(not notice.intersects(label),
-			"Auch vorne bleiben Fundnamen neben der Meldung lesbar")
 
 
 func _mold(hud: Probe, viewport: SubViewport, camera: Camera3D, check: Callable) -> void:
@@ -626,12 +619,14 @@ func _mold(hud: Probe, viewport: SubViewport, camera: Camera3D, check: Callable)
 		await hud.get_tree().process_frame
 		await hud.get_tree().process_frame
 		var point := hud._screen(run.mold, 0.6)
-		check.call(hud.target_at(point) == run.MOLD and hud._targets.has(run.MOLD),
-			"Die Gussform ist am Modell und am Schild erreichbar")
-		for key in [run.MOLD, run.SEAM] + run.ground().keys() + run.connections():
-			var box: Rect2 = hud._targets.get(key, Rect2())
-			check.call(box.has_area() and not box.grow(31).has_point(point)
-				and hud.target_at(box.get_center()) == key, "Die Ziele der Grabkammer bleiben getrennt bei %s" % extent)
+		check.call(hud.target_at(point) == run.MOLD and not hud.lines.has("Gussform bergen  [E]"),
+			"Die Gussform ist direkt am Modell erreichbar")
+		for target in [run.SEAM] + run.connections():
+			check.call(hud.target_at(hud._screen(run.threshold(target))) == target,
+				"Die Wege in der Grabkammer bleiben getrennt bei %s" % extent)
+		for item in run.ground():
+			check.call(hud.target_at(hud._screen(run.ground()[item], 0.25)) == item,
+				"Rüstung bleibt neben der Gussform einzeln erreichbar")
 	camera.look_at_from_position(Duel.VAULT_OFFSET + Vector3.UP * 0.5, Vector3.UP * 0.5)
 
 
@@ -656,15 +651,11 @@ func _near_door(hud: Probe, viewport: SubViewport, camera: Camera3D, check: Call
 		hud.queue_redraw()
 		await hud.get_tree().process_frame
 		await hud.get_tree().process_frame
-		check.call(hud.lines.keys().any(func(line: String): return line.contains("Selten") and line.contains(items[0].title)),
-			"Seltene Waffe ist am Boden ausgeschrieben")
-		var used: Array[Rect2] = []
-		for key in items + [door]:
-			var box: Rect2 = hud._targets[key]
-			check.call(hud.get_rect().encloses(box) and not used.any(func(other): return other.intersects(box))
-				and hud.target_at(box.get_center()) == key, "Drei Funde und Durchgang getrennt bei %s" % extent)
-			for item in items:
-				var body := hud._screen(run.ground()[item], 0.25)
-				check.call(not box.grow(19).has_point(body), "Kein Fund oder Türschild verdeckt das Modell")
-			used.append(box)
+		var text := " ".join(hud.lines.keys())
+		for item in items:
+			var body := hud._screen(run.ground()[item], 0.25)
+			check.call(item.title not in text and "Selten" not in text and "Schaden" not in text
+				and hud.target_at(body) == item, "Jeder der drei Funde bleibt unbeschriftet anklickbar bei %s" % extent)
+		var arch := hud._screen(point, 1.8)
+		check.call(hud.target_at(arch) == door, "Klick oberhalb der Beute trifft den Durchgang bei %s" % extent)
 	camera.look_at_from_position(Duel.VAULT_OFFSET + Vector3.UP * 0.5, Vector3.UP * 0.5)

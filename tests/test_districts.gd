@@ -42,8 +42,10 @@ func run(check: Callable) -> void:
 				var height := 0.0 if point == Village.STAIRS else 1.18
 				check.call(is_same(hud.target_at(hud._screen(body, height)), point),
 					"Direkter Klick auf das Modell %s bei %s" % [point, extent])
-				check.call(not hud._village_action(point).is_empty(),
-					"Das Modell ist am unteren Rand benannt")
+				if point in [Village.STAIRS, Village.FEN, Village.FROST, Village.WEST_LAMP]:
+					check.call(hud._village_action(point).is_empty(), "Das Ziel bleibt auch unter der Maus unbenannt")
+				else:
+					check.call(not hud._village_action(point).is_empty(), "Bewohner bleiben ansprechbar")
 			var occupied: Array[Rect2] = []
 			for point in targets:
 				var rect: Rect2 = targets[point]

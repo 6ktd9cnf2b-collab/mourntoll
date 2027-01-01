@@ -186,8 +186,11 @@ func run(check: Callable) -> void:
 	resumed._cast()
 	await tree.process_frame
 	await tree.process_frame
-	var down: Rect2 = resumed.get_node("HUD")._targets[resumed.descent.DOWN]
-	_click(tree.root, down.get_center())
+	resumed._overview = 1.0
+	resumed._resize()
+	resumed._update_view(0.0)
+	var hud := resumed.get_node("HUD") as Control
+	_click(tree.root, hud._screen(resumed.descent.threshold(resumed.descent.DOWN)))
 	for step in 600:
 		resumed._physics_process(1.0 / 60)
 		if resumed.in_village() or resumed.descent.current == Dungeon.ENTRY:
@@ -202,8 +205,8 @@ func run(check: Callable) -> void:
 		check.call(Pilgrim.visit(resumed.descent, destination), "Rückweg zum Dorf über %d" % destination)
 	await tree.process_frame
 	await tree.process_frame
-	var home: Rect2 = resumed.get_node("HUD")._targets[resumed.descent.HOME]
-	_click(tree.root, home.get_center())
+	resumed._update_view(0.0)
+	_click(tree.root, hud._screen(resumed.descent.threshold(resumed.descent.HOME)))
 	for step in 600:
 		resumed._physics_process(1.0 / 60)
 		if resumed.in_village():

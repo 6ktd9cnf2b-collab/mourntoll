@@ -173,10 +173,15 @@ func _camera(check: Callable) -> void:
 		var field := viewport.get_visible_rect()
 		check.call(field.grow(-150).has_point(scene.camera.unproject_position(scene.hero.position)),
 			"In der entfernten Hallenecke bleibt die Figur im Bild")
-		for index in scene.descent.connections():
-			var label: Rect2 = hud._targets[index]
-			check.call(field.encloses(label) and hud.target_at(label.get_center()) == index,
-				"Der Wegweiser zur entfernten Schwelle %d bleibt anklickbar" % index)
+		check.call(hud._targets.is_empty(), "Keine Ersatzschilder am Bildrand der Halle")
+	for tick in 8:
+		_scroll(scene, MOUSE_BUTTON_WHEEL_DOWN)
+	for index in scene.descent.connections():
+		var threshold: Vector2 = hud._screen(scene.descent.threshold(index))
+		check.call(viewport.get_visible_rect().has_point(threshold) and hud.target_at(threshold) == index,
+			"Die sichtbare Schwelle %d ist in der Übersicht direkt anklickbar" % index)
+	for tick in 8:
+		_scroll(scene, MOUSE_BUTTON_WHEEL_UP)
 	scene.descent.entered.disconnect(scene._save)
 	scene.game.hero_pos = scene.game.room.hall.wells[0].get_center() - Vector2(2, 2)
 	scene._update_view(0.06)

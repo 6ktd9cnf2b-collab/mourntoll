@@ -39,12 +39,14 @@ func run(check: Callable) -> void:
 		await tree.process_frame
 		for i in 3:
 			var id := Duel.Descent.SHAFT_CONTROL + i
-			check.call(hud._targets.has(id) and hud.target_at(hud._targets[id].get_center()) == id,
-				"Jede Schlüsselkerbe in beiden Zoomstufen erreichbar")
+			var grip: Vector2 = run.shaft_controls()[i].point
+			var door := grip + Duel.Village.Paths.FRONT * 1.65
+			check.call(hud.target_at(hud._screen(door, 1.08)) == id and hud.target_at(hud._screen(grip)) == id,
+				"Türkerbe und Griff sind in beiden Zoomstufen erreichbar")
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
-	click.position = hud._targets[Duel.Descent.SHAFT_CONTROL].get_center()
+	click.position = hud._screen(run.shaft_controls()[0].point)
 	scene._unhandled_input(click)
 	for step in 50:
 		run.advance(0.1)

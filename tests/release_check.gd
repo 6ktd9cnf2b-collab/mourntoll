@@ -96,9 +96,8 @@ func _equip() -> bool:
 	if duel.descent.ground().is_empty():
 		return false
 	var item = duel.descent.ground().keys().front()
-	if not hud._targets.has(item):
+	if not await _click_model(item, duel.descent.ground()[item], 0.25):
 		return false
-	_click(hud._targets[item].get_center())
 	for frame in 300:
 		await get_tree().physics_frame
 		if duel.panel.visible:
@@ -134,13 +133,31 @@ func _resume(home: bool) -> bool:
 	return await _travel(duel.descent.HOME) and duel.in_village() and _won()
 
 
+func _click_model(target: Variant, point: Vector2, height: float) -> bool:
+	# Auch weit entfernte Funde und Ausgänge nur im sichtbaren Bild anklicken.
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	wheel.pressed = true
+	wheel.factor = 8
+	get_tree().root.push_input(wheel)
+	await _wait_frames(3)
+	var cursor: Vector2 = hud._screen(point, height)
+	if not hud.get_rect().has_point(cursor) or hud.target_at(cursor) != target:
+		printerr("Modell nicht anwählbar ", target, " bei ", cursor)
+		return false
+	_click(cursor)
+	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	get_tree().root.push_input(wheel)
+	return true
+
+
 func _travel(target: Variant) -> bool:
 	await _wait_frames(5)
 	var before := duel.game
-	if not hud._targets.has(target):
-		printerr("Wegweiser fehlt ", target)
+	if duel.in_village():
+		_click(hud._targets[target].get_center())
+	elif not await _click_model(target, duel.descent.threshold(target), 0.0):
 		return false
-	_click(hud._targets[target].get_center())
 	for frame in 600:
 		await get_tree().physics_frame
 		if before != duel.game:
@@ -185,7 +202,7 @@ func _evade(danger: Enemy) -> void:
 		# Freie Sicht allein reicht an der Mauer nicht für den Körper des Pilgers.
 		if not danger.contains(point) and duel.game.room.path(hero, point).size() == 1:
 			var cursor := duel.camera.unproject_position(duel._world(point))
-			# Ein Klick auf einen Fund oder sein Schild öffnet beim Aufheben das Inventar.
+			# Ein Klick auf einen Fund öffnet beim Aufheben das Inventar.
 			if duel._enemy_at(cursor) == -1 and hud.target_at(cursor) == null:
 				_click(cursor)
 				return

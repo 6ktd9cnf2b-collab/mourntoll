@@ -63,7 +63,8 @@ func _village(scene, read: Button, check: Callable) -> void:
 	trip.returned = true
 	trip.freed.assign(Dungeon.Expedition.IDS)
 	scene._show_village()
-	check.call("Namenstafel" in read.text and trip.inscriptions.is_empty(), "Tafel auch ohne gelesene Platten")
+	check.call(read.visible and read.text.begins_with("Lesen") and trip.inscriptions.is_empty(),
+		"Die Lesetaste bleibt auch ohne gelesene Platten verfügbar")
 	read.pressed.emit()
 	check.call("Ketil" in scene.reader.accessibility_description and "Mara" in scene.reader.accessibility_description,
 		"Die erste Seite nennt den Gießer und die Vermissten")
@@ -149,7 +150,8 @@ func _plates(scene, read: Button, check: Callable) -> void:
 	_key(scene, KEY_ESCAPE)
 	await tree.process_frame
 	await tree.process_frame
-	check.call(not scene._paused() and scene.get_node("HUD")._targets.has("chain"),
+	var hud := scene.get_node("HUD") as Control
+	check.call(not scene._paused() and hud.target_at(hud._screen(run.inscription_point(), 0.34)) == "chain",
 		"Nach der Rückkehr zur Platte bleibt sie anklickbar")
 	scene.journey = Journey.new(1873)
 	scene.journey.depart(9)
@@ -219,7 +221,7 @@ func _world_targets(scene, check: Callable) -> void:
 		scene.reader.close()
 	check.call(hud.target_at(hud._screen(Village.STAIRS)) == Village.STAIRS
 		and hud.target_at(hud._targets[Village.STAIRS].get_center()) == Village.STAIRS,
-		"Treppe und Wegweiser bleiben frei")
+		"Treppenstufen und Treppenmitte bleiben frei")
 	for side in [-1, 1]:
 		scene.game.hero_pos = Village.MILLER if side < 0 else Village.SEXTON
 		scene._update_view(0.0)
@@ -248,7 +250,7 @@ func _world_targets(scene, check: Callable) -> void:
 	click.position = hud._screen(Village.landmark(Village.WEST_LAMP), 1.18)
 	check.call(hud.target_at(click.position) == Village.WEST_LAMP and hud._targets.has(Village.WEST_LAMP)
 		and hud.target_at(hud._targets[Village.WEST_LAMP].get_center()) == Village.WEST_LAMP,
-		"Lampe und Beschriftung führen zum selben Ort")
+		"Glas und Pfosten führen zum selben Ort")
 	scene._unhandled_input(click)
 	for i in 25:
 		if scene.reader.visible:

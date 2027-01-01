@@ -273,8 +273,15 @@ func _read(scene: Duel, check: Callable) -> void:
 			scene._physics_process(Pilgrim.STEP)
 	await _draw(scene.get_tree(), hud)
 	var book: Duel.Loot = scene.descent.ground().keys().filter(func(item): return item.slot == "book")[0]
-	check.call(hud._targets.has(book) and book.spell == "fireball", "Das Buch ist ein anklickbarer Fund")
-	_click_at(scene.get_window(), hud._targets[book].get_center())
+	var cover: Vector2 = hud._screen(scene.descent.ground()[book], 0.25)
+	check.call(hud.target_at(cover) == book and book.spell == "fireball"
+		and "Buch" not in hud._read.text and "Buch" not in hud._read.accessibility_name,
+		"Die Lesetaste verrät das Buch nicht")
+	_press(scene.get_window(), KEY_L)
+	check.call(scene.reader.visible and "Feuerball" in scene.reader.accessibility_name
+		and scene.descent.ground().has(book), "L öffnet das gefundene Buch, ohne es einzusammeln")
+	_press(scene.get_window(), KEY_ESCAPE)
+	_click_at(scene.get_window(), cover)
 	for tick in 360:
 		scene._physics_process(Pilgrim.STEP)
 		if not scene.descent.ground().has(book):

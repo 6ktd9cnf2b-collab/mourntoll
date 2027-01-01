@@ -90,9 +90,10 @@ func _rooms(check: Callable) -> void:
 				var book := Journey.Descent.Loot.make("book_" + id)
 				run.ground()[book] = Vector2.ZERO
 				var note: String = ItemLore.NOTES[id]
-				check.call(note in Lore.room(run).values() and id not in trip.skills.spells
-					and run.ground().has(book) and "Buch" in Lore.room_title(run),
-					"Die Randnotiz lässt sich vor dem Einsammeln lesen · " + id)
+				var reading := Lore.room(run)
+				check.call(reading.values().front() == note and reading.values().back() == pages.values()[0]
+					and run.ground().has(book) and id not in trip.skills.spells,
+					"Das Buch öffnet vor der Raumspur und bleibt beim Lesen liegen · " + id)
 				run.ground().erase(book)
 				trip.skills.learn(id)
 				check.call(note in ItemLore.notes(trip.skills.spells, id).values() and Lore.room(run) == pages,

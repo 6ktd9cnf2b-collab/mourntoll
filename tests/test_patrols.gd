@@ -241,12 +241,18 @@ func _scene(check: Callable) -> void:
 	await tree.process_frame
 	await tree.process_frame
 	var hud := scene.get_node("HUD")
+	scene._overview = 1.0
+	scene._resize()
+	scene._update_view(0.0)
+	var door: Vector2 = hud._screen(scene.descent.threshold(Dungeon.EXIT))
 	check.call(scene.descent.fighting() and scene._figures.size() == 2 and scene.warden.visible
-		and scene.warden.position.y < 0 and hud._targets.has(Dungeon.EXIT)
+		and scene.warden.position.y < 0 and hud.target_at(door) == Dungeon.EXIT
 		and not before.is_empty() and FileAccess.get_file_as_string(path) == before,
-		"Figuren steigen sichtbar auf, der Wegweiser und der sichere Spielstand bleiben erhalten")
-	if hud._targets.has(Dungeon.EXIT):
-		_click(viewport, hud._targets[Dungeon.EXIT].get_center())
+		"Figuren steigen sichtbar auf, der Durchgang und der sichere Spielstand bleiben erhalten")
+	if hud.target_at(door) == Dungeon.EXIT:
+		_click(viewport, door)
+		scene._overview = 0.0
+		scene._resize()
 		for tick in 600:
 			scene._physics_process(Pilgrim.STEP)
 			if scene.descent.current == Dungeon.EXIT:

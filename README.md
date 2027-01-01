@@ -389,12 +389,13 @@ Abnahme, den isolierten Export und die Offline-Prüfung mit zwei Seeds.
 
 Öffne die HTML-Dateien im lokalen Klon mit dem Browser. Die Galerien
 funktionieren offline. Bilder, Filme und Schriften liegen neben der jeweiligen
-Seite. Die drei bearbeitbaren Szenen wurden mit Blender 5.3.1 geprüft.
+Seite. Die vier Blender-Dateien wurden mit Blender 5.3.1 geprüft.
 
 | Galerie | Inhalt | Blender-Szene |
 | --- | --- | --- |
 | [Fundstücke](docs/galerien/Fundstuecke/Vergleich.html) | Zwei Entwürfe im Vergleich und [alle 56 Motive in „Eisen und Rost“](docs/galerien/Fundstuecke/Inventar.jpg) | – |
 | [Eisen und Gold](docs/galerien/Eisen-und-Gold/Vergleich.html) | Dorfplatz und Vorkrypta im Spiel, im KI-Entwurf und in der früheren Fassung | – |
+| [Bestiarium](docs/galerien/Bestiarium/README.md) | [20 neue Gegnerentwürfe](docs/galerien/Bestiarium/Auswahl.jpg) mit Einzelansichten, Stärken und Schwächen | [Bestiarium.blend](docs/galerien/Bestiarium/Bestiarium.blend) |
 | [Waffenkammer](docs/galerien/Waffenkammer/index.html) | Sechs Bildtafeln und die 36 Waffen in Bewegung | [Waffenkammer.blend](docs/galerien/Waffenkammer/Waffenkammer.blend) |
 | [Dorflichter](docs/galerien/Dorflichter/Vergleich.html) | Dorfplatz, Fähren und Werkstätten | [Dorflichter.blend](docs/galerien/Dorflichter/Dorflichter.blend) |
 | [Gewölbelicht](docs/galerien/Gewoelbelicht/Vergleich.html) | Krypta, Salzstollen und Glockenguss | [Gewoelbelicht.blend](docs/galerien/Gewoelbelicht/Gewoelbelicht.blend) |

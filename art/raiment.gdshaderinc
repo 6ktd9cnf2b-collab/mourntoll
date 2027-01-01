@@ -2,6 +2,7 @@ uniform sampler2D weave : repeat_enable, filter_linear_mipmap;
 uniform vec3 glow : source_color = vec3(1., 0.675, 0.45);
 uniform float radiance = 0.0;
 uniform float backlight = 0.0;
+uniform float fill = 0.0;
 uniform float flash = 0.0;
 uniform bool weathered = false;
 uniform vec4 livery : source_color = vec4(0.0);
@@ -60,6 +61,8 @@ void fragment() {
 	// Ein schmaler Lichtsaum betont auch die hellen Geweihspitzen und Flügeladern.
 	rim += glow * backlight * (0.65 + dye);
 	EMISSION = glow * (radiance + backlight * 0.28 * dye) + impact + grazing * (rim + skin * dye * vec3(0.28, 0.14, 0.09));
+	vec3 reflected = ALBEDO * (0.24 + 0.92 * sky) + metal * (0.024 + 0.12 * sky);
+	EMISSION += fill * reflected * vec3(0.73, 0.86, 1.0);
 #ifdef FADE_OUT
 	if (faded_pixel(FRAGCOORD.xy)) {
 		discard;

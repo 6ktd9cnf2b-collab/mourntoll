@@ -30,6 +30,6 @@ void fragment() {
 		float glint = pow(abs(cos(angle - 0.35)), 12.0);
 		float inner = smoothstep(0.39, 0.94, r) * (1.0 - smoothstep(0.94, 1.0, r));
 		ALBEDO = mix(ink.rgb, vec3(1.3, 0.94, 0.52), glint) * (0.45 + 1.4 * rim);
-		ALPHA = ink.a * (0.66 * rim + 0.29 * inner);
+		ALPHA = ink.a * (0.46 * rim + 0.16 * inner);
 	}
 }

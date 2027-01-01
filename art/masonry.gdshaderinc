@@ -86,6 +86,14 @@ void fragment() {
 	float traffic = (0.10 * path - 0.16 * wall) * (1.0 - smoothstep(0.0, 0.45, world.y));
 	float wear = smoothstep(0.34, 0.68, dirt + 0.18 * (grit - 0.5) + traffic);
 	vec3 surface = tint * relief * relief * (0.56 + 0.53 * strata + 0.35 * grit);
+	// Ausgewaschene Fugen fangen seitliches Licht. Die äußerste Kante
+	// bleibt dunkel, auch wenn die Kamera bis zur Hallenübersicht zurückgeht.
+	if (depth == 0 && ashlar) {
+		float worn_edge = 0.016 + 0.026 * grit;
+		float joint = smoothstep(0.002, worn_edge, edge + 0.013 * (strata - 0.5));
+		surface *= 0.45 + 0.55 * joint;
+		bevel *= joint;
+	}
 	surface *= mix(0.51, 1.09, wear);
 	surface += bevel * (0.013 + tint * 0.25) * smoothstep(0.26, 0.72, grit);
 	float height = 0.55 * relief.g + 0.29 * grit - 0.33 * bevel;
@@ -153,15 +161,16 @@ void fragment() {
 	float front = smoothstep(-0.65, 1.82, min(half_room.x - world.x, half_room.y - world.z));
 	front = max(front, 0.68 * smoothstep(0.25, 0.8, world.y));
 	float rim = rear * front;
-	float focus = 1.0 - smoothstep(1.35, 10.0, distance(world.xz, feet[0].xz));
+	float focus = 1.0 - smoothstep(1.7, 7.6, distance(world.xz, feet[0].xz));
 	rim = max(rim, focus * 0.79 * smoothstep(-0.2, 0.37, min(gap.x, gap.y)));
-	float light = (0.18 + 0.72 * focus) * mix(0.015, 1.0, rim);
+	// Entfernte Flächen erhalten kaum Umgebungslicht. Sie müssen für
+	// Streiflicht von Fackeln und vorbeiziehenden Zaubern reflektierend bleiben.
+	float light = (0.42 + 0.48 * focus) * mix(0.015, 1.0, rim);
 	if (half_room.x > 8.0) {
-		light += 0.11 * (1.0 - focus) * rim;
 		// Feuchter Schiefer und kalte Schatten zwischen den Lichtinseln.
 		float pools = smoothstep(0.51, 0.67, dirt + 0.12 * (strata - 0.5));
 		float wet = pools * (1.0 - smoothstep(0.02, 0.19, world.y));
-		surface *= mix(vec3(0.52, 0.69, 0.90), vec3(1.0), focus);
+		surface *= mix(vec3(0.74, 0.84, 0.98), vec3(1.0), focus);
 		surface *= 1.0 - 0.43 * wet;
 		film = max(film, wet);
 	}

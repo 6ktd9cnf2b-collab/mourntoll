@@ -80,7 +80,8 @@ func run(check: Callable) -> void:
 		check.call(hud.lines.has("Mana") and hud.lines.has("100 / 100"),
 			"Mana und Maximalwert sind auch im Kampf sichtbar")
 		var cast: Button = hud.get_node("Cast")
-		check.call(cast.visible and cast.text.contains(trip.skills.title()), "Aktive Fähigkeit bleibt lesbar")
+		check.call(cast.visible and cast.text == "Q" and cast.caption.contains(trip.skills.title())
+			and hud.lines.has(cast.caption), "Aktive Fähigkeit bleibt über der Tastenreihe lesbar")
 		var score := hud.lines[hud._score(trip.run.game.warden)]
 		check.call(score.end.y < cast.position.y and not score.intersects(hud._targets[item]),
 			"Die Lebenspunkte des Hetzers bleiben über der Leiste und neben der Beute")
@@ -451,7 +452,9 @@ func _readiness(hud: Probe, viewport: SubViewport, camera: Camera3D, check: Call
 	var first: Button = hud.get_node("Cast")
 	var second: Button = hud.get_node("CastSecond")
 	check.call(first.get("skill_id") == "smash" and second.get("skill_id") == "banish"
-		and first.text.contains("Kraft") and first.text.contains("fehlt"),
+		and first.accessibility_name.contains("Kraft") and first.accessibility_name.contains("1 fehlt")
+		and first.caption.ends_with("−1")
+		and hud.lines.has(first.caption) and hud.lines.has(second.caption),
 		"Beide Zeichen sind belegt. Fehlende Kraft ist ausgeschrieben.")
 	var blade := Loot.make("bronze", "resolve")
 	trip.inventory.pickup(blade)
@@ -464,7 +467,7 @@ func _readiness(hud: Probe, viewport: SubViewport, camera: Camera3D, check: Call
 	skill.cooldown = 0.02
 	await _status(hud, viewport, check, "35 Kraft   ·   Noch 0,1 s")
 	for button: Button in [first, second]:
-		check.call(button.text.contains("0,1 s") and button.accessibility_name.contains("Kraft")
+		check.call(button.caption.contains("0,1 s") and button.accessibility_name.contains("Kraft")
 			and button.tooltip_text.contains("[K]"), "Wartezeit und Bedienhilfe auf " + button.name)
 	check.call(second.tooltip_text.contains(blade.effect()) and not first.tooltip_text.contains(blade.effect()),
 		"Nur Bannschlag nennt die passende Waffeneigenschaft")
@@ -484,13 +487,11 @@ func _readiness(hud: Probe, viewport: SubViewport, camera: Camera3D, check: Call
 	check.call(skill.use(game).is_empty() and game.hero.hp == game.hero.max_hp, "Angezeigte Heilung gelingt")
 	for id in skill.ACTIONS:
 		var frame := hud.get_node("Cast")
+		skill.energy = 0
 		for state in skill.State.values():
 			hud._action_status(frame, "Q", id, state)
-			var font: Font = frame.get_theme_font("font")
-			var style: StyleBox = frame.get_theme_stylebox("normal")
-			var width := font.get_multiline_string_size(frame.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
-				frame.get_theme_font_size("font_size")).x + style.get_minimum_size().x
-			check.call(width <= 200, "%s mit Zeichen und Hinweis passt vor das Inventar · %s" % [id, frame.text])
+			var width := ThemeDB.fallback_font.get_string_size(frame.caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+			check.call(width <= 180, "Name und Hinweis passen zwischen die Beschläge · " + frame.caption)
 
 
 func _status(hud: Probe, viewport: SubViewport, check: Callable, caption: String) -> void:
@@ -498,14 +499,19 @@ func _status(hud: Probe, viewport: SubViewport, check: Callable, caption: String
 	hud.queue_redraw()
 	await viewport.get_tree().process_frame
 	await viewport.get_tree().process_frame
-	check.call(hud.lines.has(caption) and hud.lines[caption].end.x < hud.get_node("Cast").position.x,
-		"Passender Hinweis links neben Q für „%s“" % caption)
+	var cast := hud.get_node("Cast")
+	check.call(hud.lines.has(caption) and hud.lines[caption].end.y < cast.position.y,
+		"Passender Hinweis über der Leiste für „%s“" % caption)
+	if cast.visible and hud.lines.has(caption):
+		check.call(hud.lines.has(cast.caption) and hud.lines[caption].end.x < hud.lines[cast.caption].position.x,
+			"Die Anzeige für Q hat neben „%s“ Platz" % caption)
 
 
 func _keyboard(hud: Probe, pause: Button, root: Viewport, check: Callable) -> void:
 	var requests := []
 	hud.connect("pause_requested", func(): requests.append(true))
-	check.call(pause.text == "Pause [Esc]" and hud.get_node("Sound").find_next_valid_focus() == pause,
+	check.call(pause.text == "Esc" and pause.accessibility_name == "Pause [Esc]"
+		and hud.get_node("Sound").find_next_valid_focus() == pause,
 		"Tab erreicht Pause in der sichtbaren Reihenfolge")
 	pause.grab_focus()
 	var key := InputEventKey.new()
@@ -536,6 +542,10 @@ func _layout(hud: Probe, extent: Vector2, message: String, check: Callable) -> v
 		occupied.append(rect)
 	for caption in hud.lines:
 		var line := hud.lines[caption]
+		if caption in ["Leben", "Mana", "100 / 100"]:
+			check.call(hud._life.get_rect().encloses(line) or hud._mana.get_rect().encloses(line),
+				"%s liegt innerhalb der Fassung" % caption)
+			continue
 		check.call(area.encloses(line) and not occupied.any(func(r: Rect2): return r.grow(6).intersects(line)),
 			"Freier Platz für %s bei %s" % [caption, extent])
 	if hud.lines.has(message):

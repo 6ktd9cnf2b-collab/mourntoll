@@ -69,7 +69,7 @@ func _init() -> void:
 
 func reset() -> void:
 	_hatches.reset()
-	_fire.clear()
+	_fire.prepare()
 	_magical = false
 	_gate_time = 0.0
 	_wave = null
@@ -137,7 +137,8 @@ func advance(delta: float, magic: Magic = null, room: Room = null,
 	var casting := gate.is_finite() or (magic != null and not magic.active.is_empty())
 	if active.is_empty() and not _wave and not _magical and not casting:
 		return
-	_fire.clear()
+	if casting or _magical:
+		_fire.prepare(magic, room, world, gate, bright)
 	_magical = casting
 	_batch.clear_surfaces()
 	if _wave and _wave.elapsed >= Wrath.DURATION:
@@ -309,16 +310,18 @@ func _draw_event(event: Dictionary, t: float) -> void:
 	if event.kind == "vampire":
 		_bats(origin, t)
 		return
+	if event.kind == "shards":
+		_sparks(origin + Vector3.UP * 1.08, direction, event.age, t)
+		return
 	var stone: bool = event.kind == "troll"
-	var spark: bool = event.kind == "shards"
-	var color := OCHRE if spark else Color("9b8973") if stone else BLOOD
+	var color := Color("9b8973") if stone else BLOOD
 	var radius := 0.19 if stone else 0.055
-	for i in (10 if spark else 19):
+	for i in 19:
 		var ray := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4)
 		var spread := 0.9 + 0.4 * sin(7.0 * i)
 		var drift := (ray * spread + direction * 0.85) * t
 		var point := origin + drift
-		point.y += maxf(0.065, 1.1 + (0.5 + spread) * t - (1.3 if spark else 4.0) * t * t)
+		point.y += maxf(0.065, 1.1 + (0.5 + spread) * t - 4.0 * t * t)
 		var edge := SIDE.rotated(_view, i + 8.0 * t) * radius * (1.0 - t)
 		var tip := edge.cross(_view)
 		if stone:
@@ -326,11 +329,26 @@ func _draw_event(event: Dictionary, t: float) -> void:
 			continue
 		_tri(point + edge, point - edge, point + tip * 1.8, color)
 		_tri(point + edge, point - edge, point - tip, color.darkened(0.45))
-		if spark:
-			_tri(point + edge, point - edge, point - drift * 0.53, Color(OCHRE, 1.0 - t))
-		elif i == 0 and event.kind == "gnome":
+		if i == 0 and event.kind == "gnome":
 			var blade := Basis(edge.normalized(), -tip.normalized(), _view)
 			stamp(&"Dirk", point, blade, Color("ded2b5"), OCHRE)
+
+
+func _sparks(origin: Vector3, direction: Vector3, age: float, t: float) -> void:
+	# Die Funken fliegen in Schlagrichtung. Die Spur folgt der Flugbahn
+	# und erkaltet von Weißglut zu Kupferrot.
+	var gravity := Vector3.DOWN * 9.81
+	var tint := Color(2.2, 1.52, 0.74).lerp(Color(1.0, 0.21, 0.04), t)
+	var fade := 1.0 - t
+	if t < 0.32 and bright:
+		_soft(origin, SIDE, HIGH, 0.53, Color(tint, 0.57 * (1.0 - t / 0.32)))
+	for i in 12:
+		var ray := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4)
+		var velocity := direction * 2.2 + ray * (2.9 + sin(i * 7.0)) + Vector3.UP * (1.0 + 2.6 * cos(i * 5.0))
+		var tip := origin + velocity * age + gravity * (age * age * 0.5)
+		var trail := (velocity + gravity * age) * minf(age, 0.055 * fade)
+		stroke(tip - trail, tip, 0.026 * fade, Color(tint, fade))
+		_soft(tip, SIDE, HIGH, 0.091 * fade, Color(tint, fade))
 
 
 func _spike(base: Vector3, ray: Vector3, t: float, ice: bool) -> void:

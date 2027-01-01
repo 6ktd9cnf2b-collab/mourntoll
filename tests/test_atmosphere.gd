@@ -79,6 +79,21 @@ func _instruments(scene: Duel, check: Callable) -> void:
 			"Die Anprobe lässt die Spielfigur unverändert")
 		scene.panel._select(null)
 		check.call(model.armor_id.is_empty(), "Die Anprobe kehrt zur angelegten Rüstung zurück")
+		var camera := view.get_camera_3d()
+		var initial := camera.size
+		var pike := Duel.Loot.make("pike")
+		var shield := Duel.Loot.make("kite")
+		var inventory := scene.journey.inventory
+		inventory.pickup(pike)
+		inventory.equip(pike)
+		inventory.pickup(shield)
+		scene.panel._select(shield)
+		check.call(camera.size > initial and model.basis.z.z > 0 and model.armor_id == "kite",
+			"Mit der langen Pike zeigt die Anprobe den Schild auf dem Rücken")
+		inventory.drop(pike)
+		scene.panel._select(plate)
+		check.call(is_equal_approx(camera.size, initial) and model.basis.z.z < 0,
+			"Mit einer kurzen Waffe ist die Vorderseite wieder groß im Fenster")
 	scene.panel.close()
 
 
@@ -108,6 +123,25 @@ func _spells(scene: Duel, check: Callable) -> void:
 		spell.id = "frost"
 		scene._update_view(0.0)
 		check.call(lamp.light_color.b > lamp.light_color.r, "Frost wirft kaltes Licht")
+		spell.age = 0.4
+		for i in Magic.RAYS:
+			var path := PackedVector2Array()
+			for j in 10:
+				path.append(spell.center + Vector2.from_angle(i * TAU / Magic.RAYS) * j * 0.4)
+			spell.paths.append(path)
+		scene._update_view(0.0)
+		var pair := lights.filter(func(light): return light.visible and light != lamp)
+		check.call(pair.size() == 2 and pair[0].position.distance_to(pair[1].position) > 6.0,
+			"Bei Frost wandert das Licht an gegenüberliegenden Spitzen mit")
+		var ball := Magic.Effect.new()
+		ball.id = "fireball"
+		ball.duration = 1.0
+		ball.center = scene.game.hero_pos
+		scene.descent.magic.active.append(ball)
+		scene._update_view(0.0)
+		check.call(lamp.light_color.r > lamp.light_color.b and lights.any(
+			func(light): return light.visible and light.light_color.b > light.light_color.r),
+			"Ein neuer Feuerball und der auslaufende Frost teilen sich das Licht")
 		scene.descent.magic.active.clear()
 		scene._update_view(0.0)
 		check.call(lights.all(func(light): return not light.visible), "Nach dem Zauber verlischt der Schein")
@@ -132,6 +166,10 @@ func _chamber(scene: Duel, check: Callable) -> void:
 		scene.game.warden.take_damage(106)
 		crypt._process(0.1)
 		check.call(light.light_energy > steady, "Der Schlag beleuchtet die Glockenkammer")
+		crypt.bright = false
+		crypt._process(0.1)
+		check.call(is_equal_approx(light.light_energy, steady), "Gedämpftes Kampflicht bleibt beim Schlag konstant")
+		crypt.bright = true
 		crypt.silence()
 		crypt._process(0.1)
 		check.call(is_equal_approx(light.light_energy, steady), "Nach dem Sieg endet der Lichtstoß")

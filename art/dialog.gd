@@ -60,13 +60,13 @@ static func style_button(button: Button, overlay := false) -> void:
 	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
 		var panel := StyleBoxFlat.new()
 		panel.set_border_width_all(1)
-		panel.set_corner_radius_all(7)
+		panel.set_corner_radius_all(4)
 		panel.corner_detail = 1
-		panel.bg_color = Tracery.WINE
+		panel.bg_color = Color("292328")
 		panel.border_color = BRASS
 		match state:
 			"hover":
-				panel.bg_color = Color("77303a")
+				panel.bg_color = Color("5b3232")
 				panel.border_color = GOLD
 			"pressed":
 				panel.bg_color = Color("29121a")

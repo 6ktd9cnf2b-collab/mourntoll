@@ -85,7 +85,8 @@ func follow(chest: Node3D, arm: Node3D, other: Node3D, stride: float, drive: flo
 	if face:
 		eyelids(face, maxf(blink(time), maxf(recoil, fall)))
 	var air := 0.06 + 0.05 * sin(time * 2.3) + drive * 0.5 + stride * 0.085
-	cloak.set_blend_shape_value(0, air * (1.0 - fall))
+	var trailing := sin(PI * (1.0 - recoil)) * 0.21
+	cloak.set_blend_shape_value(0, (air + trailing) * (1.0 - fall))
 	# Die Schulterkacheln gleiten über den Ärmeln. Die Längenskalierung
 	# des Armsegments und die Drehung der Hand dürfen sie nicht verformen.
 	for i in 2:

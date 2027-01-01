@@ -97,6 +97,21 @@ func _arcade(length: int) -> void:
 		var center := Vector3(0.37 + (i + 0.5) * span, 0, 0)
 		arch(center + Vector3(0, 2.24, -0.215), "Arcade", (span * 0.5 - 0.12) / 1.5)
 		_niche(center, (pattern + i) % 3)
+		_cornice(center.x, span)
+
+
+func _cornice(x: float, span: float) -> void:
+	# Der Zahnfries über den Bögen wirft eine zweite, schmale Schattenkante.
+	_block(Vector3(x, 3.68, -0.46), Vector3(span, 0.38, 0.64), SHADE)
+	_block(Vector3(x, 3.91, -0.39), Vector3(span, 0.13, 0.81), STONE)
+	_block(Vector3(x, 3.55, -0.23), Vector3(span, 0.09, 0.41), PALE)
+	var count := roundi(span / 0.24)
+	for i in count:
+		var at := x + ((i + 0.5) / count - 0.5) * span
+		_block(Vector3(at, 3.76, -0.14), Vector3(0.13, 0.19, 0.25), STONE)
+	# Die kleine Raute am Schlussstein wiederholt das Glockensiegel.
+	_block(Vector3(x, 3.55, 0.005), Vector3(0.32, 0.32, 0.11), IRON, PI / 4)
+	_block(Vector3(x, 3.55, 0.068), Vector3(0.18, 0.18, 0.04), BRASS, PI / 4)
 
 
 func _column(x: float) -> void:

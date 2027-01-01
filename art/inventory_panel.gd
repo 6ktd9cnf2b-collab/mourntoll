@@ -4,6 +4,7 @@ signal dropped(item: Loot)
 
 const Fighter := preload("res://game/fighter.gd")
 const Skills := preload("res://game/skills.gd")
+const Weapon := preload("res://art/weapon.gd")
 const GRID := Vector2(48, 173)
 const CELL := 76
 const SLOTS := {Loot.WEAPON: "Waffe", Loot.ARMOR: "Rüstung"}
@@ -17,6 +18,8 @@ var _notice := ""
 var _tradeoff := ""
 var _equip: Button
 var _drop: Button
+var _fitting: SubViewport
+var _model: Portrait.Figure
 
 
 func _ready() -> void:
@@ -93,7 +96,32 @@ func _select(item: Loot, notice := "") -> void:
 		var full := _skills.mana >= Skills.MAX_MANA if item.mana else _hero and _hero.hp >= _hero.max_hp
 		_equip.disabled = not _hero or _hero.hp <= 0 or full
 	_describe_items()
+	_fit_armor()
 	queue_redraw()
+
+
+func _fit_armor() -> void:
+	if _selected and _selected.slot != Loot.ARMOR:
+		return
+	if not _model:
+		_model = Portrait.Figure.new(false)
+		_model.reset(true)
+		_fitting = Portrait.render(self, _model, Vector2i(344, 650), Color("9cd8ff"), 2.66, 1.02, 0.62)
+		_fitting.name = "Fitting"
+	var armor: Loot = _selected if _selected else _pack.equipped.get(Loot.ARMOR)
+	var id := armor.id if armor else ""
+	_model.set_calling(_pack.calling)
+	_model.equip(_pack.weapon_id(), id, _pack.weapon_grip())
+	_model.pose(0.0, false, -1.0, -1.0, false)
+	# Bei Zweihändern hängt der Schild auf dem Rücken. Die Kamera blickt
+	# an der Stange vorbei und lässt Platz für die Spitze über dem Helm.
+	var both := Weapon.two_handed(_model.weapon_id)
+	var back := id in Portrait.Figure.Armor.CLOAKS or (id in Portrait.Figure.Armor.SHIELDS and both)
+	_model.rotation.y = (0.0 if back else PI) + (-0.82 if both else 0.76)
+	var camera := _fitting.get_camera_3d()
+	camera.size = 3.78 if _model.weapon_id in Weapon.POLES else 3.32 if both else 2.66
+	camera.position.y = 1.64 + (camera.size - 2.66) * 0.5
+	_fitting.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 func _weapon_changes(after: Inventory) -> String:
@@ -211,8 +239,8 @@ func _draw() -> void:
 	_draw_details()
 	draw_set_transform(Vector2.ZERO)
 	draw_rect(Rect2(0, size.y - 59, size.x, 59), BASE)
-	var rail := Vector2(size.x * 0.5 - 264, size.y - 59)
-	Tracery.bevel(self, Rect2(rail, Vector2(888, 58)), 9, HEADER, BASE, EDGE)
+	var rail := Vector2(size.x * 0.5 - 491, size.y - 59)
+	Tracery.bevel(self, Rect2(rail, Vector2(982, 58)), 9, HEADER, BASE, EDGE)
 	_text(rail.x + 19, rail.y + 37, "Schnellauswahl", 24, GOLD, _heading)
 
 
@@ -220,9 +248,12 @@ func _showcase() -> void:
 	var center := Vector2(616, 398)
 	Tracery.window(self, Rect2(525, 127, 182, 504), Color("4a8684"))
 	Tracery.divider(self, Vector2(616, 641), 91)
-	var id := _selected.id if _selected else _pack.weapon_id()
-	var grip := _selected.grip if _selected else _pack.weapon_grip()
-	_item_image(id, center, Vector2(174, 424), grip)
+	if not _selected or _selected.slot == Loot.ARMOR:
+		draw_texture_rect(_fitting.get_texture(), Rect2(530, 248, 172, 325), false)
+		var caption := "Anprobe" if _selected and _selected in _pack.bag else "Angelegt"
+		_text(576, 603, caption, 19, PAPER, _serif)
+	else:
+		_item_image(_selected.id, center, Vector2(174, 424), _selected.grip)
 
 
 func _draw_pack() -> void:

@@ -52,6 +52,8 @@ var _land: Wilderness
 var _chamber := false
 var _swing := 0.0
 var _great_bell: Node3D
+var _bell_light: SpotLight3D
+var bright := true
 var _clapper: Node3D
 var _bronze: StandardMaterial3D
 var _rng := RandomNumberGenerator.new()
@@ -126,10 +128,10 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 	# Der breite Lichtkegel des Pilgers lässt diese Plätze für die Feuer frei.
 	_lantern = SpotLight3D.new()
 	_lantern.name = "Lantern"
-	_lantern.light_color = Color("ffe7c9")
-	_lantern.light_energy = 3.95
-	_lantern.spot_range = 8.0
-	_lantern.spot_angle = 66.0
+	_lantern.light_color = Color("c1dcff")
+	_lantern.light_energy = 11.6
+	_lantern.spot_range = 8.6
+	_lantern.spot_angle = 69.0
 	_lantern.shadow_enabled = true
 	# Die Architektur wirft Schatten im gerichteten Licht. Beim Mitwandern
 	# durch Wände und Säulen wirft nur die Figurengruppe einen Schatten.
@@ -141,6 +143,7 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 	_lantern.basis = Basis.looking_at(-LIGHT_OFFSET)
 	add_child(_lantern)
 	_chamber = chamber
+	_bell_light = null
 	_great_bell = null
 	_clapper = null
 	_bronze = null
@@ -151,6 +154,7 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 	_loot = Node3D.new()
 	add_child(_loot)
 	if _hall and not _hall.expedition.is_empty():
+		_lantern.light_energy = 6.4
 		_treads.assign(_hall.treads)
 		_foundations(room)
 		match _hall.expedition:
@@ -453,35 +457,45 @@ func _process(delta: float) -> void:
 		_great_bell.rotation.z = sin(phase) * 0.32 * strength
 		_clapper.rotation.z = -sin(phase * 1.5) * 0.51 * strength
 		_bronze.emission_energy_multiplier = lerpf(Bell.IDLE, Bell.STRIKE, strength ** 5)
+	if _bell_light:
+		# Das Licht fällt beim Eintritt vom Joch bis vor die Füße des Erzgießers.
+		# Bei gedämpftem Kampflicht bleibt der Raum gleichmäßig ausgeleuchtet.
+		var reveal := smoothstep(0.0, 0.82, _time)
+		var pulse := smoothstep(0.0, 0.06, RING_TIME - _swing) * smoothstep(RING_TIME - 0.94, RING_TIME, _swing)
+		_bell_light.light_energy = 14.0 if not bright else 2.0 + 12.0 * reveal + 19.0 * pulse
 	for i in _fires.size():
 		var t := _time * 7.0 + i * 2.5
 		var fade: float = _fades.get(_fires[i].get_parent(), 0.0)
-		var flicker := 4.4 + 0.41 * sin(t) + 0.23 * sin(t * 3.4)
+		var flicker := 4.15 + 0.33 * sin(t) + 0.16 * sin(t * 3.4)
 		_fires[i].light_energy = _fires[i].light_specular * flicker * (1.0 - smoothstep(0.0, 1.0, fade))
 
 
 func _floor(room: Room) -> void:
 	var bounds := room.bounds
-	var tile: Color = [Color("635745"), Color("564f43"), Color("544a42")][_depth]
+	var tile: Color = [Color("736c63"), Color("564f43"), Color("544a42")][_depth]
 	if _depth == SALT:
 		_box(Vector3(0, -0.28, 0), Vector3(bounds.size.x, 0.55, bounds.size.y), tile)
 		_mine_track(room)
 		_scree(room)
 		return
 	_box(Vector3(0, -0.38, 0), Vector3(bounds.size.x, 0.55, bounds.size.y), Color("101825"))
-	var rows := int(bounds.size.y) if _depth == FOUNDRY else roundi(bounds.size.y * 24 / 14)
+	var rows := int(bounds.size.y) if _depth == FOUNDRY else roundi(bounds.size.y / 0.38)
 	var breadth := bounds.size.y / rows
-	var unit := bounds.size.x / roundi(bounds.size.x / 0.64)
+	var unit := bounds.size.x / roundi(bounds.size.x / 0.47)
 	for row in rows:
 		var z := bounds.position.y + row * breadth
 		var x := bounds.position.x
 		while x < bounds.end.x - 0.001:
-			var width := unit * 2 if _rng.randf() < 0.14 and x + unit * 2 <= bounds.end.x else unit
+			var width := unit * 2 if _rng.randf() < 0.18 else unit
+			# Halbsteine versetzen die Fugen. Am Rand schließt die Reihe bündig ab.
+			if row % 2 and x == bounds.position.x:
+				width = unit * 0.5
+			width = minf(width, bounds.end.x - x)
 			if _depth == FOUNDRY:
 				width = 2.0
 				if absf(z + 0.5) > 4.5 or absf(x + 1) > 5.0:
 					_grate(Vector3(x + 1, 0, z + 0.5))
-			var tone := _rng.randf_range(0.81, 1.10)
+			var tone := _rng.randf_range(0.76, 1.11)
 			_box(Vector3(x + width * 0.5, -0.083, z + breadth * 0.5), Vector3(width - 0.009, 0.16, breadth - 0.01),
 				tile * tone)
 			x += width
@@ -624,6 +638,19 @@ func _casting_channels() -> void:
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	grates.name = "CastingChannels"
 	grates.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func illuminate_boss(target: Vector3, strong: bool) -> void:
+	bright = strong
+	_bell_light = SpotLight3D.new()
+	_bell_light.name = "BellLight"
+	_bell_light.light_color = Color("ff9c5e")
+	_bell_light.light_energy = 2.0 if bright else 14.0
+	_bell_light.spot_range = 11.0
+	_bell_light.spot_angle = 38.0
+	add_child(_bell_light)
+	var source := target.lerp(_great_bell.position, 0.42) + Vector3.UP * 3.25
+	_bell_light.look_at_from_position(source, target, Vector3.BACK)
 
 
 func _belfry() -> void:
@@ -863,7 +890,7 @@ func _light(point: Vector3, parent: Node3D = self, strength := 1.0) -> OmniLight
 	light.position = point
 	light.light_color = [Color("ff9d49"), Color("9cb5bd"), Color("ff6222")][_depth]
 	light.light_specular = strength
-	light.omni_range = 3.85
+	light.omni_range = 4.25
 	_fires.append(light)
 	return light
 

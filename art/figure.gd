@@ -102,6 +102,8 @@ var _interrupted := false
 var _relax := 0.0
 var _impulse := Vector3.ZERO
 var _recoil := 0.0
+var _cloth_time := 0.4
+var _fill := -1.0
 var _flash := -1.0
 var _backlight := -1.0
 var _trail_bright := true
@@ -288,6 +290,17 @@ func hit(direction := Vector3.ZERO, cue: StringName = &"hit") -> void:
 	var strength := 0.29 if cue == &"heavy" else 0.15 if cue == &"thrust" else 0.21
 	_impulse = push * strength
 	_recoil = 1.0
+	_cloth_time = 0.0
+
+
+func light_silhouette(distance: float, attacking: bool) -> void:
+	# Die Vorderseite der Rüstung erhält Streulicht. Ziel und Ausholen bleiben
+	# auch dann erkennbar, wenn das zusätzliche Kampflicht abgeschaltet ist.
+	var value := 0.14 if kind == "hero" else 0.10 if attacking else 0.031
+	value += 0.07 * (1.0 - smoothstep(2.5, 6.5, distance))
+	if value != _fill:
+		_fill = value
+		_material.set_shader_parameter("fill", value)
 
 
 func interrupt() -> void:
@@ -361,6 +374,7 @@ func reset(peaceful := false) -> void:
 	_relax = 0.0
 	_impulse = Vector3.ZERO
 	_recoil = 0.0
+	_cloth_time = 0.4
 	_fall = 0.0
 
 
@@ -481,10 +495,17 @@ func pose(delta: float, walking: bool, windup: float, recovery: float, dead: boo
 	var bend := clampf(_remaining_turn, -1.0, 1.0) if moving and windup < 0.0 else 0.0
 	_bank = move_toward(_bank, bend, delta * TURN_SPEED)
 	if _cloak:
+		# Der Saum folgt dem Stoß verzögert und schwingt einmal zurück.
+		var flutter := 0.0
+		var sideways := 0.0
+		if _cloth_time < 0.4:
+			_cloth_time += delta
+			flutter = _impulse.length() * sin(18.0 * _cloth_time) * (1.0 - smoothstep(0.0, 0.4, _cloth_time))
+			sideways = _impulse.dot(basis.x.normalized()) * flutter
 		var swing := -0.118 - _gait.drive * 0.082 + stride * 0.036 + sin(_time * 3.0) * 0.05
-		_cloak.rotation.x = lerpf(swing - sprint * 0.42, 0.24, _fall)
-		_cloak.rotation.y = -0.155 * stride + 0.21 * (lift - fatigue) - 0.38 * _bank
-		_cloak.rotation.z = 0.061 * stride + 0.032 * sin(_time * 2.3)
+		_cloak.rotation.x = lerpf(swing - sprint * 0.42 - flutter * 0.32, 0.24, _fall)
+		_cloak.rotation.y = -0.155 * stride + 0.21 * (lift - fatigue) - 0.38 * _bank + sideways
+		_cloak.rotation.z = 0.061 * stride + 0.032 * sin(_time * 2.3) - sideways * 1.5
 	var lean := -0.08 - sprint * 0.24
 	lean -= _gait.drive * (0.156 if kind == "hero" else 0.09)
 	# Die Schultern drehen gegen das Becken und gleichen dessen Neigung aus.

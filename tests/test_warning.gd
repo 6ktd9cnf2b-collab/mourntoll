@@ -455,7 +455,7 @@ func _skill_scene(check: Callable, id: String) -> void:
 	await tree.process_frame
 	await tree.process_frame
 	var window := skills.mark_time()
-	check.call(window > 0 and scene.threat.visible == not counter and hud.get_node("CastSecond").text.contains("Jetzt"),
+	check.call(window > 0 and scene.threat.visible == not counter and hud.get_node("CastSecond").caption.contains("Jetzt"),
 		"Nur Bannschlag beendet die Vorwarnung, der Folgeangriff ist direkt bereit · " + id)
 	_key(tree.root, KEY_K)
 	_click(tree.root, scene.skills.get_node("Specialize"))

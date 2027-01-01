@@ -296,7 +296,8 @@ func _wall(scene: Duel, check: Callable) -> void:
 	await _draw(scene.get_tree(), hud)
 	var aim := hud.get_node("AimWall") as Button
 	var wall := hud.get_node("Spell_wall") as Button
-	check.call(aim.visible and "Umschalt" in aim.accessibility_name and not aim.get_rect().intersects(wall.get_rect()),
+	check.call(aim.visible and aim.text.ends_with(str(wall.key)) and "Umschalt" in aim.accessibility_name
+		and not aim.get_rect().intersects(wall.get_rect()),
 		"Zielen ist neben dem automatischen Zauber erreichbar")
 	_click(aim)
 	check.call(scene._aiming and run.magic.active.is_empty() and not run.game.alert,

@@ -14,8 +14,14 @@ const ICE := Color(0.37, 1.47, 2.35)
 const WHITE := Color(1.48, 2.2, 2.6)
 const MINT := Color(0.21, 1.94, 1.11)
 const ECHO := Color("58f5ff")
+const LIGHT_COLORS := {
+	"fireball": Color("ff893a"), "wall": Color("ff762e"), "ring": Color("ff913d"),
+	"frost": Color("8edbff"), "anchor": Color("76cdff"), "heal": Color("65ffbc"),
+	"lure": Color("6cf4f2"),
+}
 
-
+var _lights: Array[SpotLight3D] = []
+var _used := 0
 var _count := 0
 
 
@@ -34,11 +40,76 @@ func _init() -> void:
 	multimesh.instance_count = 48 + 24 + 85 + 19
 	multimesh.visible_instance_count = 0
 	cast_shadow = SHADOW_CASTING_SETTING_OFF
+	# Die Flammen teilen sich das Licht. Keine neue Lichtquelle pro Funken.
+	for i in 3:
+		var lamp := SpotLight3D.new()
+		lamp.rotation.x = -PI / 2
+		lamp.spot_range = 6.8
+		lamp.spot_angle = 61.0
+		lamp.light_specular = 0.6
+		lamp.hide()
+		add_child(lamp)
+		_lights.append(lamp)
 
 
-func clear() -> void:
+func prepare(magic: Magic = null, room: Room = null, world := Callable(),
+		gate := Vector3.INF, bright := true) -> void:
 	_count = 0
 	multimesh.visible_instance_count = 0
+	_used = 0
+	var strength := 1.0 if bright else 0.24
+	# Zuerst jeder laufende Zauber, der jüngste zuerst. Freie Kegel
+	# beleuchten danach die beiden Flanken eines Flächenzaubers.
+	if magic:
+		for i in mini(_lights.size(), magic.active.size()):
+			var spell := magic.active[-1 - i]
+			_shine(world.call(spell.center), LIGHT_COLORS[spell.id], _power(spell) * strength)
+	if gate.is_finite():
+		_shine(gate, Color("9684ff"), 8.0 * strength)
+	if magic:
+		for i in mini(_lights.size(), magic.active.size()):
+			if _used == _lights.size():
+				break
+			_spread(magic.active[-1 - i], room, world, strength)
+	for i in range(_used, _lights.size()):
+		_lights[i].hide()
+
+
+static func _power(spell: Magic.Effect) -> float:
+	var fade := smoothstep(0.0, 0.32, spell.duration - spell.age)
+	if spell.id == "fireball" and spell.ticks:
+		return 18.0 * fade
+	return (9.0 if spell.id in ["wall", "ring", "frost"] else 5.2) * fade
+
+
+func _spread(spell: Magic.Effect, room: Room, world: Callable, strength: float) -> void:
+	var energy := _power(spell) * strength * 0.7
+	if spell.id == "wall":
+		for side: int in [-1, 1]:
+			var flank := spell.center + spell.axis.orthogonal() * (Magic.WALL_HALF_WIDTH * 0.72 * side)
+			if Magic.wall_contains(spell, flank, room):
+				_shine(world.call(flank), LIGHT_COLORS.wall, energy)
+	elif spell.id == "frost":
+		# Gegenüberliegende Äste folgen genau der gezeichneten Eisfront.
+		var head := spell.age * Magic.STEPS / Magic.FROST_TIME
+		for i in range(0, spell.paths.size(), Magic.RAYS >> 1):
+			var path := spell.paths[i]
+			var tip := minf(path.size() - 1, head)
+			if tip < 2:
+				continue
+			var point := path[floori(tip)].lerp(path[ceili(tip)], fposmod(tip, 1.0))
+			_shine(world.call(point), LIGHT_COLORS.frost, energy * smoothstep(2.0, 7.0, tip))
+
+
+func _shine(point: Vector3, tint: Color, energy: float) -> void:
+	if _used >= _lights.size():
+		return
+	var light := _lights[_used]
+	_used += 1
+	light.position = point + Vector3.UP * 2.85
+	light.light_color = tint
+	light.light_energy = energy
+	light.visible = energy > 0.0
 
 
 func draw(fx, spell: Magic.Effect, room: Room, world: Callable) -> void:

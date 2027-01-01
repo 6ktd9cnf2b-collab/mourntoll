@@ -73,6 +73,8 @@ var _follow_weight := 0.55
 var _overview := 0.0
 var _shock := 0.0
 @onready var camera: Camera3D = $Camera
+@onready var _sky: Environment = $Environment.environment
+@onready var _daylight := Vector2(_sky.ambient_light_energy, $Moon.light_energy)
 @onready var halo := _mark(0.58, Color("82cbdedd"), true)
 @onready var goal := _mark(0.32, Color("ffedac"))
 var sluice: Sluice
@@ -394,6 +396,15 @@ func _resize() -> void:
 		var span := game.room.bounds.size.dot(Vector2.ONE.normalized())
 		view = HALL_VIEW.lerp(Vector2(span + 5.0, span * 0.5 + 13.0), _overview)
 	camera.size = maxf(view.y, view.x / viewport.aspect())
+	# In der Übersicht müssen auch entfernte Wege und Sockel zu sehen sein.
+	# Auf den offenen Nebenpfaden bleibt mehr Streulicht als unter Tage.
+	var light := _daylight
+	if descent:
+		var wild := not descent.plan.expedition.is_empty() and not descent.arena
+		var shade := Vector2(0.081, 0.21) if wild else Vector2(0.027, 0.063)
+		light = shade.lerp(_daylight, _overview * 0.78)
+	_sky.ambient_light_energy = light.x
+	$Moon.light_energy = light.y
 
 
 func _pickup_options() -> void:
@@ -555,6 +566,8 @@ func _enter_room() -> void:
 	var room_seed := journey.seed_value if descent.arena else plan.seed_value + index
 	$Crypt.build(game.room, room_seed, stairs, index == Dungeon.EXIT,
 		descent.depth, chamber)
+	if chamber and descent.guarded():
+		$Crypt.illuminate_boss(_world(game.warden_pos), sound.levels.bright)
 	if game.toll and not game.toll.strike.is_connected(_strike):
 		game.toll.strike.connect(_strike)
 	powder_trail = null
@@ -1119,6 +1132,7 @@ func _mix_changed() -> void:
 func _change_effects() -> void:
 	_pickup_options()
 	bursts.bright = sound.levels.bright
+	$Crypt.bright = sound.levels.bright
 	_levels_dirty = true
 	_save_levels()
 
@@ -1664,6 +1678,7 @@ func _pose(figure: Figure, actor: Fighter, point: Vector2, rival: Vector2, delta
 			wake.tint = callings.TINT[journey.inventory.calling]
 	figure.follow_up = actor.follow_up
 	figure.bright = sound.levels.bright
+	figure.light_silhouette(point.distance_to(game.hero_pos), preparing or figure == warden)
 	figure.combo = game.combo if figure == hero and actor.phase != Fighter.Phase.IDLE else 0
 	figure.guard = move_toward(figure.guard, 1.0 if defending else 0.0, delta * 14.0)
 	if figure == warden and figure.kind not in Enemy.BOWS:

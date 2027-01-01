@@ -1,0 +1,21 @@
+shader_type spatial;
+render_mode unshaded, shadows_disabled, blend_add, depth_draw_never, cull_disabled;
+
+varying float strength;
+
+void vertex() {
+	// Nur der Lichtsaum liegt vor dem Lampenglas. Mauern und Dächer verdecken ihn.
+	vec4 center = MODELVIEW_MATRIX[3];
+	float size = length(MODEL_MATRIX[0].xyz);
+	center.xyz += vec3(VERTEX.xy, 0.135) * size;
+	POSITION = PROJECTION_MATRIX * center;
+	float phase = dot(MODEL_MATRIX[3].xz, vec2(3.43, 2.71));
+	strength = 0.93 + 0.047 * sin(TIME * 3.2 + phase) + 0.023 * sin(TIME * 8.3 + phase);
+}
+
+void fragment() {
+	vec2 p = UV * 2.0 - 1.0;
+	float r2 = dot(p, p);
+	ALBEDO = COLOR.rgb;
+	ALPHA = COLOR.a * strength * (0.27 * exp(-5.3 * r2) + 0.52 * exp(-28.0 * r2));
+}

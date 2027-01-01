@@ -273,8 +273,8 @@ Der Mobile-Renderer lief auf dem Mac mit Metal. Die orthografische
 und Materialien liegen in [art](art/). Beim ersten Import lädt Godot
 auch den [Materialatlas und die Grabfigur](docs/raumteile.md#quellen-und-prüfung).
 Die [Figuren](docs/gegner.md#herkunft-und-prüfung) nutzen vorgefertigte
-3D-Modelle. Blender ist nur nötig, um sie, die Grabfigur oder den
-[Schlehdorn](docs/dorf.md) neu zu erzeugen.
+3D-Modelle. Blender ist nur nötig, um die Figuren, die Grabfigur oder die
+[Modelle des Dorfs](docs/dorf.md#blender-modelle-des-dorfs) neu zu erzeugen.
 Für Text nutzt das Spiel vorhandene Systemschriften und Godots Standardschrift.
 Weitere Pakete oder Exportvorlagen sind zum Spielen und Testen nicht nötig.
 

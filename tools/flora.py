@@ -1,6 +1,6 @@
 """Blender 5.3 · Kiefern und niedrige Vegetation für Dorf, Ufer und Nebenpfade."""
 
-from math import sin, cos, tau, pi
+from math import sin, cos, tau
 from pathlib import Path
 import sys
 from mathutils import Vector
@@ -8,6 +8,7 @@ from mathutils import Vector
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from workshop import Part, export
+from greenery import hedgerow, rowan
 
 
 def radial(angle):
@@ -111,4 +112,6 @@ if __name__ == "__main__":
                [0.002, 0.044, 0.001], "fff7d9", "bone", 5, flat=0.2)
     blade.build("FallenLeaf")
     lily()
+    hedgerow()
+    rowan()
     export("flora")

@@ -5,6 +5,7 @@ import math
 import sys
 import bpy
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 from characters import Mesh
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,11 +30,40 @@ class Part(Mesh):
             rows.append([center + frame @ Vector((u, h, v)) for u, v in (rim if r else rim[::2])])
         self.grid(rows, tint, kind)
 
-    def build(self, name):
+    def build(self, name, occlusion=0.0):
         obj = super().build(name)
         for face in obj.data.polygons:
             face.use_smooth = False
+        if occlusion > 0:
+            _shade_joints(obj.data, occlusion)
         return obj
+
+
+def _shade_joints(mesh, reach):
+    """Kurze Sichtstrahlen in Blender dunkeln Fugen ab, ohne eine zweite Textur im Spiel."""
+    tree = BVHTree.FromPolygons([v.co for v in mesh.vertices], [p.vertices for p in mesh.polygons])
+    # Gleichmäßig verteilte Richtungen, für alle Bauteile und Exporte identisch.
+    rays = []
+    for i in range(32):
+        z = (2 * i + 1) / 32 - 1
+        r = math.sqrt(1 - z*z)
+        a = i * 2.39996323
+        rays.append(Vector((r * math.cos(a), r * math.sin(a), z)))
+    for v, dye in zip(mesh.vertices, mesh.color_attributes["Dye"].data):
+        normal = v.normal
+        origin = v.co + normal * 0.003
+        blocked = 0.0
+        weight = 0.0
+        for ray in rays:
+            cosine = ray.dot(normal)
+            if cosine <= 0:
+                continue
+            weight += cosine
+            distance = tree.ray_cast(origin, ray, reach)[3]
+            if distance is not None:
+                blocked += cosine * (1 - distance / reach)
+        factor = 1 - 0.48 * blocked / max(0.001, weight)
+        dye.color = (*(c * factor for c in dye.color[:3]), 1.0)
 
 
 def export(stem, animated=False):

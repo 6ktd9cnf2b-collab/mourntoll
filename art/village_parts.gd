@@ -2,6 +2,8 @@ extends Node3D
 
 const Models = preload("res://art/models.gd")
 const Ashlar = preload("res://art/ashlar.gd")
+const StainedGlass = preload("res://art/stained_glass.gd")
+const HALO = preload("res://art/lamp_halo.gdshader")
 
 const COAST = preload("res://art/coast.glb")
 const FLORA = preload("res://art/flora.glb")
@@ -15,6 +17,8 @@ static var _cube := BoxMesh.new()
 var _frame := Transform3D.IDENTITY
 var _boxes := Architecture.Parts.new()
 var _bright := Architecture.Parts.new()
+var _contacts := Architecture.Parts.new()
+var _halos := Architecture.Parts.new()
 var _scattered: Dictionary[PackedScene, Dictionary] = {}
 var _posts: Dictionary[bool, SurfaceTool] = {}
 
@@ -48,7 +52,59 @@ func _stem(at: Vector3, tip: Vector3, tall := false, tint := Color.WHITE) -> voi
 	_scatter(FLORA, "Cattail" if tall else "Reed", at, turn * size, tint)
 
 
+func _pavement(stones: Architecture.Parts) -> void:
+	var square := preload("res://art/square.glb")
+	var surface := Ashlar.material(preload("res://art/paving.gdshader"))
+	stones.build(self, Models.mesh(square, "Cobble"), surface).name = "Pavement"
+
+
+func _thicket(at: Vector3, size: float, phase: float, flowers := false) -> void:
+	var turn := Basis(Vector3.UP, phase).scaled(Vector3.ONE * size)
+	_scatter(FLORA, "Briar", at, turn)
+	for i in 4:
+		var height := 0.39 + 0.33 * absf(sin(i * 3.8 + phase))
+		var frame := turn * Basis(Vector3.UP, i * 2.4)
+		_scatter(FLORA, "Fern", at + frame.x * 0.16, frame.scaled(Vector3.ONE * height))
+		if flowers and i < 3:
+			_scatter(FLORA, "Foxglove", at + frame.z * 0.32,
+				frame.scaled(Vector3.ONE * (height + 0.63)), Color("ffd2c9") if i else Color.WHITE)
+
+
+func _mosaic(kit: PackedScene, key: StringName, center: Vector3, turn := Basis.IDENTITY) -> void:
+	var finish := Models.Sculpture.raiment()
+	finish.set_shader_parameter("fill", 0.22)
+	var inset := Models.place(self, kit, key, center, turn, finish)
+	inset.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _contact(at: Vector3, width: float, depth: float, frame := Basis.IDENTITY) -> void:
+	var size := Basis.from_scale(Vector3(width, 1, depth))
+	_contacts.add(Transform3D(frame * size, at + Vector3.UP * 0.008), Color.WHITE)
+
+
+func _halo(at: Vector3, diameter: float, tint: Color, strength: float) -> void:
+	var size := Basis.from_scale(Vector3.ONE * diameter)
+	_halos.add(Transform3D(size, at), Color(tint, strength))
+
+
+static func _soft_light(parent: Node3D, parts: Architecture.Parts, key: StringName,
+		mesh: Mesh, shader: Shader) -> void:
+	var surface := ShaderMaterial.new()
+	surface.shader = shader
+	var group := parts.build(parent, mesh, surface)
+	group.name = key
+	group.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parts.transforms.clear()
+	parts.colors.clear()
+
+
 func _finish(gain := 2.4) -> void:
+	if not _contacts.transforms.is_empty():
+		var floor_patch := PlaneMesh.new()
+		floor_patch.size = Vector2.ONE
+		_soft_light(self, _contacts, "Contacts", floor_patch, preload("res://art/contact.gdshader"))
+	if not _halos.transforms.is_empty():
+		_soft_light(self, _halos, "Halos", QuadMesh.new(), HALO)
 	for kit in _scattered:
 		var finish := Models.Sculpture.raiment()
 		for key in _scattered[kit]:

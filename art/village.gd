@@ -157,7 +157,7 @@ func _square() -> void:
 					var shape := Basis.from_scale(Vector3(width - 0.014, 0.1, 0.49))
 					var tint := color * _rng.randf_range(0.73, 1.05)
 					pavement.add(Transform3D(shape, pos), tint.linear_to_srgb())
-	pavement.build(self, Models.mesh(SQUARE, "Cobble"), Models.Sculpture.raiment())
+	_pavement(pavement)
 	_inlay()
 
 
@@ -168,14 +168,14 @@ func _inlay() -> void:
 		var tone := _rng.randf_range(0.82, 1.14)
 		band.add(Transform3D(turn, turn.z * 2.19), Color(tone, tone, tone))
 	band.build(self, Models.mesh(SQUARE, "Inlay"), Models.Sculpture.raiment())
-	Models.place(self, SQUARE, "Diamonds", Vector3.ZERO)
+	_mosaic(SQUARE, "BellSeal", Vector3.ZERO, Basis(Vector3.UP, PI / 4))
 	# Der Bronzestaub verdichtet sich zum aufgebrochenen Brunnenrand hin.
 	_place(Vector2.ZERO, PI / 4)
 	for i in 76:
 		var t := _rng.randf()
 		var spread := 0.08 + 0.45 * (1.0 - t)
 		var x := sin(t * TAU) * 0.62 + _rng.randf_range(-spread, spread)
-		var fleck := Vector3(x, 0.003, 2.8 - t * 5.5)
+		var fleck := Vector3(x, 0.011, 2.8 - t * 5.5)
 		_box(fleck, Vector3(0.045, 0.008, 0.075), BRONZE, Basis(Vector3.UP, i), i % 4 == 0)
 
 
@@ -201,6 +201,9 @@ func _forest() -> void:
 
 
 func _verge() -> void:
+	for i in range(-7, 8):
+		var at := Paths.EAST * i * 0.823 + Paths.FRONT * (5.66 + 0.47 * cos(i * 3.6))
+		_thicket(Vector3(at.x, -0.07, at.y), 0.84 + 0.23 * sin(1.7 * i), 2.4 * i, i % 3 != 0)
 	for i in 180:
 		var p := Vector3(_rng.randf_range(-7, 7), -0.07, _rng.randf_range(5.1, 7.4))
 		if i % 2:
@@ -237,7 +240,7 @@ func _house(front: Vector2, angle: float, roof: Color) -> void:
 	var tiles := Models.Sculpture.raiment()
 	tiles.set_shader_parameter("livery", roof)
 	Models.place(self, SQUARE, "Cottage", _frame.origin, _frame.basis, tiles)
-	Models.place(self, SQUARE, "CottageGlass", _frame.origin, _frame.basis, _luminous())
+	Models.place(self, SQUARE, "CottageGlass", _frame.origin, _frame.basis, StainedGlass.panes())
 
 
 func _forge() -> void:
@@ -245,17 +248,47 @@ func _forge() -> void:
 	var stove := _frame * Vector3(1.67, 0, 0.75)
 	Models.place(self, FORGE, "Hearth", stove, _frame.basis)
 	Models.place(self, FORGE, "Coals", stove, _frame.basis, _luminous())
-	for i in 7:
-		var flame := Vector3(1.36 + i * 0.105, 0.52, 1.06)
-		_post(flame, 0.125, 0.008, _rng.randf_range(0.24, 0.65), LIGHT if i % 2 else FIRE, 5, true)
+	Models.place(self, SQUARE, "SwordRack", _frame.origin, _frame.basis)
+	_contact(_frame * Vector3(1.7, 0, 2.04), 2.15, 1.04, _frame.basis)
+	_contact(stove, 3.53, 2.85, _frame.basis)
+	_halo(stove + Vector3.UP, 2.98, Color("ff722c"), 0.45)
+	Models.place(self, SQUARE, "HotSteel", _frame.origin, _frame.basis, _luminous(2.4))
+	_sign("SmithSign", 1)
+	_forge_fire()
 	_light(Vector3(1.4, 1.32, 1.67), Color("ff7122"), 5.2, 5.1)
 	_light(Vector3(-0.54, 2.02, 2.3), FIRE, 2.25, 3.5)
 	Models.place(self, FORGE, "Anvil", _frame * Vector3(-1.12, 0, 1.18), _frame.basis)
 	_barrel(Vector3(-2.05, 0, 1.44), 2)
 
 
+func _forge_fire() -> void:
+	var fire := ShaderMaterial.new()
+	fire.shader = preload("res://art/flame.gdshader")
+	fire.set_shader_parameter("grain", Ashlar.grain())
+	var tongues := Architecture.Parts.new()
+	for i in 5:
+		var foot := _frame * Vector3(1.28 + i * 0.194, 0.74, 1.07 + (i % 2) * 0.184)
+		var face := Basis(Vector3.UP, PI / 4).scaled(Vector3(1.27, 1.56 - 0.21 * (i % 2), 1.27))
+		tongues.add(Transform3D(face, foot), Color.WHITE)
+	var flame := tongues.build(self, QuadMesh.new(), fire)
+	flame.name = "ForgeFire"
+	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _sign(part: StringName, side: int) -> void:
+	var enamel := Models.Sculpture.raiment()
+	enamel.set_shader_parameter("fill", 0.47)
+	var post := _frame * Vector3(2.52 * side, 0, 1.54)
+	_contact(post, 0.84, 0.84)
+	Models.place(self, SQUARE, part, post, Basis(Vector3.UP, PI / 4), enamel)
+
+
 func _market() -> void:
 	Models.place(self, SQUARE, "Market", _frame.origin, _frame.basis)
+	for x: float in [-1.406, 0.773]:
+		_contact(_frame * Vector3(x, 0, 2.013), 1.5, 1.37)
+	_contact(_frame * Vector3(0, 0, 1.02), 6.4, 2.82, _frame.basis)
+	_sign("HerbSign", -1)
 	_lantern(Vector3(-1.7, 1.63, 1.77))
 	_light(Vector3(-0.62, 1.92, 2.12), FIRE, 4.4, 4.5)
 
@@ -266,11 +299,25 @@ func _barrel(point: Vector3, variant: int) -> void:
 
 func _lantern(point: Vector3) -> void:
 	_fixture(_frame * point, LIGHT, _frame.basis.scaled(Vector3.ONE * 0.87))
+	_halo(_frame * point, 2.12, FIRE, 0.58)
 
 
 func _well() -> void:
 	_place(landmark(STAIRS), PI / 4)
 	Models.place(self, SQUARE, "BrokenWell", _frame.origin, _frame.basis)
+	var copper := Models.Sculpture.raiment()
+	copper.set_shader_parameter("fill", 0.41)
+	Models.place(self, SQUARE, "WellRoof", _frame.origin, _frame.basis, copper)
+	Models.place(self, SQUARE, "WellGlass", _frame.origin, _frame.basis, _luminous())
+	_halo(_frame * Vector3(0, 2.996, 0.761), 1.96, Color("92fbe4"), 0.4)
+	_halo(_frame * Vector3(0, 0.52, 0.59), 3.6, Color("30eddb"), 0.19)
+	for side in [-1, 1]:
+		_lantern(Vector3(side * 1.66, 1.78, 0))
+		var pot := _frame * Vector3(1.95 * side, 0, 0.52)
+		_contact(pot, 1.48, 1.32)
+		_contact(_frame * Vector3(side * 1.06, 0, 0.25), 1.7, 3.58, _frame.basis)
+		_scatter(SQUARE, "Planter", pot)
+		_thicket(pot + Vector3.UP * 0.38, 0.78, 0.72 * side, true)
 	Models.place(self, SQUARE, "Treads", _frame.origin, _frame.basis, _luminous())
 	_light(Vector3(0, 1.08, 0.55), Color("57f1dc"), 2.7, 3.6)
 	_bronze_dust()
@@ -324,6 +371,7 @@ func _person(role: Vector2, angle: float) -> void:
 		kind = Resident.Role.MERCHANT
 	var person := Resident.new().model(kind)
 	person.transform = _frame
+	_contact(person.position, 1.69, 1.14, _frame.basis)
 	if role == MERCHANT:
 		person.scale = Vector3.ONE * 0.95
 	add_child(person)
@@ -331,4 +379,5 @@ func _person(role: Vector2, angle: float) -> void:
 		var lamp := Resident.STAFF + Vector3.UP * 1.443
 		_lamp_spot = _frame * lamp
 		_fixture(_lamp_spot, LIGHT, _frame.basis.scaled(Vector3.ONE * 0.6))
+		_halo(_lamp_spot, 1.44, FIRE, 0.51)
 		_light(lamp + Vector3(0.17, 0.11, 0.085), FIRE, 1.45, 3.65)

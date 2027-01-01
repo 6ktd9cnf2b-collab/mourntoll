@@ -132,8 +132,11 @@ Fassung oder Gleichstand sowie eine konkrete Spielsituation notieren.
 ## Aufbau und lokale Prüfung
 
 Die [Dorfansicht](../art/village.gd) und ihre [Bauteile](../art/village_parts.gd)
-sind eigene GDScript-Modelle. Holz und Pflaster nutzen denselben
+setzen die eigenen Blender-Modelle in Godot zusammen. Das
+[Pflaster](../art/paving.gdshader) nutzt denselben
 [Materialatlas](raumteile.md#quellen-und-prüfung) wie das Gewölbe.
+Die schmalen Adern wechseln von Stein zu Stein. Nasse Stellen setzen
+sich über die Fugen hinweg fort und spiegeln das Laternenlicht.
 Die fünf [Dorfbewohner](../art/resident.gd) tragen Schürze, Schultertuch
 oder Mantel. Jara hält eine Garbe in den Händen. Bei Ivo hängen drei
 Schlüssel am Gürtel. Er stützt sich auf einen Spaten. Die Spielfigur
@@ -184,3 +187,43 @@ Szene. Für die Grafikprüfung wurden die sechs Positionen in einer
 isolierten Szene mit Godot 4.8 und Metal bei 1280 × 800 angesehen.
 Dabei wurden störende Bäume an den Dächern versetzt und die Stufen
 mit hellen Kanten vom Brunnenboden abgehoben.
+
+### Blender-Modelle des Dorfs
+
+| Ort | Was sich im Spiel erkennen lässt | Quelle |
+| --- | --- | --- |
+| Brunnen | Über dem leeren Joch hängen zwei Laternen unter einem Kupferdach. Die Namenstafel passt unter den Giebel. | [Dorfplatz](../tools/square.py) |
+| Drei Plätze | Eine gesprungene Glocke, ein Schaufelrad und eine Fensterrose kennzeichnen die Orte im Pflaster. | [Intarsien](../tools/inlays.py) |
+| Fachwerkhäuser | Auf den Stegen kommen die Seitenfenster, Läden und Blumenkästen unter den Schieferdächern in Sicht. | [Häuser](../tools/square.py) |
+| Schmiede | Amboss im Zunftschild, Klingenständer, glühender Rohling und Flammen über der Esse zeigen Rabans Handwerk. | [Schmiede](../tools/guilds.py) |
+| Markt | Die Flasche im Schild weist zu Enna. An der gestreiften Markise trocknen Kräuter über geflochtenen Obstkörben. | [Markt](../tools/guilds.py) |
+| Stege | Die Bohlen haben abgenutzte Kanten. Taue und verzierte Metallbögen verbinden die Pfosten. | [Brücken](../tools/waterfront.py) |
+| Ufer | Am Mühlensteg steht eine herbstliche Eberesche. Farne, Blüten und Dornsträucher wachsen zwischen den Steinen. | [Pflanzen](../tools/greenery.py) |
+| Mühle | Bei Jara stehen ein beladener Kornwagen und ein gerillter Mühlstein. Das neu beschlagene Rad dreht sich auch im Schöpfwerk, sobald die Sperre gelöst ist. | [Mühle](../tools/mill.py) |
+| Kapelle | Kerzen flankieren das Spitzbogenportal. In der Fensterrose und den seitlichen Scheiben bricht sich das Licht unterschiedlich. | [Kapelle](../tools/chapel.py) |
+| Fähren | Am Westkai trägt das Boot einen Hirsch, am Ostkai einen Uhu. Riemen und Tau liegen über dem geschlossenen Innenboden. | [Galionsfiguren](../tools/figureheads.py) |
+
+Die [Werkstatt](../tools/workshop.py) verdunkelt enge Fugen ausgewählter
+Bauteile bereits in Blender mit kurzen Sichtstrahlen. Dieser Schattenanteil
+steckt in den Scheitelpunktfarben. In Godot teilen sich die Lichtkränze und
+die Kontaktschatten jeweils ein MultiMesh pro Baugruppe.
+
+Im Projektordner mit Blender 5.3.1 und Godot 4.8 ausführen. Die fünf
+Skripte schreiben die gleichnamigen GLB-Dateien unter `art/` neu.
+
+```sh
+for kit in square flora waterfront mill chapel; do
+    blender --background --factory-startup --threads 5 --python-exit-code 1 \
+        --python "tools/$kit.py" || exit 1
+done
+GODOT="/Applications/Godot.app/Contents/MacOS/Godot"
+"$GODOT" --headless --path . --import
+"$GODOT" --headless --path . --script tests/run.gd
+```
+
+Der [Grafiktest](../tests/test_village_art.gd) prüft unter anderem die freien
+Wege vor den Läden, den Abstand der Intarsien zum Fußring und die Wasserlinie
+in vier offenen Fächern beider Fähren während einer Schaukelbewegung.
+Bei der Sichtprüfung mit Metal in 960 × 540 und 1280 × 800 blieben die Ziele
+erkennbar. Für die freigespielten Zustände wurden auch die Namenstafel und
+die Standorte von Hirsch und Uhu geprüft.

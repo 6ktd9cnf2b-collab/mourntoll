@@ -38,6 +38,12 @@ void fragment() {
 		beam *= smoothstep(vec4(-0.15), vec4(0.15), d) * (1. - smoothstep(vec4(0.), vec4(4.6), d));
 		float flash = 0.028 + 0.5 * smoothstep(0.42, 0.78, light) * smoothstep(0.4, 0.71, swell);
 		ALBEDO += flash * (shore_light * (beam.x + beam.w) + boat_light * (beam.y + beam.z));
+		// Kleine Wellen laufen beim Schaukeln vom Rumpf weg.
+		vec2 hull = vec2(p.x - 0.5 * (reflections.y + reflections.z), d.y);
+		float radius = length(hull * vec2(0.32, 1.0));
+		float wake = sin(17.0 * radius - 2.94 * TIME + 3.8 * swell + 1.9 * light);
+		float ring = smoothstep(0.67, 1.0, wake) * (1.0 - smoothstep(0.61, 1.34, radius));
+		ALBEDO += boat_light * ring * (0.016 + 0.14 * smoothstep(0.32, 0.74, light));
 	}
 	if (millrace) {
 		vec2 foot = vec2(abs(p.x) - 0.65, p.y - 0.37);

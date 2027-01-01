@@ -25,6 +25,22 @@ dem Vergleich. Die Größe der Gegner im Gewölbe ist noch offen.
   die aktive Szene mit Cycles neu. Die Tafel misst 5120 × 4096 Pixel, jedes
   Einzelbild 2048 × 2048 Pixel.
 
+## Spuren der Jahrhunderte
+
+Am [Pestvogt](13.jpg) lassen sich die Rundungen gut prüfen. Hutkrone,
+Krempe, Nähte und Schließe sind im Outliner getrennt vom Kopf auswählbar.
+Die Krempe hat 192 Segmente pro Umlauf. Viele weitere Rundungen lassen
+sich über den Modifikator „Rundungen · Catmull-Clark“ bearbeiten.
+
+Für die Patina öffne die gerenderte Ansicht oder den Arbeitsbereich
+„Bilder“. Auf dem [Ritter](01.jpg) rostet das Eisen, auf der Bronze
+des [Golems](02.jpg) wächst Grünspan. Die Materialien steuern Farbe,
+Rauheit und Relief. Gespinste der [Dornwitwe](06.jpg), Baumpilze am
+[Wurzelgreis](16.jpg) und Seepocken der [Tiefenkrake](19.jpg) haben
+eigene Geometrie.
+
+## Kampfprofile
+
 Die Modelle sind statische Vorlagen ohne Rig, Animation oder Spiellogik.
 Der Arbeitsbereich „Kampfprofile“ enthält diesen Katalog als Text.
 Zur Auswahl genügt die zweistellige Nummer. Die Namen unten öffnen die

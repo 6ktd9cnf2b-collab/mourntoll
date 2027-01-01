@@ -92,3 +92,17 @@ nur einen Rücklauf am Unterhammer. Der Kantor kann auch einen Gnom in
 der zweiten Reihe schützen. Hahn und Keil stehen in beiden Zoomstufen
 lesbar unter den übrigen Anzeigen. Alle drei Klassen kamen mit und ohne
 Abstecher zurück, jede Begegnungsfolge umfasste 354 feste Gegner.
+
+### 05 · Die hohle Straße · #123
+
+Ebenen 17–20, Nachtviolett, 83 bis 80 % Streulicht. Der leere Karren
+prüft die Keile. Am Bogen ist nur der schwarze Armabdruck ein Gegner.
+Nach drei Stützen senkt der lebende Träger die Hände.
+
+Die Spielprobe durchlief die Straße sechsmal mit je 402 Gegnern. Der
+Szenentest sicherte das Holz, setzte zwei Stützen und löste eine Niederlage
+aus. Mit **R** begann der Kampf wieder vor der ersten Welle. Die Stützen
+waren fort, das Holz blieb. Beim Review verdeckte ein Stempel die Figur
+während des zweiten Stoßes. Der Stempel wird nun durchsichtig, wenn er
+die Sicht versperrt. Bei dicht beieinanderliegenden Markierungen gilt
+das nächstgelegene Klickziel. Die Probe erfasst auch Hahn und Pfeiler.

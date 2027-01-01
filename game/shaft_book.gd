@@ -6,6 +6,7 @@ const TITLES := [
 	"Das Winterkorn",
 	"Ilses Vogel",
 	"Der stille Sonntag",
+	"Die Straße der kleinen Leute",
 ]
 const CHAPTERS := [
 	{
@@ -44,6 +45,15 @@ const CHAPTERS := [
 			+ "Tropfen von oben fällt. Er zieht auf Jaras Plan eine Linie unter dem zweiten Schacht entlang. "
 			+ "Dort verläuft die Straße, über die sein Volk die Kinder hinausgetragen hat.",
 	},
+	{
+		"boss": "Der Träger unter dem Bogen",
+		"intro": "Der kleine Mann stellte die eine Schüssel in die andere. Jetzt hatte er eine Hand frei. Die gab "
+			+ "er Jara für den Weg nach unten.\nStelle die Straße für die Familien wieder her. Bring Stützholz "
+			+ "zum Bogen und löse den Träger ab.",
+		"home": "Am Mühlensteg stehen zwei Schüsseln ineinander. Die kleinen Leute schieben einen Karren voll "
+			+ "Holz zum Schacht und bringen ein fremdes Brett zurück. In der Aussparung steckt ein Stück vom "
+			+ "Griff eines Ruders. Unter der Straße liegt der Rumpf eines Schiffs.",
+	},
 ]
 # Jeweils Name, Abschnitt A/B/C, Nebenraum, dessen Vorrat.
 const FLOORS := [
@@ -63,6 +73,10 @@ const FLOORS := [
 	["Die stehenden Hämmer", "Keilstube", "Oberhammer", "Unterhammer", 7, ""],
 	["Die Hörwand", "Salzohr", "Tropfbank", "Dritter Hammer", 11, ""],
 	["Die Messe unter Tage", "Orgelgang", "Jochstube", "Horchsaal", 3, ""],
+	["Die kurzen Stufen", "Tragkorb", "Fersenstiege", "Eierbank", 7, "balm"],
+	["Das umgestürzte Lager", "Bettengang", "Deckenstapel", "Radgrube", 11, ""],
+	["Die hohle Straße", "Lehmrampe", "Bruchbogen", "Salzbrücke", 3, ""],
+	["Die beiden Hände", "Stempelwald", "Widerlager", "Niedriger Bogen", 11, ""],
 ]
 
 
@@ -148,6 +162,7 @@ static func tasks(floor_no: int) -> Array[Task]:
 		1: return _winter(floor_no)
 		2: return _bird(floor_no)
 		3: return _sunday(floor_no)
+		4: return _road(floor_no)
 	return []
 
 
@@ -309,5 +324,53 @@ static func _sunday(floor_no: int) -> Array[Task]:
 				Task.new("Lass den Gnom die Wand abhorchen", [["crack", "Horchen"]],
 					"Drei Finger unter der Schale. Das Wasser steigt."),
 				_aside("helmet", "Topfhelm", "Das Ohrloch im Helm ist viel größer als der Sehschlitz."),
+			]
+	return []
+
+
+static func _road(floor_no: int) -> Array[Task]:
+	match floor_no:
+		17:
+			return [
+				Task.new("Kurze Tritte als Rampe ausklappen", [["ramp", "Tritte"]], "Die schmalen Stufen bilden eine Schräge."),
+				Task.new("Zwei Körbe rollen lassen", [["trial", "Korb I"], ["trial", "Korb II"]],
+					"Der zweite Korb bleibt an der letzten Stufe hängen."),
+				Task.new("Letzten Absatz senken", [["ramp", "Absenken"]], "Beide Körbe erreichen die Bank."),
+				_aside("basket", "Wolltuch", "Im Tuch war ein Wundbalsam eingeschlagen."),
+			]
+		18:
+			return [
+				Task.new("Decke aus der ersten Achse ziehen", [["blanket", "Lösen"]], "Das erste Rad ist frei."),
+				Task.new("Bettzeug von der zweiten Achse wickeln", [["blanket", "Abwickeln"]], "Nun lässt sich auch der zweite Karren schieben."),
+				Task.new("Beide Karren bis zur Grube schieben", [["cart", "Links"], ["cart", "Rechts"]],
+					"Die Familien können vorbei.").any_order(),
+				_aside("bolt", "Bremse lösen", "Der linke Karren läuft beim Anstoßen des rechten mit."),
+			]
+		19:
+			var road: Array[Task] = []
+			for i in 3:
+				var broad := [2, 0, 1][i] as int
+				var stones := []
+				for j in 3:
+					stones.append(["track" if broad == j else "gap", ["I", "II", "III"][j]])
+				var test := Task.new("Keil in die breite Radspur · dann Leerfahrt",
+					stones + [["cart", "Prüfen"]], "Der Karren rollt sicher über das Feld.",
+					[broad, 3], "Der Karren rüttelt den Keil heraus. Achte auf die breite Spur.")
+				# Erst die Leerfahrt rüttelt lose Keile heraus.
+				for j in 3:
+					if j != broad:
+						test.choices[0].append(j)
+						test.choices[1 << j] = [3]
+				road.append(test)
+			road.append(_aside("template", "Prüfspalt", "Unter dem Bogen warten drei Fassungen auf Holz."))
+			return road
+		20:
+			return [
+				Task.new("Stützholz zu den ersten Sockeln bringen", [["strut", "Sockel I"], ["strut", "Sockel II"]],
+					"Zwei Stempel liegen bereit.").any_order(),
+				Task.new("Holz für den dritten Sockel", [["strut", "Sockel III"]],
+					"Drei Stempel sind vor Ort. Jetzt den Träger ablösen."),
+				Task.new("Letzten Karren ausfahren", [["cart", "Ausfahrt"]], "Der letzte Karren öffnet die Luke zum Kiel."),
+				_aside("hands", "Schnitzerei", "Zwei Hände. Die Handflächen zeigen nach oben."),
 			]
 	return []

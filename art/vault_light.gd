@@ -14,6 +14,7 @@ const WELL_TINT := [Color("ffcf93"), Color("99dfec"), Color("e6ad88")]
 const GUIDE := [Color("e7daba"), Color("b8e4ed"), Color("b6cadb")]
 const MOONSTEEL := [Color("14202f"), Color("506f84"), Color("a2bdcd")]
 const BONE_ASH := [Color("1d1d1f"), Color("726e66"), Color("bfb8a9")]
+const VIOLET := [Color("1d172a"), Color("645d83"), Color("aaaecf")]
 const SLATE := [Color("16202c"), Color("536d7e"), Color("a4bbc8")]
 const SALT := [Color("101e1f"), Color("4d6661"), Color("a6baaf")]
 const IRON := [Color("16191d"), Color("5f6362"), Color("b7b8b2")]
@@ -40,12 +41,14 @@ const MATERIALS := [
 	0, 0, 0, 0,
 	0, 1, 2, 2,
 	0, 0, 0, 0,
+	0, 0, 0, 0,
 ]
 const LOOKS := [
 	MOONSTEEL, MOONSTEEL, MOONSTEEL, MOONSTEEL,
 	BONE_ASH, BONE_ASH, BONE_ASH, BONE_ASH,
 	SLATE, SALT, IRON, IRON,
 	MOONSTEEL, MOONSTEEL, MOONSTEEL, MOONSTEEL,
+	VIOLET, VIOLET, VIOLET, VIOLET,
 ]
 
 

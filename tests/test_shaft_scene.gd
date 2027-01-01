@@ -56,6 +56,7 @@ func run(check: Callable) -> void:
 	check.call(scene.store.read().run.shaft_story.thresholds() == 1, "Bedienung auf Platte gesichert")
 	for level in [2, 3, 4]:
 		_marks(scene, check, level)
+	_supports(scene, check)
 	scene.free()
 	for suffix in ["", ".bak", ".tmp", ".audio"]:
 		if FileAccess.file_exists(file + suffix):
@@ -71,10 +72,7 @@ func _marks(scene: Duel, check: Callable, level: int) -> void:
 	var run := trip.run
 	run.depth = 3
 	run._enter(10, Duel.Dungeon.START, run.game.hero)
-	run._wave = run._waves.size() - 1
-	run.shaft_waves.mark(run._wave, run.game.room, run.game.hero_pos)
-	run._setup_wave()
-	run.shaft_combat.advance(0.1)
+	_last_wave(run)
 	scene.journey = trip
 	scene._begin()
 	var trial := run.shaft_combat.trial
@@ -86,9 +84,95 @@ func _marks(scene: Duel, check: Callable, level: int) -> void:
 		for point in trial.anchors + [trial.tap, trial.post]:
 			if point.is_finite():
 				check.call(scene._world(point) in crypt._view_points, "Sicht auf Markierungen, Hahn und Pfeiler")
+		var alternatives: Array[Vector2] = []
+		if level == 3:
+			alternatives.append(trial.tap)
+		elif level == 4:
+			alternatives.assign(trial.anchors)
+			alternatives.append(trial.post.move_toward(trial.center, -1.0))
+		for point in alternatives:
+			var option := InputEventMouseButton.new()
+			option.button_index = MOUSE_BUTTON_LEFT
+			option.pressed = true
+			option.position = scene.camera.unproject_position(scene._world(point))
+			scene._unhandled_input(option)
+			check.call(not run.game.route.is_empty() and run.game.route[-1].is_equal_approx(point),
+				"Auch Hahn, freie Keile und Deckung hinter dem Pfeiler bleiben anklickbar")
 		var click := InputEventMouseButton.new()
 		click.button_index = MOUSE_BUTTON_LEFT
 		click.pressed = true
 		click.position = scene.camera.unproject_position(scene._world(trial.goal))
 		scene._unhandled_input(click)
 		check.call(not run.game.route.is_empty() and run.game.route[-1].is_equal_approx(trial.goal), "Freier Tritt anklickbar")
+
+
+# Baue die letzte Torhalle mit gültigen Vorarbeiten für Speicher- und R-Tests auf.
+func _last_gate(scene: Duel, level: int) -> Duel.Descent:
+	var trip := Duel.Journey.new(1873)
+	trip.returned = true
+	trip.completed = true
+	trip.shaft_cleared = level - 1
+	trip.enter_shaft()
+	var run := trip.run
+	var story := run.shaft_story
+	for depth in 4:
+		run.depth = depth
+		run.visited.assign([0, 1, 2, 4, 5, 6, 8, 9])
+		if depth < 3:
+			run.visited.append(10)
+		for room in [2, 6, 10]:
+			if room not in run.visited:
+				continue
+			for i in 16:
+				var slot := story.next_slot(run.shaft_floor(), room)
+				if slot < 0:
+					break
+				story.advance(story.waiting())
+				story.use(run.shaft_floor(), room, slot)
+	run._enter(10, Duel.Dungeon.START, run.game.hero)
+	scene.journey = trip
+	scene._begin()
+	scene._save()
+	_last_wave(run)
+	return run
+
+
+func _last_wave(run: Duel.Descent) -> void:
+	run._wave = run._waves.size() - 1
+	run.shaft_waves.mark(run._wave, run.game.room, run.game.hero_pos)
+	run._setup_wave()
+	run.shaft_combat.advance(0.1)
+
+
+func _lose(scene: Duel) -> void:
+	scene._save()
+	scene.descent.game.hero.hp = 0
+	var key := InputEventKey.new()
+	key.pressed = true
+	key.keycode = KEY_R
+	scene._input(key)
+
+
+func _supports(scene: Duel, check: Callable) -> void:
+	var run := _last_gate(scene, 5)
+	var props := Duel.ShaftProps.new()
+	props.build(run.shaft_story, 20, 10)
+	var raised := props._bearer._weapon_arm.basis
+	props.advance(1.5)
+	check.call(props._bearer._weapon_arm.basis != raised and not props._bearer._weapon.visible,
+		"Der lebende Träger senkt beide Arme und bleibt unbewaffnet")
+	props.free()
+	var before := run.shaft_story.save()
+	for i in 4:
+		run.game.hero_pos = run.shaft_combat.trial.goal
+		run.shaft_combat.advance(3.0)
+	check.call(run.shaft_combat.trial.secured == 2, "Zwei Stützen vor dem Querstoß")
+	_lose(scene)
+	var loaded := scene.store.read()
+	check.call(loaded and loaded.run.current == 10 and loaded.run.guarded()
+		and loaded.run.shaft_story.save() == before, "Speichern im Kampf erhält die Vorarbeiten")
+	check.call(scene.descent != run and scene.descent._wave == 0 and scene.descent.shaft_story.save() == before,
+		"R setzt nur den Raumkampf zurück")
+	_last_wave(scene.descent)
+	check.call(scene.descent.shaft_combat.trial.secured == 0 and scene.journey.shaft_cleared == 4,
+		"Nach R beginnt der Endkampf ohne Stützen")

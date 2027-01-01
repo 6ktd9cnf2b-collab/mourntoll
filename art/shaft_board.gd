@@ -26,6 +26,8 @@ func build(cleared: int) -> void:
 		_tooth()
 	if cleared >= 4:
 		_bowl()
+	if cleared >= 5:
+		_nested_bowls()
 
 
 # Die Ufer liegen im Koordinatensystem der Viertel. Alle Erinnerungen
@@ -78,3 +80,14 @@ func _bowl() -> void:
 	bowl._post(Vector3.UP * 0.74, 0.29, 0.29, 0.007, Color("98b9be"), 24, true)
 	bowl._box(Vector3(0, 0.61, 0.26), Vector3(0.022, 0.27, 0.06), Color("452e28"), Basis(Vector3.BACK, -0.39))
 	bowl._finish(1.0)
+
+
+func _nested_bowls() -> void:
+	var bowls := _district("NestedBowls", Vector3(-14.35, 0, 4.04))
+	bowls._post(Vector3.ZERO, 0.18, 0.39, 0.24, OAK, 16)
+	bowls._post(Vector3.UP * 0.23, 0.39, 0.4, 0.035, BONE, 16)
+	bowls._post(Vector3.UP * 0.26, 0.32, 0.37, 0.14, BRASS, 16)
+	bowls._post(Vector3.UP * 0.4, 0.37, 0.37, 0.026, BONE, 16)
+	bowls._post(Vector3.UP * 0.425, 0.34, 0.34, 0.01, OAK.darkened(0.35), 16)
+	bowls._contact(Vector3.ZERO, 1.24, 0.83)
+	bowls._finish()

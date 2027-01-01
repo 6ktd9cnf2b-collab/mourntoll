@@ -1465,10 +1465,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var cursor: Vector2 = event.position
 	if descent and descent.shaft_combat and descent.shaft_combat.trial:
-		var step := descent.shaft_combat.trial.goal
-		if step.is_finite() and cursor.distance_to(camera.unproject_position(_world(step))) <= 24:
-			# In der Übersicht kann der Kreis unter dem Gegner liegen.
-			descent.move_to(step)
+		# In der Übersicht überlagern sich Hahn, sicherer Tritt und Gegner.
+		var nearest := Vector2.INF
+		var distance := 24.0
+		for point in descent.shaft_combat.trial.steps():
+			var gap := cursor.distance_to(camera.unproject_position(_world(point)))
+			if gap <= distance:
+				distance = gap
+				nearest = point
+		if nearest.is_finite():
+			descent.move_to(nearest)
 			return
 	var index := _enemy_at(cursor)
 	var target: Variant = $HUD.target_at(cursor)

@@ -9,6 +9,7 @@ func run(check: Callable) -> void:
 	for level in range(1, Book.TITLES.size() + 1):
 		_route(level, check)
 	_thresholds(check)
+	_road(check)
 	_hammers(check)
 	_bird(check)
 	_baskets(check)
@@ -172,3 +173,25 @@ func _hammers(check: Callable) -> void:
 		var bad := loaded.save()
 		bad[-1] = -1
 		check.call(not loaded.restore(bad), "Negativen Takt abweisen")
+
+
+func _road(check: Callable) -> void:
+	var story := Story.new(5)
+	story.use(19, 2, 0)
+	check.call(story.next_slot(19, 2) == 3, "Loser Keil bleibt bis zur Leerfahrt")
+	story.use(19, 2, 3)
+	check.call(story.next_slot(19, 2) == 2, "Leerfahrt rüttelt einen falschen Keil heraus")
+	story.use(18, 11, 0)
+	story.use(18, 10, 1)
+	check.call(story.next_slot(18, 10) < 0, "Nebenbremse löst den linken Karren")
+	var plain := Story.new(5)
+	plain.use(18, 10, 1)
+	check.call(plain.next_slot(18, 10) == 0, "Ohne Bremse beide Karren schieben")
+	plain.use(20, 2, 0)
+	plain.use(20, 2, 1)
+	plain.use(20, 6, 0)
+	check.call(not plain.complete(20), "Holz allein stützt das Gewölbe noch nicht")
+	var props := Props.new()
+	props.build(plain, 20, 6)
+	check.call(props.has_node("Family"), "Familien warten erst hinter freier Tür")
+	props.free()

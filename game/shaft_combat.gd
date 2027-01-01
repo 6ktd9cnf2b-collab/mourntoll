@@ -9,6 +9,7 @@ const TYPES := [
 	["skeleton_sword", "Zehntknecht", "boss", "Zehntner"],
 	["gnome", "Formknecht", "boss", "Former"],
 	["lancer", "Klopfer", "cantor", "Feldkantor"],
+	["troll", "Lastträger", "troll", "Armabdruck"],
 ]
 
 var game: Encounter
@@ -50,7 +51,7 @@ func setup(elite_types: Array, boss: bool) -> void:
 	_clear()
 	trial = Trial.new(ceili(floor_no / 4.0), game) if boss else null
 	cover = Vector2.INF
-	if not boss and (side_used and floor_no in [2, 7, 10] or floor_no in [5, 6, 8]):
+	if not boss and (side_used and floor_no in [2, 7, 10] or floor_no in [5, 6, 8] or 5 in elite_types):
 		cover = Vector2(-2, 2)
 	for i in game.enemies.size():
 		var foe := game.enemies[i]
@@ -70,7 +71,7 @@ func setup(elite_types: Array, boss: bool) -> void:
 		foe.fighter.damage = 15
 		foe.fighter.windup = 1.1
 		foe.fighter.reach = 3.25
-		if role in [2, 3]:
+		if role in [2, 3, 5]:
 			foe.line = true
 			foe.radius = 0.62
 			foe.cover = cover
@@ -97,6 +98,13 @@ func _counter(foe: Enemy) -> void:
 		4:
 			reprisals.append(Lane.new(foe.center, foe.end, foe.radius, foe.center))
 			reprisals.append(Lane.new(foe.end, foe.center, foe.radius, foe.end))
+		5:
+			var lane := Lane.new(foe.center, foe.end, 0.86, foe.center)
+			if lane.contains(cover):
+				_source = null
+				foe.fighter.interrupt()
+				return
+			reprisals.append(lane)
 	remaining = reprisals[0].duration
 	game.extra_attack = true
 
@@ -117,8 +125,11 @@ func advance(delta: float) -> void:
 	if remaining > 0.0:
 		return
 	var lane: Lane = reprisals.pop_front()
-	if lane.contains(game.hero_pos) and game.room.clear(lane.origin, game.hero_pos) and not _sheltered(lane):
+	var hit := lane.contains(game.hero_pos) and game.room.clear(lane.origin, game.hero_pos) and not _sheltered(lane)
+	if hit:
 		game.hero.take_damage(11)
+	if attacker_role() == 5:
+		_charge(lane, hit)
 	if attacker_role() == 4 and floor_no == 14 and side_used and not muffled and not reprisals.is_empty():
 		muffled = true
 		reprisals.clear()
@@ -155,4 +166,20 @@ func hint() -> String:
 		2: return "Staub von der Seite · Hinter die Schütte!"
 		3: return "Abdruck · Bleib draußen, bis die Rippen schließen."
 		4: return "Zweite Welle · Hinter den Pfeiler!" if reprisals.size() == 2 else "Rücklauf · Seitlich bleiben!"
+		5: return "Ansturm · Weiche gegen die Querstriche aus."
 	return "Tau straff · Bleib neben der gekerbten Bahn." if game.extra_attack else ""
+
+
+func _charge(lane: Lane, hit: bool) -> void:
+	var side := lane.start.direction_to(lane.end).orthogonal() * 1.65
+	for foe in game.enemies:
+		if foe == _source or foe.fighter.hp == 0 or not foe.movable() or not lane.contains(foe.pos):
+			continue
+		if game.room.can_step(foe.pos, foe.pos + side) and game._spaced(foe, foe.pos + side):
+			foe.pos += side
+			foe.stagger_for(0.38)
+	if hit and game.room.can_step(game.hero_pos, game.hero_pos + side):
+		game.stop_actions()
+		game.hero_pos += side
+	if game.room.can_step(_source.pos, lane.end) and game._spaced(_source, lane.end):
+		_source.pos = lane.end

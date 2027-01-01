@@ -21,6 +21,7 @@ var tap := Vector2.INF
 var post := Vector2.INF
 var silent: Array[int] = []
 var secured := 0
+var axis := Vector2.ZERO
 var remaining := 0.0
 var duration := 0.0
 
@@ -83,6 +84,7 @@ func advance(delta: float) -> void:
 				order.reverse()
 			_cast()
 		4: _hammer()
+		5: _shadow()
 
 
 func _hook() -> void:
@@ -112,6 +114,7 @@ func _resolve(clear: bool, at_goal: bool) -> void:
 				_wedge_secured()
 			else:
 				_wait(0.8, "Stimme folgt · Versuche denselben Keil noch einmal.")
+		5: _raise_support(clear, at_goal)
 
 
 func _resolve_hook(clear: bool, at_goal: bool) -> void:
@@ -122,6 +125,21 @@ func _resolve_hook(clear: bool, at_goal: bool) -> void:
 		_hook()
 	else:
 		_open("Haken fest · Jetzt angreifen!")
+
+
+func steps() -> Array[Vector2]:
+	var points: Array[Vector2] = []
+	if not goal.is_finite():
+		return points
+	points.append(goal)
+	if level == 3:
+		points.append(tap)
+	elif level == 4:
+		for i in anchors.size():
+			if i != order[0] and i not in silent:
+				points.append(anchors[i])
+		points.append(post.move_toward(center, -1.0))
+	return points
 
 
 func _prompt(point: Vector2, text: String, seconds := 2.6) -> void:
@@ -159,7 +177,7 @@ func _scales() -> void:
 
 func _cast() -> void:
 	var point := anchors[order[beat]]
-	var axis := Vector2.DOWN if beat == 0 else Vector2.UP
+	axis = Vector2.DOWN if beat == 0 else Vector2.UP
 	lanes = [Lane.new(point - axis * 2.45, point + axis * 2.45, 0.79, center)]
 	tap = point + axis * 2.45
 	_prompt(center + axis * 1.94, "Über den Rücken oder zum offenen Hahn.", 2.3)
@@ -201,3 +219,37 @@ func _unguard(text: String) -> void:
 	_wait(INF, text)
 	stage = Stage.OPEN
 	game.warden.health_floor = 0
+
+
+func _shadow() -> void:
+	if beat == 0:
+		axis = center.direction_to(game.hero_pos)
+		if axis.is_zero_approx():
+			axis = Vector2.RIGHT
+	else:
+		axis = axis.orthogonal()
+	lanes = [Lane.new(center - axis * 2.85, center + axis * 2.85, 0.85, center)]
+	var text := "Schatten ins Leere lenken!" if beat == 0 else "Zweite Hand · Jetzt quer ausweichen!"
+	_prompt(center + axis.orthogonal() * 2.45, text, 2.4)
+
+
+func _raise_support(clear: bool, at_goal: bool) -> void:
+	if not clear:
+		_wait(0.8, "Stoß nicht abgefangen · Lenke den Schatten zur Seite.")
+	elif not lanes.is_empty():
+		if secured == 2 and beat == 0:
+			beat = 1
+			_shadow()
+		else:
+			lanes.clear()
+			_prompt(anchors[secured], "Jetzt zum Sockel · Stütze setzen!")
+	elif not at_goal:
+		_wait(0.6, "Sockel verpasst · Nächsten Stoß abwarten.")
+	else:
+		secured += 1
+		# Nur die Schatten verlieren Kraft. Der lebende Träger ist kein Kampfziel.
+		game.warden.health_floor -= 40
+		game.warden.take_damage(40)
+		if secured < 3:
+			beat = 0
+			_shadow()

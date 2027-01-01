@@ -47,3 +47,11 @@ static func build(crypt, number: int) -> void:
 					var anchor := mark.position + Vector3.RIGHT * side * 0.57
 					crypt._box(anchor - Vector3.UP * 0.007, Vector3(0.42, 0.01, 1.24), Color("464952"))
 					crypt._box(anchor, Vector3(0.92, 0.012, 0.078), Color("725438"))
+			17:
+				for i in range(-2, 2):
+					var center := mark.position + Vector3.BACK * (i + 0.5) * 0.633
+					crypt._box(center - Vector3.UP * 0.007, Vector3(1.69, 0.01, 0.58), Color("56526d"))
+			19:
+				for side: int in [-1, 1]:
+					var anchor := mark.position + Vector3.RIGHT * side * 0.6
+					crypt._box(anchor - Vector3.UP * 0.006, Vector3(0.32, 0.01, 3.25), Color("1e2128"))

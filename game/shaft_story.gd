@@ -129,7 +129,15 @@ func use(floor_no: int, room: int, slot: int) -> String:
 		return objective(floor_no, room)
 	if task.tools[slot][0] == "hammer" and not hammer_ready(slot):
 		return "Der Hammer läuft noch einmal. Keil setzen, wenn die Kerbe oben steht."
+	if floor_no == 19 and room in HALLS and slot == 3:
+		if _used[i] == 0:
+			return "Setze zuerst einen Radkeil."
+		if not task.choices.has(_used[i] | (1 << slot)):
+			_used[i] = 0
+			return task.retry
 	if slot not in task.choices[_used[i]]:
+		if floor_no == 19:
+			return "Lass den Karren über die markierte Spur rollen."
 		if floor_no == 11 and room == 6:
 			_used[i] = 0
 		if floor_no == 7 and room == 10:
@@ -137,6 +145,8 @@ func use(floor_no: int, room: int, slot: int) -> String:
 			_used[i] &= (0b0011 if _used[i] & 0b0010 else 0) | (0b1100 if _used[i] & 0b1000 else 0)
 		return task.retry
 	_used[i] |= 1 << slot
+	if floor_no == 18 and room == 10 and slot == 1 and side_used(18):
+		_used[i] |= 1
 	if floor_no == 11 and room == 10 and slot == 0:
 		_cooldown = 0.45 if side_used(floor_no) else 1.8
 	if _next(task, _used[i]) < 0:

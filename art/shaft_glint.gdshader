@@ -6,6 +6,21 @@ uniform int floor_no;
 uniform vec3 tint : source_color;
 uniform float energy;
 
+// Zwei offene, ruhende Handflächen. Der angreifende Abdruck hat seine
+// eigene Bewegung und bleibt unabhängig von den Abdrücken im Boden.
+float handprint(vec2 p) {
+	p.x = abs(p.x) - 0.39;
+	float palm = length((p - vec2(0.0, 0.16)) * vec2(1.0, 0.85)) - 0.21;
+	float thumb = length(vec2(p.x + 0.2 - p.y * 0.54, p.y * 0.37)) - 0.073;
+	float fingers = 1.0;
+	for (int i = 0; i < 4; i++) {
+		float offset = float(i) * 0.114 - 0.17;
+		float y = clamp(p.y, -0.5 + abs(offset) * 0.76, 0.09);
+		fingers = min(fingers, distance(p, vec2(offset * (1.0 - y * 0.4), y)) - 0.042);
+	}
+	return min(palm, min(thumb, fingers));
+}
+
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
 	float ripple = texture(grain, p * vec2(0.31, 1.12) + TIME * vec2(0.015, 0.089)).r;
@@ -61,6 +76,15 @@ void fragment() {
 		streak = smoothstep(0.08, 0.26, p.y) * smoothstep(0.7, 0.94, wave) * 0.54;
 	} else if (floor_no == 16) {
 		streak = 0.025 * grainy * grainy;
+	} else if (floor_no == 17) {
+		float step_edge = fract(p.y * 3.0);
+		streak = float(abs(p.x) < 0.49 && abs(p.y) < 0.71) * smoothstep(0.905, 0.99, step_edge) * 0.38;
+	} else if (floor_no == 18) {
+		streak = pow(abs(cos(atan(p.y, p.x) * 4.0)), 42.0) * (1.0 - r) * 0.085;
+	} else if (floor_no == 19) {
+		streak = (1.0 - smoothstep(0.048, 0.12, abs(abs(p.x) - 0.36))) * grainy * 0.14;
+	} else if (floor_no == 20) {
+		streak = (1.0 - smoothstep(-0.02, 0.012, handprint(p))) * (0.15 + grainy * 0.29);
 	}
 	ALBEDO = tint * energy * streak * (0.25 + 0.58 * grainy);
 	ALPHA = 1.0 - smoothstep(0.66, 1.0, r);

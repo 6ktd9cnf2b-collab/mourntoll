@@ -1,5 +1,7 @@
 extends "res://art/village_parts.gd"
 
+const Figure = preload("res://art/figure.gd")
+const Resident = preload("res://art/resident.gd")
 const Story = preload("res://game/shaft_story.gd")
 const OAK := Color("b88653")
 const PINE := Color("855840")
@@ -10,20 +12,25 @@ const BRASS := Color("d4a759")
 const CHALK := Color("ffe6ae")
 const WATER := Color("6297a7")
 
+var _bearer: Figure
 var _time := 0.0
 var _ripples: Node3D
 var _spindle: Node3D
 var _hammers: Array[Node3D] = []
 var _rings: Array[Node3D] = []
 var _story: Story
+var _carts: Array[Node3D] = []
 
 
 func build(story: Story, floor_no: int, room: int) -> void:
 	for child in get_children():
 		child.free()
+	_bearer = null
 	_ripples = null
 	_spindle = null
 	_story = story
+	_time = 0.0
+	_carts.clear()
 	_hammers.clear()
 	_rings.clear()
 	var tools := story.controls(floor_no, room)
@@ -36,6 +43,11 @@ func build(story: Story, floor_no: int, room: int) -> void:
 		if tool.active:
 			_notches(1, Vector3(0, 0.04, 0.88), 0.55)
 		match tool.kind:
+			"ramp": _ramp(tool.used)
+			"cart", "blanket", "trial": _cart(tool.kind, tool.used)
+			"track", "gap": _track(tool.kind == "track", tool.used)
+			"strut": _strut(tool.used)
+			"hands": _hands()
 			"seal", "fish": _seal(i, tool.kind == "seal")
 			"wedge": _wedge(tool.used)
 			"hammer": _hammer(story, i, tool.used)
@@ -61,17 +73,26 @@ func build(story: Story, floor_no: int, room: int) -> void:
 			"basket", "tub": _basket(tool.kind == "tub", tool.used)
 			"drawing": _drawing(tool.used)
 	_frame = Transform3D.IDENTITY
+	if floor_no == 20 and room == 10:
+		_free_bearer(tools[0].used)
+	if story.level == 5 and room in Story.HALLS and story.next_slot(floor_no, room) < 0:
+		_family()
 	_finish(1.45)
 
 
 func advance(delta: float) -> void:
 	_time += delta
+	for cart in _carts:
+		var start: Vector3 = cart.get_meta("start")
+		cart.position = start + cart.basis.z * (1.45 * smoothstep(0.0, 1.15, _time) - 1.45)
 	for head in _hammers:
 		var slot: int = head.get_meta("slot")
 		head.position.y = 1.25 * _story.hammer_lift(slot)
 	for ring in _rings:
 		var radius := 0.1 + 0.38 * fposmod(_time, 1.0)
 		ring.scale = Vector3(radius, 1, radius)
+	if _bearer and _time - delta < 1.4:
+		_lower_arms(_time)
 	if _spindle:
 		_spindle.rotation.z = -_time * 1.7
 	if _ripples:
@@ -377,3 +398,106 @@ func _helmet() -> void:
 	_post(Vector3.ZERO, 0.68, 0.57, 1.21, IRON, 12)
 	_box(Vector3(0, 0.87, 0.6), Vector3(0.6, 0.07, 0.04), DARK)
 	_box(Vector3(0.51, 0.65, 0.34), Vector3(0.3, 0.29, 0.09), DARK, Basis(Vector3.UP, 0.86))
+
+
+func _ramp(lowered: bool) -> void:
+	for step in 7:
+		var z := 0.86 - 0.34 * step
+		var height := 0.08 + step * (0.09 if lowered else 0.21)
+		var turn := Basis(Vector3.RIGHT, 0.26 if lowered else 0.0)
+		_box(Vector3(0, height, z), Vector3(1.48, 0.1, 0.35), OAK, turn)
+		_box(Vector3(0, height + 0.046, z + 0.12), Vector3(1.48, 0.025, 0.048), SILVER, turn, true)
+
+
+func _cart(kind: String, released: bool) -> void:
+	_finish()
+	var start := get_child_count()
+	_box(Vector3(0, 0.5, 0), Vector3(1.28, 0.13, 1.51), PINE)
+	for side: int in [-1, 1]:
+		_box(Vector3(side * 0.61, 0.72, 0), Vector3(0.1, 0.41, 1.53), OAK)
+		for j in 10:
+			var turn := Basis(Vector3.RIGHT, j * TAU / 10)
+			var at := Vector3(0.73 * side, 0.42, 0) + turn.y * 0.39
+			_box(at, Vector3(0.11, 0.071, 0.26), IRON, turn)
+			if j % 2 == 0:
+				_box(at - turn.y * 0.195, Vector3(0.072, 0.4, 0.065), BRASS, turn)
+	if kind == "trial":
+		_post(Vector3(0, 0.57, 0), 0.36, 0.53, 0.61, OAK, 14)
+		_post(Vector3(0, 1.18, 0), 0.49, 0.49, 0.012, DARK, 14)
+	elif kind == "blanket" and not released:
+		for i in 7:
+			_box(Vector3(i * 0.2 - 0.6, 0.6, 0.63 + i * 0.01), Vector3(0.21, 0.91, 0.13),
+				Color("a5bac1").darkened((i % 3) * 0.1), Basis(Vector3.RIGHT, -0.5))
+	_finish()
+	if released and kind != "blanket":
+		var cart := _group(start, Vector3.ZERO)
+		cart.set_meta("start", cart.position)
+		_carts.append(cart)
+
+
+func _track(broad: bool, placed: bool) -> void:
+	_box(Vector3(0, 0.04, 0), Vector3(1.95, 0.08, 2.56), DARK)
+	for side: int in [-1, 1]:
+		var width := 0.25 if broad else 0.057
+		for i in 8:
+			var point := Vector3(0.58 * side, 0.091, (i - 3.5) * 0.31)
+			_box(point, Vector3(width, 0.015, 0.27), SILVER, Basis.IDENTITY, true)
+	if placed:
+		_wedge(false)
+
+
+func _strut(placed: bool) -> void:
+	_box(Vector3(0, 0.12, 0), Vector3(1.24, 0.24, 1.31), IRON)
+	_box(Vector3(0, 0.26, 0), Vector3(0.68, 0.05, 0.68), DARK)
+	var turn := Basis(Vector3.BACK, 0.0 if placed else 1.38)
+	_box(Vector3(0, 1.22 if placed else 0.56, 0), Vector3(0.32, 1.87, 0.32), OAK, turn)
+
+
+func _hands() -> void:
+	for side: int in [-1, 1]:
+		var palm := Vector3(side * 0.38, 0.18, 0)
+		_box(palm, Vector3(0.51, 0.24, 0.49), OAK)
+		for i in 4:
+			_box(palm + Vector3((i - 1.5) * 0.12, 0.11, -0.44),
+				Vector3(0.097, 0.15, 0.45), BRASS, Basis(Vector3.RIGHT, 0.33))
+		_box(palm + Vector3(-0.25 * side, 0.12, 0), Vector3(0.09, 0.31, 0.11), BRASS)
+
+
+# Das Holz trägt jetzt den Bogen. Der Träger steht unbewaffnet dahinter.
+func _free_bearer(departed: bool) -> void:
+	_bearer = Figure.new(true, "troll")
+	_bearer.name = "Bearer"
+	_bearer._weapon.hide()
+	_bearer._material.set_shader_parameter("fill", 0.8)
+	_bearer.position = Vector3(0, 0, -3.18)
+	_bearer.rotation.y = PI
+	add_child(_bearer)
+	_box(Vector3(0, 3.28, -3.18), Vector3(4.8, 0.38, 0.7), OAK)
+	for x in [-2.0, 0.0, 2.0]:
+		_box(Vector3(x, 1.55, -3.41), Vector3(0.35, 3.1, 0.35), OAK)
+	_lower_arms(1.4 if departed else 0.0)
+	if departed:
+		_bearer = null
+
+
+func _lower_arms(seconds: float) -> void:
+	var turn := smoothstep(0.0, 1.4, seconds) * PI
+	for i in 2:
+		var arm := _bearer._weapon_arm if i == 0 else _bearer._off_arm
+		var hand := Vector3(-0.49 if i == 0 else 0.49, 0.41 + 0.69 * cos(turn), -0.05 - 0.63 * sin(turn))
+		Figure.Stance.reach(arm, _bearer._forearms[i], hand)
+
+
+func _family() -> void:
+	# Bewohner sind reine Darstellung. Die Zielsuche kennt nur Wachen.
+	var family := Node3D.new()
+	family.name = "Family"
+	family.rotation.y = PI / 4
+	family.position = family.basis * Vector3(-1.3, 0, -3.72)
+	add_child(family)
+	for i in 2:
+		var role := Resident.Role.MERCHANT if i else Resident.Role.MILLER
+		var person := Resident.new().model(role, Color("a99e82"))
+		person.position = Vector3(i * 0.82, 0, 0)
+		person.scale = Vector3.ONE * (0.59 if i else 0.71)
+		family.add_child(person)

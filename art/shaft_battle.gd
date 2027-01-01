@@ -2,6 +2,7 @@ extends Node3D
 
 const Combat = preload("res://game/shaft_combat.gd")
 const Trial = Combat.Trial
+const Figure = preload("res://art/figure.gd")
 const WarningArea = preload("res://art/warning.gd")
 const WOOD := Color("75452b")
 const IRON := Color("364552")
@@ -10,6 +11,7 @@ const LIGHT := Color("b4efff")
 const ROPE := Color("997e57")
 const NUMBERS := ["I", "II", "III", "IV"]
 
+var _bearer: Figure
 var _marks: Array[MeshInstance3D] = []
 var _texts: Array[Label3D] = []
 var _areas: Array[WarningArea] = []
@@ -34,6 +36,8 @@ func display(combat: Combat, figures: Array) -> void:
 	visible = combat != null and not combat.game.finished()
 	if not visible:
 		return
+	if _bearer:
+		_bearer.hide()
 	if _room != combat.game.room:
 		_room = combat.game.room
 		for area in _areas:
@@ -50,6 +54,10 @@ func display(combat: Combat, figures: Array) -> void:
 		if combat.cover.is_finite():
 			if combat.floor_no in [2, 7]:
 				_tub(combat.cover)
+			elif 5 in combat.roles.values():
+				var wedge := _piece(_box, _point(combat.cover, 0.22), Vector3(1.7, 0.47, 0.64), WOOD)
+				wedge.rotation.x = 0.36
+				_label(combat.cover, "Keil", 0.7)
 			elif combat.floor_no == 10:
 				for side: int in [-1, 1]:
 					var post := combat.cover + Vector2.RIGHT * side * 0.96
@@ -63,6 +71,11 @@ func display(combat: Combat, figures: Array) -> void:
 			_warn(lane, progress, true)
 			if combat.attacker_role() in [3, 4]:
 				_ribs(lane, progress)
+			if combat.attacker_role() == 5:
+				var side := lane.start.direction_to(lane.end).orthogonal()
+				for t: float in [0.41, 0.59]:
+					var stripe := lane.start.lerp(lane.end, t)
+					_beam(_point(stripe, 0.11), _point(stripe + side * 0.95, 0.11), 0.11, LIGHT)
 			if combat.attacker_role() != 3:
 				_tip(lane, progress)
 	for i in range(_count, _marks.size()):
@@ -76,6 +89,8 @@ func display(combat: Combat, figures: Array) -> void:
 func _dress(figure, combat: Combat, i: int) -> void:
 	figure.set_meta(&"shaft_dressed", true)
 	var foe := combat.game.enemies[i]
+	if combat.trial and combat.trial.level == 5:
+		figure._hips.hide()
 	if combat.roles.get(foe, 0) == 1 and figure._head:
 		for j in 3:
 			var fiber := MeshInstance3D.new()
@@ -97,6 +112,11 @@ func _dress(figure, combat: Combat, i: int) -> void:
 			sleeve.rotation.z = side * 0.24
 	elif combat.roles.get(foe, 0) == 4:
 		_badge(figure._chest, _box, Vector3(0, 0.7, -0.164), Vector3(0.26, 0.08, 0.08), CHALK)
+	elif combat.roles.get(foe, 0) == 5:
+		_badge(figure._chest, _box, Vector3(0, 0.32, 0.3), Vector3(0.64, 0.54, 0.32), IRON)
+		for j in 5:
+			var fringe := Vector3((j - 2) * 0.12, -0.02, 0.36)
+			_badge(figure._chest, _box, fringe, Vector3(0.07, 0.24 + 0.16 * (j % 2), 0.04), ROPE)
 
 
 func _ribs(lane: Combat.Lane, progress: float) -> void:
@@ -147,6 +167,7 @@ func _boss(trial: Trial) -> void:
 		2: _scales(trial)
 		3: _molds(trial)
 		4: _hammers(trial)
+		5: _arch(trial)
 	if trial.goal.is_finite():
 		# Eine vollständige Doppellinie markiert den Tritt, Kerben die Gefahr.
 		_circle(trial.goal, Trial.REACH, LIGHT)
@@ -211,6 +232,8 @@ func _paint(tint: Color) -> StandardMaterial3D:
 	if not _ink.has(tint):
 		var material := StandardMaterial3D.new()
 		material.albedo_color = tint
+		if tint.a < 1.0:
+			material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		if tint in [LIGHT, CHALK]:
 			material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		else:
@@ -301,6 +324,16 @@ func _molds(trial: Trial) -> void:
 		_label(at, "Hahn", 0.6)
 
 
+# Eine gesetzte Stütze darf weder den nächsten Tritt noch die Figur
+# verdecken. Der Schattenriss folgt der Blickachse beider Zoomstufen.
+func _opacity(trial: Trial, point: Vector2, height: float) -> float:
+	var top := point - Vector2.ONE * (height * 12.0 / 9.8)
+	for at: Vector2 in [trial.game.hero_pos, trial.goal]:
+		if at.is_finite() and Geometry2D.get_closest_point_to_segment(at, point, top).distance_to(at) < 1.1:
+			return 0.19
+	return 1.0
+
+
 func _hammers(trial: Trial) -> void:
 	for i in trial.anchors.size():
 		var p := trial.anchors[i]
@@ -315,5 +348,47 @@ func _hammers(trial: Trial) -> void:
 		elif i in trial.silent:
 			_piece(_box, _point(p, 0.37), Vector3(0.28, 0.32, 1.0), WOOD)
 	if trial.stage == Trial.Stage.WINDUP:
-		_piece(_round, _point(trial.post, 1.0), Vector3(1.26, 1.0, 1.26), IRON)
+		var tint := Color(IRON, _opacity(trial, trial.post, 2.0))
+		_piece(_round, _point(trial.post, 1.0), Vector3(1.26, 1.0, 1.26), tint)
 		_circle(trial.post, 0.69, ROPE)
+
+
+func _arch(trial: Trial) -> void:
+	# Die Figur am Bogen gehört nur zur Kulisse. Die Gegnerliste enthält den Abdruck.
+	if not _bearer:
+		_bearer = Figure.new(true, "troll")
+		_bearer._weapon.hide()
+		_bearer.rotation.y = PI
+		_bearer._material.set_shader_parameter("fill", 0.8)
+		for i in 2:
+			var arm := _bearer._weapon_arm if i == 0 else _bearer._off_arm
+			var hand := Vector3(-0.49 if i == 0 else 0.49, 1.1, -0.05)
+			Figure.Stance.reach(arm, _bearer._forearms[i], hand)
+			_badge(_bearer._chest, _box, hand, Vector3(0.27, 0.08, 0.22), CHALK)
+		add_child(_bearer)
+	_bearer.show()
+	var bridge := trial.center + Vector2.UP * 3.18
+	_bearer.position = _point(bridge, 0.0)
+	_piece(_box, _point(bridge, 3.28), Vector3(4.8, 0.38, 0.7), WOOD)
+	for i in trial.anchors.size():
+		var p := trial.anchors[i]
+		_piece(_round, _point(p, 0.11), Vector3(1.11, 0.11, 1.11), IRON)
+		if i < trial.secured:
+			var opacity := _opacity(trial, p, 2.98)
+			_piece(_box, _point(p, 1.45), Vector3(0.51, 2.9, 0.51), Color(WOOD, opacity))
+			_piece(_box, _point(p, 2.88), Vector3(1.04, 0.21, 0.77), Color(ROPE, opacity))
+	if not trial.lanes.is_empty():
+		var lane := trial.lanes[0]
+		var point := lane.start.lerp(lane.end, 1.0 - trial.remaining / trial.duration)
+		_palm(point, trial.axis)
+		_label(bridge, "Stoß " + NUMBERS[trial.beat], 3.7)
+	_circle(trial.center, 0.73, IRON)
+
+
+func _palm(point: Vector2, axis: Vector2) -> void:
+	var side := axis.orthogonal()
+	var black := Color("111117")
+	_piece(_round, _point(point, 0.084), Vector3(1.05, 0.055, 1.05), black)
+	for j in 5:
+		var root := point + side * ((j - 2) * 0.19)
+		_beam(_point(root, 0.114), _point(root + axis * (0.86 - 0.09 * absi(j - 2)), 0.114), 0.14, black)

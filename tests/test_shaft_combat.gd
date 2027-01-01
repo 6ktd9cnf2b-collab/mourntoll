@@ -18,6 +18,8 @@ func run(check: Callable) -> void:
 	_play(check, 3)
 	_wedges(check)
 	_play(check, 4)
+	_supports(check)
+	_play(check, 5)
 
 
 func _room() -> Encounter:
@@ -30,7 +32,8 @@ func _room() -> Encounter:
 func _start(level: int, boss := true) -> Combat:
 	var game := _room()
 	var kind := Combat.boss_kind(level) if boss else Combat.elite_kind(level)
-	game.setup([kind], Vector2.ZERO, [Vector2.ZERO])
+	game.setup([kind], Vector2.ZERO, [] if boss else [Vector2.ZERO])
+	game.warden_pos = Vector2.ZERO
 	var combat := Combat.new(level * 4, game)
 	combat.setup([0 if boss else level], boss)
 	return combat
@@ -235,3 +238,41 @@ func _wedges(check: Callable) -> void:
 			"Zweite Welle läuft von der Wand zurück")
 		guard.advance(1.5)
 		check.call(guard.reprisals.is_empty() == damped, "Sandsack dämpft genau einen Rücklauf")
+
+
+func _supports(check: Callable) -> void:
+	var combat := _start(5)
+	var game := combat.game
+	var view := Battle.new()
+	var shadow := Figure.new(true, Combat.boss_kind(5), true)
+	combat.advance(0.1)
+	view.display(combat, [shadow])
+	check.call(not shadow._hips.visible and game.enemies.size() == 1 and combat.name_of(0) == "Armabdruck",
+		"Nur der Bodenschatten ist ein Gegner")
+	for i in 2:
+		game.hero_pos = combat.trial.goal
+		combat.advance(3.0)
+		game.hero_pos = combat.trial.goal
+		combat.advance(3.0)
+	check.call(combat.trial.secured == 2 and game.warden.take_damage(999) == 0,
+		"Zwei Stützen reichen noch nicht")
+	view.display(combat, [shadow])
+	check.call(view._marks.slice(0, view._count).any(func(part: MeshInstance3D):
+		return part.material_override.albedo_color.a < 1.0),
+		"Die neue Stütze lässt die Figur auf ihrem Sockel sichtbar")
+	shadow.free()
+	view.free()
+	var lane := combat.trial.lanes[0]
+	game.hero_pos = combat.trial.goal
+	combat.advance(3.0)
+	var other := combat.trial.lanes[0]
+	check.call(is_zero_approx(lane.start.direction_to(lane.end).dot(other.start.direction_to(other.end))),
+		"Zweite Hand greift quer an")
+	var restart := _start(5)
+	check.call(restart.trial.secured == 0, "Neuer Kampf beginnt ohne gesetzte Stütze")
+	var charge := _start(5, false)
+	charge.game.advance(1.1)
+	var before := charge.game.hero_pos
+	charge.advance(1.3)
+	check.call(charge.game.hero_pos != before and charge.game.room.walkable(charge.game.hero_pos),
+		"Lastträger schiebt die zweite Reihe auf begehbaren Boden")

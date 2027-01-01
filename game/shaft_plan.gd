@@ -24,6 +24,10 @@ const MAPS := [
 	["01 11 10 12 20 30 31 21 41 51 52 50", 7],  # 14 · Die stehenden Hämmer
 	["03 13 12 14 22 21 31 20 41 51 50 40", 11],  # 15 · Die Hörwand
 	["02 12 13 03 23 22 32 21 42 41 51 40", 3],  # 16 · Die Messe unter Tage
+	["00 10 20 11 21 31 32 22 33 43 53 44", 7],  # 17 · Die kurzen Stufen
+	["00 10 11 20 21 31 30 32 40 50 51 41", 11],  # 18 · Das umgestürzte Lager
+	["03 13 12 02 22 23 33 24 32 31 30 41", 3],  # 19 · Die hohle Straße
+	["03 13 12 23 02 01 11 00 21 20 30 31", 11],  # 20 · Die beiden Hände
 ]
 
 var cells: Array[Vector2i] = []

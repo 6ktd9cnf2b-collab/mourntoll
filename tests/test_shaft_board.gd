@@ -5,7 +5,7 @@ const Paths = preload("res://game/village_paths.gd")
 
 
 func run(check: Callable) -> void:
-	for cleared in 10:
+	for cleared in 11:
 		var board := Board.new()
 		board.rotation.y = PI / 4
 		board.position = Vector3(-0.41, 0, -4.91)
@@ -26,6 +26,12 @@ func run(check: Callable) -> void:
 			var foot := board.transform * tree.position
 			check.call(Vector2(foot.x, foot.z).dot(Paths.EAST) + 1.0 < -20.25,
 				"Der Hang lässt bis zum Rand des Mühlenstegs Platz")
+		_result(board, "Shift", cleared >= 10, check)
+		_result(board, "Drive", cleared == 10, check)
+		if cleared == 10:
+			check.call(board.get_node("Shift/Roster").text.contains("Sonntag frei")
+				and board.get_node("Shift/Roster").text.contains("Jara, Odo")
+				and board.has_node("Shift/Relief"), "Freier Sonntag und lebende Ablösung")
 		board.free()
 
 

@@ -4,6 +4,7 @@ render_mode unshaded, shadows_disabled;
 
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform int depth;
+uniform bool dark;
 
 void fragment() {
 	vec2 p = (UV - 0.5) * 2.0;
@@ -33,6 +34,10 @@ void fragment() {
 	} else if (depth == 2) {
 		tint = vec3(0.22, 0.21, 0.29);
 		reflected = vec3(1.0, 0.21, 0.025);
+	}
+	if (dark) {
+		reflected = vec3(0.0);
+		tint = vec3(0.029, 0.038, 0.046);
 	}
 	float foam = smoothstep(0.78, 0.87, length(q)) * (0.12 + 0.48 * glint);
 	ALBEDO = vec3(0.003, 0.009, 0.017) + rim * (reflected * shine * 0.86

@@ -63,6 +63,7 @@ func run(check: Callable) -> void:
 	check.call(scene.shaft_props.has_node("Witnesses") and trial.game.enemies.size() == 1
 		and trial.shaft_combat.threads.is_empty(), "Die Zeugen warten während des Kampfes außerhalb der Zielwahl")
 	_water(scene, check)
+	_shift(scene, check)
 	scene.free()
 	for suffix in ["", ".bak", ".tmp", ".audio"]:
 		if FileAccess.file_exists(file + suffix):
@@ -271,3 +272,48 @@ func _water(scene: Duel, check: Callable) -> void:
 		scene._show_devices()
 		var dark := is_zero_approx(water.get_shader_parameter("energy"))
 		check.call(dark == (slot in [1, 3]), "Schimmer folgt dem Schließen und der Ebbe")
+
+
+func _shift(scene: Duel, check: Callable) -> void:
+	var run := _last_gate(scene, 10)
+	var before := run.shaft_story.save()
+	for beat in 32:
+		var trial := run.shaft_combat.trial
+		if trial.secured == 3:
+			break
+		run.game.hero_pos = trial.goal
+		run.shaft_combat.advance(3.0)
+	check.call(run.shaft_combat.trial.secured == 3, "Drei Griffe vor der Wiederholung")
+	_lose(scene)
+	check.call(scene.descent != run and scene.descent.shaft_story.save() == before,
+		"R erhält den freien Tritt und die leere Bank")
+	_last_wave(scene.descent)
+	check.call(scene.descent.shaft_combat.trial.secured == 0, "R setzt die Griffe zurück")
+	var trip := Duel.Journey.new(1873)
+	trip.returned = true
+	trip.completed = true
+	for cleared in [9, 10, 9]:
+		trip.shaft_cleared = cleared
+		var data := Duel.Checkpoint.encode(trip)
+		scene.journey = Duel.Checkpoint.decode(data)
+		scene._begin()
+		var mill := scene.village.get_node("Mill")
+		check.call(mill.get_node("LampReflection").visible
+			and mill.get_node("SecondReflection").visible == (cleared < 10),
+			"Nur nach der Übergabe wirft die Laterne ein einziges Spiegelbild")
+		check.call(scene.village.has_node("HouseMarks/Shift") == (cleared == 10), "Schichtplan nach Fortsetzen")
+		if cleared != 10:
+			continue
+		check.call(not scene.journey.shaft_open() and not scene.journey.enter_shaft(), "Keine elfte Schicht")
+		for contract in [Duel.Journey.Contract.RECOVER, Duel.Journey.Contract.DEFEND]:
+			check.call(Duel.Checkpoint.decode(data).accept(contract), "Aufträge bleiben zugänglich")
+		for region in Duel.Dungeon.Expedition.IDS:
+			var fresh := Duel.Checkpoint.decode(data)
+			fresh.freed.assign([Duel.Dungeon.Expedition.FEN, Duel.Dungeon.Expedition.FROST])
+			check.call(fresh.explore(region), "Bisherige Nebenpfade bleiben erreichbar")
+		var home := Duel.Checkpoint.decode(data)
+		home.freed.append(Duel.Dungeon.Expedition.FEN)
+		check.call(home.explore(Duel.Dungeon.Mill.ID), "Schöpfwerk bleibt erreichbar")
+		check.call(Duel.Checkpoint.decode(data).enter_arena(), "Arena bleibt erreichbar")
+		scene.journey.depart()
+		check.call(scene.journey.run and not scene.journey.run.shaft_story, "Freier Abstieg bleibt erreichbar")

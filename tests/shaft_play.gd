@@ -22,12 +22,34 @@ func _initialize() -> void:
 
 func _play() -> void:
 	var args := OS.get_cmdline_user_args()
-	var first := 1 if args.is_empty() else int(args[0])
-	var last := Book.TITLES.size() if args.is_empty() else int(args[0])
+	var last := Book.TITLES.size()
+	if args.size() == 2 and args[0] == "matrix" and args[1] in ["1873", "1874", "2828"]:
+		# Für den Planvergleich beginnt jede Schicht mit demselben Seed.
+		for chapter in range(1, last + 1):
+			if not _route(chapter, chapter, int(args[1])):
+				quit(1)
+				return
+	else:
+		var first := 1
+		if not args.is_empty():
+			first = int(args[0])
+			if first < 1 or first > last:
+				printerr("Erwartet eine Schicht oder matrix mit Seed 1873, 1874 oder 2828.")
+				quit(1)
+				return
+			last = first
+		if not _route(first, last):
+			quit(1)
+			return
+	print("SCHACHT OK · %d Kämpfe · %d feste Gegner · %d Ladevorgänge" % [battles, guards, loaded])
+	quit()
+
+
+func _route(first: int, last: int, fixed := 0) -> bool:
 	for calling: String in Journey.Calling.PROFILES:
 		for alternate in [false, true]:
 			side_path = alternate
-			var value: int = [1873, 1874, 2828][Journey.Calling.PROFILES.keys().find(calling)]
+			var value: int = fixed if fixed else [1873, 1874, 2828][Journey.Calling.PROFILES.keys().find(calling)]
 			trip = Journey.new(value)
 			trip.choose_calling(calling)
 			trip.completed = true
@@ -37,11 +59,9 @@ func _play() -> void:
 				if not _chapter(level, value == 2828):
 					var here := "%d/%d" % [run.shaft_floor(), run.current] if run else "Dorf"
 					printerr("Abbruch %d %s %s bei %s · %s" % [level, calling, alternate, here, failure])
-					quit(1)
-					return
+					return false
 			print("Heimkehr %d–%d · %s · %s" % [first, last, calling, "Seitenweg" if alternate else "direkt"])
-	print("SCHACHT OK · %d Kämpfe · %d feste Gegner · %d Ladevorgänge" % [battles, guards, loaded])
-	quit()
+	return true
 
 
 func _reload() -> bool:
@@ -177,6 +197,9 @@ func _fight() -> bool:
 		var incoming := game.parry_target()
 		if incoming >= 0 and game.enemies[incoming].parry_open(0.16):
 			run.parry()
+		# Nur die anfängliche Klassenfähigkeit einsetzen, sobald sie bereit ist.
+		if not trial and game.warden.hp > 0 and trip.skills.cooldown <= 0.0 and step % 12 == 0:
+			run.cast()
 		goal = next
 		run.advance(STEP)
 	failure = "Welle %d, Leben %d, Ziel %s" % [wave, game.hero.hp, goal]

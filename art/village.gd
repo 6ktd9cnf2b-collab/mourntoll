@@ -109,6 +109,7 @@ func commemorate(completed: bool, freed: Array[String] = [], keepsakes: Array[St
 
 
 func show_shaft(available: bool, cleared: int) -> void:
+	$Mill/SecondReflection.visible = not (available and cleared >= 10)
 	if _board:
 		_board.free()
 	if available:

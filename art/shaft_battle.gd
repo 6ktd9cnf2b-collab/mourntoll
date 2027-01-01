@@ -11,6 +11,7 @@ const LIGHT := Color("b4efff")
 const ROPE := Color("997e57")
 const NUMBERS := ["I", "II", "III", "IV"]
 
+var _workers: Array[Figure] = []
 var _bearer: Figure
 var _marks: Array[MeshInstance3D] = []
 var _texts: Array[Label3D] = []
@@ -36,6 +37,8 @@ func display(combat: Combat, figures: Array) -> void:
 	visible = combat != null and not combat.game.finished()
 	if not visible:
 		return
+	for worker in _workers:
+		worker.hide()
 	if _bearer:
 		_bearer.hide()
 	if _room != combat.game.room:
@@ -51,6 +54,8 @@ func display(combat: Combat, figures: Array) -> void:
 		if not figures[i].has_meta(&"shaft_dressed"):
 			_dress(figures[i], combat, i)
 	if combat.trial:
+		if not figures.is_empty() and combat.trial.level in [8, 9]:
+			_gesture(combat.trial, figures[0])
 		_boss(combat.trial)
 	else:
 		if combat.stone.is_finite():
@@ -106,6 +111,13 @@ func display(combat: Combat, figures: Array) -> void:
 				_piece(_box, _point(combat.cover, 0.86), Vector3(1.91, 1.24, 0.09), WOOD)
 			else:
 				_chute(combat.cover)
+		if combat.echo:
+			_double(combat.echo, 1.0 - combat.remaining)
+			var copyist := combat._copyist
+			for i in 2:
+				var outline := _piece(_ring, _point(copyist.pos, 2.22 + i * 0.21),
+					Vector3(0.29, 0.62, 0.29), LIGHT)
+				outline.rotation.x = PI * 0.5
 		if not combat.reprisals.is_empty():
 			var lane := combat.reprisals[0]
 			var progress := 1.0 - combat.remaining / lane.duration
@@ -133,7 +145,7 @@ func display(combat: Combat, figures: Array) -> void:
 func _dress(figure, combat: Combat, i: int) -> void:
 	figure.set_meta(&"shaft_dressed", true)
 	var foe := combat.game.enemies[i]
-	if combat.trial and combat.trial.level == 5:
+	if combat.trial and combat.trial.level in [5, 10]:
 		figure._hips.hide()
 	if combat.roles.get(foe, 0) == 1 and figure._head:
 		for j in 3:
@@ -174,6 +186,11 @@ func _dress(figure, combat: Combat, i: int) -> void:
 			var shell := _badge(figure._chest, _round, Vector3(side * 0.057, 0.806, -0.164),
 				Vector3(0.096, 0.026, 0.117), CHALK)
 			shell.rotation.x = PI * 0.46
+	elif combat.roles.get(foe, 0) == 10:
+		figure.scale *= Figure.HEIGHTS.hero / figure.height
+		for hand in figure.anatomy.hands:
+			var hollow := _badge(hand, _ring, Vector3(0, 0.09, -0.07), Vector3(0.19, 0.52, 0.19), LIGHT)
+			hollow.rotation.x = PI * 0.5
 
 
 func _ribs(lane: Combat.Lane, progress: float) -> void:
@@ -233,7 +250,10 @@ func _tip(lane: Combat.Lane, progress: float) -> void:
 func _boss(trial: Trial) -> void:
 	for lane in trial.lanes:
 		var progress := (trial.duration - trial.remaining) / (lane.duration if trial.level == 8 else trial.duration)
-		_warn(lane, progress, trial.level == 6 and trial.beat == 3, 0.04 if trial.level >= 9 else 0.0)
+		if trial.level == 10 and trial.beat > 1:
+			_double(lane, progress)
+		else:
+			_warn(lane, progress, trial.level == 6 and trial.beat == 3, 0.04 if trial.level >= 9 else 0.0)
 	match trial.level:
 		1: _posts(trial)
 		2: _scales(trial)
@@ -244,6 +264,7 @@ func _boss(trial: Trial) -> void:
 		7: _coin(trial)
 		8: _bench(trial)
 		9: _tide(trial)
+		10: _shift(trial)
 	if trial.goal.is_finite():
 		# Eine vollständige Doppellinie markiert den Tritt, Kerben die Gefahr.
 		var height := 0.17 if trial.level >= 9 else 0.063
@@ -525,6 +546,35 @@ func _thread(a: Vector3, b: Vector3) -> void:
 	_beam(a + front, b + front, 0.071, Color("111117"))
 
 
+func _gesture(trial: Trial, actor: Figure) -> void:
+	if trial.stage != Trial.Stage.WINDUP:
+		if trial.level == 9:
+			actor._weapon.rotation.y = 0.0
+			actor._weapon.rotation.z = 0.0
+		return
+	var progress := 1.0 - trial.remaining / trial.duration
+	var bend := smoothstep(0.0, 0.32, progress) * (1.0 - smoothstep(0.8, 1.0, progress))
+	actor.rotation.y = PI if trial.level == 8 else 0.0
+	var hips := Transform3D(actor.basis, Vector3.ZERO) * actor._hips.transform
+	if trial.level == 8:
+		actor._chest.rotation = Vector3(lerpf(-0.08, -1.65, bend), 0, 0)
+		actor._head.rotation = Vector3.ZERO
+		actor._cloak.rotation.x = 1.22 * bend
+		var torso := hips * actor._chest.transform
+		for i in 2:
+			var side := -1.0 if i == 0 else 1.0
+			var edge := torso.affine_inverse() * Vector3(-side * 0.49, 0.69, 0.71)
+			var hand := Vector3(side * 0.48, 0.21, -0.39).lerp(edge, bend)
+			Figure.Stance.reach(actor._weapon_arm if i == 0 else actor._off_arm, actor._forearms[i], hand)
+	else:
+		actor._weapon_arm.rotation.x = lerpf(0.59, -0.37, bend)
+		var arm := hips * actor._chest.transform * actor._weapon_arm.transform
+		var gauge := Vector3(0, 1.43 if trial.flood else 0.37, -1.27)
+		var strike := arm.affine_inverse() * gauge
+		var aim := Basis.looking_at(actor._weapon.position.direction_to(strike))
+		actor._weapon.basis = Basis.IDENTITY.slerp(aim, bend)
+
+
 func _bench(trial: Trial) -> void:
 	var trough := trial.center + Vector2.DOWN * 0.91
 	_piece(_box, _point(trough, 0.32), Vector3(1.48, 0.64, 0.77), WOOD)
@@ -572,3 +622,59 @@ func _tide(trial: Trial) -> void:
 	_piece(_round, _point(gauge, 0.83), Vector3(0.23, 0.83, 0.23), IRON)
 	_piece(_ring, _point(gauge, 1.43 if trial.flood else 0.37), Vector3(0.34, 1.34, 0.34), LIGHT)
 	_label(gauge, "Flut" if trial.flood else "Ebbe", 2.07)
+
+
+func _double(lane: Combat.Lane, progress: float) -> void:
+	_warn(lane, progress, true)
+	var inset := Combat.Lane.new(lane.start, lane.end, lane.radius - 0.16, lane.origin, 1.0, lane.inner)
+	_warn(inset, progress)
+
+
+func _shift(trial: Trial) -> void:
+	_circle(trial.center, 2.72, ROPE)
+	for i in trial.anchors.size():
+		var grip := trial.anchors[i]
+		var open := i == trial.secured and trial.beat == 1
+		var point := _point(grip, 0.14 if i < trial.secured else 0.88)
+		_beam(_point(trial.center, 0.86), point, 0.095, WOOD)
+		_piece(_round, point, Vector3(0.26, 0.31, 0.26), LIGHT if open else CHALK)
+		if i >= trial.secured:
+			_worker(i, trial.center, grip)
+			_label(grip, NUMBERS[i], 1.67)
+	if trial.stage != Trial.Stage.WINDUP or trial.beat == 1:
+		return
+	match trial.pattern():
+		0:
+			_piece(_round, _point(trial.post, 0.66), Vector3(0.33, 0.66, 0.33), WOOD)
+			_beam(_point(trial.center, 0.97), _point(trial.post, 1.16), 0.08, CHALK)
+		1:
+			_piece(_box, _point(trial.post, 0.53), Vector3(1.09, 1.06, 1.09), IRON)
+		2:
+			_piece(_round, _point(trial.post, 0.64), Vector3(0.26, 0.64, 0.26), WOOD)
+			_thread(_point(trial.center, 0.9), _point(trial.post, 1.11))
+		3:
+			_high_stone(trial.goal)
+
+
+func _worker(index: int, center: Vector2, grip: Vector2) -> void:
+	while index >= _workers.size():
+		var shadow := Figure.new(false)
+		shadow.hide()
+		shadow._weapon.hide()
+		# Beide Hände um die senkrechte Hülse der Speiche legen.
+		shadow._weapon.rotation = Vector3(PI * 0.5, 0, 0)
+		var torso := shadow._hips.transform * shadow._chest.transform
+		for i in 2:
+			var arm := shadow._weapon_arm if i == 0 else shadow._off_arm
+			var hand := Vector3(-0.2 if i == 0 else 0.2, 0.94, -0.53)
+			Figure.Stance.reach(arm, shadow._forearms[i], torso.affine_inverse() * hand)
+		shadow._grasp(true)
+		for part in shadow.find_children("*", "MeshInstance3D", true, false):
+			part.material_override = _paint(Color("171421"))
+		_workers.append(shadow)
+		add_child(shadow)
+	var worker := _workers[index]
+	worker.show()
+	worker.position = _point(grip.move_toward(center, 0.56), 0.0)
+	var direction := center.direction_to(grip)
+	worker.rotation.y = atan2(-direction.x, -direction.y)

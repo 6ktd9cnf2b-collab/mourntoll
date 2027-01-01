@@ -14,6 +14,7 @@ const TYPES := [
 	["skeleton_sword", "Schaber", "boss", "Zöllner"],
 	["vampire", "Bürge", "vampire", "Käufer mit dem nassen Kopf"],
 	["lancer", "Sielwache", "lancer", "Deichvogt"],
+	["skeleton_sword", "Nachgänger", "boss", "Leere Schicht"],
 ]
 
 var game: Encounter
@@ -27,6 +28,9 @@ var cover := Vector2.INF
 var stone := Vector2.INF
 var muffled := false
 var threads: Dictionary[Enemy, Enemy] = {}
+var echo: Lane
+var _copyist: Enemy
+var _echo_stone := false
 var _source: Enemy
 
 
@@ -103,7 +107,15 @@ func setup(elite_types: Array, boss: bool) -> void:
 			foe.fighter.max_hp = 36
 			_bind(i, elite_types)
 			continue
+		if role == 10:
+			foe.fighter.reach = foe.radius
+			foe.fighter.damaged.connect(_interrupt_echo.bind(i))
+			continue
 		foe.struck.connect(_counter)
+	if 10 in elite_types:
+		for foe in game.enemies:
+			if roles.get(foe, 0) != 10:
+				foe.struck.connect(_remember)
 
 
 func _counter(foe: Enemy) -> void:
@@ -157,6 +169,9 @@ func advance(delta: float) -> void:
 		if (source.fighter.hp == 0 or target.fighter.hp == 0 or source.stagger > 0.0
 				or source.fighter.interrupted or pin(source).distance_to(game.hero_pos) <= Trial.REACH):
 			threads.erase(source)
+	if echo:
+		_advance_echo(delta)
+		return
 	if reprisals.is_empty():
 		return
 	if _source.fighter.hp == 0 or _source.stagger > 0.0:
@@ -175,7 +190,9 @@ func advance(delta: float) -> void:
 		muffled = true
 		reprisals.clear()
 	if reprisals.is_empty():
+		var current := attacker_role() == 9
 		_clear()
+		_copy(lane, current)
 	else:
 		remaining = reprisals[0].duration
 
@@ -190,6 +207,8 @@ func _sheltered(lane: Lane) -> bool:
 
 
 func _clear() -> void:
+	echo = null
+	_copyist = null
 	_source = null
 	reprisals.clear()
 	game.extra_attack = false
@@ -205,6 +224,8 @@ func hint() -> String:
 		return ""
 	if trial:
 		return trial.hint
+	if echo:
+		return "Doppelkontur · Weiche quer aus oder triff den Nachgänger!"
 	match attacker_role():
 		2: return "Staub von der Seite · Hinter die Schütte!"
 		3: return "Abdruck · Bleib draußen, bis die Rippen schließen."
@@ -255,7 +276,7 @@ func _bind(index: int, elite_types: Array, relay := false) -> void:
 			continue
 		if partner == -1:
 			partner = other
-		if floor_no == 29 and target.kind == "skeleton_pike":
+		if (floor_no == 29 and target.kind == "skeleton_pike") or role == 10:
 			partner = other
 			break
 	if partner < 0:
@@ -289,3 +310,36 @@ func _feed(index: int, other: int) -> void:
 
 func current_side(foe: Enemy) -> Vector2:
 	return foe.center.direction_to(foe.end).orthogonal() * (-1.0 if foe.fighter.follow_up else 1.0)
+
+
+func _remember(foe: Enemy) -> void:
+	# Bei einer Schlagfolge kopiert der Nachgänger erst die letzte Bahn.
+	if reprisals.is_empty():
+		_copy(Lane.new(foe.center, foe.end if foe.line else foe.center, foe.radius, foe.pos, 1.0, foe.inner))
+
+
+func _copy(lane: Lane, current := false) -> void:
+	for other in roles:
+		if roles[other] == 10 and other.fighter.hp > 0 and other.stagger == 0.0:
+			_copyist = other
+			_echo_stone = current
+			echo = lane
+			remaining = 1.0
+			game.extra_attack = true
+			return
+
+
+func _interrupt_echo(index: int) -> void:
+	if _copyist == game.enemies[index]:
+		_clear()
+
+
+func _advance_echo(delta: float) -> void:
+	remaining = move_toward(remaining, 0.0, delta)
+	if _copyist.fighter.hp == 0 or _copyist.stagger > 0 or _copyist.fighter.interrupted:
+		_clear()
+	elif is_zero_approx(remaining):
+		var safe := _echo_stone and game.hero_pos.distance_to(stone) <= Trial.REACH
+		if not safe and echo.contains(game.hero_pos) and game.room.clear(echo.origin, game.hero_pos):
+			game.hero.take_damage(11)
+		_clear()

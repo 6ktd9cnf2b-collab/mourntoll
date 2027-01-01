@@ -44,6 +44,10 @@ const MAPS := [
 	["00 10 11 20 21 22 32 31 33 34 44 24", 7],  # 34 · Maras Bierfleck
 	["02 12 11 01 21 22 32 23 31 41 42 40", 3],  # 35 · Die einseitige Tür
 	["00 10 11 20 21 31 32 22 42 43 53 33", 7],  # 36 · Die zwei Ellen
+	["00 10 11 01 21 31 32 30 33 43 53 44", 3],  # 37 · Die abgezogene Welle
+	["01 11 10 12 20 21 31 30 32 42 41 52", 7],  # 38 · Vier freie Plätze
+	["00 10 20 11 30 31 32 21 33 23 24 34", 11],  # 39 · Das Lager der alten See
+	["00 10 11 01 21 31 41 32 42 43 33 53", 3],  # 40 · Die letzte Speiche
 ]
 
 var cells: Array[Vector2i] = []

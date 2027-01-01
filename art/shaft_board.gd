@@ -5,8 +5,11 @@ const OAK := Color("75452b")
 const BRASS := Color("c48f4e")
 const BONE := Color("ffdea3")
 
+var _hub: Parts
+
 
 func build(cleared: int) -> void:
+	set_process(false)
 	# Neben dem Brunnen hängt ein eigenes Brett. Die Namenstafel bleibt frei.
 	for side in [-1, 1]:
 		_box(Vector3(0.94 * side, 0.96, 0), Vector3(0.1, 1.94, 0.14), OAK)
@@ -36,6 +39,8 @@ func build(cleared: int) -> void:
 		_oars()
 	if cleared >= 9:
 		_orchard()
+	if cleared >= 10:
+		_shift()
 
 
 # Die Ufer liegen im Koordinatensystem der Viertel. Alle Erinnerungen
@@ -168,3 +173,44 @@ func _orchard() -> void:
 				Vector3(0.029, 0.13, 0.015), BONE, Basis.IDENTITY, true)
 		tree._finish(1.08)
 	bank._light(Vector3(-1.14, 2.89, 0.65), BONE, 3.2, 4.8)
+
+
+func _shift() -> void:
+	const Resident = preload("res://art/resident.gd")
+	var roster := _district("Shift", Vector3(-15.73, 0, -2.72))
+	for side: int in [-1, 1]:
+		roster._box(Vector3(side * 0.94, 0.57, 0), Vector3(0.1, 1.14, 0.14), OAK)
+	roster._box(Vector3(0, 1.06, 0), Vector3(2.48, 0.71, 0.11), Color("432e38"))
+	var sign := Label3D.new()
+	sign.name = "Roster"
+	sign.text = "Früh · Jara, Odo\nSonntag frei"
+	sign.pixel_size = 0.007
+	sign.font_size = 34
+	sign.modulate = BONE
+	sign.position = Vector3(0, 1.06, 0.07)
+	roster.add_child(sign)
+	var relief := Resident.new().model(Resident.Role.MILLER)
+	relief.name = "Relief"
+	relief.position = Vector3(4.3, 0, -0.39)
+	relief.rotation.y = -0.53
+	roster.add_child(relief)
+	roster._contact(relief.position, 1.26, 1.25)
+	roster._finish()
+
+	# Der kleine Abtrieb sitzt auf der Achse des bestehenden Wasserrads.
+	const District = preload("res://art/district.gd")
+	_hub = _district("Drive", District.WHEEL + Vector3.BACK * 0.84)
+	for i in 12:
+		var turn := Basis(Vector3.BACK, i * TAU / 12)
+		_hub._box(turn.y * 0.45, Vector3(0.25, 0.09, 0.08), OAK, turn)
+		_hub._box(turn.y * 0.53, Vector3(0.1, 0.12, 0.09), BRASS, turn)
+		if i % 3 == 0:
+			_hub._box(turn.y * 0.21, Vector3(0.08, 0.42, 0.07), BRASS, turn)
+	_hub._box(Vector3.BACK * 0.08, Vector3(0.18, 0.18, 0.16), BONE)
+	_hub._finish()
+	set_process(true)
+
+
+func _process(delta: float) -> void:
+	if _hub and is_visible_in_tree():
+		_hub.rotate_z(-0.31 * delta)

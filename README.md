@@ -12,9 +12,11 @@ In [Die Namen im Erz](docs/die-namen-im-erz.md) muss Laternenwart Odo
 vor der offenen Mühlentür darüber Auskunft geben. Die Erzählung in
 17 Kapiteln verrät das Ende des ersten Abstiegs.
 
-Nach der Heimkehr mit der Namenstafel beginnt am Brunnen
-[Der zweite Schacht](docs/zweiter-schacht.md). Dort steht auch, wie
-du eine Schicht unterbrichst und wieder aufnimmst.
+Nach der Heimkehr mit der Namenstafel kannst du am Brunnen in den
+**zweiten Schacht** steigen. Zehn Schichten führen über 40 Ebenen
+vom Ostufer bis zur letzten Speiche. Der [Leitfaden zum zweiten
+Schacht](docs/zweiter-schacht.md) erklärt die Karte, die Werkstücke
+und die Rückkehr ins Dorf.
 
 ## Den ersten Abstieg spielen
 

@@ -27,8 +27,9 @@ Schildern oder erkunde die Nebenräume.
 [Die Lichtprobe](lichtprobe-119.md) beschreibt den Vergleich der alten Gewölbe
 und die erste Schicht. Die automatisierten Durchläufe verwenden Godot 4.8
 mit getrenntem Testprofil. Die Spielprobe steuert Bewegung, Dauerangriff und
-die Handgriffe über die Spielregeln. Sie verwendet die Grundwaffe, keine
-seltenen Funde und keine Nebenpfadzauber. Ein eigener Szenentest prüft
+die Handgriffe über die Spielregeln. Sie nutzt die Grundwaffe, die
+Startfähigkeit der Klasse und die Parade. Seltene Funde und Zauber
+aus Nebenpfaden bleiben ungenutzt. Ein eigener Szenentest prüft
 Klickziele, Neustart und Zaubertor.
 
 ```sh
@@ -37,6 +38,11 @@ Klickziele, Neustart und Zaubertor.
 ```
 
 Hänge für eine einzelne Schicht etwa `-- 1` an den zweiten Aufruf an.
+Mit `-- matrix 1873`, `-- matrix 1874` oder `-- matrix 2828` beginnt
+jede der zehn Schichten mit dem gewählten Seed. Ohne Argumente steigt
+der Seed bei jeder regulären Heimkehr wie im Spiel. Beim Test mit 2828
+bleibt der Ersatzplan erzwungen.
+
 Die Planprüfung deckt die Seeds 1873, 1874 und den erzwungenen Ersatzplan
 2828 auf beiden Wegen ab. Die Spielprobe läuft je Klasse direkt und mit
 Seitenkammern. Sie lädt nach den Geräten, am Tor und nach der Heimkehr.
@@ -66,7 +72,7 @@ verdeckte ein Brunnen einen Teil der leeren Waagschale. Die Sichtprüfung
 bezieht jetzt alle drei Schalen ein. Der Szenentest klickt den freien Tritt
 in beiden Zoomstufen an. Der äußere Weg bleibt während der Finte frei.
 
-### 03 · Ilses Zahnrad · #121
+### 03 · Ilses Vogel · #121
 
 Ebenen 09–12, Salz und Asche, 91 bis 88 % Streulicht. Der Schnabel muss
 an beiden Anschlägen ruhen. Nach einem Fehlguss lässt sich der Sand erneut
@@ -93,7 +99,7 @@ der zweiten Reihe schützen. Hahn und Keil stehen in beiden Zoomstufen
 lesbar unter den übrigen Anzeigen. Alle drei Klassen kamen mit und ohne
 Abstecher zurück, jede Begegnungsfolge umfasste 354 feste Gegner.
 
-### 05 · Die hohle Straße · #123
+### 05 · Die Straße der kleinen Leute · #123
 
 Ebenen 17–20, Nachtviolett, 83 bis 80 % Streulicht. Der leere Karren
 prüft die Keile. Am Bogen ist nur der schwarze Armabdruck ein Gegner.
@@ -122,7 +128,7 @@ Im Review fehlte auf dem direkten Weg ein Teil der Deckung. Die erste
 Schussbahn hat nun schon vor dem Seilzug einen Zuber. Der Querbalken
 im Wrack bremst den Lastträger.
 
-### 07 · Das alte Zollhaus · #125
+### 07 · Der Zoll der Westfahrer · #125
 
 Ebenen 25–28, Knochenasche, 75 bis 72 % Streulicht. Der Zöllner dreht
 die Lochmünze nach jeder Platte. Am Brunnen öffnet **Heimkehr · Ivos
@@ -164,3 +170,37 @@ ersten Schließen zu lange blieb. Er folgt jetzt dem Zustand der Klappe.
 Die Sichtprüfung berücksichtigt beide Ränder der breiten Bedienelemente.
 Unmögliche Verstecke vor der Raumwache oder in der letzten Torhalle lehnt
 die Ladeprüfung ab.
+
+### 10 · Die zweite Schicht · #128
+
+Ebenen 37–40, Salz und Asche, 63 bis 60 % Streulicht. Die vier
+Schatten am Rad teilen sich einen Lebensbalken. Nach dem vierten Griff
+gehört die Kurbel auf die Bank. Beim Schritt über die Schwelle greift
+der nächste Mensch zu. Im Dorf schöpft jetzt das Rad. Jons Land bleibt
+Wasser. Jara und Odo übernehmen die nächste Frühschicht.
+
+Mit drei ausgekuppelten Griffen wurde die Niederlage ausgelöst und mit **R**
+der Raum neu begonnen. Der Test lud zwischen Kurbel und Schwelle, nach
+der Übergabe, am Tor und nach der Heimkehr. Die Schicht blieb beendet.
+Freier Abstieg, Aufträge, Arena, Schöpfwerk und Nebenpfade blieben offen.
+
+Im Review fehlte der einzeln aufgebauten Schleuse der alten Gießerei ein
+Lichtprofil. Sie hat nun schon vor dem Raumaufbau eine Grundbeleuchtung.
+Die vier Schatten greifen mit beiden Händen an die Speichen. Die
+[Lichtprobe](lichtprobe-128.md) zeigt alle neun Wechsel in Nahansicht
+und Übersicht.
+
+### Schlussprobe
+
+* Jede der drei Klassen durchlief alle zehn Schichten direkt und mit
+  Seitenkammern. Auf den sechs durchgehenden Wegen wurden 1.440 Raumkämpfe,
+  25.560 feste Gegner und 1.985 Ladevorgänge gezählt.
+* Die drei zusätzlichen Läufe mit jeweils festem Seed umfassten zusammen
+  180 einzelne Schichten. In der ersten Probe blieb der Dornläufer bei
+  Seed 1874 auf der Straße im Ansturm stehen. Mit den regulären
+  Startfähigkeiten der Klassen gelangen alle 180 Durchläufe. Im Spiel
+  änderte sich dafür weder die Kampfstärke noch die Ausrüstung.
+* Die 40. Ebene hat 165 feste Gegner, davon 42 Elitewachen. Der Endgegner
+  zählt einmal. Bei 960 × 540 und 1280 × 800 liefen je 900 Prüfungen
+  der Zielpunkte der Endkämpfe und 986 der Wachen in beiden Zoomstufen.
+  Die vollständigen Durchläufe waren skriptgesteuert.

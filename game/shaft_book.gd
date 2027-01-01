@@ -11,6 +11,7 @@ const TITLES := [
 	"Der Zoll der Westfahrer",
 	"Das Gericht in der Tür",
 	"Jons Obstgarten",
+	"Die zweite Schicht",
 ]
 const CHAPTERS := [
 	{
@@ -95,6 +96,17 @@ const CHAPTERS := [
 			+ "der nächsten Flut bleibt der Fuß der Treppe trocken. Unter dem Becken ruckt die neue Welle an, "
 			+ "obwohl Jara das Rad angehalten hat. Im Salz üben schon die Hände der ersten lebenden Schicht.",
 	},
+	{
+		"boss": "Die leere Schicht",
+		"intro": "Unter der Speiche hob und senkte sich schon mein Knie. Sogar den Flicken auf der Hose hatten "
+			+ "sie da unten richtig herum.\nVerbinde Rad und Eimerkette. Jara, Enna, Raban und Odo haben die "
+			+ "erste Probe gefahren. Jetzt braucht die Schicht eine Ablösung.",
+		"home": "Das Rad läuft mit der Strömung. Auf Jaras Tafel stehen die nächste Schicht und der freie "
+			+ "Sonntag. Das Becken bleibt Wasser, die drei Bäume stehen am Hang. Die Tafel der vier hängt am "
+			+ "Brunnen. An der Westbrücke brennt eine Laterne. Darunter ein Licht.\n»Enna legte ein Brot auf "
+			+ "den Tisch und fragte, wer den Anschnitt wolle. Ich hatte die Hand schon halb oben. Der Mann, "
+			+ "der mich ablösen sollte, war schneller. Er aß ihn auf dem Weg nach unten.«",
+	},
 ]
 # Feste Banknummern, auch beim Lesen der Blätter in anderer Folge.
 const CREW := [
@@ -158,6 +170,10 @@ const FLOORS := [
 	["Maras Bierfleck", "Kalkstiege", "Messwand", "Kippbecken", 7, ""],
 	["Die einseitige Tür", "Muschelbank", "Zapfensteg", "Sielkammer", 3, ""],
 	["Die zwei Ellen", "Wurzelgewölbe", "Hochstein", "Tiefstes Siel", 7, ""],
+	["Die abgezogene Welle", "Radfuß", "Kupplungssteg", "Trieblager", 3, ""],
+	["Vier freie Plätze", "Kerzensteg", "Kellenmulde", "Zangenbank", 7, ""],
+	["Das Lager der alten See", "Horchspalt", "Rücklauf", "Tiefenrad", 11, ""],
+	["Die letzte Speiche", "Unterste Stufe", "Schichtbank", "Windenkreis", 3, ""],
 ]
 
 
@@ -259,6 +275,7 @@ static func tasks(floor_no: int) -> Array[Task]:
 		6: return _customs(floor_no)
 		7: return _hearing(floor_no)
 		8: return _orchard(floor_no)
+		9: return _shift(floor_no)
 	return []
 
 
@@ -634,5 +651,45 @@ static func _orchard(floor_no: int) -> Array[Task]:
 					[["tide", "Flut fassen"], ["ebb", "Ablauf"], ["shoots", "Hang sichern"]],
 					"Drei Reiser für Ragnas Tochter. Die zwei Ellen am Hang sind ihr Land."),
 				_aside("notch", "Pfropfmesser", "Die Kerbe um die Klinge ist längst verheilt."),
+			]
+	return []
+
+
+static func _shift(floor_no: int) -> Array[Task]:
+	match floor_no:
+		37:
+			return [
+				Task.new("Beide Wellenhälften zusammenfügen", [["coupling", "Radseite"], ["coupling", "Kette"]],
+					"Die beiden Hälften greifen ineinander.").any_order(),
+				Task.new("Kupplung für den Probelauf verriegeln", [["pin", "Stift setzen"]], "Die neue Welle greift."),
+				Task.new("Sicherungsstift ziehen und Welle stoppen", [["ghost", "Stift ziehen"]],
+					"Die Welle steht. Im Salz dreht sich ein leerer Abdruck weiter."),
+				_aside("stool", "Hocker", "Vier Beine. Keins so lang wie das andere."),
+			]
+		38:
+			return [
+				Task.new("Erste Speiche für Jara einsetzen", [["candle", "Kerze"]], "Der erste Platz bleibt frei."),
+				Task.new("Zweite Speiche für Enna einsetzen", [["ladle", "Kelle"]], "Auf der Kelle klebt Salz."),
+				Task.new("Zange einsetzen, dann Kettenglied einrasten",
+					[["tongs", "Zange"], ["chain", "Kette"]], "Vier freie Plätze für die nächste Schicht.",
+					[0, 1], "Erst Rabans Zange einsetzen. Odos Kettenglied gibt die vierte Fassung frei."),
+				_aside("notch", "Schublade", "Vier Splitter von den Stangen am Brunnen."),
+			]
+		39:
+			return [
+				Task.new("Rad für die Hörprobe anhalten", [["brake", "Anhalten"]], "Die Schale am Überlauf bebt."),
+				Task.new("Überlauf freihalten und die letzte Schale beobachten",
+					[["channel", "Freilegen"], ["quiet", "Hörprobe"]], "Kein Ring mehr. Die Rinne bleibt offen."),
+				Task.new("Trieblager bei freiem Überlauf einkuppeln", [["coupling", "Einkuppeln"]], "Die Kette hebt Wasser."),
+				_aside("shoes", "Ritzlinie", "Zwei Füße unter einer Mühlbank."),
+			]
+		40:
+			return [
+				Task.new("Freien Tritt für den Ablöser ausklappen", [["ramp", "Tritt"]], "Der nächste Mensch findet sicheren Stand."),
+				Task.new("Schichtbank für die Kurbel räumen", [["rest", "Bank räumen"]], "Die Bank wartet hinter der Schwelle."),
+				Task.new("Kurbel ablegen, dann über die Schwelle treten",
+					[["crank", "Ablegen"], ["threshold", "Übertreten"]], "Der Ablöser greift zu. Die Treppe führt zum Brunnen.",
+					[0, 1], "Die Kurbel gehört noch auf die Bank. Der offene Griff bleibt frei."),
+				_aside("bread", "Brot", "Frisch eingewickelt für die nächste Schicht."),
 			]
 	return []

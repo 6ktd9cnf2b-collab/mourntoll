@@ -38,6 +38,10 @@ func _init(number: int, encounter: Encounter) -> void:
 	if level == 8:
 		anchors = [center + Vector2.LEFT * 2.77, center + Vector2.RIGHT * 2.77]
 		return
+	if level == 10:
+		for i in 4:
+			anchors.append(center + Vector2.DOWN.rotated(i * PI / 2.0) * 2.72)
+		return
 	if level == 9:
 		for z: float in [1.32, -1.32]:
 			for x: float in [-2.46, 2.46]:
@@ -51,6 +55,10 @@ func _init(number: int, encounter: Encounter) -> void:
 
 
 func advance(delta: float) -> void:
+	if level == 10 and stage == Stage.WINDUP and beat == 1:
+		if game.hero_pos.distance_to(goal) <= REACH:
+			_release()
+		return
 	if level == 4 and stage == Stage.WINDUP:
 		# Ein noch freier Kopf kann die Stimme vor dem Schlag umleiten.
 		for i in anchors.size():
@@ -105,6 +113,7 @@ func advance(delta: float) -> void:
 		7: _coin()
 		8: _blood()
 		9: _tide()
+		10: _shift()
 
 
 func _hook() -> void:
@@ -149,6 +158,7 @@ func _resolve(clear: bool, at_goal: bool) -> void:
 					_coin()
 		8: _latch(clear)
 		9: _sluice(clear and at_goal)
+		10: _uncouple(clear and at_goal)
 
 
 func _resolve_hook(clear: bool, at_goal: bool) -> void:
@@ -407,3 +417,54 @@ func _sluice(success: bool) -> void:
 			return
 		beat = 0
 	_tide()
+
+
+func pattern() -> int:
+	# Vor dem letzten Griff kommen der Faden und der Rückstrom noch einmal.
+	return beat if beat > 1 else secured
+
+
+func _shift() -> void:
+	var prefix := ("Wiederholung %s · " % ("I" if beat == 2 else "II")) if beat > 1 else ""
+	match pattern():
+		0:
+			post = center + Vector2.DOWN * 2.0
+			lanes = [Lane.new(center, post, 0.65, center)]
+			_prompt(post + Vector2.RIGHT * 1.37, "Lenke den Haken um den Pfosten.")
+		1:
+			axis = Vector2.RIGHT.rotated(-0.63)
+			post = center + axis * 1.33
+			lanes = [Lane.new(center, post, 0.89, center)]
+			_prompt(center + axis * 2.95, "Brich die Staubfront hinter dem Sockel.")
+		2:
+			post = center + Vector2(-2.01, -1.76)
+			var blood := center + Vector2.UP * 0.88
+			lanes = [Lane.new(blood, blood, 1.35, center)]
+			_prompt(post, prefix + "Trenne den Faden am linken Pfosten.", 2.85)
+		3:
+			var stone := center + Vector2(2.1, 1.9)
+			lanes = [Lane.new(center + Vector2.RIGHT * 2.7, center + Vector2.LEFT * 2.7, 0.89, center)]
+			_prompt(stone, prefix + "Über den Rückstrom auf den Hochstein.", 2.85)
+
+
+func _uncouple(success: bool) -> void:
+	if not success:
+		_wait(0.7, "Griff hält noch · Versuche es erneut.")
+		return
+	if secured == 3 and beat != 3:
+		beat = 2 if beat == 0 else 3
+		_shift()
+		return
+	beat = 1
+	lanes.clear()
+	_prompt(anchors[secured], "Griff %d freigegeben · Jetzt auskuppeln!" % (secured + 1))
+
+
+func _release() -> void:
+	secured += 1
+	game.warden.health_floor -= 30
+	game.warden.take_damage(30)
+	goal = Vector2.INF
+	if secured < 4:
+		beat = 0
+		_shift()

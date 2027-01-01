@@ -896,9 +896,11 @@ func advance(delta: float) -> void:
 
 
 func _combat_step(delta: float) -> void:
+	var was_pending := game.extra_attack
 	game.advance(delta)
 	if shaft_combat and game.hero.hp > 0:
-		shaft_combat.advance(delta)
+		# Der gerade gelandete Treffer setzt die Folge erst am Ende dieses Takts in Gang.
+		shaft_combat.advance(0.0 if game.extra_attack and not was_pending else delta)
 	if game.powder:
 		game.powder.advance(delta, game)
 	if game.hero.hp > 0:

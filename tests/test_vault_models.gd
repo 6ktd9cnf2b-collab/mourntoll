@@ -241,6 +241,8 @@ func _casting(check: Callable) -> void:
 		return
 	var crypt := Crypt.new()
 	var sluice := preload("res://art/sluice.gd").new(crypt)
+	check.call(crypt.lighting and crypt.lighting.fire_power > 0.0,
+		"Einzeln montierte Schleuse besitzt bereits ein Lichtprofil")
 	var channel := preload("res://game/channel.gd").new()
 	var mask: PlaneMesh = sluice.mesh
 	var center := Vector2(sluice.position.x, sluice.position.z)

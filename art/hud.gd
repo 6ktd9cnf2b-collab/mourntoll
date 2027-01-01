@@ -616,6 +616,10 @@ func _village() -> void:
 	if _journey.visiting:
 		_text(p, "Tor geöffnet", 28, GOLD, _heading)
 		_text(p + Vector2(0, 30), "Rückkehr · " + place(_journey.run), 17, MINT)
+	elif _journey.shaft_cleared >= 10:
+		_text(p, "Die Schicht ist übergeben", 28, GOLD, _heading)
+		_text(p + Vector2(0, 30), "Das Rad schöpft. Jons Land bleibt Wasser.", 17, PAPER)
+		_text(p + Vector2(0, 57), "Frühschicht · Jara und Odo · Sonntag frei", 17, MINT)
 	elif _journey.completed:
 		_text(p, "Die Glocke schweigt", 28, GOLD, _heading)
 		_text(p + Vector2(0, 30), "Die vier Toten ruhen. Die Eimer stehen.", 17, PAPER)

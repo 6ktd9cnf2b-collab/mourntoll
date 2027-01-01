@@ -47,6 +47,7 @@ const MATERIALS := [
 	0, 0, 0, 0,
 	0, 0, 0, 0,
 	0, 0, 0, 0,
+	2, 1, 1, 2,
 ]
 const LOOKS := [
 	MOONSTEEL, MOONSTEEL, MOONSTEEL, MOONSTEEL,
@@ -58,6 +59,7 @@ const LOOKS := [
 	BONE_ASH, BONE_ASH, BONE_ASH, BONE_ASH,
 	VIOLET, VIOLET, VIOLET, VIOLET,
 	VERDIGRIS, VERDIGRIS, VERDIGRIS, VERDIGRIS,
+	IRON, SALT, SALT, IRON,
 ]
 
 
@@ -107,6 +109,9 @@ func _init(depth: int, floor_no: int, preserve: bool) -> void:
 	guide_tint = GUIDE[site]
 	guide_energy *= [0.85, 0.72, 0.62][site] * scale
 	spread = fire_range / 4.25
+	if floor_no == 39:
+		lamp_power = 0.0
+		fire_power = 0.0
 	if floor_no == 27:
 		# Die Arkadenlampen hängen an den beiden hinteren Hallenwänden.
 		lamp_power *= 0.24
@@ -123,10 +128,14 @@ func dress(surface: ShaderMaterial) -> void:
 	surface.set_shader_parameter("graded", not curve.is_empty())
 	if curve.is_empty():
 		return
-	# Nur die Farbrichtung der drei Referenzgraus übernehmen. Ein Wechsel
-	# der Tönung darf die fortlaufende Helligkeitskurve nicht überstimmen.
+	# Das Material rechnet linear, die Graustufenprobe auf dem sRGB-Bild.
+	# Beide Bezugswerte begrenzen Helligkeitssprünge beim Profilwechsel.
+	# Das Verhältnis 2:1 stammt aus der Lichtprobe über alle 40 Ebenen.
 	var tones := PackedVector3Array()
 	for color: Color in curve:
 		var linear := color.srgb_to_linear()
-		tones.append(Vector3(linear.r, linear.g, linear.b) / linear.get_luminance())
+		var gray := color.get_luminance()
+		var displayed := Color(gray, gray, gray).srgb_to_linear().r
+		var strength := lerpf(linear.get_luminance(), displayed, 1.0 / 3.0)
+		tones.append(Vector3(linear.r, linear.g, linear.b) / strength)
 	surface.set_shader_parameter("tones", tones)

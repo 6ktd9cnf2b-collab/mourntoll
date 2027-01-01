@@ -29,6 +29,8 @@ func run(check: Callable) -> void:
 	_play(check, 8)
 	_tide(check)
 	_play(check, 9)
+	_handover(check)
+	_play(check, 10)
 
 
 func _room() -> Encounter:
@@ -451,7 +453,30 @@ func _thread(check: Callable) -> void:
 	check.call(combat.threads.is_empty(), "Direkter Treffer löst den Griff")
 
 
+func _gestures(check: Callable) -> void:
+	for level in [8, 9]:
+		var combat := _start(level)
+		combat.advance(0.1)
+		combat.advance(combat.trial.duration * 0.5)
+		var actor := Figure.new(true, Combat.boss_kind(level))
+		actor.pose(0.0, false, -1.0, -1.0, false)
+		var battle := Battle.new()
+		battle.display(combat, [actor])
+		var torso := actor.transform * actor._hips.transform * actor._chest.transform
+		if level == 8:
+			var face := torso * actor._head.transform * Vector3(0, 0.152, -0.104)
+			check.call(face.distance_to(Vector3(0, 0.69, 0.91)) < 0.1, "Käufer taucht das Gesicht in den Trog")
+		else:
+			var spear := torso * actor._weapon_arm.transform * actor._weapon.transform
+			var gauge := Vector3(0, 1.43 if combat.trial.flood else 0.37, -1.27)
+			var point := Geometry3D.get_closest_point_to_segment(gauge, spear.origin, spear * (Vector3.FORWARD * 2.2))
+			check.call(point.distance_to(gauge) < 0.05, "Lanze berührt den Pegelring")
+		battle.free()
+		actor.free()
+
+
 func _tide(check: Callable) -> void:
+	_gestures(check)
 	var post := _room()
 	post.setup(["lancer", "lancer"], Vector2.ZERO, [Vector2(-2, 0), Vector2(4, 3)])
 	post.hero_pos = Vector2(-2, 3)
@@ -492,3 +517,108 @@ func _tide(check: Callable) -> void:
 	var before := guard.game.hero.hp
 	guard.advance(1.5)
 	check.call(guard.game.hero.hp == before, "Stein hält die zweite Bahn ab")
+
+
+func _vanguard(check: Callable) -> void:
+	const Descent = preload("res://game/descent.gd")
+	const Waves = Descent.ShaftWaves
+	for room in [0, 2, 4, 6, 8, 10]:
+		for floor_no in range(37, 41):
+			var group := Waves.new(floor_no, room).groups[0]
+			var roles: Array = group.elites
+			check.call(10 in roles, "Immer ein Nachgänger in der ersten Welle")
+			match floor_no:
+				37: check.call(roles[0] == 1, "Pfahlwache eröffnet den Haken")
+				38:
+					var bound := _room()
+					var waves := Waves.new(38, room)
+					waves.mark(0, bound.room, bound.hero_pos)
+					bound.setup(group.kinds, Vector2.ZERO, waves.arrivals)
+					var thread := Combat.new(38, bound)
+					thread.setup(roles, false)
+					var partner := thread.threads.get(bound.enemies[roles.find(8)]) as Encounter.Enemy
+					check.call(partner != null and thread.roles.get(partner) == 10, "Faden führt zum Nachgänger")
+				39: check.call(4 in roles and 9 in roles, "Klopfer und Sielwache in derselben Welle")
+				40:
+					var section := floori(room / 4.0)
+					var pair := [8, 1, 9]
+					check.call(pair[section] in roles and pair[(section + 1) % 3] in roles,
+						"Faden, Haken, Rückstrom in wechselnden Paaren")
+	var run := Descent.new(1873, Descent.Inventory.new(), Descent.Skills.new(), Descent.Dungeon.VERSION, "", null, 10)
+	var game := run.game
+	var combat := run.shaft_combat
+	game.hero_pos = Vector2(0, 3)
+	game.setup(["skeleton_sword", "lancer"], Vector2.ZERO, [Vector2(3, -1), Vector2.ZERO])
+	combat.setup([10, 0], false)
+	run._combat_step(0.85)
+	check.call(combat.echo != null and is_equal_approx(combat.remaining, 1.0),
+		"Die Doppelkontur erhält eine volle Sekunde ab dem Treffer")
+	for role in [1, 4, 9]:
+		game.setup(["skeleton_sword", Combat.elite_kind(role)], Vector2.ZERO, [Vector2(3, -1), Vector2.ZERO])
+		game.hero_pos = Vector2(0, 3)
+		game.hero.hp = game.hero.max_hp
+		combat.setup([10, role], false)
+		run._combat_step(1.1)
+		check.call(not combat.reprisals.is_empty() and not combat.echo, "Keine Kopie vor dem Rücklauf")
+		if combat.reprisals.is_empty():
+			continue
+		var last := combat.reprisals.back() as Combat.Lane
+		for i in combat.reprisals.size():
+			run._combat_step(1.35)
+		check.call(combat.echo == last, "Nur der letzte Rücklauf wird kopiert")
+		if role == 9:
+			game.hero_pos = combat.stone
+			var hp := game.hero.hp
+			run._combat_step(1.0)
+			check.call(game.hero.hp == hp, "Der Hochstein schützt auch vor dem kopierten Rückstrom")
+
+
+func _handover(check: Callable) -> void:
+	_vanguard(check)
+	var game := _room()
+	game.setup(["skeleton_sword", "lancer"], Vector2.ZERO, [Vector2(3, -1), Vector2.ZERO])
+	var combat := Combat.new(37, game)
+	combat.setup([10, 0], false)
+	game.advance(1.0)
+	check.call(combat.echo != null and combat.echo.end == game.enemies[1].end,
+		"Nachgänger übernimmt nur die letzte gezeigte Angriffsbahn")
+	var before := game.hero.hp
+	game.enemies[1].pos = Vector2(-1, -3)
+	combat.advance(0.99)
+	check.call(game.hero.hp == before and combat.echo.start == Vector2.ZERO, "Doppellinie bleibt eine Sekunde stehen")
+	combat.advance(0.01)
+	check.call(game.hero.hp < before and combat.echo == null, "Nachgänger trifft am alten Ort")
+	game.setup(["skeleton_sword", "lancer"], Vector2.ZERO, [Vector2(3, -1), Vector2.ZERO])
+	combat.setup([10, 0], false)
+	game.advance(1.0)
+	game.warden.take_damage(1)
+	check.call(combat.echo == null and not game.extra_attack, "Treffer unterbricht Nachgänger")
+	var final := _start(10)
+	var duel := final.trial
+	final.advance(0.1)
+	var view := Battle.new()
+	view.display(final, [])
+	for i in duel.anchors.size():
+		var shadow := view._workers[i]
+		var torso := shadow.transform * shadow._hips.transform * shadow._chest.transform
+		for fist in shadow._fists:
+			var hand := torso * fist.position
+			check.call(Vector2(hand.x, hand.z).distance_to(duel.anchors[i]) <= 0.26 and absf(hand.y - 0.88) < 0.31,
+				"Beide Hände des Schattens liegen am Griff %d" % (i + 1))
+	view.free()
+	for handle in 4:
+		final.game.hero_pos = duel.goal
+		final.advance(3.2)
+		if handle == 3:
+			for previous in [2, 3]:
+				check.call(duel.pattern() == previous and duel.beat > 1, "Wiederholung folgt dem letzten Paar")
+				final.game.hero_pos = duel.goal
+				final.advance(3.2)
+		check.call(duel.goal == duel.anchors[handle], "Genau ein Griff ist geöffnet")
+		final.game.hero_pos = duel.center
+		final.advance(6.0)
+		check.call(duel.goal == duel.anchors[handle], "Früher Schritt lässt den Griff erreichbar")
+		final.game.hero_pos = duel.goal
+		final.advance(0.1)
+	final.advance(10.0)
+	check.call(duel.secured == 4 and final.game.warden.hp == 0, "Kein fünfter Griff")

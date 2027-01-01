@@ -88,6 +88,8 @@ func _round_trip(value: int, side: String, reload: bool) -> Array:
 		return []
 	if trip.return_home() or trip.run or trip.completed != reload or trip.freed != ["fen"] or not trip.mill_open():
 		return []
+	if reload and not trip.enter_shaft():
+		return []
 	return [item.id, item.affix, item.bonus]
 
 

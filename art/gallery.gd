@@ -258,6 +258,7 @@ static func _well(f, rect: Rect2) -> void:
 	var water := _sheet(group, "Water", Vector2.ONE * 2.18, WATER)
 	water.position = base + Vector3.UP * 0.72
 	water.material_override.set_shader_parameter("depth", f._depth)
+	water.material_override.set_shader_parameter("dark", f._shaft_floor >= 37)
 	var light: OmniLight3D = f._light(base + Vector3(0.62, 2.16, 0.69), group, 0.85)
 	light.light_color = f.lighting.well_tint
 
@@ -285,7 +286,8 @@ static func _gate(f, hall: Hall, is_exit: bool) -> void:
 			flames.append(f._brazier(post + Vector3(0, 1.56, 0.59), false))
 		else:
 			Relics._candles(f, Transform3D(Basis.IDENTITY, post + Vector3.BACK * 0.58), f._rng, 6)
-	if is_exit and f._depth == 2:
+	var bell_gate: bool = is_exit and f._depth == 2 and f._shaft_floor == 0
+	if bell_gate:
 		f._model(f.Bell.BELLS, "Yoke", spring + Vector3.BACK * 0.4)
 	var gate: MultiMeshInstance3D = f._obstacle(hall.gate)
 	gate.name = "Gate"
@@ -298,5 +300,5 @@ static func _gate(f, hall: Hall, is_exit: bool) -> void:
 	if hall.expedition.is_empty():
 		_shaft(gate, foot + Vector3(0, 2.78, 0.36),
 			foot + Vector3(0, -0.25, 2.81), 3.85 * f.lighting.spread, Color(light.light_color, 0.76 * f.lighting.fire_power))
-	if is_exit and f._depth == 2:
+	if bell_gate:
 		f._bell(spring + Vector3.BACK * 0.4, gate)

@@ -5,6 +5,13 @@ uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform int floor_no;
 uniform vec3 tint : source_color;
 uniform float energy;
+uniform vec4 exits;
+
+varying vec2 world;
+
+void vertex() {
+	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+}
 
 // Zwei offene, ruhende Handflächen. Der angreifende Abdruck hat seine
 // eigene Bewegung und bleibt unabhängig von den Abdrücken im Boden.
@@ -59,7 +66,7 @@ void fragment() {
 		streak = 0.45 * (1.0 - smoothstep(0.012, 0.039, rim));
 	} else if (floor_no == 11) {
 		streak = float(abs(p.y) < 0.6 && abs(p.x) < 0.5) * pow(abs(sin(p.x * 18.0)), 26.0) * 0.085;
-	} else if (floor_no == 12) {
+	} else if (floor_no == 12 || floor_no == 37) {
 		// Der kalte Grat an der abgezogenen Welle.
 		float line = p.y + sin(p.x * 13.0 + TIME * 1.5) * 0.036;
 		streak = float(abs(p.x) < 0.83) * (1.0 - smoothstep(0.006, 0.025, abs(line))) * 0.72;
@@ -130,6 +137,31 @@ void fragment() {
 		// Nur der nasse Rand des Hochsteins glänzt.
 		float edge = max(abs(p.x) - 0.45, abs(p.y) - 0.34);
 		streak = (1.0 - smoothstep(0.012, 0.045, abs(edge))) * ripple * 0.53;
+	} else if (floor_no == 38) {
+		// Kerze, Kelle, Zange und Kette lassen vier dunkle Aussparungen.
+		vec2 h = vec2(fract(3.0 * p.x) - 0.5, p.y);
+		float cut = abs(h.x) - 0.113;
+		if (p.x > 0.333) {
+			cut = abs(length(h * vec2(0.52, 1.49)) - 0.17) - 0.048;
+		} else if (p.x > 0.0) {
+			cut = abs(abs(h.x) - abs(0.92 * h.y)) - 0.057;
+		} else if (p.x > -0.333) {
+			cut = min(abs(h.x) - 0.06, length(h * vec2(0.53, 1.0) + vec2(0.0, 0.147)) - 0.17);
+		}
+		float tools = smoothstep(0.0, 0.03, cut) + smoothstep(0.22, 0.24, abs(h.y));
+		streak = float(abs(p.x) < 0.66 && abs(p.y) < 0.29) * min(1.0, tools) * grainy * 0.73;
+	} else if (floor_no == 39) {
+		vec2 ways = vec2(world.x > 0.0 ? exits.x : exits.y, world.y > 0.0 ? exits.z : exits.w);
+		float dirt = texture(grain, world * vec2(0.41, 1.32)).r;
+		// In die Salzplatten neben den Schienen geritzt.
+		vec2 nick = max(vec2(0.0), 0.19 - mod(abs(world), 1.56));
+		vec2 line = abs(abs(world.yx) - 0.91 - nick * 0.82);
+		vec2 marks = 1.0 - smoothstep(vec2(0.011), vec2(0.049), line);
+		streak = min(1.0, dot(ways * smoothstep(vec2(0.18), vec2(0.84), abs(world)), marks)) * (0.32 + dirt);
+		grainy = dirt;
+	} else if (floor_no == 40) {
+		float edge = abs(abs(p.x) - 0.39);
+		streak = (1.0 - smoothstep(0.01, 0.04, edge)) * smoothstep(0.38, 0.76, grainy) * 0.35;
 	}
 	ALBEDO = tint * energy * streak * (0.25 + 0.58 * grainy);
 	ALPHA = 1.0 - smoothstep(0.66, 1.0, r);

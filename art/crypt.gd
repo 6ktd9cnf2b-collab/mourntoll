@@ -47,7 +47,8 @@ var barrels: Array[Shapes.Cask] = []
 # Die Shader selbst halten, solange die Räume für die Reise bereitstehen.
 var _shaders: Dictionary[Shader, RID] = {}
 var _depth := 0
-var lighting: VaultLight
+# Einzelne Bauteile wie die Schleuse können vor dem Raum montiert werden.
+var lighting := VaultLight.new(0, 0, true)
 var _shaft_floor := 0
 var _area := Room.BOUNDS
 var _hall: Hall
@@ -127,7 +128,7 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 	lighting = VaultLight.new(depth, floor_no, arena or (_hall and not _hall.expedition.is_empty()))
 	for surface in [_masonry, _cover]:
 		lighting.dress(surface)
-		surface.set_shader_parameter("cooled", false)
+		surface.set_shader_parameter("cooled", floor_no >= 37)
 		surface.set_shader_parameter("half_room", _area.size * 0.5)
 		surface.set_shader_parameter("depth", depth)
 		surface.set_shader_parameter("shift", Vector2(room_seed % 37, room_seed % 13) * 0.091)
@@ -193,7 +194,7 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 	_foundations(room)
 	_wall_lights(room)
 	if floor_no:
-		preload("res://art/shaft_glint.gd").build(self, floor_no)
+		preload("res://art/shaft_glint.gd").build(self, floor_no, room)
 	_static_batches()
 	_obstacle_models(room)
 	if _hall:
@@ -419,12 +420,16 @@ func reveal(points: Array[Vector3], camera_direction: Vector3, actors := 0, delt
 func _contacts(points: Array[Vector3], actors: int) -> void:
 	if actors != _actor_count:
 		_lantern.visible = actors > 0
+		if _shaft_floor == 39:
+			$Glint.visible = _lantern.visible
 		if _land:
 			_land.soil.set_shader_parameter("actors", mini(actors, 3))
 		_masonry.set_shader_parameter("actor_count", mini(actors, 13))
 		_cover.set_shader_parameter("actor_count", mini(actors, 13))
 	if actors and (_actor_count <= 0 or points[0] != _view_points[0]):
 		_lantern.position = points[0] + LIGHT_OFFSET
+		if _shaft_floor == 39:
+			$Glint.position = Vector3(points[0].x, 0.012, points[0].z)
 	# Die nächsten Kontakte erhalten das begrenzte Schattenbudget.
 	# Die Reihenfolge für Sichtprüfung und Laufziele bleibt unberührt.
 	var nearby := points.slice(0, actors)
@@ -922,6 +927,7 @@ func _brazier(point: Vector3, illuminate := true) -> MeshInstance3D:
 	sheet.size = Vector2(1.7, 1.95) * lighting.spread
 	sheet.material = _flame
 	flame.mesh = sheet
+	flame.visible = lighting.fire_power > 0.0
 	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(flame)
 	flame.position = point + Vector3.UP * 0.31
@@ -960,9 +966,12 @@ func _model(source: PackedScene, part: StringName, at: Vector3,
 
 func _mount(parent: Node3D, material: ShaderMaterial) -> void:
 	for mesh in _models:
+		var wick := mesh == Models.mesh(FIXTURES, "WickLight")
+		if wick and is_zero_approx(lighting.fire_power):
+			continue
 		var set_of_parts := _models[mesh].build(parent, mesh, material)
 		set_of_parts.set_instance_shader_parameter("carved", true)
-		if mesh == Models.mesh(FIXTURES, "WickLight"):
+		if wick:
 			_candlelight(parent, _models[mesh])
 		elif _depth == FOUNDRY and mesh == Models.mesh(Foundry.CASTING, "Crucible"):
 			for pose: Transform3D in _models[mesh].transforms:

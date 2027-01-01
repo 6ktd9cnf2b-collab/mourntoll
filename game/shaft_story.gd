@@ -92,6 +92,8 @@ func objective(floor_no: int, room: int) -> String:
 		return "Präge die geborgene Gussform" if contracts & 1 else "Präge Hinriks Lehmkopie"
 	if room == 2 and floor_no == 12:
 		return "Stütze der Torwache einsetzen" if contracts & 2 else "Stütze nach Hinriks Maß einpassen"
+	if floor_no == 39 and room == 6 and _cooldown > 0.0:
+		return "Die Schale schwingt noch · %.1f s" % _cooldown
 	if floor_no == 11 and room == 10 and _cooldown > 0.0:
 		return "Kühlung läuft · %.1f s" % _cooldown
 	if floor_no == 35 and room == 10:
@@ -133,7 +135,7 @@ func use(floor_no: int, room: int, slot: int) -> String:
 	var next := _next(task, _used[i])
 	if next < 0 or _used[i] & (1 << slot):
 		return ""
-	if floor_no == 11 and room == 10 and _cooldown > 0.0:
+	if _cooldown > 0.0 and ((floor_no == 11 and room == 10) or (floor_no == 39 and room == 6)):
 		return objective(floor_no, room)
 	if task.tools[slot][0] == "hammer" and not hammer_ready(slot):
 		return "Der Hammer läuft noch einmal. Keil setzen, wenn die Kerbe oben steht."
@@ -158,6 +160,8 @@ func use(floor_no: int, room: int, slot: int) -> String:
 		_used[i] |= 1
 	if floor_no == 11 and room == 10 and slot == 0:
 		_cooldown = 0.45 if side_used(floor_no) else 1.8
+	if floor_no == 39 and room == 6 and slot == 0:
+		_cooldown = 1.8
 	if _next(task, _used[i]) < 0:
 		return task.success
 	return objective(floor_no, room)
@@ -222,6 +226,10 @@ func released() -> int:
 	return count
 
 
+func handed_over() -> bool:
+	return level == 10 and next_slot(40, 10) < 0
+
+
 func waiting() -> float:
 	if level == 4 and not (hammer_ready(0) and hammer_ready(1)):
 		return fposmod(1.2 - _beat, CYCLE)
@@ -236,7 +244,7 @@ func advance(delta: float) -> void:
 
 func save() -> Array:
 	var result := _used.duplicate()
-	if level == 3:
+	if level in [3, 10]:
 		result.append(roundi(_cooldown * 1000))
 	elif level == 4:
 		result.append(roundi(_beat * 1000) % roundi(CYCLE * 1000))
@@ -244,7 +252,7 @@ func save() -> Array:
 
 
 func restore(data: Variant) -> bool:
-	if not data is Array or data.size() != _tasks.size() + int(level in [3, 4]):
+	if not data is Array or data.size() != _tasks.size() + int(level in [3, 4, 10]):
 		return false
 	var read: Array[int] = []
 	for i in _tasks.size():
@@ -256,13 +264,14 @@ func restore(data: Variant) -> bool:
 		if not _tasks[i].choices.has(int(value)):
 			return false
 		read.append(int(value))
-	if level in [3, 4]:
+	if level in [3, 4, 10]:
 		var ms: Variant = data.back()
-		var limit := 1800 if level == 3 else roundi(CYCLE * 1000) - 1
+		var limit := roundi(CYCLE * 1000) - 1 if level == 4 else 1800
 		if not (ms is int or ms is float) or not is_finite(ms) or ms < 0 or ms > limit or int(ms) != ms:
 			return false
-		if level == 3:
-			if ms > 0 and read[_index(11, 10)] != 1:
+		if level in [3, 10]:
+			var active := _index(11, 10) if level == 3 else _index(39, 6)
+			if ms > 0 and read[active] != 1:
 				return false
 			_cooldown = float(ms) / 1000.0
 		else:

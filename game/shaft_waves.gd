@@ -16,6 +16,7 @@ const GUESTS := [
 	[], [], [], [],
 	[], [5], [], [7],
 	[], [4], [6, 7], [],
+	[1], [8], [4, 9], [8, 1, 9],
 ]
 const GUARDS := [
 	["skeleton_sword", "skeleton_pike"], ["skeleton_axe", "skeleton_sword"],
@@ -36,6 +37,8 @@ const GUARDS := [
 	["stalker", "skeleton_pike"], ["vampire", "skeleton_pike"],
 	["hound", "skeleton_pike"], ["lancer", "gnome"],
 	["skeleton_pike", "skeleton_sword"], ["lancer", "hound"],
+	["skeleton_pike", "skeleton_sword"], ["lancer", "gnome"],
+	["archer", "skeleton_pike"], ["skeleton_sword", "lancer"],
 ]
 
 var groups: Array[Dictionary] = []
@@ -71,6 +74,16 @@ func _init(number: int, index: int) -> void:
 		_front(kinds, elites, [5, 4, 5])
 	elif number == 35 and index == 10:
 		_front(kinds, elites, [9, 6, 7])
+	elif number == 37:
+		_front(kinds, elites, [1, 10])
+	elif number == 38:
+		_front(kinds, elites, [8, 10])
+	elif number == 39:
+		var begins := index % 4 == 0
+		_front(kinds, elites, [4 if begins else 9, 10, 9 if begins else 4])
+	elif number == 40:
+		var pair := [8, 1, 9]
+		_front(kinds, elites, [pair[section], 10, pair[(section + 1) % 3]])
 	for start in range(0, count, 6):
 		groups.append({"kinds": kinds.slice(start, start + 6), "elites": elites.slice(start, start + 6), "boss": false})
 	if boss:

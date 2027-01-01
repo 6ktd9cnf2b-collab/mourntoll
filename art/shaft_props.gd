@@ -45,6 +45,16 @@ func build(story: Story, floor_no: int, room: int) -> void:
 		if tool.active:
 			_notches(1, Vector3(0, 0.04, 0.88), 0.55)
 		match tool.kind:
+			"coupling", "pin": _coupling(tool.used)
+			"ghost": _drive("wheel", true, true)
+			"brake": _drive("wheel", true, not tool.used)
+			"candle": _candle(tool.used)
+			"tongs": _tongs(tool.used)
+			"stool": _stool()
+			"quiet": _bowl(not tool.used and story.waiting() > 0.0)
+			"crank", "rest": _bench_crank(tool.used and tool.kind == "crank" and not story.handed_over())
+			"threshold": _crossing(story.handed_over())
+			"bread": _bread()
 			"buoy": _buoy(tool.mark, tool.used)
 			"tilt": _sample(tool.used)
 			"wall", "leak", "level": _mark(i + 1, tool.kind == "leak", tool.used)
@@ -115,6 +125,8 @@ func advance(delta: float) -> void:
 	for ring in _rings:
 		var radius := 0.1 + 0.38 * fposmod(_time, 1.0)
 		ring.scale = Vector3(radius, 1, radius)
+		if _story.level == 10 and _story.waiting() <= 0.0:
+			ring.hide()
 	if _bearer and _time - delta < 1.4:
 		_lower_arms(_time)
 	if _spindle:
@@ -743,3 +755,70 @@ func _shoots(saved: bool) -> void:
 			var leaf := root + Vector3(0.12 * (-1 if j == 1 else 1), 0.6 + j * 0.17, 0)
 			_box(leaf, Vector3(0.27, 0.12, 0.12), Color("63895c"), Basis(Vector3.BACK, -0.5 if j == 1 else 0.5))
 		_box(root + Vector3.UP * 0.16, Vector3(0.26, 0.32, 0.22), SILVER)
+
+
+func _coupling(closed: bool) -> void:
+	for side: int in [-1, 1]:
+		var inner := 0.11 if closed else 0.42
+		_box(Vector3((inner + 0.34) * side, 0.61, 0), Vector3(0.82, 0.23, 0.26), IRON)
+		_box(Vector3(inner * side, 0.61, 0), Vector3(0.19, 0.81, 0.54), BRASS)
+		_box(Vector3((inner + 0.37) * side, 0.27, 0), Vector3(0.23, 0.54, 0.37), PINE)
+	if closed:
+		_post(Vector3(0, 0.19, 0), 0.066, 0.066, 1.04, SILVER)
+		_post(Vector3.UP * 1.23, 0.13, 0.13, 0.09, CHALK, 8, true)
+
+
+func _candle(placed: bool) -> void:
+	_post(Vector3.ZERO, 0.48, 0.19, 0.31, BRASS)
+	_post(Vector3.UP * 0.31, 0.13, 0.12, 0.87, SILVER)
+	if placed:
+		_post(Vector3.UP * 1.18, 0.063, 0.008, 0.21, CHALK, 8, true)
+
+
+func _tongs(closed: bool) -> void:
+	for side: int in [-1, 1]:
+		var turn := Basis(Vector3.BACK, side * (0.17 if closed else 0.39))
+		_box(Vector3.UP * 0.85, Vector3(0.11, 1.7, 0.15), IRON, turn)
+		_box(Vector3.UP * 0.85 + turn.y * 0.81, Vector3(0.25, 0.12, 0.17), SILVER, turn)
+	_box(Vector3(0, 0.85, 0.09), Vector3(0.15, 0.15, 0.04), BRASS)
+
+
+func _stool() -> void:
+	for i in 4:
+		var height := 0.46 + i * 0.061
+		_box(Vector3(-0.3 + i % 2 * 0.6, height / 2.0, -0.3 if i < 2 else 0.3), Vector3(0.11, height, 0.11), PINE)
+	_box(Vector3(0, 0.61, 0), Vector3(0.91, 0.12, 0.91), OAK, Basis(Vector3.RIGHT, -0.18))
+
+
+func _bench_crank(placed: bool) -> void:
+	for side: int in [-1, 1]:
+		_box(Vector3(0.65 * side, 0.32, 0), Vector3(0.12, 0.64, 0.58), PINE)
+	_box(Vector3(0, 0.71, 0), Vector3(1.86, 0.14, 0.81), OAK)
+	if placed:
+		_crank(Vector3(0, 0.86, 0))
+
+
+func _crank(at: Vector3) -> void:
+	_box(at, Vector3(0.89, 0.11, 0.13), SILVER)
+	for side: int in [-1, 1]:
+		_box(at + Vector3(0.41 * side, 0, 0.13 * side), Vector3(0.13, 0.12, 0.37), BRASS)
+
+
+func _crossing(complete: bool) -> void:
+	# Die beiden Zielpunkte liegen auf verschiedenen Seiten der Schwelle.
+	_frame = Transform3D(Basis(Vector3.UP, PI / 4), Vector3.ZERO)
+	_box(Vector3.UP * 0.035, Vector3(0.41, 0.07, 3.64), PINE)
+	for side: int in [-1, 1]:
+		_box(Vector3(0.19 * side, 0.08, 0), Vector3(0.034, 0.023, 3.64), CHALK, Basis.IDENTITY, true)
+	if complete:
+		var relief := Resident.new().model(Resident.Role.MILLER)
+		relief.name = "Relief"
+		relief.transform = _frame.translated_local(Vector3(-1.41, 0, -2.57))
+		add_child(relief)
+		_crank(Vector3(-1.41, 1.04, -2.08))
+
+
+func _bread() -> void:
+	_box(Vector3(0, 0.22, 0), Vector3(1.33, 0.42, 0.94), PINE)
+	_box(Vector3(0, 0.64, 0), Vector3(1.04, 0.39, 0.64), SILVER)
+	_box(Vector3(0, 0.65, 0), Vector3(0.05, 0.42, 0.67), BRASS)

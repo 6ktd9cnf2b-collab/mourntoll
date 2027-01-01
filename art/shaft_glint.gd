@@ -1,12 +1,13 @@
 extends RefCounted
 
+const Room = preload("res://game/room.gd")
 const Ashlar = preload("res://art/ashlar.gd")
 const GLINT = preload("res://art/shaft_glint.gdshader")
 
 
 # Die Lichtreste liegen unter Standring und Angriffsschraffur. Sie erzeugen
 # keine zusätzlichen Punktlichter und teilen das Korn der Steinplatten.
-static func build(crypt, number: int) -> void:
+static func build(crypt, number: int, room: Room) -> void:
 	if number == 32:
 		# An der Tür zur See bleiben nur die Konturen der Fäden.
 		return
@@ -18,7 +19,18 @@ static func build(crypt, number: int) -> void:
 	surface.set_shader_parameter("energy", crypt.lighting.scale)
 	var sheet := PlaneMesh.new()
 	sheet.size = Vector2(3.35, 3.8)
-	for at in [Vector2(-3.25, -1.65), Vector2(7.5, 5.2), Vector2(-4.2, 10.0)]:
+	var marks := [Vector2(-3.25, -1.65), Vector2(7.5, 5.2), Vector2(-4.2, 10.0)]
+	if number == 39:
+		# Nur die vom Pilgerlicht erfasste Fläche bewegt sich mit. Die
+		# Ritzlinien im Stein zeigen auch bei gedrehtem Plan zu den Türen.
+		var exits := Vector4.ZERO
+		for i in 4:
+			if [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP][i] in room.doors:
+				exits[i] = 1.0
+		surface.set_shader_parameter("exits", exits)
+		marks = [Vector2.ZERO]
+		sheet.size = Vector2(9, 9)
+	for at in marks:
 		var mark := MeshInstance3D.new()
 		mark.name = "Glint"
 		mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -41,7 +53,7 @@ static func build(crypt, number: int) -> void:
 				for side: int in [-1, 1]:
 					var anchor := mark.position + Vector3.RIGHT * side * 0.485
 					crypt._box(anchor, Vector3(0.09, 0.012, 2.8), Color("322a25"))
-			12:
+			12, 37:
 				crypt._box(mark.position - Vector3.UP * 0.008, Vector3(2.84, 0.012, 0.28), Color("596169"))
 				for side: int in [-1, 1]:
 					crypt._box(mark.position + Vector3.RIGHT * side * 1.25, Vector3(0.08, 0.02, 0.46), Color("b2a079"))
@@ -82,3 +94,7 @@ static func build(crypt, number: int) -> void:
 				crypt._box(mark.position - Vector3.UP * 0.008, Vector3(1.81, 0.012, 0.44), Color("832d25"))
 			36:
 				crypt._box(mark.position - Vector3.UP * 0.008, Vector3(1.49, 0.012, 1.27), Color("817767"))
+			40:
+				for side: int in [-1, 1]:
+					var anchor := mark.position + Vector3.RIGHT * side * 0.72
+					crypt._box(anchor - Vector3.UP * 0.008, Vector3(0.13, 0.012, 2.67), Color("17181f"))

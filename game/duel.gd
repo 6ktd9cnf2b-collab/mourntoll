@@ -33,6 +33,7 @@ const VAULT_OFFSET := Vector3(12, 9.8, 12)
 const VIEW_SIZE := Vector2(18.56, 11.6)
 const HALL_VIEW := Vector2(23.04, 14.4)
 const DEFAULT_SEED := 1873
+const MAX_REMAINS := 32
 
 var store := SaveStore.new()
 var journey := Journey.new(DEFAULT_SEED)
@@ -68,6 +69,7 @@ var _resume: Journey
 var _safe := {}
 var _falls: Array[float] = [0.0]
 var _remains: Array[Collapse] = []
+var _shattered := 0
 var _warning: Enemy
 var _follow_weight := 0.55
 var _overview := 0.0
@@ -670,11 +672,13 @@ func _clear_remains() -> void:
 	for pieces in _remains:
 		pieces.free()
 	_remains.clear()
+	_shattered = 0
 
 
 func _shatter(figure: Figure) -> void:
 	# Jede Dreiergruppe bekommt alle Varianten, auch bei gleicher Bewaffnung.
-	var index := _remains.size() if game.horde else Descent.SKELETONS.find(figure.kind)
+	var index := _shattered if game.horde else Descent.SKELETONS.find(figure.kind)
+	_shattered += 1
 	var order := Collapse.order(journey.seed_value + floori(index / 3.0))
 	var mode := order[index % order.size()]
 	if figure.death_mode >= 0:
@@ -683,6 +687,9 @@ func _shatter(figure: Figure) -> void:
 	# Die nächste Welle ersetzt die Figuren. Die Einzelteile gehören zum Raum.
 	pieces.reparent(self, true)
 	_remains.append(pieces)
+	# Bei wiederkehrenden Trupps nur die jüngsten Überreste aufbewahren.
+	if descent.patrol and _remains.size() > MAX_REMAINS:
+		_remains.pop_front().free()
 	figure.hide()
 
 
@@ -701,7 +708,8 @@ func _ambush(standalone: bool) -> void:
 		_spawn()
 	else:
 		_add_figures()
-	$HUD.notice("Hinterhalt! Gegner brechen aus der Ecke hervor.", 1700)
+	if game.ambushed:
+		$HUD.notice("Hinterhalt! Gegner brechen aus der Ecke hervor.", 1700)
 
 
 func _spawn() -> void:

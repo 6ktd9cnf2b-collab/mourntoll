@@ -80,7 +80,7 @@ func _init(layout := Room.new(), player := Fighter.new(Fighter.HERO)) -> void:
 	_add_enemy("warden", Vector2(1.25, -3.4))
 
 
-func setup(kinds: Array, spawn: Vector2, formation: Array = [], posted := false) -> void:
+func setup(kinds: Array, spawn: Vector2, formation: Array = [], posted := false, keep_moving := false) -> void:
 	sentries = posted
 	ambushed = false
 	horde = not formation.is_empty() and not sentries
@@ -92,8 +92,9 @@ func setup(kinds: Array, spawn: Vector2, formation: Array = [], posted := false)
 	enemies.clear()
 	wrath = Wrath.new()
 	_clear_rush()
-	dash = Dash.new()
-	release()
+	if not keep_moving:
+		dash = Dash.new()
+		release()
 	combo = 0
 	hits.clear()
 	weapon_hit = -1
@@ -154,6 +155,13 @@ func _add_enemy(kind: String, spawn: Vector2, from_reserve := false) -> void:
 		enemy.flank = enemies.size() % 3 - 1
 	enemy.fighter.died.connect(_enemy_defeated)
 	enemies.append(enemy)
+
+
+func start_patrol(kinds: Array, points: Array[Vector2]) -> void:
+	setup(kinds.slice(0, points.size()), Vector2.ZERO, points, false, true)
+	for foe in enemies:
+		foe.emergence = 0.32
+	alert = true
 
 
 func ambush(kinds: Array, origin: Vector2, standalone: bool) -> bool:

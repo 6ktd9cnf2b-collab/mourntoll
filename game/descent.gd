@@ -16,6 +16,7 @@ const Skills = preload("res://game/skills.gd")
 const Squad = preload("res://game/squad.gd")
 const Expedition = preload("res://game/expedition.gd")
 const Magic = preload("res://game/magic.gd")
+const Patrol = preload("res://game/patrol.gd")
 const Spells = preload("res://game/spells.gd")
 const DEPTHS := 3
 const HOME := Dungeon.ROOM_COUNT
@@ -77,11 +78,12 @@ var visited: Array[int]:
 	get: return floors[depth].visited
 var game: Encounter
 var arena: Arena
+var patrol: Patrol
 var hazard: Hazard
 var channel: Channel
 var warded: bool:
 	get: return plan.expedition in Expedition.IDS and Dungeon.CACHE in visited and (
-		current != Dungeon.CACHE or not guarded())
+		current != Dungeon.CACHE or exits_open())
 var inventory: Inventory
 var skills: Skills
 var magic: Magic
@@ -159,6 +161,7 @@ func _win_arena() -> void:
 func _enter(index: int, spawn: Vector2, hero: Fighter, previous := NONE) -> void:
 	if magic:
 		magic.end_wave()
+		skills.clear_mark()
 	current = index
 	_skipped.clear()
 	arrived_from = previous if plan.passages and current != Dungeon.ENTRY else NONE
@@ -175,6 +178,10 @@ func _enter(index: int, spawn: Vector2, hero: Fighter, previous := NONE) -> void
 		if not game.room.obstacles().any(func(block): return Channel.AREA.intersects(block)):
 			channel = Channel.new()
 	magic = Magic.new(floors[depth].loot_seed(index))
+	patrol = null
+	if plan.version >= Dungeon.LARGE_ROOMS and index != Dungeon.CHAMBER:
+		var passage := index in [Dungeon.HUB, Dungeon.ARCH, Dungeon.GALLERY, Dungeon.BEND]
+		patrol = Patrol.new(floors[depth].loot_seed(index), passage)
 	game.hero_pos = spawn
 	_wave = 0
 	_delay = 0.0
@@ -209,10 +216,14 @@ func _enter(index: int, spawn: Vector2, hero: Fighter, previous := NONE) -> void
 	entered.emit()
 
 
-func _setup_wave(formation: Array = []) -> void:
+func _clear_magic() -> void:
 	magic.end_wave()
 	magic.active.clear()
 	magic.hits.clear()
+
+
+func _setup_wave(formation: Array = []) -> void:
+	_clear_magic()
 	var spawn := plan.enemy(current)
 	var assault := defending() and _wave > 0
 	if assault:
@@ -340,6 +351,10 @@ func guarded() -> bool:
 	return _delay > 0.0 or game.warden.hp > 0 or game.pending_groups()
 
 
+func exits_open() -> bool:
+	return not guarded() or (patrol != null and patrol.active)
+
+
 func ground() -> Dictionary:
 	return room_items(current)
 
@@ -455,7 +470,10 @@ func parry() -> void:
 
 
 func travel(index: int) -> bool:
-	if guarded() or (index not in connections() and not (index == SEAM and has_seam)):
+	if index == SEAM:
+		if guarded() or not has_seam:
+			return false
+	elif not exits_open() or index not in connections():
 		return false
 	if not move_to(threshold(index)):
 		return false
@@ -641,20 +659,54 @@ func _discover_corner(wait_for_wave := false) -> void:
 	var standalone := not guarded()
 	if not game.ambush(_ambushers(), origin, standalone):
 		return
+	if patrol:
+		patrol.rest()
 	found[current] = known | corner
 	if _destination != NONE or _target:
 		_destination = NONE
 		_target = null
 		game.route.clear()
 	if standalone:
-		_ambush_only = true
-		guardian_bonus = 0
-		magic.end_wave()
-		magic.active.clear()
-		magic.hits.clear()
+		_start_extra_fight()
 		skills.reset()
 		game.hero.hp = game.hero.max_hp
 	ambush_started.emit(standalone)
+
+
+func _start_extra_fight() -> void:
+	_ambush_only = true
+	guardian_bonus = 0
+	_clear_magic()
+
+
+func _patrol_site(point: Vector2) -> bool:
+	if game.room.hall.floor_height(point) > 0.0:
+		return false
+	for door in game.room.doors:
+		if game.room.door_point(door).distance_to(point) < 2.0:
+			return false
+	if plan.mill and current in [Dungeon.HUB, Dungeon.EXIT] and threshold(MILL_DEVICE).distance_to(point) < 2.0:
+		return false
+	return _has_space(point, ground().values() + Array(containers))
+
+
+func _advance_patrol(delta: float) -> void:
+	if not patrol or guarded():
+		return
+	# Die Erkundung eines Verstecks und gezielte Interaktionen haben Vorrang.
+	var corner := 0 if game.route.is_empty() else game.room.corner_at(game.route[-1])
+	var known: int = floors[depth].corners.get(current, 0)
+	var exploring := corner != 0 and (known & corner) == 0
+	if (exploring or _target or game.container.is_finite() or _destination == INSCRIPTION or _destination >= MILL_DEVICE
+			or (current == Dungeon.CACHE and plan.story and not plan.story.solved())):
+		patrol.defer_arrival()
+		return
+	var points := patrol.advance(delta, game, _patrol_site)
+	if points.is_empty():
+		return
+	_start_extra_fight()
+	game.start_patrol(_ambushers(), points)
+	ambush_started.emit(true)
 
 
 func _ambushers() -> Array:
@@ -698,7 +750,7 @@ func advance(delta: float) -> void:
 		_discover_corner()
 		return
 	skills.advance(delta)
-	var fighting := guarded() or (arena != null and not arena.resting)
+	var fighting := guarded() or _ambush_only or (arena != null and not arena.resting)
 	var before := game.hero.hp
 	var deadline := channel.remaining if channel and channel.warning else game.enemies[0].aftershock
 	if game.toll and game.toll.remaining > 0.0:
@@ -726,6 +778,7 @@ func advance(delta: float) -> void:
 		return
 	_gather(origin)
 	_discover_corner()
+	_advance_patrol(delta)
 	if _destination == LEVER and game.hero_pos.distance_to(Channel.LEVER) <= Channel.REACH:
 		_destination = NONE
 		game.route.clear()
@@ -786,11 +839,11 @@ func prepare_portal() -> void:
 	# Ein noch anstehender Klick auf einen Ausgang darf nach Rückkehr nicht auslösen.
 	_destination = NONE
 	_target = null
+	if patrol:
+		patrol.rest()
 	game.stop_actions()
 	game.dash.stop()
-	magic.end_wave()
-	magic.active.clear()
-	magic.hits.clear()
+	_clear_magic()
 
 
 func cast(second := false) -> String:
@@ -811,6 +864,8 @@ func _finish_wave() -> void:
 		_win_arena()
 		return
 	hazard = null
+	if patrol:
+		patrol.rest()
 	if _ambush_only:
 		_ambush_only = false
 		ambush_cleared.emit()

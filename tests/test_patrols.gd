@@ -11,6 +11,8 @@ func run(check: Callable) -> void:
 	_repeated(check)
 	_crossing(check)
 	_blocked(check)
+	_encounters(check)
+	_actions(check)
 	_quiet(check)
 	_regions(check)
 	await _scene(check)
@@ -38,7 +40,7 @@ func _repeated(check: Callable) -> void:
 	var previous: Array[Vector2] = []
 	for round_index in 3:
 		_wait(run, 3.1 if round_index == 0 else 10.1)
-		var patrol = run.get("patrol")
+		var patrol := run.patrol
 		check.call(not run.guarded() and patrol and patrol.arrivals.size() == 2,
 			"Zwei markierte Punkte vor dem Streiftrupp %d" % round_index)
 		if not patrol or patrol.arrivals.size() != 2:
@@ -67,12 +69,19 @@ func _crossing(check: Callable) -> void:
 	check.call(run.travel(Dungeon.EXIT), "Freier Weg zum Schacht")
 	_wait(run, 4.2)
 	check.call(run.fighting() and not run.game.route.is_empty(), "Der Trupp erscheint auf dem Weg zum Schacht")
+	var direction := run.game.hero_pos.direction_to(run.threshold(Dungeon.EXIT))
+	check.call(run.game.enemies.any(func(foe): return direction.dot(foe.pos - run.game.hero_pos) > 0),
+		"Ein Streiftrupp ist auch beim Durchlaufen auf der vorderen Flanke zu sehen")
 	_wait(run, 2.0)
 	check.call(run.current == Dungeon.EXIT and not run.fighting() and run.game.enemies.size() == 1,
 		"Ein laufender Wechsel endet vor der regulären Schachtwache")
 	run = _junction().run
+	run.game.hero.hp = 63
 	_wait(run, 4.2)
+	check.call(run.fighting() and run.game.hero.hp == 63, "Der Trupp erfrischt den Pilger nicht")
 	check.call(run.fighting() and Pilgrim.visit(run, Dungeon.ENTRY), "Auch nach dem Auftauchen ist Rückzug möglich")
+	check.call(not run.fighting() and not run.patrol.active and run.patrol.arrivals.is_empty(),
+		"Keine Verfolger oder Warnungen im nächsten Raum")
 
 
 func _blocked(check: Callable) -> void:
@@ -80,11 +89,11 @@ func _blocked(check: Callable) -> void:
 	var replay := _junction().run
 	_wait(run, 3.1)
 	_wait(replay, 3.1)
-	var patrol = run.get("patrol")
+	var patrol := run.patrol
 	if not patrol or patrol.arrivals.size() != 2:
 		check.call(false, "Die Wegscheide kündigt einen Trupp an")
 		return
-	check.call(patrol.arrivals == replay.get("patrol").arrivals, "Gleicher Seed und Weg wählen dieselben Zugänge")
+	check.call(patrol.arrivals == replay.patrol.arrivals, "Gleicher Seed und Weg wählen dieselben Zugänge")
 	var point: Vector2 = patrol.arrivals[0]
 	run.game.hero_pos = point
 	run.containers.append(patrol.arrivals[1])
@@ -93,6 +102,53 @@ func _blocked(check: Callable) -> void:
 	_wait(run, 3.0)
 	check.call(run.fighting() and run.game.enemies.all(func(foe): return foe.pos.distance_to(point) >= 3),
 		"Ein neuer Versuch findet nach dem Ausweichen sichere Stellen")
+
+
+func _encounters(check: Callable) -> void:
+	var run := _junction().run
+	_wait(run, 3.1)
+	var corner := run.game.room.bounds.position + Vector2.ONE
+	run.game.hero_pos = corner
+	_wait(run, 1.5)
+	check.call(run.patrol.arrivals.is_empty() and run.game.ambushed and not run.exits_open()
+		and run.game.enemies.size() == 2, "Ein Hinterhalt löst die Vorwarnung des Trupps ab")
+	run = _junction().run
+	_wait(run, 4.2)
+	var foe := run.game.enemies[0]
+	run.game.hero_pos = corner
+	run.advance(Pilgrim.STEP)
+	check.call(run.game.enemies.size() == 4 and run.game.enemies[0] == foe and not run.patrol.active
+		and not run.travel(Dungeon.ENTRY), "Verfolger bleiben beim Eckhinterhalt erhalten, die Tür schließt")
+	run = _junction().run
+	_wait(run, 4.2)
+	run.game.hero.hp = 1
+	_wait(run, 30)
+	check.call(run.finished() and run.game.hero.hp == 0 and run.game.enemies.size() == 2,
+		"Der Trupp greift an und nach einer Niederlage kommt kein weiterer")
+
+
+func _actions(check: Callable) -> void:
+	var trip := _junction()
+	var run := trip.run
+	_wait(run, 3.1)
+	check.call(run.read_inscription(), "Die Inschrift bleibt während der Warnung anwählbar")
+	for i in 600:
+		run.advance(Pilgrim.STEP)
+		if not run.inscriptions.is_empty():
+			break
+	check.call(not run.fighting() and run.inscriptions == ["ladle"] and run.patrol.arrivals.is_empty(),
+		"Ein angefangener Weg zur Inschrift wird nicht unterbrochen")
+	run.restore(Dungeon.CACHE, [Dungeon.ENTRY, Dungeon.HUB], false, 100)
+	_wait(run, 25.0)
+	check.call(not run.guarded() and run.patrol.arrivals.is_empty(), "Ungestört am Rätsel arbeiten")
+	run = _junction().run
+	run.game.steering = true
+	var target := run.threshold(Dungeon.EXIT)
+	for i in 252:
+		run.game.steer(target, Pilgrim.STEP)
+		run.advance(Pilgrim.STEP)
+	check.call(run.fighting() and run.game.steering and run.game.holding and not run.game.route.is_empty(),
+		"Die gehaltene Maustaste steuert den Pilger auch beim Auftauchen")
 
 
 func _quiet(check: Callable) -> void:
@@ -153,13 +209,14 @@ func _scene(check: Callable) -> void:
 	scene._physics_process(0.9)
 	check.call(not scene.descent.guarded(), "Die Pause verbraucht keine Vorwarnzeit")
 	scene._physics_process(0.25)
+	scene.game.hero.hp -= 1
 	scene._save()
 	await tree.process_frame
 	await tree.process_frame
 	var hud := scene.get_node("HUD")
 	check.call(scene.descent.fighting() and scene._figures.size() == 2 and scene.warden.visible
 		and scene.warden.position.y < 0 and hud._targets.has(Dungeon.EXIT)
-		and FileAccess.get_file_as_string(path) == before,
+		and not before.is_empty() and FileAccess.get_file_as_string(path) == before,
 		"Figuren steigen sichtbar auf, der Wegweiser und der sichere Spielstand bleiben erhalten")
 	scene.sound.stop()
 	scene.free()

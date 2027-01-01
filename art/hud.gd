@@ -376,9 +376,9 @@ func target_at(cursor: Vector2) -> Variant:
 		return Descent.MOLD
 	if closest:
 		return closest
-	if not _run.guarded():
-		if _run.has_seam and cursor.distance_to(_screen(_run.threshold(Descent.SEAM))) <= 44:
-			return Descent.SEAM
+	if not _run.guarded() and _run.has_seam and cursor.distance_to(_screen(_run.threshold(Descent.SEAM))) <= 44:
+		return Descent.SEAM
+	if _run.exits_open():
 		for index in _run.connections():
 			if cursor.distance_to(_screen(_run.threshold(index))) < 64:
 				return index
@@ -453,6 +453,8 @@ func _draw() -> void:
 		_village()
 	else:
 		_map()
+		if _run.patrol and not _run.patrol.arrivals.is_empty():
+			_arrival_marks(_run.patrol.arrivals, 1.0 - _run.patrol.remaining / Descent.Patrol.WARNING)
 		if _run.guarded():
 			_enemy()
 		_landmarks()
@@ -623,10 +625,15 @@ func _arena_status() -> void:
 	if arena.boss() and not arena.resting:
 		chance = "Jetzt  ·  %d %% selten" % arena.chance()
 	_text(p + Vector2.DOWN * 52, chance, 16, MINT)
-	for point in arena.arrivals:
+	_arrival_marks(arena.arrivals, 1.0 - arena.remaining / Descent.Arena.WARNING)
+
+
+func _arrival_marks(points: Array[Vector2], progress: float) -> void:
+	for point in points:
 		var center := _screen(point)
-		var radius := center.distance_to(_screen(point + Vector2(0.55, -0.55)))
-		var grip := radius * (1.0 - arena.remaining / Descent.Arena.WARNING)
+		var radius := maxf(20.0, center.distance_to(_screen(point + Vector2(0.55, -0.55))))
+		_ground_space.append(Rect2(center - Vector2(radius, radius / 2), Vector2(radius * 2, radius)))
+		var grip := radius * progress
 		for r in [radius, grip]:
 			draw_set_transform(center, 0, Vector2(1, 0.5))
 			draw_arc(Vector2.ZERO, r, 0, TAU, 28, INK, 5, true)
@@ -678,7 +685,7 @@ func _chart(center: Vector2) -> void:
 	for index in points:
 		points[index] = center + (points[index] - area.get_center()) * stride
 	for pair in edges:
-		var open := not _run.guarded() and _run.current in [pair.x, pair.y]
+		var open := _run.exits_open() and _run.current in [pair.x, pair.y]
 		_map_link(points[pair.x], points[pair.y], open)
 	for index in points:
 		_map_room(index, points[index], true, area.size.y >= 4)
@@ -687,7 +694,7 @@ func _chart(center: Vector2) -> void:
 func _fixed_map(center: Vector2) -> void:
 	var plan := _run.plan
 	var points := PackedVector2Array()
-	var guarded := _run.guarded()
+	var open_exits := _run.exits_open()
 	# Zuerst die Wege zeichnen, damit sie unter den Rauten enden.
 	for index in plan.cells.size():
 		var axis := plan.cells[index] - plan.cells[Dungeon.HUB]
@@ -696,12 +703,12 @@ func _fixed_map(center: Vector2) -> void:
 		if plan.mill:
 			points[index] += Vector2(0, 24)
 		elif index != Dungeon.HUB:
-			_map_link(center, point, not guarded and _run.current in [Dungeon.HUB, index])
+			_map_link(center, point, open_exits and _run.current in [Dungeon.HUB, index])
 	if plan.mill:
 		for i in points.size():
 			var j := (i + 1) % points.size()
 			var open := plan.mill.released if Dungeon.CACHE in [i, j] else (i == Dungeon.ENTRY or plan.mill.bank != "")
-			_map_link(points[i], points[j], open and not guarded)
+			_map_link(points[i], points[j], open and open_exits)
 	for index in points.size():
 		_map_room(index, points[index], false)
 
@@ -834,6 +841,7 @@ func _landmarks() -> void:
 		if forward == Descent.MILL_DEVICE:
 			var action := "Wehr stellen  [E]" if _run.current == Dungeon.HUB else "Radsperre lösen  [E]"
 			_label(forward, _run.threshold(forward), action, GOLD)
+	if _run.exits_open():
 		for index in _run.connections():
 			var text := _destination(index)
 			if index == Dungeon.CACHE and _run.seeking_mold():
@@ -1100,7 +1108,7 @@ func _attack_status(at: Vector2) -> void:
 func _tips(right: Vector2) -> void:
 	var combat := _run != null and _run.guarded()
 	var parry := _game.parry_target() if combat else -1
-	if not combat or not _game.alert or parry >= 0:
+	if not combat or not _game.alert or parry >= 0 or (_run.patrol and _run.patrol.active):
 		var margin := 52 if parry >= 0 else 25
 		var plaque := Rect2(right - Vector2(TIP_WIDTH * 0.5, margin), Vector2(TIP_WIDTH, margin + 39))
 		Tracery.bevel(self, plaque, 9, Color("211d1bdd"), Color("110f13c8"), Color("775d3d99"))
@@ -1110,11 +1118,20 @@ func _tips(right: Vector2) -> void:
 	elif _run.arena and _run.arena.resting:
 		_text(right, "Weiter mit vollem Leben und Kraft", 17, GOLD)
 		_text(right + Vector2.DOWN * 26, "Bis zu +%d Mana" % Descent.Arena.MANA, 17, PAPER)
+	elif _run.patrol and not _run.patrol.arrivals.is_empty():
+		_text(right, "Streiftrupp naht", 19, GOLD)
+		_text(right + Vector2.DOWN * 26, "Meide die markierten Stellen.", 16, PAPER)
+	elif _run.patrol and _run.patrol.active:
+		if parry >= 0:
+			_combat_tip(right, parry)
+		else:
+			_text(right, "Die Ausgänge bleiben offen.", 18, GOLD)
+			_text(right + Vector2.DOWN * 26, "Kämpfe oder lauf weiter.", 16, PAPER)
 	elif _run.contract and not _run.guarded():
 		var title := "Verteidigung" if _run.contract.id == Descent.Contract.DEFEND else "Bergung"
 		_text(right, title, 19, GOLD)
 		_text(right + Vector2(0, 26), _run.contract.hint(), 16, PAPER)
-	elif _run.plan.story and _run.current in [Dungeon.HUB, Dungeon.CACHE]:
+	elif not combat and _run.plan.story and _run.current in [Dungeon.HUB, Dungeon.CACHE]:
 		var story := _run.plan.story
 		var wet := story.id == Story.RILL
 		var hint := "Löse den Keil am Zulauf." if wet else "Lenke Licht in die Kerbe."
@@ -1507,6 +1524,8 @@ func _horde() -> void:
 	var title := "Skeletthorde" if _game.enemies[0].kind.begins_with("skeleton") else "Ansturm"
 	if _game.ambushed:
 		title = "Hinterhalt"
+	elif _run.patrol and _run.patrol.active:
+		title = "Streiftrupp"
 	elif _run.arena:
 		title = "Welle %d" % _run.arena.wave
 	_text(center + Vector2.UP * 8, "%s   ·   %d übrig" % [title, count], 22, GOLD, _heading)

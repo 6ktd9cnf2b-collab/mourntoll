@@ -85,9 +85,9 @@ func _formations(check: Callable) -> void:
 			and run.game.enemies[0].fighter.max_hp > run.game.enemies[1].fighter.max_hp,
 			"Volle Stärke der Wache und 30 Begleiter auf Ebene %d" % (depth + 1))
 		var kinds := run.game.enemies.slice(1).map(func(foe): return foe.kind)
-		check.call((kinds.count("archer") == 4 and kinds.count("gnome") == 26) if depth == 1
-			else (kinds.count("vampire") == 5 and kinds.count("hound") == 25),
-			"Die Zusammensetzung des Ansturms bleibt erhalten")
+		check.call((kinds.count("archer") == 4 and kinds.count("gnome") == 6) if depth == 1
+			else (kinds.count("vampire") == 5 and kinds.count("hound") == 5),
+			"Zwanzig Kreaturen verstärken die zehn bisherigen Begleiter jeder Halle")
 
 
 func _horde(check: Callable) -> void:
@@ -105,7 +105,7 @@ func _horde(check: Callable) -> void:
 			positions.append(foe.pos)
 		run.advance(1.0)
 		check.call(positions.size() == 6 and not game.alert, "Sechs Skelette warten am Eingang")
-		check.call(game.reserve == (12 if game.room.hall else 0), "Nur in der großen Halle rücken zwölf nach")
+		check.call(game.reserve == (18 if game.room.hall else 0), "Nur in der großen Halle rücken 18 nach")
 		_charge(run, positions, check)
 
 
@@ -142,8 +142,8 @@ func _charge(run: Descent, positions: Array[Vector2], check: Callable) -> void:
 	check.call(not reversal, "Die hintere Reihe pendelt bei blockiertem Weg nicht hin und her")
 	if game.room.hall:
 		var living := game.enemies.filter(func(e): return e.fighter.hp > 0)
-		check.call(game.enemies.size() == 18 and game.reserve == 0,
-			"Der vollständige Ansturm umfasst genau 18 Skelette einschließlich besiegter Wachen")
+		check.call(game.enemies.size() == 24 and game.reserve == 0,
+			"Der vollständige Ansturm umfasst 24 Gegner einschließlich besiegter Wachen")
 		check.call(living.all(func(e): return not game.room.path(game.hero_pos, e.pos).is_empty()),
 			"Alle Nachzügler erreichen den Pilger")
 	check.call(warnings == 1 and closest >= 0.8, "Ansturm mit Abstand und einer Warnung zugleich")

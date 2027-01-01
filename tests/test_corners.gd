@@ -45,8 +45,8 @@ func _explore(check: Callable) -> void:
 	check.call(first.pos.distance_to(second.pos) >= run.game.HORDE_SPACING,
 		"Die beiden Gegner erscheinen mit Abstand zueinander")
 	for foe in run.game.enemies:
-		check.call(foe.emergence > 0 and foe.pos.distance_to(run.game.hero_pos) >= 2.5
-			and room.can_step(run.game.hero_pos, foe.pos), "Sichtbares Auftauchen auf freiem Boden mit Vorwarnzeit")
+		check.call(foe.emergence == 0 and foe.pos.distance_to(run.game.hero_pos) >= 2.5
+			and room.can_step(run.game.hero_pos, foe.pos), "Die Kreaturen stehen sofort auf freiem Boden")
 	run.advance(0.1)
 	check.call(run.game.enemies.size() == 2 and run.game.enemies[0] == first,
 		"Die gerade betretene Ecke ersetzt keine lebenden Gegner")
@@ -74,7 +74,7 @@ func _active_wave(check: Callable) -> void:
 	game.hero_pos = game.room.bounds.position + Vector2.ONE
 	run.advance(Pilgrim.STEP)
 	check.call(game.enemies.size() == original.size() + 2 and game.enemies[0] == original[0]
-		and game.hero.hp == 63 and game.reserve == 12, "Der Hinterhalt ergänzt die Wache ohne Heilung oder Wellenwechsel")
+		and game.hero.hp == 63 and game.reserve == 18, "Der Hinterhalt ergänzt die Wache ohne Heilung oder Wellenwechsel")
 	run = Descent.new(42)
 	run.depth = 1
 	run.restore(Dungeon.EXIT, [Dungeon.ENTRY, Dungeon.HUB], true, 100)
@@ -165,9 +165,9 @@ func _scene(check: Callable) -> void:
 	scene.game.hero_pos = corner
 	scene._physics_process(Pilgrim.STEP)
 	scene._save()
-	check.call(scene._figures.size() == 2 and scene.warden.visible and scene.warden.position.y < 0
+	check.call(scene._figures.size() == 2 and scene.warden.visible and scene.warden.position.y >= 0
 		and FileAccess.get_file_as_string(path) == before,
-		"Der Ausbruch ist in der Szene sichtbar und der sichere Spielstand bleibt bestehen")
+		"Der Gegner ist sofort sichtbar und der sichere Spielstand bleibt bestehen")
 	scene.game.hero.take_damage(1000)
 	scene._restart()
 	scene.game.hero_pos = corner

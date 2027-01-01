@@ -93,8 +93,9 @@ func run(check: Callable) -> void:
 			if duel.game.finished():
 				break
 		check.call(duel.game.hero.hp == 0, "Ohne weitere Aktionen besiegt die Horde den Pilger")
-		check.call(duel._figures.size() == 18 and duel._figures[-1].anatomy.bones.size() <= 16,
-			"Nachrückende Wachen teilen sich kompakte Gelenknetze")
+		check.call(duel._figures.size() == 24 and duel._figures[6].anatomy.bones.size() <= 16
+			and duel._figures[-1].kind == duel.game.enemies[-1].kind,
+			"Skelette behalten kompakte Gelenknetze, auch der letzte Nachzügler hat seine Figur")
 		check.call(duel.sound.get_node("hit").playing and not duel.sound.get_node("room").playing,
 			"Der letzte Treffer ist hörbar und die Raumkulisse endet")
 		await tree.process_frame

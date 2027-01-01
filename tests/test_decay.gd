@@ -43,7 +43,8 @@ func run(check: Callable) -> void:
 		check.call(first == vault.brackets and fires == vault.braziers and chips == vault.chips,
 			"Bei der Rückkehr liegen Bruchstücke und erloschene Schalen wieder am selben Ort")
 	vault.enter(run.floors[1].plan, 42, 1, 39)
-	check.call(vault.braziers.is_empty(), "Auf Schachtebene 39 wirbelt keine Glut auf")
+	check.call(vault.braziers.is_empty() and _flames(vault).is_empty(),
+		"Auf Schachtebene 39 brennt keine Schale und wirbelt keine Glut auf")
 	vault.enter(run.floors[0].plan, 42, 0, 0, true)
 	check.call(not vault._masonry.get_shader_parameter("decay") and vault.brackets.all(
 		func(t: Transform3D): return t.basis.y.is_equal_approx(Vector3.UP)),
@@ -51,11 +52,27 @@ func run(check: Callable) -> void:
 	vault.free()
 
 
+func _flames(vault: Probe) -> Array[Vector3]:
+	var flames: Array[Vector3] = []
+	for child in vault.get_children():
+		if child is MeshInstance3D and child.mesh is QuadMesh and child.mesh.material == vault._flame:
+			flames.append(child.position)
+	return flames
+
+
 func _sconces(vault: Probe, check: Callable) -> void:
 	var burning := 0
 	var tilted := 0
+	var flames := _flames(vault)
+	var sockets: Vector4 = vault._masonry.get_shader_parameter("sockets")
+	var index := 0
 	for bracket in vault.brackets:
 		check.call(bracket in vault.bowls, "Halter und Schale kippen gemeinsam um den Wandbeschlag")
+		var pin := bracket * Vector3(0, -0.5, -0.72)
+		check.call(is_equal_approx(pin.y, 1.15)
+			and is_equal_approx(pin.x if index < 2 else pin.z, sockets[index]),
+			"Die Neigung lässt Bolzen und Rußspur an der Wand")
+		index += 1
 		if bracket.basis.y.angle_to(Vector3.UP) > 0.2:
 			tilted += 1
 		var lit := bracket.origin in vault.braziers
@@ -65,7 +82,12 @@ func _sconces(vault: Probe, check: Callable) -> void:
 		for light in vault._fires:
 			if light.position.distance_to(bracket.origin) < 0.5:
 				glow = true
-		check.call(lit == glow, "Nur eine brennende Wandschale wirft Licht und Funken")
+		check.call(lit == glow and lit == (bracket.origin + Vector3.UP * 0.31 in flames),
+			"Nur eine brennende Wandschale hat Flamme, Licht und Funken")
+	for bowl in vault.bowls:
+		var point := Vector2(bowl.origin.x, bowl.origin.z).abs()
+		if not vault._area.grow(-0.35).has_point(point):
+			check.call(bowl.origin in vault.braziers, "Die Feuer am Durchgang bleiben an")
 	check.call(burning > 0 and burning < vault.brackets.size(), "Brennende und kalte Wandschalen")
 	check.call(tilted > 0 and tilted < vault.brackets.size(), "Schiefe und gerade Wandhalter")
 	check.call(vault._fires.size() <= 8, "Auch mit Wandfeuern bleibt das Lichtbudget gewahrt")
@@ -73,7 +95,8 @@ func _sconces(vault: Probe, check: Callable) -> void:
 
 func _damage(vault: Probe, check: Callable) -> void:
 	var cracks = vault._masonry.get_shader_parameter("fissures")
-	check.call(cracks is Texture2D and vault._cover.get_shader_parameter("fissures") == cracks
+	check.call(vault._masonry.get_shader_parameter("decay") and vault._cover.get_shader_parameter("decay")
+		and cracks is Texture2D and vault._cover.get_shader_parameter("fissures") == cracks
 		and (not vault._slate or vault._slate.get_shader_parameter("fissures") == cracks),
 		"Dieselbe Bruchstruktur auf Boden, Mauern und Deckung")
 	var piece := vault.Models.mesh(vault.HALLS, "Rubble").get_aabb()

@@ -12,6 +12,9 @@ const bool carved = false;
 const bool wellhead = false;
 const vec2 half_room = vec2(8.0, 7.0);
 #else
+#include "res://art/decay.gdshaderinc"
+uniform bool decay;
+uniform vec4 sockets;
 instance uniform bool ashlar = false;
 instance uniform bool carved = false;
 instance uniform bool wellhead = false;
@@ -42,6 +45,13 @@ void vertex() {
 		// Sämtliche Steine teilen sich das Netz. Die Fase bleibt auch bei
 		// unterschiedlich langen Kanten auf höchstens 18 Millimeter begrenzt.
 		float radius = min(0.018, 0.14 * min(dimensions.x, min(dimensions.y, dimensions.z)));
+#ifndef VILLAGE
+		if (decay && MODEL_MATRIX[3].y > 0.1) {
+			float chip = fract(dot(MODEL_MATRIX[3].xyz, vec3(3.43, 2.78, 4.12))
+				+ dot(sign(VERTEX), vec3(0.21, 0.33, 0.43)));
+			radius += min(0.087, 0.23 * min(dimensions.x, min(dimensions.y, dimensions.z))) * chip * chip;
+		}
+#endif
 		VERTEX = sign(VERTEX) * (0.5 - (1.0 - face) * radius / dimensions);
 	}
 	local = VERTEX;
@@ -261,7 +271,46 @@ void fragment() {
 			emission *= 0.47 * (1.0 - smoothstep(half_room.y - 2.4, half_room.y - 0.04, abs(world.z)));
 		}
 	}
-	#ifndef VILLAGE
+#ifndef VILLAGE
+	if (decay && hot == 0.0) {
+		// Feuchtigkeit zieht über Fugen und unter Beschlägen in langen Bahnen nach unten.
+		vec2 trail = world.xz + shift + world.y * vec2(0.014, 0.038);
+		float streaks = texture(grain, trail * 0.19).r;
+		float patches = texture(grain, plane * 0.018).r;
+		float base = 1.0 - smoothstep(0.06, 1.1, world.y);
+		float stain = mix(patches, mix(streaks, dirt, face.y), 0.47);
+		vec3 marks = deposits(plane, stain, grit, wall * 0.65 + base * 0.23 + bevel * 0.4);
+		if (carved) {
+			// Die Gesteinsrisse enden an Schienen, Beschlägen und Geräten.
+			marks *= vec3(0.21, 0.77, 0.51);
+		}
+		vec3 silt = vec3(0.055, 0.031, 0.014);
+		vec3 crust = vec3(0.095, 0.122, 0.04);
+		if (depth == 1) {
+			silt = vec3(0.049, 0.027, 0.017);
+			crust = vec3(0.21, 0.26, 0.23);
+		} else if (depth == 2) {
+			silt = vec3(0.024, 0.013, 0.011);
+			crust = vec3(0.23, 0.054, 0.011);
+		}
+		vec3 residue = (silt * marks.y + crust * marks.z) * grit * (0.24 + 1.21 * strata) * relief;
+		float cover = clamp(max(marks.y, marks.z), 0.0, 1.0);
+		float cavity = 1.0 - 0.96 * marks.x;
+#ifndef FADE_OUT
+		// Alte Rußfahnen bleiben auch über längst erloschenen Feuern stehen.
+		vec2 rear_wall = world.xz + half_room;
+		vec2 delta = min(abs(world.xz - sockets.xz), abs(world.xz - sockets.yw));
+		vec2 soot = delta + 1.4 * max(rear_wall.yx - 0.16, vec2(0.0));
+		float smoke = min(soot.x, soot.y) + 0.71 * (strata - 0.5) + 0.26 * (grit - 0.5);
+		float plume = 1.0 - smoothstep(0.07, 0.23 + 0.18 * max(0.0, world.y), smoke);
+		cavity *= 1.0 - 0.9 * plume * smoothstep(1.38, 2.15, world.y);
+#endif
+		ALBEDO = (ALBEDO * (1.0 - 0.87 * cover) + residue * light * (1.0 - shade)) * cavity;
+		emission = (emission * (1.0 - 0.86 * cover) + residue * (0.01 + 0.05 * sky) * light) * cavity;
+		ROUGHNESS = mix(ROUGHNESS, 0.96, cover);
+		METALLIC *= 1.0 - cover;
+		SPECULAR *= cavity * (1.0 - 0.83 * cover);
+	}
 	if (cooled && hot > 0.0) {
 		emission = bounce_tint * 0.017;
 		ALBEDO *= 0.11;

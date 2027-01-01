@@ -292,7 +292,9 @@ static func _gate(f, hall: Hall, is_exit: bool) -> void:
 	for side: int in [-1, 1]:
 		var post := foot + Vector3.RIGHT * side * 1.245
 		if is_exit:
-			flames.append(f._brazier(post + Vector3(0, 1.56, 0.59), false))
+			var flame: MeshInstance3D = f._brazier(post + Vector3(0, 1.56, 0.59), f.Brazier.MARKER)
+			if flame:
+				flames.append(flame)
 		else:
 			Relics._candles(f, Transform3D(Basis.IDENTITY, post + Vector3.BACK * 0.58), f._rng, 6)
 	var bell_gate: bool = is_exit and f._depth == 2 and f._shaft_floor == 0

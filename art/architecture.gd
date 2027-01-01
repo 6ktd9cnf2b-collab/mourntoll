@@ -3,6 +3,7 @@ extends RefCounted
 # Die Außenkante des Bodens liegt bei z = 0. Die Baugruppen nutzen
 # Wandkoordinaten, damit dasselbe Profil auch an der linken Wand passt.
 const Outcrop = preload("res://art/outcrop.gd")
+const Cobweb = preload("res://art/cobweb.gd")
 const STONE := Color("95806a")
 const PALE := Color("b8a58d")
 const SHADE := Color("453b31")
@@ -14,8 +15,10 @@ const BRASS := Color("b08957")
 var _room
 var _wall: Transform3D
 var _rng: RandomNumberGenerator
+var _weather: RandomNumberGenerator
 var _profiles := Parts.new()
 var _rocks := Parts.new()
+var _webs := Parts.new()
 
 
 class Parts:
@@ -46,6 +49,7 @@ func _init(room, origin: Vector3, frame: Basis) -> void:
 	_room = room
 	_wall = Transform3D(frame, origin)
 	_rng = room._rng
+	_weather = room._weather
 
 
 func build(length: int) -> void:
@@ -62,6 +66,15 @@ func build(length: int) -> void:
 		_profiles.build(_room, shaft, _room._masonry)
 	if not _rocks.transforms.is_empty():
 		_rocks.build(_room, _room.Models.mesh(_room.Mine.MINING, "Rock"), _room._masonry)
+	if not _webs.transforms.is_empty():
+		Cobweb.mount(_room, _webs)
+
+
+func _web(x: float, y: float, z: float, reach: float, rise: float) -> void:
+	var at := Vector3(x, y, z)
+	var drop := _weather.randf_range(0.79, 1.64)
+	var frame := Basis(Vector3(reach, rise, 0), Vector3.UP * drop, Vector3.BACK)
+	_webs.add(_wall * Transform3D(frame, at), Color.WHITE)
 
 
 func _block(at: Vector3, size: Vector3, tint: Color, tilt := 0.0) -> void:
@@ -86,7 +99,13 @@ func _arcade(length: int) -> void:
 				width = length - x
 			if row < 8 or _rng.randf() > 0.39:
 				var p := Vector3(x + width * 0.5, row * 0.38 + 0.51, _rng.randf_range(-0.74, -0.69))
-				_block(p, Vector3(width - 0.009, 0.374, 0.52), STONE.darkened(_rng.randf_range(0.11, 0.38)))
+				var tint := STONE.darkened(_rng.randf_range(0.11, 0.38))
+				var loose: bool = not _room.lighting.original and _weather.randf() < 0.21
+				if loose:
+					p.z += _weather.randf_range(-0.15, 0.12)
+				var gap := 0.055 if loose else 0.009
+				_block(p, Vector3(width - gap, 0.374, 0.52), tint,
+					_weather.randf_range(-0.095, 0.095) if loose else 0.0)
 			x += width
 	for row: float in [0.41, 2.12]:
 		_block(Vector3(length / 2.0, row, -0.41), Vector3(length, 0.14, 0.31), STONE)
@@ -97,7 +116,48 @@ func _arcade(length: int) -> void:
 		var center := Vector3(0.37 + (i + 0.5) * span, 0, 0)
 		arch(center + Vector3(0, 2.24, -0.215), "Arcade", (span * 0.5 - 0.12) / 1.5)
 		_niche(center, (pattern + i) % 3)
-		_cornice(center.x, span)
+		if not _room.lighting.original and _weather.randf() < 0.39:
+			_broken_cornice(center.x, span)
+		else:
+			_cornice(center.x, span)
+		if not _room.lighting.original and _weather.randf() < 0.58:
+			var side := 1 if _weather.randi() % 2 else -1
+			var radius := span * 0.5 - 0.18
+			_web(center.x - side * radius, 2.26, 0.012, side * radius * 0.63, radius * 0.91)
+
+
+func _broken_cornice(x: float, span: float) -> void:
+	# Beiderseits der Bresche bleiben versetzte Stümpfe über dem Rundbogen stehen.
+	for side: int in [-1, 1]:
+		var width := span * _weather.randf_range(0.14, 0.41)
+		var start := x + side * span * 0.5
+		_block(Vector3(start - side * width * 0.5, 3.64, -0.46),
+			Vector3(width, 0.32, 0.64), SHADE)
+		_block(Vector3(start - side * width * 0.38, 3.79, -0.43),
+			Vector3(width * 0.76, 0.15, 0.73), STONE, side * 0.12)
+		for i in 6:
+			var at := Vector3(start - side * width * _weather.randf_range(0.28, 1.0), 3.76, -0.25)
+			_shard(at, 0.32)
+	_collapse(x)
+
+
+func _shard(at: Vector3, size: float) -> void:
+	var turn := Basis(Vector3.BACK, _weather.randf_range(-0.76, 0.76))
+	var span := Vector3(size, size * 0.85, minf(size, 0.4))
+	_room._model(_room.HALLS, "Rubble", _wall * at, _wall.basis * turn * Basis.from_scale(span),
+		STONE.darkened(_weather.randf_range(0.04, 0.58)).linear_to_srgb())
+
+
+func _collapse(x: float) -> void:
+	# Schwere Brocken gegen den Sockel, hinter der Grenze des Laufwegs.
+	for i in 19:
+		var offset := _weather.randf_range(-0.93, 0.93)
+		var size := _weather.randf_range(0.17, 0.63)
+		# Das schmalste Ofenjoch ist zwei Meter breit, auch direkt neben dem Portal.
+		if _room._depth == _room.FOUNDRY:
+			offset *= 1.0 - size * 0.68
+		var height := 0.08 + _weather.randf_range(0.0, 0.39) * (1.0 - absf(offset))
+		_shard(Vector3(x + offset, height, minf(0.14, size * 0.36)), size)
 
 
 func _cornice(x: float, span: float) -> void:
@@ -167,14 +227,20 @@ func _tunnel(length: int) -> void:
 
 func _support(x: float, span: float) -> void:
 	var height := _rng.randf_range(2.47, 3.4)
+	var broken: bool = not _room.lighting.original and _weather.randf() < 0.4
 	var top := Vector3(x, height, -0.16)
 	var half := span * 0.5 - 0.42
 	_block(top, Vector3(span - 0.07, 0.32, 0.42), OAK)
 	for i in 4:
 		var plank := top + Vector3(0, -0.25 * i - 0.27, -0.39)
 		var scale := Basis.from_scale(Vector3(1.39, span - 0.43, 1.9))
+		var tint := Color.WHITE.darkened(_rng.randf_range(0.18, 0.46))
+		if broken and i >= 2:
+			plank += Vector3(-0.22, -0.42, 0.41)
+			scale = Basis.from_scale(Vector3(1.39, span * 0.68, 1.9))
+		var tilt := 0.56 if broken and i >= 2 else 0.0
 		_room._model(_room.Mine.MINING, "Plank", _wall * plank,
-			_wall.basis * Basis(Vector3.BACK, PI / 2) * scale, Color.WHITE.darkened(_rng.randf_range(0.18, 0.46)))
+			_wall.basis * Basis(Vector3.BACK, PI / 2 + tilt) * scale, tint)
 	for side: int in [-1, 1]:
 		var post := top + Vector3.RIGHT * side * half
 		var angle := -side * _rng.randf_range(0.016, 0.06)
@@ -193,10 +259,17 @@ func _support(x: float, span: float) -> void:
 		var point := top + Vector3(half * t, sag * (t * t - 1), 0.21)
 		_rod(previous, point, 0.027, BRASS)
 		previous = point
-	var lamp := top + Vector3(0, -sag - 0.24, 0.2)
-	var frame := _wall.basis.scaled(Vector3.ONE * 0.76)
+	var turn := Basis.IDENTITY
+	if broken:
+		_collapse(x)
+		_web(x - half + 0.09, height, 0.06, half * 0.93, 0.0)
+		turn = Basis(Vector3.BACK, 0.53)
+	# Die Lampe dreht sich am tiefsten Punkt des Seils in Wandkoordinaten.
+	var lamp := top + Vector3(0, -sag, 0.21) - turn.y * 0.24
+	var frame := _wall.basis * turn.scaled(Vector3.ONE * 0.76)
 	_room._model(_room.FIXTURES, "Pendant", _wall * lamp, frame)
-	_room._model(_room.FIXTURES, "Glass", _wall * lamp, frame, _room.EMBER.linear_to_srgb())
+	if not broken and _room.lighting.fire_power > 0:
+		_room._model(_room.FIXTURES, "Glass", _wall * lamp, frame, _room.EMBER.linear_to_srgb())
 
 
 func _smelter(length: int) -> void:
@@ -224,7 +297,10 @@ func _smelter(length: int) -> void:
 			_room._casting_mould(anchor, _wall.basis)
 			_pipe(x)
 		else:
-			_room._furnace(anchor, _wall.basis)
+			var dead: bool = not _room.lighting.original and _weather.randf() < 0.32
+			_room._furnace(anchor, _wall.basis, dead)
+			if dead:
+				_collapse(x)
 
 
 func _in_belfry(point: Vector3, margin: float) -> bool:

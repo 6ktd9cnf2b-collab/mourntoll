@@ -12,6 +12,8 @@ const Figure = preload("res://art/figure.gd")
 const Pouch = preload("res://art/pouch.gd")
 const FLAME = preload("res://art/flame.gdshader")
 const Ashlar = preload("res://art/ashlar.gd")
+const Rubble = preload("res://art/rubble.gd")
+const FISSURES = preload("res://art/fissures.png")
 const Relics = preload("res://art/relics.gd")
 const Bell = preload("res://art/bell.gd")
 const Tomb = preload("res://art/tomb.gd")
@@ -42,6 +44,7 @@ const ATTACK_OFFSET := Vector3(2.15, 2.64, -0.78)
 const FADE_OUT := 0.12
 const FADE_IN := 0.22
 const SECTION_SIZE := 4.0
+enum Brazier { LIT, MARKER, COLD }
 
 var barrels: Array[Shapes.Cask] = []
 # Die Shader selbst halten, solange die Räume für die Reise bereitstehen.
@@ -61,6 +64,7 @@ var bright := true
 var _clapper: Node3D
 var _bronze: StandardMaterial3D
 var _rng := RandomNumberGenerator.new()
+var _weather := RandomNumberGenerator.new()
 var _boxes: Array[Transform3D] = []
 var _models: Dictionary[Mesh, Architecture.Parts] = {}
 var _colors: Array[Color] = []
@@ -131,6 +135,8 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 	_slate = Ashlar.material(preload("res://art/slate.gdshader")) if wet_vault else null
 	for surface in [_masonry, _cover]:
 		lighting.dress(surface)
+		surface.set_shader_parameter("decay", not lighting.original)
+		surface.set_shader_parameter("fissures", FISSURES)
 		surface.set_shader_parameter("wet_vault", wet_vault)
 		surface.set_shader_parameter("cooled", floor_no >= 37)
 		surface.set_shader_parameter("half_room", _area.size * 0.5)
@@ -162,6 +168,8 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 	_bronze = null
 	_swing = 0.0
 	_rng.seed = room_seed
+	# Bruch und Ausfälle dürfen die Folge für die übrige Ausstattung nicht verschieben.
+	_weather.seed = room_seed * 31 + depth
 	_stair_center = stairs
 	_attack_light = null
 	_loot = Node3D.new()
@@ -197,6 +205,8 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 	Relics.arrange(self, room, depth, room_seed)
 	_foundations(room)
 	_wall_lights(room)
+	if not lighting.original:
+		Rubble.scatter(self, room, _weather)
 	if floor_no:
 		preload("res://art/shaft_glint.gd").build(self, floor_no, room)
 	_static_batches()
@@ -264,23 +274,50 @@ func _foundations(room: Room) -> void:
 
 
 func _wall_lights(room: Room) -> void:
-	for side: int in [-1, 1]:
-		var left := Vector3(_area.position.x + 0.4, 1.65, 0 if _chamber and side == 1 else side * 4)
-		var back := Vector3(side * 4, 1.65, _area.position.y + 0.4)
-		if _depth == 0:
-			# Die Halter sitzen hinter den Schalen in den Wandfugen.
-			_model(FIXTURES, "Holder", left, Basis(Vector3.UP, PI / 2))
-			_model(FIXTURES, "Holder", back)
-			_brazier(left, not _hall or side == 1)
-			_brazier(back, not _hall or side == -1)
-		elif _hall:
-			_light(left if side == 1 else back)
-		else:
-			_light(left)
-			_light(back)
-	for wall in room.walls:
+	# Pro Wand bleibt ein Licht. Die beiden Türfeuer und die Treppe sind Wegmarken.
+	var loose := _weather.randi_range(0, 1)
+	var sockets := Vector4.ZERO
+	for wall in 2:
+		var frame := Basis(Vector3.UP, wall * PI / 2)
+		var edge := _area.position.y if wall == 0 else _area.position.x
+		var door := Vector2i.UP if wall == 0 else Vector2i.LEFT
+		var burning := -1 if _weather.randi() % 2 else 1
+		for side: int in [-1, 1]:
+			var x := 0.0 if wall == 1 and _chamber and side < 0 else side * 4.0
+			if _depth == FOUNDRY and door in room.doors:
+				# Bei geteilter Wand liegt die Fuge neben dem Ofen näher am Türstock.
+				x = side * 3.08
+			var at := frame * Vector3(x, 1.65, edge + 0.4)
+			sockets[wall * 2 + int(side > 0)] = at.x if wall == 0 else at.z
+			if lighting.original:
+				_model(FIXTURES, "Holder", at, frame)
+				_brazier(at, Brazier.LIT if side < 0 else Brazier.MARKER, frame)
+				continue
+			_sconce(at, frame, side == burning, wall == loose)
+	_masonry.set_shader_parameter("sockets", sockets)
+	for i in room.walls.size():
+		var wall := room.walls[i]
 		var z := wall.end.y - 0.45 if wall.position.y < 0 else wall.position.y + 0.45
-		_brazier(Vector3(wall.get_center().x, 0.82, z))
+		var at := Vector3(wall.get_center().x, 0.82, z)
+		if not lighting.original and i == loose:
+			var tilt := Basis(Vector3.RIGHT, 0.67 if i else -0.67)
+			_brazier(at + (tilt.y - Vector3.UP) * 0.48, Brazier.COLD, tilt)
+		else:
+			_brazier(at)
+
+
+func _sconce(at: Vector3, frame: Basis, lit: bool, loose: bool) -> void:
+	var tilt := 0.0
+	if not lit or loose:
+		tilt = _weather.randf_range(0.27, 0.44) if lit else _weather.randf_range(0.53, 1.14)
+		tilt *= -1 if _weather.randi() % 2 else 1
+	# Der Bolzen liegt einen halben Meter unter der Schale. Das Feuer steigt senkrecht.
+	var turn := frame * Basis(Vector3.BACK, tilt)
+	var plate := at + frame * Vector3(0, -0.5, -0.82)
+	_stone(plate, Vector3(0.33, 0.61, 0.26), IRON, frame)
+	at += (turn.y - Vector3.UP) * 0.5
+	_model(FIXTURES, "Holder", at, turn)
+	_brazier(at, Brazier.LIT if lit else Brazier.COLD, turn)
 
 
 func _landmark(room: Room) -> Rect2:
@@ -520,6 +557,7 @@ func _floor(room: Room) -> void:
 	# und im zweiten Schacht bleibt das massive Fundament erhalten.
 	var sections: Dictionary[Vector2i, Architecture.Parts] = {}
 	if _slate:
+		_slate.set_shader_parameter("fissures", FISSURES)
 		_slate.set_shader_parameter("shift", _masonry.get_shader_parameter("shift"))
 		_slate.set_shader_parameter("half_room", bounds.size * 0.5)
 	else:
@@ -658,16 +696,25 @@ func _salt_veins(room: Room) -> void:
 		veins.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
-func _furnace(origin: Vector3, frame: Basis) -> void:
+func _furnace(origin: Vector3, frame: Basis, dead: bool) -> void:
 	var stack := _rng.randf_range(3.6, 4.55)
 	_model(Foundry.CASTING, "Stack", origin + Vector3.UP * 2.67,
 		frame * Basis.from_scale(Vector3(1, stack - 2.67, 1)))
 	_model(Foundry.CASTING, "Furnace", origin, frame)
 	var mouth := origin + frame * Vector3(0, 1.17, 0.07)
 	_stone(mouth, Vector3(1.45, 1.38, 0.09), IRON, frame)
-	_stone(mouth + frame.z * 0.05, Vector3(1.25, 1.16, 0.04), EMBER, frame)
+	var heat := Color("180f0d") if dead else EMBER
+	_stone(mouth + frame.z * 0.05, Vector3(1.25, 1.16, 0.04), heat, frame)
 	for i in range(-2, 3):
 		var tilt := _rng.randf_range(-0.08, 0.08)
+		if dead and absi(i) < 2:
+			# Ein Stab fehlt, zwei abgerissene Enden hängen noch am oberen Band.
+			if i:
+				var stub := frame * Basis(Vector3.BACK, tilt - i * 0.32 - 0.13)
+				var length := 0.48 if i < 0 else 0.79
+				var pin := mouth + frame * Vector3(i * 0.26, 0.64, 0.09)
+				_stone(pin - stub.y * length * 0.5, Vector3(0.13, length, 0.08), IRON, stub)
+			continue
 		_stone(mouth + frame * Vector3(i * 0.26, 0, 0.09), Vector3(0.13, 1.28, 0.08),
 			IRON, frame * Basis(Vector3.BACK, tilt))
 	# Die Glut dringt nur an beschädigten Hauben bis zur Oberfläche.
@@ -677,7 +724,7 @@ func _furnace(origin: Vector3, frame: Basis) -> void:
 			var axis := frame * Basis(Vector3.BACK, _rng.randf_range(-0.99, 0.99))
 			var piece := axis.y * _rng.randf_range(0.053, 0.119)
 			var width := 0.032 - i * 0.004
-			_stone(crack + piece * 0.5, Vector3(width, piece.length() + 0.014, 0.018), EMBER, axis)
+			_stone(crack + piece * 0.5, Vector3(width, piece.length() + 0.014, 0.018), heat, axis)
 			crack += piece
 
 
@@ -816,7 +863,7 @@ func _portal(origin: Vector3, angle: float, tall: bool) -> void:
 		var offset := frame * Vector3(side * 0.12, 1.4 if tall else 1.0, 0.43 if tall else 0.0)
 		if tall:
 			_stone(jamb + frame * Vector3(0, 0.95, 0.34), Vector3(0.39, 0.11, 0.53), IRON, frame)
-		_brazier(jamb + offset, false)
+		_brazier(jamb + offset, Brazier.MARKER)
 	if tall:
 		if _depth == 0:
 			Architecture.new(self, origin, frame).arch(Vector3(0, 2.45, -0.18), "PortalArch")
@@ -853,7 +900,7 @@ func _stairs(point: Vector2, is_exit: bool) -> void:
 			var post := origin + Vector3(0.95 * side, 0.4, -0.91)
 			_box(post, Vector3(0.28, 0.8, 0.28), TRIM)
 			_box(post + Vector3.UP * 0.16, Vector3(0.31, 0.06, 0.31), border)
-			_brazier(post + Vector3.UP * 0.86, false)
+			_brazier(post + Vector3.UP * 0.86, Brazier.MARKER)
 		_light(origin + Vector3(0, 1.3, -0.75))
 
 
@@ -960,17 +1007,20 @@ func _light(point: Vector3, parent: Node3D = self, strength := 1.0) -> OmniLight
 	return light
 
 
-func _brazier(point: Vector3, illuminate := true) -> MeshInstance3D:
+func _brazier(point: Vector3, mode := Brazier.LIT, frame := Basis.IDENTITY) -> MeshInstance3D:
+	# Der Kohlenbesatz gehört zum Netz. Dunkle Asche unterschreitet die Glühschwelle.
+	var lit := mode != Brazier.COLD and lighting.fire_power > 0.0
+	_model(FIXTURES, "Brazier", point, frame, Color.WHITE if lit else Color("8696a5"))
+	if not lit:
+		return null
 	braziers.append(point)
-	_model(FIXTURES, "Brazier", point)
-	if illuminate:
+	if mode == Brazier.LIT:
 		_light(point + Vector3.UP * 0.32)
 	var flame := MeshInstance3D.new()
 	var sheet := QuadMesh.new()
 	sheet.size = Vector2(1.7, 1.95) * lighting.spread
 	sheet.material = _flame
 	flame.mesh = sheet
-	flame.visible = lighting.fire_power > 0.0
 	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(flame)
 	flame.position = point + Vector3.UP * 0.31

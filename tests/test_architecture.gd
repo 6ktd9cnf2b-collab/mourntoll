@@ -12,6 +12,8 @@ func run(check: Callable) -> void:
 			var wall := Crypt.new()
 			wall._depth = depth
 			wall._rng.seed = 13
+			wall._weather.seed = length
+			wall.lighting = Crypt.VaultLight.new(depth, 0, false)
 			var front := Architecture.new(wall, Vector3.ZERO, Basis.IDENTITY)
 			front.build(length)
 			var bounds := AABB()
@@ -35,7 +37,32 @@ func run(check: Callable) -> void:
 				check.call(wall._models[duct].transforms.size() == length,
 					"An jedem Wandsegment der Gießerei liegt ein Rohr mit Flansch")
 			wall.free()
+	_pendants(check)
 	_deposits(check)
+
+
+func _pendants(check: Callable) -> void:
+	var wall := Crypt.new()
+	wall._depth = Crypt.SALT
+	wall.lighting = Crypt.VaultLight.new(Crypt.SALT, 0, false)
+	wall._rng.seed = 13
+	wall._weather.seed = 1873
+	var left := Architecture.new(wall, Vector3.ZERO, Basis(Vector3.UP, PI / 2))
+	left.build(28)
+	var lamp := Crypt.Models.mesh(Crypt.FIXTURES, "Pendant")
+	var glass := Crypt.Models.mesh(Crypt.FIXTURES, "Glass")
+	var intact: Array[Transform3D] = wall._models[glass].transforms
+	var broken := 0
+	for at: Transform3D in wall._models[lamp].transforms:
+		var hook := at * (Vector3.UP * lamp.get_aabb().end.y)
+		check.call(left._profiles.transforms.any(func(rod: Transform3D):
+			return hook.distance_to(rod * Vector3(0, 0.5, 0)) < 0.025),
+			"Auch an der Seitenwand bleibt der Laternenhaken am Seil")
+		if at.basis.y.angle_to(Vector3.UP) > 0.2:
+			broken += 1
+			check.call(at not in intact, "Schiefe Grubenlaternen haben kein leuchtendes Glas")
+	check.call(broken > 0 and not intact.is_empty(), "Das Grubenholz trägt ganze und beschädigte Laternen")
+	wall.free()
 
 
 func _deposits(check: Callable) -> void:

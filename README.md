@@ -342,20 +342,32 @@ Standard-Exportvorlage `4.8.stable/macos.zip`. Das [Exportprofil](export_presets
 erstellt eine ad hoc signierte App für Apple Silicon. Sie ist für den lokalen
 Test gedacht und nicht notarisiert.
 
-In einem sauberen Klon mit installierter Exportvorlage ausführen.
-Die letzte Zeile startet die Demo im normalen lokalen Spielprofil.
+### App neu bauen
+
+Führe im Projektstamm folgenden Befehl aus.
 
 ```sh
-GODOT="/Applications/Godot.app/Contents/MacOS/Godot"
-git status --short --branch
-mkdir -p build
-"$GODOT" --headless --path . --import
-"$GODOT" --headless --path . --script tests/run.gd
-"$GODOT" --headless --path . --export-release macOS "$PWD/build/Mourntoll.app"
-codesign --verify --deep --strict build/Mourntoll.app
-sh tests/check_macos.sh
-open build/Mourntoll.app
+./build.sh
 ```
+
+Der Build benötigt Godot 4.8 Standard für macOS und die zugehörige
+macOS-Exportvorlage. Das Skript findet `Godot.app` in `.build-tools/`,
+`/Applications/` oder `~/Applications/` sowie `godot` im Suchpfad.
+Es verwendet `.build-tools/macos.zip` oder die installierte Vorlage unter
+`~/Library/Application Support/Godot/export_templates/4.8.stable/macos.zip`.
+Die Werkzeuge bleiben lokal und werden nach einem neuen Klon einmalig benötigt.
+
+[`build.sh`](build.sh) entfernt alte Spiel-Exporte und seinen temporären
+Arbeitsordner aus `build/`. Die letzte App und ihr ZIP bleiben während des
+Baus in `build/.mourntoll-previous/` gesichert. Bei einem Fehler kehren sie
+an ihren bisherigen Platz zurück. Das Skript importiert die aktuellen
+Quellen einschließlich lokaler Änderungen in ein frisches Godot-Profil,
+führt die Spieltests aus und prüft Signatur, Spielstart und Archiv.
+Spielstände, Editor-Cache und andere Arbeitsdateien bleiben erhalten.
+
+Die fertige App liegt in `build/Mourntoll.app`, das Archiv daneben in
+`build/Mourntoll-macOS-arm64.zip`. Starte das Spiel per Doppelklick oder
+mit `open build/Mourntoll.app`.
 
 Der Spieltest ohne Anleitung, der Musiktest und die Kopfhörerprobe sind
 bestanden. Der [Testbericht](docs/m4-pruefung.md) dokumentiert die manuelle

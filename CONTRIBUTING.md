@@ -50,8 +50,9 @@ passend zur Änderung und halte bei manuellen Tests das Ergebnis fest.
 | Speicherformat | Speichern und Laden, Migration und Verhalten bei fehlerhaften Daten testen |
 | Engine, Abhängigkeiten oder Export | Versionen dokumentieren, sauberen Import und Start des betroffenen Builds prüfen |
 
-Mit dem ersten ausführbaren Stand kommen die konkreten Befehle in die
-[README](README.md). Diese Git-Prüfungen sind bereits verfügbar.
+Die [README](README.md) beschreibt den Start und den Build. Mit
+`sh tests/check_build.sh` prüfst du Bereinigung und Wiederherstellung
+in einem temporären Projekt. Prüfe außerdem den Git-Stand.
 
 ```sh
 git status --short --branch
@@ -78,22 +79,20 @@ Meilensteins wird einzeln abgeschlossen.
 4. **In `main` mergen.** Wechsle nach erfolgreichem Review auf `main`,
    aktualisiere ihn und merge den Arbeitsbranch. Prüfe den zusammengeführten
    Stand lokal. Überschreibe keine fremde Arbeit.
-5. **Neu bauen und prüfen.** Erstelle für den zusammengeführten Stand einen
-   frischen [macOS-Release](README.md#lokale-macos-demo) in einem temporären
-   Verzeichnis. Prüfe die Signatur und teste die App mit `tests/check_macos.sh`.
-   Erstelle das ZIP mit `ditto -c -k --sequesterRsrc --keepParent` und prüfe
-   es mit `unzip -tq`. Bei einem Fehler bleibt der bisherige Build erhalten.
+5. **Neu bauen und prüfen.** Führe auf dem zusammengeführten Stand
+   [`./build.sh`](build.sh) ohne Parameter aus. Das Skript entfernt vor dem
+   [macOS-Build](README.md#lokale-macos-demo) alte Exporte und temporäre
+   Build-Dateien. Es sichert die letzte App samt ZIP, importiert die Quellen
+   neu und prüft Spiel, Signatur, App-Start und ZIP. Bei einem Fehler behebe
+   die Ursache und wiederhole den Build vor dem Push.
 6. **Pushen und bestätigen.** Übertrage den geprüften Stand mit
    `git push origin main`. Prüfe mit `git fetch origin main` und
    `git rev-parse main origin/main`, dass beide Commit-IDs übereinstimmen.
    Bei einem Fehler behalte den Branch und kläre die Ursache. Vermeide
    erzwungene Pushes. Ändert sich `main` dabei, wiederhole Prüfung und Build.
-7. **Alte Builds löschen.** Ersetze die bisherigen lokalen Spielbuilds in
-   `build/` einschließlich seiner Unterordner durch genau einen aktuellen
-   Build mit `build/Mourntoll.app` und `build/Mourntoll-macOS-arm64.zip`.
-   Lösche nur alte Spiel-Apps und ihre Release-Archive. Bewahre Galerien,
-   Blender-Dateien, Berichte und andere Arbeitsdateien. Prüfe abschließend,
-   dass nur die neue App und ihr ZIP als Spielbuild vorhanden sind.
+7. **Ausgabe kontrollieren.** Unter `build/` müssen genau eine startfähige
+   `Mourntoll.app` und das zugehörige `Mourntoll-macOS-arm64.zip` liegen.
+   Bewahre Galerien, Blender-Dateien, Berichte und andere Arbeitsdateien.
 8. **Lokalen Branch löschen.** Lösche auf `main` nur den vollständig
    gemergten Arbeitsbranch mit `git branch -d <branch>`.
 

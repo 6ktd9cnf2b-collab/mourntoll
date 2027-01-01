@@ -26,3 +26,6 @@ Thumbs.db
 .idea/
 .vscode/
 *.swp
+
+# Local Godot editor and macOS export template
+/.build-tools/

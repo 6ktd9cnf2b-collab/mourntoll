@@ -27,7 +27,8 @@ func run(check: Callable) -> void:
 				check.call(room.bounds.encloses(block) and not room.walkable(block.get_center()),
 					"Der Aufbau bei %s liegt in der Halle und sperrt den Weg" % block.get_center())
 		_entrance(run.plan, depth, check)
-	_crossings(check)
+	_crossings(check, 10, 306)
+	_crossings(check, Dungeon.VERSION, 540)
 	_salt_approaches(check)
 	_foundry_paths(check)
 	await _camera(check)
@@ -60,9 +61,9 @@ func _salt_approaches(check: Callable) -> void:
 				"Seed %d im Salzstollen, gedeckter Zugang %s" % [seed_value, covered])
 
 
-func _crossings(check: Callable) -> void:
+func _crossings(check: Callable, version: int, max_ticks: int) -> void:
 	for value in range(1873, 1905):
-		var run := Descent.new(value)
+		var run := Descent.new(value, Descent.Inventory.new(), Descent.Skills.new(), version)
 		for depth in Descent.DEPTHS:
 			run.depth = depth
 			run.restore(Dungeon.HUB, [Dungeon.ENTRY], false, 100)
@@ -71,12 +72,12 @@ func _crossings(check: Callable) -> void:
 				connected = connected and not run.game.room.path(run.game.hero_pos, run.threshold(index)).is_empty()
 			check.call(connected, "Alle drei Abzweige und beide Brunnen bei Seed %d, Ebene %d" % [value, depth])
 			var moving := run.travel(Dungeon.EXIT)
-			for tick in 306:
+			for tick in max_ticks:
 				if run.current == Dungeon.EXIT:
 					break
 				run.advance(1.0 / 60.0)
 			check.call(moving and run.current == Dungeon.EXIT,
-				"In höchstens 5,1 Sekunden durch die Wegscheide bei Seed %d, Ebene %d" % [value, depth])
+				"In höchstens %.1f Sekunden durch die Wegscheide bei Seed %d, Ebene %d" % [max_ticks / 60.0, value, depth])
 
 
 func _entrance(plan: Dungeon, depth: int, check: Callable) -> void:

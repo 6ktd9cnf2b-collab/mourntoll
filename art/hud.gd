@@ -650,7 +650,7 @@ func _map() -> void:
 	var center := Vector2(size.x - 134, 56)
 	Tracery.bevel(self, Rect2(center.x - 115, -20, 230, 169), 19, Color("080b12ba"), Color("080b1200"), Color.TRANSPARENT)
 	var plan := _run.plan
-	if plan.version >= 9:
+	if plan.version >= 9 and plan.expedition.is_empty():
 		_chart(center + Vector2.UP * 4)
 	else:
 		_fixed_map(center)

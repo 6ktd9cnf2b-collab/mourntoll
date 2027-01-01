@@ -61,7 +61,7 @@ func _saves(check: Callable) -> void:
 		var state := Checkpoint.encode(trip)
 		var old := state.duplicate(true)
 		old.level.generator = 10 if region.is_empty() else (4 if region == Mill.ID else 3)
-		var restored := Checkpoint.decode(old)
+		var restored := Checkpoint.decode(JSON.parse_string(JSON.stringify(old)))
 		check.call(restored and Checkpoint.encode(restored) == old
 			and restored.run.game.room.bounds.get_area() * 3 == trip.run.game.room.bounds.get_area(),
 			"Ein begonnener Abstieg behält seine Raumgröße · " + region)
@@ -69,7 +69,7 @@ func _saves(check: Callable) -> void:
 		if region == Mill.ID:
 			point.x = -point.x
 		state.level.portal = {"x": point.x, "y": point.y}
-		var saved := Checkpoint.decode(state)
+		var saved := Checkpoint.decode(JSON.parse_string(JSON.stringify(state)))
 		check.call(saved and saved.visiting and saved.run.game.hero_pos == point,
 			"Das Tor am neuen Rand ist nach dem Laden erreichbar · " + region)
 		old.level.portal = state.level.portal

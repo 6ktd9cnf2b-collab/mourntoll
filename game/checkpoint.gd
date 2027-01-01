@@ -340,9 +340,10 @@ static func _restore_tomb(floor: FloorState, level: Dictionary, version: int) ->
 static func _restore_level(trip: Journey, level: Variant, version: int, grips: bool) -> bool:
 	if not level is Dictionary or not _int_in(level.get("generator"), 1, Dungeon.VERSION):
 		return false
-	if version < 18 and level.generator >= 9:
+	var generator := int(level.generator)
+	if version < 18 and generator >= 9:
 		return false
-	if version < 19 and level.generator >= Dungeon.FINAL_ARENA:
+	if version < 19 and generator >= Dungeon.FINAL_ARENA:
 		return false
 	if not level.get("room") is String or not level.get("guarded") is bool:
 		return false
@@ -360,11 +361,12 @@ static func _restore_level(trip: Journey, level: Variant, version: int, grips: b
 		if version < 6 or not level.expedition is String:
 			return false
 		if mill:
-			if version < 15 or level.generator != Dungeon.Mill.GENERATOR or not level.mill is Dictionary:
+			if version < 15 or generator not in [Dungeon.Mill.GENERATOR, Dungeon.LARGE_ROOMS] or not level.mill is Dictionary:
 				return false
 			if not level.mill.get("bank") is String or not level.mill.get("released") is bool:
 				return false
-		elif level.generator != Dungeon.EXPEDITION_VERSION or level.expedition not in Dungeon.Expedition.IDS:
+		elif (generator not in [Dungeon.EXPEDITION_VERSION, Dungeon.LARGE_ROOMS]
+				or level.expedition not in Dungeon.Expedition.IDS):
 			return false
 		count = 1
 	if version >= 3:
@@ -377,10 +379,10 @@ static func _restore_level(trip: Journey, level: Variant, version: int, grips: b
 	if level.has("expedition"):
 		if version < 8 and level.expedition == Dungeon.Expedition.GROVE:
 			return false
-		if not trip.explore(level.expedition):
+		if not trip.explore(level.expedition, generator):
 			return false
 	else:
-		trip.depart(int(level.generator))
+		trip.depart(generator)
 	var run := trip.run
 	if mill:
 		if level.mill.bank and not run.plan.set_bank(level.mill.bank):

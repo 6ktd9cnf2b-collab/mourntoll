@@ -39,7 +39,7 @@ func _layout() -> void:
 func open(run: Descent) -> void:
 	_run = run
 	for side: String in Mill.BANKS:
-		var model := Mill.new(run.plan.seed_value)
+		var model := Mill.new(run.plan.seed_value, run.plan.mill.expanded)
 		model.bank = side
 		_preview[side] = model.machine(run.plan.doors(Dungeon.EXIT))
 	_present()
@@ -83,7 +83,7 @@ func _draw() -> void:
 
 
 func _model(room: Dungeon.Room, center: Vector2) -> void:
-	var unit := 12.0
+	var unit := minf(384.0 / room.bounds.size.x, 264.0 / room.bounds.size.y)
 	draw_rect(Rect2(center + room.bounds.position * unit, room.bounds.size * unit), GOLD)
 	for gap in room.hall.gaps:
 		var area := Rect2(center + gap.position * unit, gap.size * unit)

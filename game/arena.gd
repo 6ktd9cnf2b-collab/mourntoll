@@ -72,6 +72,7 @@ func reward() -> Loot:
 
 func encounter() -> Encounter:
 	var hall := Room.Hall.new(Vector2(30, 26), Vector2.INF, 1, false)
+	hall.extend_aisles(Vector2(52, 45))
 	var game := Encounter.new(Room.new(1, [], 0, hall))
 	game.hero_pos = START
 	game.arena = self

@@ -58,9 +58,12 @@ func _ground(room: Room) -> void:
 	var floor_mesh := SurfaceTool.new()
 	floor_mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
 	floor_mesh.set_normal(Vector3.UP)
-	for x in range(-int(_half.x), int(_half.x)):
-		for z in range(-int(_half.y), int(_half.y)):
-			var point := Vector2(x, z) + Vector2.ONE * 0.5
+	# Bei ungerader Breite oder Tiefe schließen halbe Randplatten die Ufer.
+	for x in range(-ceili(_half.x), ceili(_half.x)):
+		for z in range(-ceili(_half.y), ceili(_half.y)):
+			var start := Vector2(x, z).max(-_half)
+			var end := Vector2(x + 1, z + 1).min(_half)
+			var point := (start + end) * 0.5
 			var coast := 0.0
 			for gap in room.hall.gaps:
 				if gap.has_point(point):
@@ -71,10 +74,10 @@ func _ground(room: Room) -> void:
 			if coast < 0:
 				continue
 			floor_mesh.set_color(Color(coast, 0, 0))
-			var p := Vector3(x, -0.011, z)
-			var q := p + Vector3.RIGHT
-			var r := q + Vector3.BACK
-			var s := p + Vector3.BACK
+			var p := Vector3(start.x, -0.011, start.y)
+			var q := Vector3(end.x, p.y, start.y)
+			var r := Vector3(end.x, p.y, end.y)
+			var s := Vector3(start.x, p.y, end.y)
 			for corner in [p, q, r, p, r, s]:
 				floor_mesh.add_vertex(corner)
 	var land := MeshInstance3D.new()

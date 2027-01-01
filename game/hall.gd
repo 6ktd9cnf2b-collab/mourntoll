@@ -51,6 +51,36 @@ func _init(size: Vector2, landing: Vector2, variant: int, chamber: bool,
 	_colonnade(size * 0.5, variant)
 
 
+func extend_aisles(size: Vector2) -> void:
+	# Die inneren Bögen, Deckungen und Feuerstellen behalten ihren Maßstab.
+	# Je zwei weitere Joche rahmen die neuen Seitenschiffe ein.
+	bounds = Rect2(-size * 0.5, size)
+	var outer := bounds.end - Vector2(4.5 - offset, 4.5 + offset)
+	for x in [-1, 1]:
+		for z in [-1, 1]:
+			var side := Vector2(x, z)
+			_pier(side * outer)
+			_pier(side * (outer - Vector2(8, 0)))
+			_pier(side * (outer - Vector2(0, 7)))
+
+
+func extend_shore(mirror: bool) -> void:
+	# Die kürzere Seite wächst stärker. Der alte Weg zwischen den Inseln
+	# bleibt frei, die neuen Ufer haben eigene Deckung und Untiefen.
+	var scale := Vector2(1.5, 2) if bounds.size.x >= bounds.size.y else Vector2(2, 1.5)
+	bounds = Rect2(bounds.position * scale, bounds.size * scale)
+	var outer := bounds.end.floor() - Vector2(3, 4)
+	for x in [-1, 1]:
+		for z in [-1, 1]:
+			var side := Vector2(x, z)
+			_pier(side * outer)
+			if (x == z) != mirror:
+				var center := side * (outer - Vector2(5, 0))
+				gaps.append(Rect2(center - Vector2(3, 1), Vector2(6, 2)))
+			else:
+				_pier(side * (outer - Vector2(0, 6)))
+
+
 func _stairs(landing: Vector2) -> void:
 	gate = Rect2(landing - Vector2(1.55, 1.36), Vector2(3.1, 0.86))
 	var top := Rect2(landing - Vector2(1.66, 1.48), Vector2(3.32, 2.28))

@@ -128,11 +128,15 @@ func _machine() -> void:
 
 func _boardwalk(room: Room) -> void:
 	var planks := Architecture.Parts.new()
-	for i in 25:
+	var edge := -room.hall.gaps[0].end.y
+	var length := room.bounds.end.y + edge
+	var rows := ceili(length / 0.4)
+	for i in rows:
 		var tint := Color.WHITE.darkened(_rng.randf_range(0, 0.18))
-		var z := i * 0.4 - 1.8
-		# L-förmiger Steg. Die fünf Reihen am Knick nur einmal verlegen.
-		var width := room.bounds.end.x + 2.0 if i < 10 else 4.0
-		var point := Vector3(3.5 if i < 10 else 0.0, 0, z)
-		planks.add(Transform3D(Basis.from_scale(Vector3(width, 1, 1)), point), tint.linear_to_srgb())
+		# Beide Schenkel des Stegs enden genau an der begehbaren Uferkante.
+		var depth := minf(0.4, length - i * 0.4)
+		var z := i * 0.4 + depth * 0.5 - edge
+		var width := room.bounds.end.x + edge if z < edge else edge * 2.0
+		var point := Vector3(width * 0.5 - edge, 0, z)
+		planks.add(Transform3D(Basis.from_scale(Vector3(width, 1, depth / 0.4)), point), tint.linear_to_srgb())
 	planks.build(self, Models.mesh(KIT, "Plank"), Models.Sculpture.raiment())

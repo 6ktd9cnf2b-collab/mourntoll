@@ -7,7 +7,8 @@ const Mill = preload("res://game/mill.gd")
 const TombStory = preload("res://game/tomb_story.gd")
 const Passages = preload("res://game/passages.gd")
 const FINAL_ARENA := 10
-const VERSION := FINAL_ARENA
+const LARGE_ROOMS := 11
+const VERSION := LARGE_ROOMS
 const EXPEDITION_VERSION := 3
 const MAX_SEED := 999999999
 const ATTEMPTS := 16
@@ -17,6 +18,8 @@ const SECRET_LOOT := Vector2(-0.7, 0)
 const DIRECTIONS := [Vector2i.RIGHT, Vector2i.UP, Vector2i.LEFT, Vector2i.DOWN]
 enum { ENTRY, HUB, EXIT, CACHE, CHAMBER, ARCH, SECRET, GALLERY, BEND, ROOM_COUNT }
 const SIZES := [Vector2(32, 28), Vector2(28, 24), Vector2(36, 28), Vector2(24, 20), Vector2(36, 32)]
+# Ganze Mauersegmente auf beiden Seiten der mittigen Türen, bei exakt dreifacher Fläche.
+const LARGE_SIZES := [Vector2(56, 48), Vector2(48, 42), Vector2(56, 54), Vector2(40, 36), Vector2(64, 54)]
 
 var seed_value: int
 var version: int
@@ -34,11 +37,10 @@ var _rooms: Dictionary[int, Room] = {}
 func _init(value: int, depth := 0, generator := VERSION, region := "") -> void:
 	expedition = region
 	seed_value = value
-	version = generator if region.is_empty() else EXPEDITION_VERSION
+	version = generator
 	_depth = depth
 	if region == Mill.ID:
-		mill = Mill.new(value)
-		version = Mill.GENERATOR
+		mill = Mill.new(value, version >= LARGE_ROOMS)
 		cells = Mill.CELLS.duplicate()
 		return
 	if version >= 6 and depth == 0 and expedition.is_empty():
@@ -160,10 +162,13 @@ func room(index: int) -> Room:
 		var mirror := index in [HUB, CACHE] and seed_value % 2 == 1
 		hall = Hall.new(Expedition.SIZES[expedition][index], stairs(index), layout, false,
 			0, expedition, mirror)
+		if version >= LARGE_ROOMS:
+			hall.extend_shore(mirror)
 	elif version >= 3:
 		# Keine weiteren Zufallswürfe für die Raumfolge oder Beute verbrauchen.
 		var offset := (seed_value + index) % 3 - 1 if version >= 4 and not chamber else 0
-		var size: Vector2 = SIZES[CACHE if index > CHAMBER else index]
+		var shape := CACHE if index > CHAMBER else index
+		var size: Vector2 = SIZES[shape]
 		if index == HUB and version < 5:
 			size = Vector2(40, 32)
 		hall = Hall.new(size, stairs(index), layout, chamber, offset)
@@ -172,6 +177,8 @@ func room(index: int) -> Room:
 			hall.belfry = Rect2(-5.4, -7.05, 2.4, 4.5)
 		if index == CACHE and story:
 			hall.fittings = story.blocks()
+		if version >= LARGE_ROOMS:
+			hall.extend_aisles(LARGE_SIZES[shape])
 	_rooms[index] = Room.new(layout, doors(index), depth, hall)
 	return _rooms[index]
 

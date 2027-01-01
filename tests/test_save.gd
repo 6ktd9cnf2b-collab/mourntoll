@@ -493,7 +493,7 @@ func _old_junction(check: Callable) -> void:
 		var restored := Checkpoint.decode(saved)
 		check.call(restored and restored.run.game.room.bounds.size == Vector2(40, 32)
 			and Checkpoint.encode(restored) == saved, "Alte Wegscheide mit Randfund in Generator %d" % version)
-		saved.level.generator = Dungeon.VERSION
+		saved.level.generator = 5
 		check.call(not Checkpoint.decode(saved), "Auf der kürzeren Wegscheide liegt der Fund außerhalb")
 
 

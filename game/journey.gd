@@ -108,7 +108,7 @@ func mill_open() -> bool:
 	return not run and returned and Dungeon.Expedition.FEN in freed
 
 
-func explore(region: String) -> bool:
+func explore(region: String, generator := Dungeon.VERSION) -> bool:
 	if region == Dungeon.Mill.ID:
 		if not mill_open():
 			return false
@@ -116,7 +116,7 @@ func explore(region: String) -> bool:
 		return false
 	if region == Dungeon.Expedition.GROVE and not grove_open():
 		return false
-	_start(Dungeon.VERSION, region)
+	_start(generator, region)
 	return true
 
 

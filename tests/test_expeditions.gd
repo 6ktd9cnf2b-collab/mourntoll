@@ -305,6 +305,7 @@ func _homecoming(check: Callable) -> void:
 		var copy := Checkpoint.encode(trip)
 		if region == "frost" and copy.get("freed", []).is_empty():
 			copy.version = 6
+			copy.level.generator = 3
 			copy.erase("freed")
 		trip = Checkpoint.decode(JSON.parse_string(JSON.stringify(copy)))
 		if not trip or not Pilgrim.visit(trip.run, Descent.HOME):
@@ -321,8 +322,8 @@ func _checkpoints(trip: Journey, check: Callable) -> void:
 	check.call(not trip.explore("nowhere") and not trip.run, "Unbekanntes Gebiet ablehnen")
 	check.call(trip.explore("fen") and not trip.explore("frost"), "Keine Reise aus laufender Reise")
 	var saved := Checkpoint.encode(trip)
-	check.call(saved.level.generator == 3 and Checkpoint.decode(saved) != null,
-		"Die Nebenpfade verwenden weiterhin Generator 3")
+	check.call(saved.level.generator == Dungeon.LARGE_ROOMS and Checkpoint.decode(saved) != null,
+		"Neue Nebenpfade verwenden die größeren Räume")
 	for pair in [["expedition", "other"], ["expedition", 8], ["expedition", ""],
 			["depth", 1], ["generator", 2], ["floors", []], ["room", "chamber"]]:
 		var broken := saved.duplicate(true)

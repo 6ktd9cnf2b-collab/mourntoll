@@ -128,7 +128,7 @@ func _tombs(check: Callable) -> void:
 		unchanged = unchanged and old.plan.cells == floor.plan.cells and old.plan.variants == floor.plan.variants
 		unchanged = unchanged and old.plan.story == null and Dungeon.new(value, 1).story == null
 		unchanged = unchanged and Dungeon.new(value, 0, Dungeon.VERSION, "fen").story == null
-		unchanged = unchanged and old.plan.room(Dungeon.HUB).obstacles() == floor.plan.room(Dungeon.HUB).obstacles()
+		unchanged = unchanged and old.plan.room(Dungeon.HUB).obstacles() == Dungeon.new(value, 0, 6).room(Dungeon.HUB).obstacles()
 	check.call(valid and kinds.size() == 2 and kinds.has("rill") and kinds.has("niche"),
 		"128 Seeds haben genau eine wiederholbare, erreichbare Aufgabe und einen freien Rüstungsfund")
 	check.call(unchanged, "Die Spur verändert weder Hauptweg, alte Räume, Nebenpfade noch Rüstungswurf")

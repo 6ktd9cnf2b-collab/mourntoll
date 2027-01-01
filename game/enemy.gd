@@ -57,6 +57,8 @@ var stagger := 0.0
 var launched_from := Vector2.INF
 var waiting := false
 var from_corner := false
+var stationary := false
+var cover := Vector2.INF
 var emergence := 0.0
 var waypoint := Vector2.INF
 var deceived := false
@@ -144,12 +146,12 @@ static func chant_target(group: Array[Enemy]) -> Enemy:
 
 func can_follow_echo(distance: float) -> bool:
 	var melee := kind in BLADES or kind in SPEARS or kind in ["hound", "troll"]
-	return (melee and not deceived and not waiting and emergence <= 0.0 and leap <= 0.0
+	return (melee and not stationary and not deceived and not waiting and emergence <= 0.0 and leap <= 0.0
 		and fighter.hp > 0 and fighter.phase == Fighter.Phase.IDLE and distance > fighter.reach)
 
 
 func movable() -> bool:
-	return kind not in ["troll", "boss", "stag", "owl", "moth", "warden"]
+	return not stationary and kind not in ["troll", "boss", "stag", "owl", "moth", "warden"]
 
 
 func stagger_for(duration: float) -> void:
@@ -244,6 +246,11 @@ func advance_attack(delta: float, hero: Fighter, point: Vector2, room: Room, gua
 func _line_end(room: Room, length: float) -> Vector2:
 	var direction := pos.direction_to(aim) if aim != pos else Vector2.RIGHT
 	var tip := pos + direction * length
+	if cover.is_finite():
+		var distance := (cover - pos).dot(direction)
+		if distance > 0.0 and absf(direction.cross(cover - pos)) <= 0.95:
+			length = minf(length, maxf(0.01, distance - radius))
+			tip = pos + direction * length
 	if room.clear(pos, tip):
 		return tip
 	# Die runde Spitze an der ersten Wand abschneiden, auf etwa 1 cm genau.

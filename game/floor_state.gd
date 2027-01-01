@@ -1,5 +1,6 @@
 extends RefCounted
 
+const ShaftBook = preload("res://game/shaft_book.gd")
 const ContainerLoot = preload("res://game/container_loot.gd")
 const Dungeon = preload("res://game/dungeon.gd")
 const Loot = preload("res://game/loot.gd")
@@ -13,8 +14,14 @@ var items: Array[Dictionary] = []
 var _depth: int
 
 
-func _init(seed_value: int, depth: int, generator := Dungeon.VERSION, region := "") -> void:
+func _init(seed_value: int, depth: int, generator := Dungeon.VERSION, region := "",
+		number := 0, force_fallback := false) -> void:
 	_depth = depth
+	if number:
+		plan = Dungeon.new(seed_value, depth, generator, "", number, force_fallback)
+		for index in Dungeon.ShaftPlan.IDS.size():
+			items.append({})
+		return
 	# Die erste Karte und ihre Würfe bleiben auch für Spielstände vor Version 3 gleich.
 	plan = Dungeon.new((seed_value + 104729 * depth) % (Dungeon.MAX_SEED + 1), depth, generator, region)
 	for i in Dungeon.ROOM_COUNT:
@@ -24,7 +31,19 @@ func _init(seed_value: int, depth: int, generator := Dungeon.VERSION, region := 
 		items[Dungeon.CACHE][armor] = Dungeon.CACHE_LOOT
 
 
+func stock(index: int) -> void:
+	# Beim ersten Betreten anlegen. Besucht und leer heißt bereits mitgenommen.
+	var number := plan.shaft_floor
+	var supply: String = ShaftBook.supply(number) if index == ShaftBook.side_room(number) else ""
+	if not supply and index != plan.shaft.bypass:
+		supply = "tonic" if (index + number) % 3 else "mana"
+	if supply:
+		items[index][Loot.make(supply)] = Vector2(4.5, 2)
+
+
 func container_slots(index: int) -> int:
+	if plan.shaft:
+		return 0
 	if plan.mill or plan.expedition == Dungeon.Expedition.FROST:
 		return 0
 	if index == Dungeon.CHAMBER and plan.version >= Dungeon.FINAL_ARENA:

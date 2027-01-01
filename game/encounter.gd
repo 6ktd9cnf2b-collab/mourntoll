@@ -48,6 +48,7 @@ var ambushed := false
 var squad: Squad
 var squad_members: Array[Enemy] = []
 var reserve := 0
+var extra_attack := false
 var arena: Arena
 var _arrival := 0.3
 var warden: Fighter:
@@ -78,6 +79,7 @@ func _init(layout := Room.new(), player := Fighter.new(Fighter.HERO)) -> void:
 
 func setup(kinds: Array, spawn: Vector2, formation: Array = [], posted := false, keep_moving := false) -> void:
 	sentries = posted
+	extra_attack = false
 	ambushed = false
 	horde = not formation.is_empty() and not sentries
 	reserve = 0
@@ -590,7 +592,7 @@ func _approach_target(step: float) -> void:
 
 func _prepare_enemies(delta: float) -> void:
 	# Nur ein Angriff oder eine gemeinsame Salve zur selben Zeit.
-	var can_attack := true
+	var can_attack := not extra_attack
 	for i in enemies.size():
 		var enemy := enemies[i]
 		if enemy.fighter.hp == 0:
@@ -616,7 +618,7 @@ func _prepare_enemies(delta: float) -> void:
 	for offset in enemies.size():
 		var index := (first + offset) % enemies.size()
 		var enemy := enemies[index]
-		if enemy.waiting:
+		if enemy.waiting or enemy.stationary:
 			continue
 		if enemy.stagger > 0.0:
 			enemy.stagger = move_toward(enemy.stagger, 0.0, delta)
@@ -867,6 +869,8 @@ func push_wave(indices: Array[int], center := Vector2.INF, distance := 0.9) -> v
 		return enemies[a].pos.distance_squared_to(center) > enemies[b].pos.distance_squared_to(center))
 	for i in order:
 		var foe := enemies[i]
+		if foe.stationary:
+			continue
 		# Längere Stöße brechen vor Hindernissen oder einer weiteren Figur ab.
 		var steps := ceili(distance / 0.25) if distance > HORDE_SPACING else 1
 		var step := center.direction_to(foe.pos) * (distance / steps)

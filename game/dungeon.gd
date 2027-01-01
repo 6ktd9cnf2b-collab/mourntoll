@@ -1,5 +1,6 @@
 extends RefCounted
 
+const ShaftPlan = preload("res://game/shaft_plan.gd")
 const Room = preload("res://game/room.gd")
 const Hall = preload("res://game/hall.gd")
 const Expedition = preload("res://game/expedition.gd")
@@ -21,6 +22,8 @@ const SIZES := [Vector2(32, 28), Vector2(28, 24), Vector2(36, 28), Vector2(24, 2
 # Ganze Mauersegmente auf beiden Seiten der mittigen Türen, bei exakt dreifacher Fläche.
 const LARGE_SIZES := [Vector2(56, 48), Vector2(48, 42), Vector2(56, 54), Vector2(40, 36), Vector2(64, 54)]
 
+var shaft_floor := 0
+var shaft: ShaftPlan
 var seed_value: int
 var version: int
 var expedition: String
@@ -34,11 +37,17 @@ var fallback := false
 var _rooms: Dictionary[int, Room] = {}
 
 
-func _init(value: int, depth := 0, generator := VERSION, region := "") -> void:
+func _init(value: int, depth := 0, generator := VERSION, region := "", number := 0, force_fallback := false) -> void:
 	expedition = region
 	seed_value = value
 	version = generator
 	_depth = depth
+	if number:
+		shaft_floor = number
+		shaft = ShaftPlan.new(value, number, force_fallback)
+		fallback = shaft.fallback
+		cells = shaft.cells
+		return
 	if region == Mill.ID:
 		mill = Mill.new(value, version >= LARGE_ROOMS)
 		cells = Mill.CELLS.duplicate()
@@ -98,6 +107,8 @@ func cell(index: int) -> Vector2i:
 
 
 func neighbors(index: int) -> Array[int]:
+	if shaft:
+		return shaft.neighbors(index)
 	if passages:
 		return passages.neighbors(index)
 	var result: Array[int] = []
@@ -111,7 +122,7 @@ func chart(visited: Array[int]) -> Array[Vector2i]:
 	# Ein offener Abzweig verrät nur sein nächstes Ziel, nie dessen weitere Türen.
 	var edges: Array[Vector2i] = []
 	for index in visited:
-		if index == CHAMBER:
+		if not shaft and index == CHAMBER:
 			continue
 		for other in neighbors(index):
 			if other not in visited or index < other:
@@ -129,7 +140,7 @@ static func parse_seed(text: String) -> int:
 
 
 func doors(index: int) -> Array[Vector2i]:
-	if index == CHAMBER:
+	if not shaft and index == CHAMBER:
 		return [Vector2i.DOWN]
 	var result: Array[Vector2i] = []
 	for other in neighbors(index):
@@ -139,6 +150,9 @@ func doors(index: int) -> Array[Vector2i]:
 
 func room(index: int) -> Room:
 	if _rooms.has(index):
+		return _rooms[index]
+	if shaft:
+		_rooms[index] = shaft.room(index)
 		return _rooms[index]
 	if mill:
 		match index:
@@ -192,6 +206,8 @@ func set_bank(side: String) -> bool:
 
 
 func guarded(index: int) -> bool:
+	if shaft:
+		return shaft.guarded(index)
 	if mill:
 		return index == EXIT
 	return index in [ENTRY, EXIT, CHAMBER] or (index == CACHE and not expedition.is_empty())
@@ -211,6 +227,8 @@ func enemy(index: int) -> Vector2:
 
 
 func stairs(index: int) -> Vector2:
+	if shaft:
+		return shaft.stairs(index)
 	if mill and index != ENTRY:
 		return Vector2.INF
 	if version >= 3:

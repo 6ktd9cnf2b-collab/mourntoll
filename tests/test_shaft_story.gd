@@ -1,0 +1,97 @@
+extends RefCounted
+
+const Story = preload("res://game/shaft_story.gd")
+const Book = preload("res://game/shaft_book.gd")
+const Props = preload("res://art/shaft_props.gd")
+
+
+func run(check: Callable) -> void:
+	for level in range(1, Book.TITLES.size() + 1):
+		_route(level, check)
+	_thresholds(check)
+
+
+func _route(level: int, check: Callable) -> void:
+	var story := Story.new(level)
+	check.call(not Book.title(level).is_empty() and not Book.intro(level).is_empty()
+		and not Book.home(level).is_empty() and not Book.boss(level).is_empty(), "Dorftexte vollständig")
+	for floor_no in range(level * 4 - 3, level * 4 + 1):
+		var side := Book.side_room(floor_no)
+		var visited: Array[int] = []
+		check.call(not story.complete(floor_no) and story.valid_visits(floor_no, visited), "Ziele noch offen")
+		for room in 12:
+			if room % 4 == 3:
+				continue
+			visited.append(room)
+			check.call(not Book.place(floor_no, room).is_empty(), "Ortsname lesbar")
+			var attempts := 0
+			while story.next_slot(floor_no, room) >= 0 and attempts < 12:
+				attempts += 1
+				var slot := story.next_slot(floor_no, room)
+				check.call(not story.objective(floor_no, room).is_empty(), "Nächste Arbeit erkennbar")
+				var controls := story.controls(floor_no, room)
+				check.call(controls[slot].active and controls[slot].point.length() < 5.5, "Griff frei")
+				_render(story, floor_no, room, check)
+				if room != 10:
+					check.call(not story.allows(floor_no, room, room + 2), "Nächster Abschnitt gesperrt")
+				check.call(not story.use(floor_no, room, slot).is_empty(), "Rückmeldung zum Handgriff")
+				var restored := Story.new(level)
+				check.call(restored.restore(JSON.parse_string(JSON.stringify(story.save())))
+					and restored.save() == story.save(), "Fortschritt nach jedem Schritt laden")
+				story = restored
+				story.advance(2.0)
+			check.call(story.valid_visits(floor_no, visited), "Arbeit nur in besuchten Räumen")
+			if room in [2, 6, 10]:
+				check.call(story.allows(floor_no, room, room + 2), "Rückweg bleibt offen")
+				_render(story, floor_no, room, check)
+		check.call(story.complete(floor_no) and not story.side_used(floor_no), "Keine Nebenraumpflicht")
+		_render(story, floor_no, side, check)
+		story.use(floor_no, side, 0)
+		var saved := story.save()
+		story.use(floor_no, side, 0)
+		check.call(story.side_used(floor_no) and saved == story.save(), "Seitenfund zählt einmal")
+		check.call(not story.valid_visits(floor_no, visited), "Kein Fund in unbesuchter Kammer")
+		visited.append(side)
+		check.call(story.valid_visits(floor_no, visited), "Besuchter Nebenraum gültig")
+		_render(story, floor_no, side, check)
+
+
+func _render(story: Story, floor_no: int, room: int, check: Callable) -> void:
+	var props := Props.new()
+	props.build(story, floor_no, room)
+	props.advance(0.25)
+	check.call(props.get_child_count() > 0, "Werkstücke auf Ebene %d, Raum %d" % [floor_no, room])
+	props.free()
+
+
+func _thresholds(check: Callable) -> void:
+	var story := Story.new(1)
+	check.call(Book.floor_name(1) == "Kellerstiege" and Book.place(4, 10) == "Zwölftes Haus",
+		"Von der Kellerstiege bis ins zwölfte Haus")
+	story.use(1, 2, 2)
+	check.call(story.thresholds() == 0, "Falscher Schlüssel springt zurück")
+	check.call(not story.valid_visits(1, [2, 4]), "Ohne Schlüssel kein Durchgang")
+	for floor_no in range(1, 5):
+		for room: int in [2, 6, 10]:
+			if floor_no == 4 and room == 10:
+				break
+			for i in 2:
+				story.use(floor_no, room, story.next_slot(floor_no, room))
+	check.call(story.thresholds() == 11, "Elf Riegel vor dem Pfahlzieher")
+	var restored := Story.new(1)
+	check.call(restored.restore(story.save()) and restored.thresholds() == 11, "Laden am elften Riegel")
+	restored.use(4, 10, 0)
+	restored.use(4, 10, 0)
+	check.call(restored.thresholds() == 12 and not restored.complete(4), "Riegel zählt einmal, Planke fehlt")
+	restored.use(4, 10, 1)
+	check.call(restored.complete(4) and restored.thresholds() == 12, "Planke schließt den Weg")
+	check.call(restored.shortcut(3, 6) == 4 and restored.shortcut(1, 3) < 0, "Leiter und Keil unabhängig")
+	restored.use(1, 3, 0)
+	check.call(restored.shortcut(1, 3) == 0, "Keil hält den Rückweg frei")
+	var before := restored.save()
+	for bad in [null, [], {}, 0, "elf", true]:
+		check.call(not restored.restore(bad) and restored.save() == before, "Defekte Ziele abweisen")
+	for bad in [null, 1.5, 9, -1, "1", false]:
+		var broken := JSON.parse_string(JSON.stringify(before)) as Array
+		broken[0] = bad
+		check.call(not restored.restore(broken) and restored.save() == before, "Ungültiger Fortschritt")

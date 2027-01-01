@@ -22,6 +22,10 @@ func run(check: Callable) -> void:
 	var restored := Checkpoint.decode(JSON.parse_string(JSON.stringify(saved)))
 	check.call(restored != null and restored.run.shaft_floor() == 1, "Schacht beginnt an der Kellerstiege")
 	for seed_value: int in [1873, 1874, 2828]:
+		_valid_save(check, seed_value)
+		for level in range(1, Journey.Descent.ShaftBook.TITLES.size() + 1):
+			for detour in [false, true]:
+				_returns(check, level, seed_value, detour)
 		for number in range(1, Plan.MAPS.size() + 1):
 			_plan(check, seed_value, number)
 
@@ -61,3 +65,64 @@ func _plan(check: Callable, value: int, number: int) -> void:
 	check.call(plan.fallback == (value == 2828) and doors == 24 and area == 27504.0, "Zwölf Hallen und eine Schleife")
 	check.call(fights == 6 and total == 45 + number * 3 and elite == 2 + number
 		and bosses == int(number % 4 == 0), "Tiefenstaffelung %d" % number)
+
+
+func _valid_save(check: Callable, value: int) -> void:
+	var trip := Journey.new(value)
+	trip.returned = true
+	trip.completed = true
+	for item in 24:
+		trip.inventory.pickup(Journey.Descent.Loot.make("tonic"))
+	check.call(trip.inventory.free_cells() == 0, "Voller Rucksack")
+	trip.enter_shaft(value == 2828)
+	var run := trip.run
+	for _i in 64:
+		run.drop(Journey.Descent.Loot.make("tonic"))
+	var saved := Checkpoint.encode(trip)
+	var size := JSON.stringify(saved, "", true, true).to_utf8_buffer().size()
+	check.call(size < Store.LIMIT and saved.shaft.floors.size() == 4, "Bodenfunde und Rucksack unter 64 KiB")
+	var path := "user://test_shaft_%d.json" % Time.get_ticks_usec()
+	var store := Store.new(path)
+	var ok := store.write(saved)
+	var restored := store.read()
+	check.call(ok and restored != null and restored.run.ground().size() == 64, "Alle offenen Bodenfunde geladen")
+	for suffix in ["", ".bak", ".tmp"]:
+		if FileAccess.file_exists(path + suffix):
+			DirAccess.remove_absolute(path + suffix)
+	for change in [{"level": 0}, {"room": "CT"}, {"room": "AE?"}, {"x": INF}, {"y": 1234},
+			{"work": []}, {"hp": 0}, {"visiting": 1}, {"depth": 3}]:
+		var broken := saved.duplicate(true)
+		broken.shaft.merge(change, true)
+		check.call(not Checkpoint.decode(broken), "Ungültiger Schachtstand abgewiesen")
+	saved.shaft.floors[0].visited.append("CH")
+	check.call(not Checkpoint.decode(saved), "Keine übersprungenen Torhallen")
+
+
+func _returns(check: Callable, level: int, value: int, detour: bool) -> void:
+	var trip := Journey.new(value)
+	trip.returned = true
+	trip.completed = true
+	trip.shaft_cleared = level - 1
+	trip.enter_shaft(value == 2828)
+	var run := trip.run
+	for state in run.floors:
+		var plan := state.plan
+		for base: int in [0, 4, 8]:
+			var via := base + 3 if detour and base + 3 == plan.shaft.bypass else base + 1
+			var entry := plan.room(base)
+			var branch := plan.room(via)
+			var gate := plan.room(base + 2)
+			var a := plan.cell(base) - plan.cell(via)
+			var b := plan.cell(base + 2) - plan.cell(via)
+			check.call(via in plan.neighbors(base) and base + 2 in plan.neighbors(via), "Direktweg oder Schleife")
+			check.call(not entry.path(entry.arrival(-a), Vector2.ZERO).is_empty()
+				and not branch.path(branch.arrival(a), branch.door_point(b)).is_empty()
+				and not gate.path(gate.arrival(-b), Vector2.ZERO).is_empty()
+				and not branch.path(branch.arrival(b), branch.door_point(a)).is_empty(), "Hin- und Rückweg frei")
+		var waves := Waves.new(plan.shaft_floor, 10)
+		var room := plan.room(10)
+		for wave in waves.groups.size():
+			waves.mark(wave, room, Vector2.ZERO)
+			check.call(waves.clear_for(Vector2.ZERO) and not waves.clear_for(waves.arrivals[0])
+				and waves.arrivals.size() == waves.groups[wave].kinds.size() and Waves.WARNING >= 1.1,
+				"Belegter Zugang muss neu markiert werden")

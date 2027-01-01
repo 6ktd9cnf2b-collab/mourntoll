@@ -255,6 +255,8 @@ static func _book(run: Descent) -> String:
 static func room_title(run: Descent) -> String:
 	if run.arena or run.finished() or run.guarded() or (run.patrol and not run.patrol.arrivals.is_empty()):
 		return ""
+	if run.shaft_story:
+		return "Zweiter Schacht"
 	if run.plan.mill:
 		return "An den Ufern"
 	if run.plan.expedition in Expedition.IDS:
@@ -271,6 +273,9 @@ static func room_title(run: Descent) -> String:
 static func room(run: Descent) -> Dictionary:
 	if room_title(run).is_empty():
 		return {}
+	if run.shaft_story:
+		var level := run.shaft_story.level
+		return {Descent.ShaftBook.title(level): Descent.ShaftBook.intro(level)}
 	if run.plan.mill:
 		return {"Am Westufer": "Zwischen den Zähnen des Rechens stecken Halme. Jara bricht einen auf. Die Körner sind noch weich.\n\n„Damit wollten wir durch den Winter kommen.“",
 			"Am Ostufer": "Ein eiserner Türbeschlag. An einem der Nägel hängt noch Birkenholz.\n\n„Zwölf Häuser stehen da drüben. Der Schmied hat die Angeln für alle zwölf gemacht.“"}

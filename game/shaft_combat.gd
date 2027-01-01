@@ -1,0 +1,110 @@
+extends RefCounted
+
+const Encounter = preload("res://game/encounter.gd")
+const Enemy = Encounter.Enemy
+const Lane = preload("res://game/shaft_lane.gd")
+const Trial = preload("res://game/shaft_trial.gd")
+const TYPES := [
+	["skeleton_pike", "Pfahlwache", "boss", "Pfahlzieher"],
+]
+
+var game: Encounter
+var floor_no: int
+var trial: Trial
+var roles: Dictionary[Enemy, int] = {}
+var reprisals: Array[Lane] = []
+var remaining := 0.0
+var side_used := false
+var cover := Vector2.INF
+var _source: Enemy
+
+
+func _init(number: int, encounter: Encounter) -> void:
+	floor_no = number
+	game = encounter
+
+
+static func elite_kind(level: int) -> String:
+	return TYPES[level - 1][0]
+
+
+static func boss_kind(level: int) -> String:
+	return TYPES[level - 1][2]
+
+
+func name_of(index: int) -> String:
+	var foe := game.enemies[index]
+	if trial:
+		return TYPES[trial.level - 1][3]
+	if roles.has(foe):
+		return TYPES[roles[foe] - 1][1]
+	return Enemy.NAMES[foe.kind]
+
+
+func setup(elite_types: Array, boss: bool) -> void:
+	roles.clear()
+	_clear()
+	trial = Trial.new(ceili(floor_no / 4.0), game) if boss else null
+	cover = Vector2(-2, 2) if side_used and floor_no == 2 else Vector2.INF
+	for i in game.enemies.size():
+		var foe := game.enemies[i]
+		var role: int = elite_types[i] if i < elite_types.size() else 0
+		if foe.kind in Enemy.BOWS:
+			foe.cover = cover
+		if role == 0 or boss:
+			continue
+		roles[foe] = role
+		foe.fighter.max_hp = 24
+		foe.fighter.hp = foe.fighter.max_hp
+		foe.fighter.damage = 15
+		foe.fighter.windup = 1.1
+		foe.fighter.reach = 3.25
+		foe.struck.connect(_counter)
+
+
+func _counter(foe: Enemy) -> void:
+	if not reprisals.is_empty():
+		return
+	_source = foe
+	reprisals.append(Lane.new(foe.end, foe.center, foe.radius, foe.center))
+	remaining = reprisals[0].duration
+	game.extra_attack = true
+
+
+func advance(delta: float) -> void:
+	if game.finished():
+		_clear()
+		return
+	if trial:
+		trial.advance(delta)
+		return
+	if reprisals.is_empty():
+		return
+	if _source.fighter.hp == 0 or _source.stagger > 0.0:
+		_clear()
+		return
+	remaining = move_toward(remaining, 0.0, delta)
+	if remaining > 0.0:
+		return
+	var lane: Lane = reprisals.pop_front()
+	if lane.contains(game.hero_pos) and game.room.clear(lane.origin, game.hero_pos):
+		game.hero.take_damage(11)
+	if reprisals.is_empty():
+		_clear()
+	else:
+		remaining = reprisals[0].duration
+
+
+func _clear() -> void:
+	_source = null
+	reprisals.clear()
+	game.extra_attack = false
+	remaining = 0.0
+
+
+func hint() -> String:
+	if game.finished():
+		return ""
+	if trial:
+		return trial.hint
+	return "Tau straff · Bleib neben der gekerbten Bahn." if game.extra_attack else ""

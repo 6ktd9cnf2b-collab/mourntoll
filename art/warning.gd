@@ -142,7 +142,7 @@ func tint(color: Color, warded: bool) -> void:
 	_material.set_shader_parameter("light_edge", Color.WHITE)
 
 
-func fit_floor(room: Room, halo: PlaneMesh, goal: PlaneMesh) -> void:
+func fit_floor(room: Room, halo: PlaneMesh = null, goal: PlaneMesh = null) -> void:
 	if room:
 		var blocks := PackedVector4Array()
 		for rect in room.obstacles():
@@ -155,6 +155,8 @@ func fit_floor(room: Room, halo: PlaneMesh, goal: PlaneMesh) -> void:
 	var hall := room.hall if room else null
 	var stairs := hall != null and not hall.treads.is_empty()
 	for plane: PlaneMesh in [_plane, halo, goal]:
+		if not plane:
+			continue
 		var divisions := 63 if plane == _plane else 15
 		plane.subdivide_width = divisions if stairs else 0
 		plane.subdivide_depth = plane.subdivide_width

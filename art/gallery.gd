@@ -15,7 +15,6 @@ const SHALE := Color("49454a")
 const IRON := Color("322f35")
 const BRONZE := Color("b48049")
 const TARNISH := Color("497774")
-const LAMP_ENERGY := 16.0
 static var _beam_material: ShaderMaterial
 
 
@@ -116,7 +115,7 @@ static func build(f, hall: Hall, is_exit: bool) -> void:
 		_gate(f, hall, is_exit)
 	var haze := _sheet(f, "Mist", hall.bounds.size, MIST)
 	haze.position.y = 0.19
-	haze.material_override.set_shader_parameter("hot", f._depth == 2)
+	haze.material_override.set_shader_parameter("soot", f._depth == 2)
 
 
 static func _sheet(parent: Node3D, title: String, size: Vector2, shader: Shader) -> MeshInstance3D:
@@ -178,11 +177,12 @@ static func _arcades(f, supports: Dictionary[Vector2, MultiMeshInstance3D]) -> v
 				arch.add_child(light)
 				light.position = lamp
 				light.rotation.x = -PI / 2
-				light.light_color = Color("9cd8ff") if f._depth == 1 else Color("ffaa5c")
-				light.light_energy = LAMP_ENERGY
+				light.light_color = f.lighting.lamp_tint
+				light.light_energy = f.VaultLight.LAMP_ENERGY * f.lighting.lamp_power
 				light.spot_range = 7.0
-				light.spot_angle = 52
-				_shaft(arch, lamp, Vector3(lamp.x, 0, lamp.z), 3.4, light.light_color)
+				light.spot_angle = 52 * f.lighting.spread
+				_shaft(arch, lamp, Vector3(lamp.x, 0, lamp.z),
+					3.4 * f.lighting.spread, Color(light.light_color, f.lighting.lamp_power))
 
 
 static func _shaft(parent: Node3D, source: Vector3, foot: Vector3, width: float, tint: Color) -> void:
@@ -221,7 +221,7 @@ static func _pendant(f, top: Vector3, frame: Basis) -> Vector3:
 	_chain(f, top, frame, links)
 	var lamp := top - Vector3.UP * (links * 0.143 + 0.29)
 	f._model(f.FIXTURES, "Pendant", lamp, frame)
-	var tint: Color = f.ICE if f._depth == 1 else f.EMBER
+	var tint: Color = f.EMBER if f.lighting.original else f.lighting.lamp_tint * sqrt(f.lighting.lamp_power)
 	f._model(f.FIXTURES, "Glass", lamp, frame.scaled(Vector3.ONE * 1.1), tint.linear_to_srgb())
 	return lamp
 
@@ -258,7 +258,7 @@ static func _well(f, rect: Rect2) -> void:
 	water.position = base + Vector3.UP * 0.72
 	water.material_override.set_shader_parameter("depth", f._depth)
 	var light: OmniLight3D = f._light(base + Vector3(0.62, 2.16, 0.69), group, 0.85)
-	light.light_color = [Color("ffcc87"), Color("95e6ff"), Color("ff773b")][f._depth]
+	light.light_color = f.lighting.well_tint
 
 
 static func _chain(f, at: Vector3, frame: Basis, links: int) -> void:
@@ -296,6 +296,6 @@ static func _gate(f, hall: Hall, is_exit: bool) -> void:
 		light.light_color = Color("9da8f4")
 	if hall.expedition.is_empty():
 		_shaft(gate, foot + Vector3(0, 2.78, 0.36),
-			foot + Vector3(0, -0.25, 2.81), 3.85, Color(light.light_color, 0.76))
+			foot + Vector3(0, -0.25, 2.81), 3.85 * f.lighting.spread, Color(light.light_color, 0.76 * f.lighting.fire_power))
 	if is_exit and f._depth == 2:
 		f._bell(spring + Vector3.BACK * 0.4, gate)

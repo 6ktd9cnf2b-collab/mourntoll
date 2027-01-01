@@ -4,6 +4,7 @@ uniform float radiance = 0.0;
 uniform float backlight = 0.0;
 uniform float fill = 0.0;
 uniform float flash = 0.0;
+instance uniform float black_salt = 0.0;
 uniform bool weathered = false;
 uniform vec4 livery : source_color = vec4(0.0);
 
@@ -43,6 +44,12 @@ void fragment() {
 		dye *= mix(vec3(0.98, 0.94, 0.91), vec3(0.51, 0.29, 0.21), dust);
 		wear += grain * 0.43 + pits * 0.45;
 	}
+	// Die Kruste wächst vom Korn der Oberfläche aus. Die Augen leuchten
+	// weiterhin aus eigenen Einsätzen, der blanke Grat bleibt frei.
+	float frost = grain * 0.58 + stain * 0.31 + brushed * 0.11;
+	float crust = step(0.001, black_salt) * smoothstep(0.15, 0.21, frost + black_salt * 0.26);
+	dye = mix(dye, vec3(0.009, 0.014, 0.019), crust * 0.93);
+	wear += crust * grain;
 	vec2 slope = clamp(vec2(dFdx(wear), dFdy(wear)), vec2(-0.09), vec2(0.09));
 	NORMAL = normalize(NORMAL - vec3(slope, 0.0) * (0.34 + 0.17 * metal));
 	float grazing = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
@@ -60,6 +67,7 @@ void fragment() {
 	vec3 impact = glow * flash * (0.09 + 0.56 * dye + 0.62 * grazing);
 	// Ein schmaler Lichtsaum betont auch die hellen Geweihspitzen und Flügeladern.
 	rim += glow * backlight * (0.65 + dye);
+	rim += crust * vec3(0.16, 0.23, 0.31) * (0.45 + metal);
 	EMISSION = glow * (radiance + backlight * 0.28 * dye) + impact + grazing * (rim + skin * dye * vec3(0.28, 0.14, 0.09));
 	vec3 reflected = ALBEDO * (0.24 + 0.92 * sky) + metal * (0.024 + 0.12 * sky);
 	EMISSION += fill * reflected * vec3(0.73, 0.86, 1.0);

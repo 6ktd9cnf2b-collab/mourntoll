@@ -1,0 +1,99 @@
+extends RefCounted
+
+const Descent = preload("res://game/descent.gd")
+
+# Umgebungs- und Mondlicht. Die Übersicht behält ihre eigene Tiefenstaffel.
+const CLOSE := [Vector2(0.038, 0.102), Vector2(0.033, 0.091), Vector2(0.017, 0.048)]
+const FAR := [Vector2(0.126, 0.397), Vector2(0.101, 0.332), Vector2(0.074, 0.298)]
+const BOUNCE := [Vector3(0.059, 0.092, 0.15), Vector3(0.064, 0.137, 0.170), Vector3(0.038, 0.063, 0.098)]
+const FIRE_RANGE := [3.75, 3.45, 3.05]
+const FIRE_POWER := [0.73, 0.59, 0.46]
+const LAMP_POWER := [0.57, 0.46, 0.37]
+const LAMP_TINT := [Color("ffcd88"), Color("a8dcf3"), Color("dbbb9e")]
+const WELL_TINT := [Color("ffcf93"), Color("99dfec"), Color("e6ad88")]
+const GUIDE := [Color("e7daba"), Color("b8e4ed"), Color("b6cadb")]
+const MOONSTEEL := [Color("14202f"), Color("506f84"), Color("a2bdcd")]
+const LAMP_ENERGY := 16.0
+const BELL_ENERGY := 8.0
+const BELL_PULSE := 9.0
+
+var original := false
+var scale := 1.0
+var fire_range := 4.25
+var fire_power := 1.0
+var lamp_power := 1.0
+var lamp_tint := Color("ffaa5c")
+var well_tint := Color("ffcc87")
+var guide_tint := Color("ffdbaa")
+var guide_energy := 21.0
+var spread := 1.0
+var bounce := Vector3(0.089, 0.137, 0.22)
+var curve: Array = []
+
+
+static func material_depth(_floor_no: int) -> int:
+	return 0
+
+
+static func palette(_floor_no: int) -> Array:
+	return MOONSTEEL
+
+
+static func scatter(floor_no: int) -> float:
+	return (100 - floor_no) * 0.01
+
+
+static func world(depth: int, floor_no: int, zoom: float) -> Vector2:
+	# Die Gießerei ist die Bezugsgröße, auch bei anderem Baumaterial.
+	var site := 2 if floor_no else depth
+	return CLOSE[site].lerp(FAR[site], zoom) * scatter(floor_no)
+
+
+static func apply(sky: Environment, moon: DirectionalLight3D, daylight: Vector2,
+		zoom: float, run: Descent) -> void:
+	var light := daylight
+	if run:
+		if run.arena or not run.plan.expedition.is_empty():
+			var base := Vector2(0.054, 0.145) if run.arena else Vector2(0.081, 0.21)
+			light = base.lerp(daylight, zoom * 0.78)
+		else:
+			light = world(run.depth, run.shaft_floor(), zoom)
+	sky.ambient_light_energy = light.x
+	moon.light_energy = light.y
+
+
+func _init(depth: int, floor_no: int, preserve: bool) -> void:
+	original = preserve
+	if preserve:
+		return
+	var site := 2 if floor_no else depth
+	scale = scatter(floor_no)
+	bounce = BOUNCE[site] * scale
+	fire_range = FIRE_RANGE[site]
+	fire_power = FIRE_POWER[site] * scale
+	lamp_power = LAMP_POWER[site] * scale
+	lamp_tint = LAMP_TINT[site]
+	well_tint = WELL_TINT[site]
+	guide_tint = GUIDE[site]
+	guide_energy *= [0.85, 0.72, 0.62][site] * scale
+	spread = fire_range / 4.25
+	if floor_no:
+		curve = palette(floor_no)
+		lamp_tint = curve[2]
+		well_tint = curve[2]
+		guide_tint = curve[2]
+
+
+func dress(surface: ShaderMaterial) -> void:
+	surface.set_shader_parameter("bounce_tint", bounce)
+	surface.set_shader_parameter("polish_energy", 1.0 if original else 0.5 * scale)
+	surface.set_shader_parameter("graded", not curve.is_empty())
+	if curve.is_empty():
+		return
+	# Nur die Farbrichtung der drei Referenzgraus übernehmen. Ein Wechsel
+	# der Tönung darf die fortlaufende Helligkeitskurve nicht überstimmen.
+	var tones := PackedVector3Array()
+	for color: Color in curve:
+		var linear := color.srgb_to_linear()
+		tones.append(Vector3(linear.r, linear.g, linear.b) / linear.get_luminance())
+	surface.set_shader_parameter("tones", tones)

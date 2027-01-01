@@ -10,7 +10,8 @@ const Journey = preload("res://game/journey.gd")
 const Loot = preload("res://game/loot.gd")
 const Skills = preload("res://game/skills.gd")
 const Spells = preload("res://game/spells.gd")
-const VERSION := 24
+const VERSION := 25
+const ShaftPlan = Dungeon.ShaftPlan
 const MAX_GROUND := 64
 # Pro Halle bis zu acht Behälter und im Stollen sechs zusätzliche Wandfässer.
 const EXTRA_TONICS := Dungeon.ROOM_COUNT * (8 + ContainerLoot.WALL_SLOTS)
@@ -40,7 +41,12 @@ static func encode(trip: Journey) -> Dictionary:
 	}
 	if trip.pending:
 		result.pending = trip.pending
+	if trip.shaft_cleared:
+		result.shaft_cleared = trip.shaft_cleared
 	var run := trip.run
+	if run and run.shaft_story:
+		result.shaft = _encode_shaft(run, trip.visiting)
+		return result
 	if run and run.arena:
 		var drops := []
 		for item in run.ground():
@@ -215,6 +221,15 @@ static func decode(source: Variant) -> Journey:
 			if trip.inventory.empty_key(key):
 				trip.inventory.bind_action(key, "portal")
 				break
+	if data.has("shaft_cleared"):
+		if data.version < 25 or not trip.completed or not trip.returned:
+			return null
+		if not _int_in(data.shaft_cleared, 1, Descent.ShaftBook.TITLES.size()):
+			return null
+		trip.shaft_cleared = int(data.shaft_cleared)
+	if data.has("shaft"):
+		if data.version < 25 or data.level != null or data.has("arena") or not _restore_shaft(trip, data.shaft):
+			return null
 	if data.has("arena"):
 		if data.version < 23 or data.level != null or not _restore_arena(trip, data.arena, grips):
 			return null
@@ -223,6 +238,109 @@ static func decode(source: Variant) -> Journey:
 	if data.version >= 19 and not _restore_inscriptions(trip, data.get("inscriptions")):
 		return null
 	return trip
+
+
+static func _encode_shaft(run: Descent, visiting: bool) -> Dictionary:
+	var floors := []
+	for state in run.floors:
+		var visits := []
+		var corners := {}
+		var ground := []
+		for index in state.visited:
+			var id: String = ShaftPlan.IDS[index]
+			visits.append(id)
+			if state.corners.has(index):
+				corners[id] = state.corners[index]
+			for item in state.items[index]:
+				ground.append(_item(item, id, state.items[index][item]))
+		floors.append({"visited": visits, "corners": corners, "ground": ground})
+	return {"level": run.shaft_story.level, "depth": run.depth, "room": ShaftPlan.IDS[run.current],
+		"guarded": run.guarded(), "visiting": visiting, "x": run.game.hero_pos.x, "y": run.game.hero_pos.y,
+		"hp": run.game.hero.hp, "floors": floors, "work": run.shaft_story.save(), "fallback": run.plan.fallback}
+
+
+static func _restore_shaft(trip: Journey, saved: Variant) -> bool:
+	if not saved is Dictionary or not _int_in(saved.get("level"), 1, Descent.ShaftBook.TITLES.size()):
+		return false
+	if saved.level != trip.shaft_cleared + 1 or not _int_in(saved.get("depth"), 0, ShaftPlan.FLOORS - 1):
+		return false
+	if not saved.get("floors") is Array or saved.floors.size() != ShaftPlan.FLOORS:
+		return false
+	if not saved.get("room") is String or saved.room not in ShaftPlan.IDS:
+		return false
+	if not saved.get("guarded") is bool or not saved.get("visiting") is bool or not saved.get("fallback") is bool:
+		return false
+	if not _number(saved.get("x")) or not _number(saved.get("y")) or not _int_in(saved.get("hp"), 1, trip.inventory.max_hp()):
+		return false
+	if not trip.enter_shaft(saved.fallback):
+		return false
+	var run := trip.run
+	if not run.shaft_story.restore(saved.get("work")):
+		return false
+	run.depth = int(saved.depth)
+	var index := ShaftPlan.IDS.find(saved.room)
+	var reachable := true
+	for depth in ShaftPlan.FLOORS:
+		var state := run.floors[depth]
+		if not _restore_shaft_floor(state, saved.floors[depth]):
+			return false
+		if not reachable and not state.visited.is_empty():
+			return false
+		var cleared := state.visited.duplicate()
+		if depth == run.depth and saved.guarded:
+			if not state.plan.guarded(index) or cleared.is_empty() or cleared.back() != index:
+				return false
+			cleared.pop_back()
+		var number := state.plan.shaft_floor
+		if not run.shaft_story.valid_visits(number, cleared):
+			return false
+		for gate: int in [2, 6]:
+			if gate + 2 in state.visited and not run.shaft_story.allows(number, gate, gate + 2):
+				return false
+		reachable = ShaftPlan.LAST in cleared and run.shaft_story.complete(number)
+	var point := Vector2(saved.x, saved.y)
+	if index not in run.visited or not point.is_finite() or not run.plan.room(index).walkable(point):
+		return false
+	if saved.guarded:
+		run.visited.erase(index)
+	run._enter(index, point, Descent.Fighter.new(Descent.Fighter.HERO))
+	run.game.hero.hp = int(saved.hp)
+	trip.visiting = saved.visiting
+	return true
+
+
+static func _restore_shaft_floor(state: FloorState, data: Variant) -> bool:
+	if not data is Dictionary or not data.get("visited") is Array or data.visited.size() > ShaftPlan.IDS.size():
+		return false
+	if not data.get("ground") is Array or data.ground.size() > MAX_GROUND or not data.get("corners") is Dictionary:
+		return false
+	state.visited.clear()
+	for id in data.visited:
+		if not id is String or id not in ShaftPlan.IDS:
+			return false
+		var index := ShaftPlan.IDS.find(id)
+		if index in state.visited:
+			return false
+		if state.visited.is_empty():
+			if index != 0:
+				return false
+		elif not state.plan.neighbors(index).any(func(other): return other in state.visited):
+			return false
+		state.visited.append(index)
+	for id in data.corners:
+		if not id is String or id not in data.visited or not _int_in(data.corners[id], 1, FloorState.ALL_CORNERS):
+			return false
+		state.corners[ShaftPlan.IDS.find(id)] = int(data.corners[id])
+	for row in data.ground:
+		var item := _read_item(row, VERSION, true)
+		if not item or item.slot == Loot.BOOK or row.has("quick") or row.place not in data.visited:
+			return false
+		var index := ShaftPlan.IDS.find(row.place)
+		var point := Vector2(row.x, row.y)
+		if not point.is_finite() or not state.plan.room(index).walkable(point):
+			return false
+		state.items[index][item] = point
+	return true
 
 
 static func _restore_arena(trip: Journey, saved: Variant, grips: bool) -> bool:

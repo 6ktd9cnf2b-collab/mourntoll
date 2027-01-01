@@ -14,6 +14,10 @@ instance uniform bool ashlar = false;
 instance uniform bool carved = false;
 instance uniform bool wellhead = false;
 uniform int depth;
+uniform vec3 bounce_tint;
+uniform float polish_energy;
+uniform bool graded;
+uniform vec3 tones[3];
 uniform vec2 half_room = vec2(8.0, 7.0);
 #endif
 uniform vec3 feet[13];
@@ -188,10 +192,29 @@ void fragment() {
 	// sich gegen die Tiefe ab, unter den Simsen bleibt der Schlagschatten.
 	float sky = clamp((mat3(INV_VIEW_MATRIX) * NORMAL).y * 0.46 + 0.54, 0.0, 1.0);
 	float height_light = smoothstep(0.28, 3.8, world.y);
-	vec3 ambient = depth == 0 ? vec3(0.089, 0.137, 0.22) :
-			(depth == 1 ? vec3(0.055, 0.18, 0.22) : vec3(0.24, 0.13, 0.099));
+	vec3 ambient = bounce_tint;
+	// Lichtfarbe nur im Stein verändern. Pilgerlicht, Figuren, Warnungen und
+	// das Eigenleuchten der Glut bleiben vom Materialprofil unabhängig.
+	if (graded && hot == 0.0) {
+		float gray = dot(surface, vec3(0.2126, 0.7152, 0.0722));
+		vec3 low = mix(tones[0], tones[1], smoothstep(0.0144, 0.117, gray));
+		vec3 grade = mix(low, tones[2], smoothstep(0.117, 0.434, gray));
+		ALBEDO = mix(ALBEDO, dot(ALBEDO, vec3(0.2126, 0.7152, 0.0722)) * grade, 0.73);
+		ambient = dot(ambient, vec3(0.2126, 0.7152, 0.0722)) * grade;
+	}
+	// Dunkle Gussplatten reflektieren am Rand noch Streiflicht. Schiefer und
+	// Salz im zweiten Schacht sind dagegen stumpfer als unter dem Dorf.
+	// Bei der orthogonalen Kamera entspricht die zweite Diagonale 2 / Bildhöhe.
+	float overview = 1.0 - smoothstep(0.042, 0.13, abs(PROJECTION_MATRIX[1][1]));
+	float distant = (1.0 - focus) * rim * sky * overview;
+	if (depth == 2) {
+		ALBEDO += vec3(0.012, 0.016, 0.019) * distant;
+	} else if (graded) {
+		ALBEDO *= 1.0 - 0.49 * distant;
+	}
 	float bounce = (0.18 + height_light * 0.51) * (0.39 + 0.61 * sky);
-	emission += mix(surface, tint, 0.18) * ambient * bounce * (1.0 - shade);
+	// An den gegossenen Bodenplatten bleibt ein kalter Grat zwischen den Fugen.
+	emission += (mix(surface, tint, 0.18) * bounce + 0.12 * iron * bevel * sky) * ambient * (1.0 - shade);
 	if (carved) {
 		// In den Modellen trägt die zweite UV-Komponente den Metallanteil.
 		float metal = UV.y;
@@ -200,7 +223,7 @@ void fragment() {
 		ALBEDO = mix(ALBEDO, tint * light, 0.58 * metal);
 		METALLIC = max(METALLIC, 0.65 * polish);
 		ROUGHNESS = mix(ROUGHNESS, UV.x, polish);
-		emission += polish * (tint * (0.14 + 0.19 * sky) + ambient * grazing * 0.58);
+		emission += polish * (tint * (0.14 + 0.19 * sky) * polish_energy + ambient * grazing * 0.58);
 		// Lichtdurchlässige Einsätze tragen in Blender die Rauheit von Glas.
 		float glass = 1.0 - smoothstep(0.004, 0.014, abs(UV.x - 0.29));
 		emission += glass * tint * (1.15 + 0.39 * strata);

@@ -1,5 +1,7 @@
 extends Node3D
 
+const VaultLight = preload("res://art/vault_light.gd")
+const ShaftProps = preload("res://art/shaft_props.gd")
 const Checkpoint = preload("res://game/checkpoint.gd")
 const Descent = preload("res://game/descent.gd")
 const Dungeon = preload("res://game/dungeon.gd")
@@ -80,6 +82,8 @@ var _shock := 0.0
 @onready var _daylight := Vector2(_sky.ambient_light_energy, $Moon.light_energy)
 @onready var halo := _mark(0.58, Color("82cbdedd"), true)
 @onready var goal := _mark(0.32, Color("ffedac"))
+var shaft_props: ShaftProps
+var shaft_battle := preload("res://art/shaft_battle.gd").new()
 var sluice: Sluice
 var powder_trail: PowderTrail
 var trace: TombTrace
@@ -104,6 +108,7 @@ func _ready() -> void:
 	crossing.name = "Crossing"
 	wall_preview.hide()
 	add_child(wall_preview)
+	add_child(shaft_battle)
 	for node in [village, hero, warden, sound, menu, threat, volley, eruption, crossing, bursts, props]:
 		add_child(node)
 	props.broken.connect(_container_broken)
@@ -135,6 +140,7 @@ func _ready() -> void:
 	contracts.visibility_changed.connect(_pause)
 	contracts.depart.connect(_depart)
 	contracts.collect.connect(_claim)
+	contracts.shaft_requested.connect(_enter_shaft)
 	$HUD.restart.connect(_restart)
 	$HUD.bag_requested.connect(_toggle_bag)
 	$HUD.quick_requested.connect(_quick)
@@ -173,7 +179,7 @@ func _ready() -> void:
 		var place: String = $HUD.place(_resume.active_run) if _resume.active_run else "Dorf"
 		if _resume.visiting:
 			place = "Dorf · Tor offen"
-		elif _resume.completed and not (_resume.run and _resume.run.arena):
+		elif _resume.completed and not (_resume.run and (_resume.run.arena or _resume.run.shaft_story)):
 			place = "Abschluss · " + place
 		detail = "%s  ·  Stufe %d  ·  %d Gold" % [place, _resume.skills.level(), _resume.inventory.gold]
 	menu.show_title(detail, store.message, store.locked)
@@ -248,6 +254,7 @@ func _show_village() -> void:
 	_overview = 0.0
 	threat.fit_floor(null, halo.mesh, goal.mesh)
 	village.commemorate(journey.completed, journey.freed, journey.keepsakes)
+	village.show_shaft(journey.completed and journey.returned, journey.shaft_cleared)
 	village.show()
 	$Crypt.hide()
 	$Crypt.set_process(false)
@@ -347,11 +354,28 @@ func _depart(kind: String, risk: bool) -> void:
 	_save()
 
 
+func _open_contracts() -> void:
+	var chapter := ""
+	if journey.shaft_open():
+		var level := journey.shaft_cleared + 1
+		chapter = "%02d · %s" % [level, Descent.ShaftBook.title(level)]
+	contracts.open(journey.pending, chapter)
+
+
+func _enter_shaft() -> void:
+	if not journey.enter_shaft():
+		return
+	contracts.close()
+	_start()
+	_save()
+	$HUD.notice(Descent.ShaftBook.title(descent.shaft_story.level), 4200)
+
+
 func _claim() -> void:
 	if not contracts.visible:
 		return
 	if journey.claim():
-		contracts.open("")
+		_open_contracts()
 		$HUD.refresh_quick()
 		_save()
 	else:
@@ -374,7 +398,7 @@ func _town_step(delta: float) -> void:
 	match destination:
 		Village.STAIRS:
 			if journey.completed:
-				contracts.open(journey.pending)
+				_open_contracts()
 			else:
 				_depart("", false)
 		Village.FEN, Village.FROST:
@@ -412,16 +436,7 @@ func _resize() -> void:
 		var height := maxf(span * 0.5 + 13.0, span * 0.5 / 0.7)
 		view = HALL_VIEW.lerp(Vector2(span + 5.0, height), _overview)
 	camera.size = maxf(view.y, view.x / viewport.aspect())
-	# In der Übersicht müssen auch entfernte Wege und Sockel zu sehen sein.
-	# Auf den offenen Nebenpfaden bleibt mehr Streulicht als unter Tage.
-	var light := _daylight
-	if descent:
-		var wild := not descent.plan.expedition.is_empty() and not descent.arena
-		# Kühles Streiflicht trennt auch außerhalb des Laternenkegels Gegner vom Mauerwerk.
-		var shade := Vector2(0.081, 0.21) if wild else Vector2(0.054, 0.145)
-		light = shade.lerp(_daylight, _overview * 0.78)
-	_sky.ambient_light_energy = light.x
-	$Moon.light_energy = light.y
+	VaultLight.apply(_sky, $Moon, _daylight, _overview, descent)
 
 
 func _pickup_options() -> void:
@@ -453,6 +468,7 @@ func _start() -> void:
 	descent.gathered.connect(_gathered)
 	descent.learned.connect(_learned)
 	descent.story_changed.connect(_story_changed)
+	descent.shaft_changed.connect(_shaft_changed)
 	descent.inscription_read.connect(_read_inscription)
 	descent.bag_full.connect(func(): $HUD.notice("Tasche voll. Der Fund bleibt liegen."))
 	descent.ended.connect(_end_run)
@@ -517,6 +533,9 @@ func _win(gold: int, xp: int, explanation: String) -> void:
 		$HUD.notice("Welle %d geschafft  ·  %s" % [descent.arena.wave, text])
 		_save()
 		return
+	if descent.shaft_story:
+		_shaft_changed(text)
+		return
 	if descent.defending():
 		text = "Tor gehalten · Kehre heim   ·   " + text
 	if descent.current == Dungeon.CHAMBER:
@@ -575,17 +594,37 @@ func _mill_changed() -> void:
 	_save()
 
 
+func _shaft_changed(message: String) -> void:
+	_show_devices()
+	$HUD.notice(message)
+	_save()
+
+
+func _show_devices() -> void:
+	if shaft_props:
+		shaft_props.free()
+	shaft_props = null
+	if descent.shaft_story and not descent.guarded():
+		shaft_props = ShaftProps.new()
+		$Crypt.add_child(shaft_props)
+		shaft_props.build(descent.shaft_story, descent.shaft_floor(), descent.current)
+
+
 func _enter_room() -> void:
 	_clear_remains()
 	if not game.container_hit.is_connected(_hit_container):
 		game.container_hit.connect(_hit_container)
 	var index := descent.current
 	var plan := descent.plan
-	var chamber := index == Dungeon.CHAMBER
+	var chamber := not plan.shaft and index == Dungeon.CHAMBER
 	var stairs := Vector2.INF if descent.arena else plan.stairs(index)
 	var room_seed := journey.seed_value if descent.arena else plan.seed_value + index
-	$Crypt.build(game.room, room_seed, stairs, index == Dungeon.EXIT,
-		descent.depth, chamber)
+	var number := descent.shaft_floor()
+	var material_depth := VaultLight.material_depth(number) if number else descent.depth
+	shaft_props = null
+	$Crypt.build(game.room, room_seed, stairs, index == (Descent.ShaftPlan.LAST if number else Dungeon.EXIT),
+		material_depth, chamber, number, descent.arena != null)
+	_show_devices()
 	if chamber and descent.guarded():
 		$Crypt.illuminate_boss(_world(game.warden_pos), sound.levels.bright)
 	if game.toll and not game.toll.strike.is_connected(_strike):
@@ -600,7 +639,7 @@ func _enter_room() -> void:
 	if descent.channel:
 		sluice = Sluice.new($Crypt)
 		$Crypt.add_child(sluice)
-	if descent.arena:
+	if descent.arena or descent.shaft_story:
 		props.reset()
 	elif plan.mill:
 		props.reset()
@@ -761,6 +800,7 @@ func _add_figures() -> void:
 		if not foe.resonance.is_empty() and not foe.ground_breaks.is_connected(_ground_breaks):
 			foe.ground_breaks.connect(_ground_breaks)
 		var figure := Figure.new(true, foe.kind, game.horde)
+		figure.encrust(descent.shaft_floor())
 		figure.set_rest_slot(_figures.size())
 		figure.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_ON
 		if foe.emergence > 0.0:
@@ -783,13 +823,18 @@ func _end_run() -> void:
 		$HUD.defeat()
 		return
 	var contract := descent.contract
-	var brought_plate := descent.completed and not contract and Dungeon.CHAMBER in descent.floors[-1].visited
+	var chapter := descent.shaft_story.level if descent.shaft_story else 0
+	var brought_plate := not chapter and descent.completed and not contract and (
+		Dungeon.CHAMBER in descent.floors[-1].visited)
 	var seed_value := journey.seed_value
 	var before := journey.inventory.gold
 	var freed := journey.return_home()
 	_show_village()
 	_town_sound()
 	var note := "Zurück im Dorf. Deine Funde sind gesichert."
+	if chapter:
+		reader.open("Heimkehr · Zweiter Schacht", {Descent.ShaftBook.title(chapter): Descent.ShaftBook.home(chapter)})
+		note = "Schicht beendet · " + Descent.ShaftBook.title(chapter)
 	if brought_plate:
 		note = "Odo antwortete Ketil mit dem Hammer am Kai. Hundert Jahre zu spät."
 	if contract:
@@ -1390,7 +1435,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _paused() or (descent and descent.finished()):
 		return
 	if event is InputEventKey and event.keycode == KEY_E and event.pressed and not event.echo:
-		if descent and descent.current == Dungeon.CACHE and descent.plan.story:
+		if descent and descent.shaft_story and descent.use_device():
+			_cancel_aim()
+			get_viewport().set_input_as_handled()
+		elif descent and descent.current == Dungeon.CACHE and descent.plan.story:
 			if descent.investigate(descent.plan.story.nearest(game.hero_pos)):
 				_cancel_aim()
 				get_viewport().set_input_as_handled()
@@ -1415,12 +1463,22 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.button_index != MOUSE_BUTTON_LEFT:
 		return
 	var cursor: Vector2 = event.position
+	if descent and descent.shaft_combat and descent.shaft_combat.trial:
+		var step := descent.shaft_combat.trial.goal
+		if step.is_finite() and cursor.distance_to(camera.unproject_position(_world(step))) <= 24:
+			# In der Übersicht kann der Kreis unter dem Gegner liegen.
+			descent.move_to(step)
+			return
 	var index := _enemy_at(cursor)
 	var target: Variant = $HUD.target_at(cursor)
 	if in_village() and target is String:
 		match target:
 			"arena": _request_arena("start")
 			"tablet": $HUD.read_here()
+			"shaft": _enter_shaft()
+			"shaft_log":
+				var chapter := journey.shaft_cleared
+				reader.open("Zweiter Schacht", {Descent.ShaftBook.title(chapter): Descent.ShaftBook.home(chapter)})
 		return
 	if game.powder and target is Vector2 and Encounter.Powder.POINTS.find(target) in Encounter.Powder.CASKS:
 		var i := Encounter.Powder.POINTS.find(target)
@@ -1458,6 +1516,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		game.hold(game.warden_pos - game.hero_pos)
 	elif target is Loot:
 		descent.collect(target)
+	elif target is int and target >= Descent.SHAFT_CONTROL:
+		descent.use_device(target - Descent.SHAFT_CONTROL)
+	elif target is int and target == Descent.SHORTCUT:
+		descent.use_shortcut()
 	elif target is int and target == Descent.MOLD:
 		descent.recover()
 	elif target is int and target == Descent.MILL_DEVICE:
@@ -1640,7 +1702,10 @@ func _update_view(delta: float) -> void:
 					_figures[i].position.y += height * sin(PI * foe.leap / 0.36)
 		for pieces in _remains:
 			pieces.advance(delta)
+	shaft_battle.display(descent.shaft_combat if descent else null, _figures)
 	if descent and not descent.guarded():
+		if shaft_props:
+			shaft_props.advance(delta)
 		_follow_weight = move_toward(_follow_weight, 0.28, delta * 0.6)
 	var offset := _position_camera(delta == 0.0)
 	_update_marks()
@@ -1662,6 +1727,8 @@ func _update_view(delta: float) -> void:
 			points.append(_world(descent.mold) + Vector3.UP * 0.45)
 		if goal.visible:
 			points.append(goal.position)
+		for device in descent.shaft_controls():
+			points.append(_world(device.point) + Vector3.UP)
 		if trace and descent.current == Dungeon.CACHE:
 			trace.advance(delta)
 			for point in trace.markers:

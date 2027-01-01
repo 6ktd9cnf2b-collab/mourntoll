@@ -1,0 +1,36 @@
+extends RefCounted
+
+const Ashlar = preload("res://art/ashlar.gd")
+const GLINT = preload("res://art/shaft_glint.gdshader")
+
+
+# Die Lichtreste liegen unter Standring und Angriffsschraffur. Sie erzeugen
+# keine zusätzlichen Punktlichter und teilen das Korn der Steinplatten.
+static func build(crypt, number: int) -> void:
+	var surface := ShaderMaterial.new()
+	surface.shader = GLINT
+	surface.set_shader_parameter("grain", Ashlar.grain())
+	surface.set_shader_parameter("floor_no", number)
+	surface.set_shader_parameter("tint", crypt.lighting.curve[2])
+	surface.set_shader_parameter("energy", crypt.lighting.scale)
+	var sheet := PlaneMesh.new()
+	sheet.size = Vector2(3.35, 3.8)
+	for at in [Vector2(-3.25, -1.65), Vector2(7.5, 5.2), Vector2(-4.2, 10.0)]:
+		var mark := MeshInstance3D.new()
+		mark.name = "Glint"
+		mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mark.mesh = sheet
+		mark.material_override = surface
+		mark.position = Vector3(at.x, 0.012, at.y)
+		crypt.add_child(mark)
+		match number:
+			2:
+				for i in 6:
+					var z := mark.position.z + (i - 2.5) * 0.49
+					crypt._box(Vector3(at.x, 0.011, z), Vector3(2.35, 0.014, 0.36),
+						Color("665446").darkened((i % 3) * 0.09), 0.012 * i)
+			3:
+				# Der Blick fällt unter das Deckengebälk am hinteren Rand.
+				mark.position += Vector3(-3.2, 3.65, -3.2)
+			4:
+				crypt._box(mark.position - Vector3.UP * 0.009, Vector3(2.4, 0.014, 0.4), Color("755340"))

@@ -18,8 +18,13 @@ const Expedition = preload("res://game/expedition.gd")
 const Magic = preload("res://game/magic.gd")
 const Patrol = preload("res://game/patrol.gd")
 const Spells = preload("res://game/spells.gd")
+const ShaftBook = preload("res://game/shaft_book.gd")
+const ShaftStory = preload("res://game/shaft_story.gd")
+const ShaftCombat = preload("res://game/shaft_combat.gd")
+const ShaftWaves = preload("res://game/shaft_waves.gd")
+const ShaftPlan = Dungeon.ShaftPlan
 const DEPTHS := 3
-const HOME := Dungeon.ROOM_COUNT
+const HOME := 12  # Hinter den zwölf Raum-IDs des zweiten Schachts.
 const UP := HOME + 1
 const DOWN := UP + 1
 const LEVER := DOWN + 1
@@ -27,6 +32,8 @@ const MILL_DEVICE := LEVER + 1
 const SEAM := MILL_DEVICE + 1
 const MOLD := SEAM + 1
 const TOMB_CONTROL := MOLD + 1
+const SHAFT_CONTROL := 100
+const SHORTCUT := 99
 const NONE := -1
 const INSCRIPTION := -2
 const INSCRIPTIONS := ["candle", "ladle", "tongs", "chain"]
@@ -52,6 +59,7 @@ const HORDE := {
 	Vector2(0.9, -6.15): "skeleton_axe",
 }
 
+signal shaft_changed(message: String)
 signal entered
 signal reinforcements
 signal ambush_started(standalone: bool)
@@ -70,6 +78,9 @@ signal bag_full
 signal ended
 signal victory(gold: int, xp: int, explanation: String)
 
+var shaft_story: ShaftStory
+var shaft_combat: ShaftCombat
+var shaft_waves: ShaftWaves
 var floors: Array[FloorState] = []
 var depth := 0
 var plan: Dungeon:
@@ -111,9 +122,17 @@ var _ambush_only := false
 
 
 func _init(value: int, carried := Inventory.new(), learned := Skills.new(),
-		generator := Dungeon.VERSION, region := "", assault: Arena = null) -> void:
+		generator := Dungeon.VERSION, region := "", assault: Arena = null,
+		level := 0, force_fallback := false) -> void:
 	skills = learned
 	inventory = carried
+	if level:
+		shaft_story = ShaftStory.new(level)
+		for i in ShaftPlan.FLOORS:
+			var number := (level - 1) * ShaftPlan.FLOORS + i + 1
+			floors.append(FloorState.new(value, i, generator, "", number, force_fallback))
+		_enter(Dungeon.ENTRY, Dungeon.START, Fighter.new(Fighter.HERO))
+		return
 	if assault:
 		# Der Ansturm nutzt nur den Bodenfundspeicher. Die Halle bestimmt Arena selbst.
 		floors.append(FloorState.new(0, 0, generator))
@@ -163,7 +182,7 @@ func _enter(index: int, spawn: Vector2, hero: Fighter, previous := NONE) -> void
 		skills.clear_mark()
 	current = index
 	_skipped.clear()
-	arrived_from = previous if plan.passages and current != Dungeon.ENTRY else NONE
+	arrived_from = previous if shaft_story or (plan.passages and current != Dungeon.ENTRY) else NONE
 	hazard = null
 	game = Encounter.new(plan.room(index), hero)
 	containers.clear()
@@ -171,14 +190,19 @@ func _enter(index: int, spawn: Vector2, hero: Fighter, previous := NONE) -> void
 	if index == Dungeon.CACHE and seeking_mold():
 		mold = _mold_position()
 	channel = null
-	if depth == 2 and index == Dungeon.ENTRY and game.room.hall:
+	if not shaft_story and depth == 2 and index == Dungeon.ENTRY and game.room.hall:
 		# In allen großen Gießereien bleibt dieser Streifen ohne Öfen,
 		# Brunnen oder Abgründe. Kein Guss auf einem versperrten Grundriss.
 		if not game.room.obstacles().any(func(block): return Channel.AREA.intersects(block)):
 			channel = Channel.new()
 	magic = Magic.new(floors[depth].loot_seed(index))
 	patrol = null
-	if plan.version >= Dungeon.LARGE_ROOMS and index != Dungeon.CHAMBER:
+	if shaft_story:
+		shaft_waves = null
+		shaft_combat = null
+		if index % 4 == 1:
+			patrol = Patrol.new(floors[depth].loot_seed(index), true)
+	elif plan.version >= Dungeon.LARGE_ROOMS and index != Dungeon.CHAMBER:
 		var passage := index in [Dungeon.HUB, Dungeon.ARCH, Dungeon.GALLERY, Dungeon.BEND]
 		patrol = Patrol.new(floors[depth].loot_seed(index), passage)
 	game.hero_pos = spawn
@@ -188,8 +212,10 @@ func _enter(index: int, spawn: Vector2, hero: Fighter, previous := NONE) -> void
 	_ambush_only = false
 	_waves = []
 	apply_gear()
-	var cleared := index in visited or (index == Dungeon.CHAMBER and completed)
-	if index == Dungeon.SECRET and not cleared:
+	var cleared := index in visited or (not shaft_story and index == Dungeon.CHAMBER and completed)
+	if shaft_story and not cleared and index % 4 == 3:
+		floors[depth].stock(index)
+	elif not shaft_story and index == Dungeon.SECRET and not cleared:
 		ground()[Loot.make("nectar")] = Dungeon.SECRET_LOOT
 	guardian_bonus = 0
 	if not cleared and plan.guarded(index):
@@ -202,7 +228,7 @@ func _enter(index: int, spawn: Vector2, hero: Fighter, previous := NONE) -> void
 			# Die erste Wache bleibt erhalten. Der letzte Stoß greift die andere Flanke an.
 			var escort := "lancer" if "hound" in _waves.back() else "hound"
 			_waves.append([SKELETONS[floors[0].plan.seed_value % SKELETONS.size()], escort])
-		var horde := depth == 0 and index == Dungeon.ENTRY and plan.expedition.is_empty()
+		var horde := not shaft_story and depth == 0 and index == Dungeon.ENTRY and plan.expedition.is_empty()
 		var formation := HORDE.keys() if horde else []
 		_setup_wave(formation)
 		skills.reset()
@@ -223,6 +249,21 @@ func _clear_magic() -> void:
 
 func _setup_wave(formation: Array = []) -> void:
 	_clear_magic()
+	if shaft_waves:
+		var group: Dictionary = _waves[_wave]
+		if _wave == 0:
+			shaft_waves.mark(_wave, game.room, game.hero_pos)
+		var points := shaft_waves.arrivals
+		game.setup(group.kinds, points[0], [] if group.boss else points)
+		if group.boss:
+			# Die vereinzelte Wache nutzt exakt den angekündigten Platz.
+			game.warden_pos = points[0]
+		shaft_combat.side_used = shaft_story.side_used(shaft_floor())
+		shaft_combat.setup(group.elites, group.boss)
+		shaft_waves.arrivals.clear()
+		if _wave > 0:
+			game.alert_group()
+		return
 	var spawn := plan.enemy(current)
 	var assault := defending() and _wave > 0
 	if assault:
@@ -265,6 +306,10 @@ func _salt_hall() -> bool:
 
 
 func _roster() -> Array:
+	if shaft_story:
+		shaft_waves = ShaftWaves.new(shaft_floor(), current)
+		shaft_combat = ShaftCombat.new(shaft_floor(), game)
+		return shaft_waves.groups
 	if plan.mill:
 		return [["lancer" if plan.mill.bank == Dungeon.Mill.WEST else "archer"]]
 	if plan.expedition == Expedition.FEN:
@@ -383,7 +428,18 @@ func guide() -> int:
 	return forward()
 
 
+func shaft_floor() -> int:
+	return plan.shaft_floor
+
+
 func forward() -> int:
+	if shaft_story:
+		if current == ShaftPlan.LAST:
+			return HOME if depth == ShaftPlan.FLOORS - 1 else DOWN
+		match current % 4:
+			2: return current + 2
+			3: return current - 1 if current == plan.shaft.bypass else current - 2
+		return current + 1
 	if plan.passages and current not in [Dungeon.ENTRY, Dungeon.EXIT, Dungeon.CHAMBER]:
 		return plan.passages.forward(current)
 	if plan.mill:
@@ -408,6 +464,16 @@ func forward() -> int:
 func connections() -> Array[int]:
 	if arena:
 		return []
+	if shaft_story:
+		var links := plan.neighbors(current)
+		for target in links.duplicate():
+			if not shaft_story.allows(shaft_floor(), current, target):
+				links.erase(target)
+		if current == ShaftPlan.LAST and shaft_story.complete(shaft_floor()):
+			links.append(forward())
+		if current == 0 and depth > 0:
+			links.append(UP)
+		return links
 	if current == Dungeon.CHAMBER:
 		return [Dungeon.EXIT, HOME]
 	var neighbors: Array[int] = []
@@ -426,6 +492,10 @@ func connections() -> Array[int]:
 
 
 func threshold(index: int) -> Vector2:
+	if shaft_story:
+		if index >= HOME:
+			return plan.stairs(current)
+		return game.room.door_point(plan.cell(index) - plan.cell(current))
 	if index == MOLD:
 		return mold
 	if index == SEAM:
@@ -479,7 +549,7 @@ func inscription() -> String:
 
 
 func has_inscription() -> bool:
-	if arena:
+	if arena or shaft_story:
 		return false
 	return plan.version >= Dungeon.FINAL_ARENA and plan.expedition.is_empty() and (
 		(depth == 0 and current == Dungeon.ENTRY) or current == Dungeon.HUB)
@@ -540,6 +610,41 @@ func pull_lever() -> bool:
 	if not channel or not channel.ready or not guarded() or not move_to(Channel.LEVER):
 		return false
 	_destination = LEVER
+	return true
+
+
+func shaft_controls() -> Array[Dictionary]:
+	if not shaft_story or guarded() or finished():
+		return []
+	return shaft_story.controls(shaft_floor(), current)
+
+
+func shortcut() -> int:
+	if not shaft_story or guarded():
+		return NONE
+	var index := shaft_story.shortcut(shaft_floor(), current)
+	return index if index in visited else NONE
+
+
+func use_device(slot := -1) -> bool:
+	var controls := shaft_controls()
+	if slot < 0:
+		var best := INF
+		for i in controls.size():
+			var distance := game.hero_pos.distance_squared_to(controls[i].point)
+			if controls[i].active and distance < best:
+				best = distance
+				slot = i
+	if slot < 0 or slot >= controls.size() or not controls[slot].active or not move_to(controls[slot].point):
+		return false
+	_destination = SHAFT_CONTROL + slot
+	return true
+
+
+func use_shortcut() -> bool:
+	if shortcut() == NONE or not move_to(Vector2.ZERO):
+		return false
+	_destination = SHORTCUT
 	return true
 
 
@@ -627,6 +732,8 @@ func _has_space(point: Vector2, occupied: Array) -> bool:
 
 
 func _discover_corner(wait_for_wave := false) -> void:
+	if shaft_story and (guarded() or wait_for_wave or current == ShaftPlan.LAST):
+		return
 	if arena:
 		return
 	var found := floors[depth].corners
@@ -716,6 +823,8 @@ func advance(delta: float) -> void:
 	if finished():
 		magic.end_wave()
 		return
+	if shaft_story:
+		shaft_story.advance(delta)
 	var origin := game.hero_pos
 	if _delay > 0.0:
 		game.advance(delta)
@@ -730,6 +839,9 @@ func advance(delta: float) -> void:
 			_arrive()
 		_delay = move_toward(_delay, 0.0, delta)
 		if _delay == 0.0:
+			if shaft_waves and not shaft_waves.clear_for(game.hero_pos):
+				_warn_shaft()
+				return
 			_wave += 1
 			_setup_wave()
 			if defending() and contract.risk:
@@ -781,6 +893,8 @@ func advance(delta: float) -> void:
 
 func _combat_step(delta: float) -> void:
 	game.advance(delta)
+	if shaft_combat and game.hero.hp > 0:
+		shaft_combat.advance(delta)
 	if game.powder:
 		game.powder.advance(delta, game)
 	if game.hero.hp > 0:
@@ -841,6 +955,11 @@ func cast(second := false) -> String:
 	return failure
 
 
+func _warn_shaft() -> void:
+	shaft_waves.mark(_wave + 1, game.room, game.hero_pos)
+	_delay = ShaftWaves.WARNING
+
+
 func _finish_wave() -> void:
 	skills.clear_mark()
 	magic.end_wave()
@@ -860,10 +979,20 @@ func _finish_wave() -> void:
 			_destination = NONE
 			game.route.clear()
 	if _wave + 1 < _waves.size():
-		_delay = 1.0
+		if shaft_waves:
+			_warn_shaft()
+		else:
+			_delay = 1.0
 		return
 	game.powder = null
 	skills.restore_mana(Spells.ROOM_MANA)
+	if shaft_story:
+		shaft_combat = null
+		shaft_waves = null
+		var reward := mini(ROOM_GOLD, Inventory.MAX_GOLD - inventory.gold)
+		inventory.gold += reward
+		victory.emit(reward, 0, "")
+		return
 	if current == Dungeon.CHAMBER:
 		completed = true
 		var reward := mini(32, Inventory.MAX_GOLD - inventory.gold)
@@ -976,6 +1105,17 @@ func _arrive() -> void:
 			plan.mill.released = true
 			_place(Loot.roll(floors[depth].loot_seed(current), Loot.WEAPON), Dungeon.Mill.REWARD)
 			mill_changed.emit()
+	elif _destination >= SHAFT_CONTROL:
+		var slot := _destination - SHAFT_CONTROL
+		_destination = NONE
+		var controls := shaft_controls()
+		if slot < controls.size() and game.hero_pos.is_equal_approx(controls[slot].point):
+			shaft_changed.emit(shaft_story.use(shaft_floor(), current, slot))
+	elif _destination == SHORTCUT:
+		_destination = NONE
+		var next := shortcut()
+		if next != NONE and game.hero_pos.is_equal_approx(Vector2.ZERO):
+			_enter(next, Vector2.ZERO, game.hero)
 	elif _destination >= TOMB_CONTROL:
 		var control := plan.story.controls()[_destination - TOMB_CONTROL]
 		_destination = NONE
@@ -988,7 +1128,8 @@ func _arrive() -> void:
 		var descending := _destination == DOWN
 		_destination = NONE
 		depth += 1 if descending else -1
-		var room := Dungeon.ENTRY if descending else Dungeon.EXIT
+		var exit := ShaftPlan.LAST if shaft_story else Dungeon.EXIT
+		var room := Dungeon.ENTRY if descending else exit
 		_enter(room, Dungeon.START if descending else plan.stairs(room), game.hero)
 	elif _destination != NONE:
 		var index := _destination
@@ -996,9 +1137,9 @@ func _arrive() -> void:
 		if index == SEAM:
 			plan.open_seam()
 			index = Dungeon.SECRET
-		if index == Dungeon.CHAMBER:
+		if not shaft_story and index == Dungeon.CHAMBER:
 			_enter(index, Dungeon.START, game.hero)
-		elif current == Dungeon.CHAMBER:
+		elif not shaft_story and current == Dungeon.CHAMBER:
 			_enter(index, plan.stairs(index), game.hero)
 		else:
 			var direction := plan.cell(current) - plan.cell(index)

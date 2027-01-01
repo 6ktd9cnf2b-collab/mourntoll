@@ -31,6 +31,7 @@ var barrels: Array[Shapes.Cask] = []
 var _rng := RandomNumberGenerator.new()
 var _motes := MultiMeshInstance3D.new()
 var _rise := 0.0
+var _board: Node3D
 var _memorial := Node3D.new()
 var _moth: District.Figure
 var _lamp_spot: Vector3
@@ -105,6 +106,19 @@ func commemorate(completed: bool, freed: Array[String] = [], keepsakes: Array[St
 	$Mill/Ladder.visible = completed
 	_motes.visible = not completed
 	_sync_visibility()
+
+
+func show_shaft(available: bool, cleared: int) -> void:
+	if _board:
+		_board.free()
+	if available:
+		_board = preload("res://art/shaft_board.gd").new()
+		add_child(_board)
+		_board.name = "HouseMarks"
+		_board.rotation.y = PI / 4
+		var point := landmark(STAIRS) + Paths.EAST * 3.18 + Paths.FRONT * 0.44
+		_board.position = Vector3(point.x, 0, point.y)
+		_board.build(cleared)
 
 
 func _display(district: District, id: String, keepsakes: Array[String]) -> void:

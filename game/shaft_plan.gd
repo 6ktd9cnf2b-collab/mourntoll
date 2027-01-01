@@ -1,0 +1,104 @@
+extends RefCounted
+
+const Room = preload("res://game/room.gd")
+const Hall = preload("res://game/hall.gd")
+const IDS := ["AE", "AH", "AT", "AK", "BE", "BH", "BT", "BK", "CE", "CH", "CT", "CK"]
+const LAST := 10
+const FLOORS := 4
+# Koordinaten xy in der Reihenfolge IDS, dann der Index der durchgehenden
+# Seitenkammer. Benachbarte Felder ohne gezeichnete Tür bleiben getrennt.
+const MAPS := [
+	["03 13 14 04 24 23 22 33 12 11 10 21", 3],  # 01 · Kellerstiege
+	["02 12 11 22 10 20 30 21 31 32 42 41", 11],  # 02 · Die schiefe Gasse
+	["00 10 20 11 21 22 32 31 42 41 40 51", 7],  # 03 · Häuser ohne Boden
+	["03 13 23 14 33 32 22 31 21 20 10 11", 11],  # 04 · Die Tür ohne Schlüssel
+]
+
+var cells: Array[Vector2i] = []
+var bypass: int
+var fallback: bool
+var _links: Array[Vector2i] = []
+var _variant: int
+
+
+func _init(value: int, number: int, force_fallback := false) -> void:
+	_variant = (value + number) % 3
+	var plan: Array = MAPS[number - 1]
+	bypass = plan[1]
+	for section in [0, 4, 8]:
+		_connect(section, section + 1)
+		_connect(section + 1, section + 2)
+		if section + 3 == bypass:
+			_connect(section, bypass)
+			_connect(bypass, section + 2)
+		else:
+			_connect(section + 1, section + 3)
+		if section != 8:
+			_connect(section + 2, section + 4)
+	for pair in plan[0].split(" "):
+		var cell := Vector2i(int(pair[0]), int(pair[1]))
+		if (value - 1873) & 4:
+			cell.x = -cell.x
+		for i in posmod(value - 1873, 4):
+			cell = Vector2i(-cell.y, cell.x)
+		cells.append(cell)
+	fallback = force_fallback or not _valid()
+	if fallback:
+		# Bei einer fehlerhaften Einbettung bleibt der Türgraph erhalten.
+		cells.clear()
+		var base := Vector2i.ZERO
+		for section in [0, 4, 8]:
+			var turn: bool = section + 3 == bypass
+			cells.append_array([base, base + Vector2i.RIGHT,
+				base + Vector2i(1, 1) if turn else base + Vector2i(2, 0),
+				base + Vector2i.DOWN if turn else base + Vector2i(1, -1)])
+			base = cells[section + 2] + Vector2i.RIGHT
+
+
+func _connect(a: int, b: int) -> void:
+	_links.append(Vector2i(a, b))
+
+
+func _valid() -> bool:
+	if cells.size() != IDS.size():
+		return false
+	for cell in cells:
+		if cells.count(cell) != 1:
+			return false
+	for edge in _links:
+		if (cells[edge.x] - cells[edge.y]).length_squared() != 1:
+			return false
+	return true
+
+
+func neighbors(index: int) -> Array[int]:
+	var result: Array[int] = []
+	for link in _links:
+		if index == link.x:
+			result.append(link.y)
+		elif index == link.y:
+			result.append(link.x)
+	return result
+
+
+func guarded(index: int) -> bool:
+	return index % 2 == 0
+
+
+func stairs(index: int) -> Vector2:
+	if index == 0:
+		return Vector2(-8, 5.5)
+	return Vector2(8, -8.5) if index == LAST else Vector2.INF
+
+
+func room(index: int) -> Room:
+	const Dungeon = preload("res://game/dungeon.gd")
+	var doors: Array[Vector2i] = []
+	for other in neighbors(index):
+		doors.append(cells[other] - cells[index])
+	var shape := index % 4
+	var layout := 1 + (_variant + index) % 3
+	var hall := Hall.new(Dungeon.SIZES[shape], stairs(index), layout, false)
+	hall.extend_aisles(Dungeon.LARGE_SIZES[shape])
+	# Der Mittelraum gehört den Geräten und dem Ausweichweg der Endkämpfe.
+	return Room.new(layout, doors, 0, hall, true)

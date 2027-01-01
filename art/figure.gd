@@ -103,6 +103,7 @@ var _impulse := Vector3.ZERO
 var _recoil := 0.0
 var _cloth_time := 0.4
 var _fill := -1.0
+var _shaft_guard := false
 var _flash := -1.0
 var _backlight := -1.0
 var _trail_bright := true
@@ -284,6 +285,27 @@ func equip(weapon: String, armor: String, grip := "base") -> void:
 		_wear(_forearms[1].transform * Vector3.FORWARD)
 
 
+func encrust(floor_no: int) -> void:
+	if floor_no == 0 or kind == "hero":
+		return
+	_shaft_guard = true
+	var head := _wardrobe.neck if _wardrobe else _head
+	if not head:
+		head = _chest.get_node_or_null("Revenant")
+	var tool := _weapon_arm.get_node("Bow") if kind == "archer" else _weapon
+	for anchor in [head, tool, _arrow]:
+		if anchor:
+			_salt(anchor, floor_no * 0.025)
+
+
+func _salt(part: Node3D, amount: float) -> void:
+	if part is MeshInstance3D and part.material_override == _material:
+		part.set_instance_shader_parameter("black_salt", amount)
+	for child in part.get_children():
+		if child is Node3D:
+			_salt(child, amount)
+
+
 func hit(direction := Vector3.ZERO, cue: StringName = &"hit") -> void:
 	var push := direction.normalized() if not direction.is_zero_approx() else basis.z.normalized()
 	var strength := 0.29 if cue == &"heavy" else 0.15 if cue == &"thrust" else 0.21
@@ -296,6 +318,8 @@ func light_silhouette(distance: float, attacking: bool) -> void:
 	# Die Vorderseite der Rüstung erhält Streulicht. Ziel und Ausholen bleiben
 	# auch dann erkennbar, wenn das zusätzliche Kampflicht abgeschaltet ist.
 	var value := 0.14 if kind == "hero" else 0.10 if attacking else 0.031
+	if _shaft_guard:
+		value += 0.075
 	value += 0.07 * (1.0 - smoothstep(2.5, 6.5, distance))
 	if value != _fill:
 		_fill = value

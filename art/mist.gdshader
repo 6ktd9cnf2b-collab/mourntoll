@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode shadows_disabled, depth_draw_never, specular_disabled;
 
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
-uniform bool hot;
+uniform bool soot;
 varying vec2 world;
 
 void vertex() {
@@ -15,6 +15,6 @@ void fragment() {
 	float cloud = textureLod(grain, drift, 3.0).r;
 	float wisps = textureLod(grain, drift * 2.2 - wind * 2.6, 2.0).r;
 	vec2 edge = smoothstep(vec2(0.0), vec2(0.09), min(UV, 1.0 - UV));
-	ALBEDO = hot ? vec3(0.17, 0.11, 0.067) : vec3(0.11, 0.15, 0.19);
+	ALBEDO = soot ? vec3(0.044, 0.064, 0.093) : vec3(0.11, 0.15, 0.19);
 	ALPHA = 0.15 * edge.x * edge.y * smoothstep(0.38, 0.86, cloud + 0.24 * (wisps - 0.5));
 }

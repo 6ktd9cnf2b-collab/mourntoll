@@ -1,0 +1,181 @@
+extends RefCounted
+
+const Book = preload("res://game/shaft_book.gd")
+const Task = Book.Task
+const HALLS := [2, 6, 10]
+const RIGHT := Vector2(0.707107, -0.707107)
+const SIDE := 3
+
+var level: int
+var _tasks: Array[Task] = []
+# Vier Bitmasken pro Ebene. Jedes Werkstück kann nur einmal einrasten.
+var _used: Array[int] = []
+
+
+func _init(chapter: int) -> void:
+	level = chapter
+	for floor_no in range(level * 4 - 3, level * 4 + 1):
+		_tasks.append_array(Book.tasks(floor_no))
+	_used.resize(_tasks.size())
+	_used.fill(0)
+
+
+func _index(floor_no: int, room: int) -> int:
+	if floor_no <= (level - 1) * 4 or floor_no > level * 4:
+		return -1
+	var start := ((floor_no - 1) % 4) * 4
+	if room == Book.side_room(floor_no):
+		return start + SIDE
+	if room in HALLS:
+		return start + (room >> 2)
+	return -1
+
+
+static func _next(task: Task, mask: int) -> int:
+	for slot: int in task.order:
+		if not mask & (1 << slot):
+			return slot
+	return -1
+
+
+func next_slot(floor_no: int, room: int) -> int:
+	var i := _index(floor_no, room)
+	if i < 0 or i % 4 == SIDE:
+		return -1
+	return _next(_tasks[i], _used[i])
+
+
+func complete(floor_no: int) -> bool:
+	if _index(floor_no, 2) < 0:
+		return false
+	for room: int in HALLS:
+		if next_slot(floor_no, room) >= 0:
+			return false
+	return true
+
+
+func allows(floor_no: int, room: int, target: int) -> bool:
+	if (room == 2 and target == 4) or (room == 6 and target == 8):
+		return next_slot(floor_no, room) < 0
+	return true
+
+
+func side_used(floor_no: int) -> bool:
+	var start := _index(floor_no, 2)
+	return start >= 0 and _used[start + SIDE] != 0
+
+
+func shortcut(floor_no: int, room: int) -> int:
+	if _index(floor_no, room) < 0:
+		return -1
+	if floor_no == 3 and room in HALLS and next_slot(floor_no, room) < 0:
+		return room - 2
+	if floor_no == 1 and room == Book.side_room(floor_no) and side_used(floor_no):
+		return 0
+	return -1
+
+
+func objective(floor_no: int, room: int) -> String:
+	var i := _index(floor_no, room)
+	if i < 0:
+		return ""
+	var slot := _next(_tasks[i], _used[i])
+	if slot < 0:
+		return ""
+	if _used[i]:
+		return "Jetzt · " + _tasks[i].tools[slot][1]
+	return _tasks[i].hint
+
+
+func controls(floor_no: int, room: int) -> Array[Dictionary]:
+	var i := _index(floor_no, room)
+	var result: Array[Dictionary] = []
+	if i < 0:
+		return result
+	var tools := _tasks[i].tools
+	var open := _next(_tasks[i], _used[i]) >= 0
+	for slot in tools.size():
+		var offset := 2.8 * (slot - (tools.size() - 1) * 0.5)
+		var used := (_used[i] & (1 << slot)) != 0
+		result.append({"kind": tools[slot][0], "label": tools[slot][1], "point": RIGHT * offset,
+			"active": open and not used, "used": used})
+	return result
+
+
+func use(floor_no: int, room: int, slot: int) -> String:
+	var i := _index(floor_no, room)
+	if i < 0 or slot < 0 or slot >= _tasks[i].tools.size():
+		return ""
+	var task := _tasks[i]
+	var next := _next(task, _used[i])
+	if next < 0 or _used[i] & (1 << slot):
+		return ""
+	if slot != next:
+		return task.retry
+	_used[i] |= 1 << slot
+	if _next(task, _used[i]) < 0:
+		return task.success
+	return objective(floor_no, room)
+
+
+func thresholds() -> int:
+	if level != 1:
+		return 0
+	var count := 0
+	for floor_no in range(1, 5):
+		for room: int in HALLS:
+			# Beim zwölften Haus zählt der Riegel schon vor der Planke.
+			if floor_no == 4 and room == 10:
+				count += _used[_index(floor_no, room)] & 1
+			elif next_slot(floor_no, room) < 0:
+				count += 1
+	return count
+
+
+func advance(_delta: float) -> void:
+	pass
+
+
+func save() -> Array:
+	return _used.duplicate()
+
+
+static func _valid_mask(task: Task, mask: int) -> bool:
+	# Nur erreichbare Zwischenstände einer Aufgabe akzeptieren.
+	var prefix := 0
+	for slot: int in task.order:
+		if mask == prefix:
+			return true
+		prefix |= 1 << slot
+	return mask == prefix
+
+
+func restore(data: Variant) -> bool:
+	if not data is Array or data.size() != _tasks.size():
+		return false
+	var read: Array[int] = []
+	for i in _tasks.size():
+		var value: Variant = data[i]
+		if not (value is int or value is float) or not is_finite(value):
+			return false
+		if value < 0 or value >= 1 << _tasks[i].tools.size() or int(value) != value:
+			return false
+		if not _valid_mask(_tasks[i], int(value)):
+			return false
+		read.append(int(value))
+	_used = read
+	return true
+
+
+func valid_visits(floor_no: int, cleared: Array[int]) -> bool:
+	var start := _index(floor_no, 2)
+	if start < 0:
+		return false
+	for section in 3:
+		if _used[start + section] and HALLS[section] not in cleared:
+			return false
+		if section < 2 and _next(_tasks[start + section], _used[start + section]) >= 0:
+			for room in cleared:
+				if room >= (section + 1) * 4:
+					return false
+	return not side_used(floor_no) or Book.side_room(floor_no) in cleared

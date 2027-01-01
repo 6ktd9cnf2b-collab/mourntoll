@@ -1,0 +1,55 @@
+# Der zweite Schacht
+
+Klicke nach der Heimkehr mit der Namenstafel am Brunnen auf **Zweiter
+Schacht**. Du findest denselben Zugang bei den Aufträgen. Die Wahl des Ufers
+im Schöpfwerk und die Rettung des Moorhirschs sind davon unabhängig.
+
+Jede Schicht führt über vier Ebenen. Auf jeder Ebene öffnest du die Torhallen
+der Abschnitte A, B und C. Auf der Karte bedeutet E Eingang, H Wegscheide,
+T Torhalle und K Seitenkammer. Eine Seitenkammer verbindet Eingang und
+Torhalle direkt. Die anderen beiden halten Vorräte bereit. Folge den goldenen
+Schildern oder erkunde die Nebenräume.
+
+* Besiege die Wachen am Eingang und an der Torhalle. Wachsende Ringe mit
+  Ausrufezeichen kündigen Nachschub an. Stehst du darauf, verschiebt sich
+  die Ankunft und die Warnung beginnt erneut.
+* Klicke nach dem Kampf auf das Schild eines Werkstücks. **E** wählt den
+  nächsten erreichbaren Griff. Oben steht der aktuelle Hinweis. **L** zeigt
+  den Hintergrund der Schicht. Die Lektüre ist freiwillig.
+* Beim Endgegner helfen die markierten Tritte. Klicke in den doppelten Ring,
+  weiche der schraffierten Fläche aus und nutze die Öffnung zum Angriff.
+* Das Zaubertor erlaubt einen Besuch im Dorf. **R** nach der Niederlage
+  wiederholt den aktuellen Raumkampf. Erst die Heimkehr über die Treppe in
+  der vierten Torhalle C ändert Jaras Brett.
+
+## Spielprobe
+
+[Die Lichtprobe](lichtprobe-119.md) beschreibt den Vergleich der alten Gewölbe
+und die erste Schicht. Die automatisierten Durchläufe verwenden Godot 4.8
+mit getrenntem Testprofil. Die Spielprobe steuert Bewegung, Dauerangriff und
+die Handgriffe über die Spielregeln. Sie verwendet die Grundwaffe, keine
+seltenen Funde und keine Nebenpfadzauber. Ein eigener Szenentest prüft
+Klickziele, Neustart und Zaubertor.
+
+```sh
+"$GODOT" --headless --path . --script tests/run.gd
+"$GODOT" --headless --path . --script tests/shaft_play.gd
+```
+
+Hänge für eine einzelne Schicht etwa `-- 1` an den zweiten Aufruf an.
+Die Planprüfung deckt die Seeds 1873, 1874 und den erzwungenen Ersatzplan
+2828 auf beiden Wegen ab. Die Spielprobe läuft je Klasse direkt und mit
+Seitenkammern. Sie lädt nach den Geräten, am Tor und nach der Heimkehr.
+
+### 01 · Die zwölf Schwellen · #119
+
+Ebenen 01–04, Mondstahl, 99 bis 96 % Streulicht. Der Pfahlzieher lässt den
+Schild fallen, wenn sich das Tau am markierten Pfosten verfängt. Ab halber
+Lebenskraft zeigen I und II die Reihenfolge.
+
+Im Test öffnete ein alter Dorfstand die Kellerstiege. Ein falscher Schlüssel
+blieb korrigierbar. Der elfte Riegel blieb beim Laden erhalten und der
+zwölfte zählte einmal. Erst die Planke gab die Treppe frei. Sechs Durchläufe
+endeten mit 144 Raumkämpfen und 1.260 festen Gegnern. Beim Review fiel auf,
+dass Beschriftungen das Brett verdeckten. Im korrigierten Bild bleiben alle
+zwölf Striche sichtbar.

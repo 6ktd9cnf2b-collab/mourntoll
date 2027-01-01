@@ -2,6 +2,7 @@ extends "res://art/dialog.gd"
 
 signal depart(kind: String, risk: bool)
 signal collect
+signal shaft_requested
 
 const Contract := preload("res://game/contract.gd")
 const FRAME := Vector2(940, 640)
@@ -16,6 +17,7 @@ var _pending := ""
 
 func _ready() -> void:
 	super()
+	_action("Shaft", "Zweiter Schacht", Vector2(280, 54), shaft_requested.emit)
 	_action("Free", "Frei absteigen", Vector2(206, 54), _choose.bind("", false))
 	_action("Recover", "Form bergen", Vector2(218, 52), _choose.bind(Contract.RECOVER, false))
 	_action("Defend", "Tor halten", Vector2(218, 52), _choose.bind(Contract.DEFEND, false))
@@ -38,11 +40,15 @@ func _layout() -> void:
 	$Defend.position = start + Vector2(664, 350)
 	$Risk.position = start + Vector2(664, 414)
 	$Claim.position = start + Vector2(450, 546)
+	$Shaft.position = start + Vector2(58, 546)
 	$Free.position = start + Vector2(680, 546)
 	queue_redraw()
 
 
-func open(pending: String) -> void:
+func open(pending: String, chapter := "") -> void:
+	$Shaft.visible = not chapter.is_empty()
+	$Shaft.accessibility_description = chapter
+	$Shaft.tooltip_text = chapter
 	_pending = pending
 	$Claim.accessibility_description = Contract.reward(pending).title if pending else ""
 	$Claim.visible = not pending.is_empty()
@@ -78,7 +84,9 @@ func _draw() -> void:
 		_line(y + 93, lines[2], 18, PAPER)
 		_line(y + 128, "%d %% %s · %s" % [Contract.BASE_CHANCE, item.title, item.effect()], 17, MINT)
 	_line(523, "Wer vorher heimkehrt, gibt den Auftrag auf. Das Zaubertor erlaubt eine Pause.", 18, MUTED)
-	if _pending:
+	if $Shaft.visible:
+		_line(523 - 28, $Shaft.tooltip_text, 18, GOLD)
+	elif _pending:
 		_line(579, "%s liegt bereit. Schaffe Platz." % Contract.reward(_pending).title, 17, GOLD)
 	else:
 		_line(579, "Beim freien Abstieg bleibt die Glocke still.", 19, GOLD)

@@ -17,6 +17,7 @@ neue Reise im Dorf den bisherigen Fortschritt ersetzt.
 | Sieg über die Raumwache | Besiegte Wache, Erfahrung, Gold und gegebenenfalls ein Fund am Boden |
 | Sieg über Gegner aus einer Ecke | Die Ecke löst in diesem Abstieg keinen weiteren Angriff aus. |
 | Sieg über einen Streiftrupp | Lebenspunkte und Vorräte nach dem Kampf. Die reguläre Raumprämie bleibt einmalig. |
+| Zweiter Schacht | Jede Bedienung eines Geräts, jede besiegte Raumwache und das Ergebnis der regulären Heimkehr |
 | Sieg in der Glockenkammer | Abgeschlossener Auftrag und einmalige Goldprämie |
 | Aufträge nach dem Sieg | Nach der Wahl, der Bergung oder der letzten Welle. Erst die reguläre Heimkehr zahlt den Lohn aus. |
 | Spur der Vermissten | Nach dem Lesen jeder Platte, auch bei erneutem Besuch |
@@ -87,7 +88,7 @@ passende Spielfassung. **Ohne Speichern spielen** lässt die Dateien unberührt.
 
 ## Datenformat
 
-[Version 24](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
+[Version 25](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
 (`pilgrim`, `sentinel` oder `ranger`). Spielstände bis Version 4 führen
 den Pilger fort. Die Klassenfähigkeit und die maximale Lebenszahl müssen
 zur Klasse passen. `quest` bezeichnet den Auftrag (`find_bell`). `completed` hält den Sieg
@@ -296,3 +297,18 @@ zur aktiven Fähigkeit und zum Gespräch. Dann gelten Wuchtstoß und ein
 ausstehendes Gespräch. Version 3 behält alle drei Ebenen und den aktuellen
 Raum. Bei allen drei älteren Versionen ist der Auftrag noch offen.
 Ab Version 4 bleibt ein bereits abgeschlossener Auftrag erhalten.
+
+## Der zweite Schacht
+
+Seit Version 25 zählt `shaft_cleared` die regulären Heimkehren aus dem
+Schacht. Ohne dieses Feld beginnt die erste Schicht, sobald die Namenstafel
+im Dorf hängt. Der bisherige Abstieg behält seinen Generator. Während einer
+Schicht enthält `shaft` die vier aktuellen Ebenen, die erledigten Handgriffe,
+den geöffneten Rückweg, die Position und gegebenenfalls den Torbesuch.
+`level` bleibt dann leer. Der Aufstieg aus der letzten Torhalle ersetzt
+diese Daten durch das dauerhafte Ergebnis. Damit bleiben auch frühere
+Heimkehren bei einem neuen freien Abstieg erhalten.
+
+Das Laden prüft erreichbare Besuchsfolgen, benutzte Werkstücke, Bodenfunde,
+Raumgrenzen und die Reihenfolge der Schichten. Zwischen zwei Wellen gilt
+der letzte Stand vor dem Raumkampf. Das Dateilimit bleibt bei 64 KiB.

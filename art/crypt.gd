@@ -6,6 +6,7 @@ const Hall = preload("res://game/hall.gd")
 const Nightwood = preload("res://art/nightwood.gd")
 const Wilderness = preload("res://art/wilderness.gd")
 const Pumpworks = preload("res://art/pumpworks.gd")
+const VaultLight = preload("res://art/vault_light.gd")
 const Gallery = preload("res://art/gallery.gd")
 const Figure = preload("res://art/figure.gd")
 const Pouch = preload("res://art/pouch.gd")
@@ -46,6 +47,7 @@ var barrels: Array[Shapes.Cask] = []
 # Die Shader selbst halten, solange die Räume für die Reise bereitstehen.
 var _shaders: Dictionary[Shader, RID] = {}
 var _depth := 0
+var lighting: VaultLight
 var _area := Room.BOUNDS
 var _hall: Hall
 var _land: Wilderness
@@ -101,7 +103,8 @@ func _ready() -> void:
 			_shaders[shader] = shader.get_rid()
 
 
-func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 0, chamber := false) -> void:
+func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 0,
+		chamber := false, floor_no := 0, arena := false) -> void:
 	for child in get_children():
 		child.free()
 	barrels.clear()
@@ -119,7 +122,9 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 	_area = room.bounds
 	_hall = room.hall
 	_land = null
+	lighting = VaultLight.new(depth, floor_no, arena or (_hall and not _hall.expedition.is_empty()))
 	for surface in [_masonry, _cover]:
+		lighting.dress(surface)
 		surface.set_shader_parameter("half_room", _area.size * 0.5)
 		surface.set_shader_parameter("depth", depth)
 		surface.set_shader_parameter("shift", Vector2(room_seed % 37, room_seed % 13) * 0.091)
@@ -184,6 +189,8 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 	Relics.arrange(self, room, depth, room_seed)
 	_foundations(room)
 	_wall_lights(room)
+	if floor_no:
+		preload("res://art/shaft_glint.gd").build(self, floor_no)
 	_static_batches()
 	_obstacle_models(room)
 	if _hall:
@@ -258,6 +265,8 @@ func _wall_lights(room: Room) -> void:
 
 
 func _landmark(room: Room) -> Rect2:
+	if room.pillars.is_empty():
+		return Rect2()
 	var best := room.pillars[0]
 	for rect in room.pillars:
 		# Die Lore benötigt lange Schienen. Für den Tiegel eine seitliche
@@ -431,7 +440,7 @@ func _fade(group: MultiMeshInstance3D, amount: float) -> void:
 		elif child is GeometryInstance3D:
 			child.set_instance_shader_parameter("fade_out", amount)
 		elif child is SpotLight3D:
-			child.light_energy = Gallery.LAMP_ENERGY * (1.0 - amount)
+			child.light_energy = VaultLight.LAMP_ENERGY * lighting.lamp_power * (1.0 - amount)
 
 
 func silence() -> void:
@@ -462,11 +471,13 @@ func _process(delta: float) -> void:
 		# Bei gedämpftem Kampflicht bleibt der Raum gleichmäßig ausgeleuchtet.
 		var reveal := smoothstep(0.0, 0.82, _time)
 		var pulse := smoothstep(0.0, 0.06, RING_TIME - _swing) * smoothstep(RING_TIME - 0.94, RING_TIME, _swing)
-		_bell_light.light_energy = 14.0 if not bright else 2.0 + 12.0 * reveal + 19.0 * pulse
+		_bell_light.light_energy = VaultLight.BELL_ENERGY
+		if bright:
+			_bell_light.light_energy = lerpf(2.0, VaultLight.BELL_ENERGY, reveal) + VaultLight.BELL_PULSE * pulse
 	for i in _fires.size():
 		var t := _time * 7.0 + i * 2.5
 		var fade: float = _fades.get(_fires[i].get_parent(), 0.0)
-		var flicker := 4.15 + 0.33 * sin(t) + 0.16 * sin(t * 3.4)
+		var flicker := lighting.fire_power * (4.15 + 0.33 * sin(t) + 0.16 * sin(t * 3.4))
 		_fires[i].light_energy = _fires[i].light_specular * flicker * (1.0 - smoothstep(0.0, 1.0, fade))
 
 
@@ -500,7 +511,8 @@ func _floor(room: Room) -> void:
 				tile * tone)
 			x += width
 	if _depth == 0:
-		_inlay(room.pillars[0].get_center())
+		if not room.pillars.is_empty():
+			_inlay(room.pillars[0].get_center())
 		for door in room.doors:
 			_runner(Vector2(door))
 	_scree(room)
@@ -644,10 +656,10 @@ func illuminate_boss(target: Vector3, strong: bool) -> void:
 	bright = strong
 	_bell_light = SpotLight3D.new()
 	_bell_light.name = "BellLight"
-	_bell_light.light_color = Color("ff9c5e")
-	_bell_light.light_energy = 2.0 if bright else 14.0
+	_bell_light.light_color = Color("c4d2ec")
+	_bell_light.light_energy = 2.0 if bright else VaultLight.BELL_ENERGY
 	_bell_light.spot_range = 11.0
-	_bell_light.spot_angle = 38.0
+	_bell_light.spot_angle = 32.0
 	add_child(_bell_light)
 	var source := target.lerp(_great_bell.position, 0.42) + Vector3.UP * 3.25
 	_bell_light.look_at_from_position(source, target, Vector3.BACK)
@@ -870,10 +882,10 @@ func guide_to(target: Vector2) -> void:
 	var near := target - (target * 0.7).limit_length(6.0)
 	shaft.position = Vector3(near.x, 5.4, near.y)
 	shaft.look_at_from_position(shaft.position, Vector3(target.x, 0, target.y), Vector3.BACK)
-	shaft.light_color = [Color("ffdbaa"), Color("c2fbff"), Color("ffaf5e")][_depth]
+	shaft.light_color = lighting.guide_tint
 	shaft.spot_range = 11.0
-	shaft.spot_angle = 24.0
-	shaft.light_energy = 21.0
+	shaft.spot_angle = 24.0 * lighting.spread
+	shaft.light_energy = lighting.guide_energy
 
 
 func _light(point: Vector3, parent: Node3D = self, strength := 1.0) -> OmniLight3D:
@@ -882,7 +894,8 @@ func _light(point: Vector3, parent: Node3D = self, strength := 1.0) -> OmniLight
 	light.position = point
 	light.light_color = [Color("ff9d49"), Color("9cb5bd"), Color("ff6222")][_depth]
 	light.light_specular = strength
-	light.omni_range = 4.25
+	light.omni_range = lighting.fire_range
+	light.light_energy = strength * lighting.fire_power * 4.15
 	_fires.append(light)
 	return light
 
@@ -894,7 +907,7 @@ func _brazier(point: Vector3, illuminate := true) -> MeshInstance3D:
 		_light(point + Vector3.UP * 0.32)
 	var flame := MeshInstance3D.new()
 	var sheet := QuadMesh.new()
-	sheet.size = Vector2(1.7, 1.95)
+	sheet.size = Vector2(1.7, 1.95) * lighting.spread
 	sheet.material = _flame
 	flame.mesh = sheet
 	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -957,6 +970,8 @@ static func _candle_halos(wicks: Architecture.Parts) -> Architecture.Parts:
 func _candlelight(parent: Node3D, wicks: Architecture.Parts) -> void:
 	# Ein gemeinsamer Lichtsaum pro Aufbau verbraucht kein weiteres Punktlicht.
 	var halos := _candle_halos(wicks)
+	for i in halos.colors.size():
+		halos.colors[i].a *= lighting.fire_power
 	var surface := ShaderMaterial.new()
 	surface.shader = preload("res://art/lamp_halo.gdshader")
 	var group := halos.build(parent, QuadMesh.new(), surface)

@@ -12,6 +12,10 @@ In [Die Namen im Erz](docs/die-namen-im-erz.md) muss Laternenwart Odo
 vor der offenen Mühlentür darüber Auskunft geben. Die Erzählung in
 17 Kapiteln verrät das Ende des ersten Abstiegs.
 
+Nach der Heimkehr mit der Namenstafel beginnt am Brunnen
+[Der zweite Schacht](docs/zweiter-schacht.md). Dort steht auch, wie
+du eine Schicht unterbrichst und wieder aufnimmst.
+
 ## Den ersten Abstieg spielen
 
 Wähle **Neues Spiel**. Auf dem Dorfplatz hörst du den ersten Glockenschlag.

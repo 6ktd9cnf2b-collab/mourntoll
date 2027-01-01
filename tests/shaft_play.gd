@@ -1,0 +1,153 @@
+extends SceneTree
+
+const Journey = preload("res://game/journey.gd")
+const Descent = Journey.Descent
+const Checkpoint = preload("res://game/checkpoint.gd")
+const Book = Descent.ShaftBook
+const STEP := 0.075
+
+var trip: Journey
+var run: Descent:
+	get: return trip.run
+var battles := 0
+var guards := 0
+var loaded := 0
+var failure := ""
+var side_path := false
+
+
+func _initialize() -> void:
+	_play.call_deferred()
+
+
+func _play() -> void:
+	var args := OS.get_cmdline_user_args()
+	var first := 1 if args.is_empty() else int(args[0])
+	var last := Book.TITLES.size() if args.is_empty() else int(args[0])
+	for calling: String in Journey.Calling.PROFILES:
+		for alternate in [false, true]:
+			side_path = alternate
+			var value := 1873 if not alternate else (2828 if calling == "ranger" else 1874)
+			trip = Journey.new(value)
+			trip.choose_calling(calling)
+			trip.completed = true
+			trip.returned = true
+			trip.shaft_cleared = first - 1
+			for level in range(first, last + 1):
+				if not _chapter(level, value == 2828):
+					var here := "%d/%d" % [run.shaft_floor(), run.current] if run else "Dorf"
+					printerr("Abbruch %d %s %s bei %s · %s" % [level, calling, alternate, here, failure])
+					quit(1)
+					return
+			print("Heimkehr %d–%d · %s · %s" % [first, last, calling, "Seitenweg" if alternate else "direkt"])
+	print("SCHACHT OK · %d Kämpfe · %d feste Gegner · %d Ladevorgänge" % [battles, guards, loaded])
+	quit()
+
+
+func _reload() -> bool:
+	var copy := Checkpoint.decode(JSON.parse_string(JSON.stringify(Checkpoint.encode(trip), "", true, true)))
+	if not copy:
+		failure = "Laden"
+		return false
+	trip = copy
+	loaded += 1
+	return true
+
+
+func _chapter(level: int, fallback: bool) -> bool:
+	if not trip.enter_shaft(fallback):
+		return false
+	for depth in 4:
+		if run.depth != depth or run.current != 0:
+			return false
+		for base in [0, 4, 8]:
+			if base != 0 and not _walk(base):
+				return false
+			if not _fight():
+				return false
+			if side_path and base + 3 == run.plan.shaft.bypass:
+				if not _walk(base + 3) or not _operate():
+					return false
+			else:
+				if not _walk(base + 1):
+					return false
+				if side_path and (not _walk(base + 3) or not _operate() or not _walk(base + 1)):
+					return false
+			if not _walk(base + 2) or not _fight() or not _operate():
+				return false
+			if not _reload():
+				return false
+		if not run.shaft_story.complete(run.shaft_floor()) or trip.shaft_cleared != level - 1:
+			return false
+		if depth < 3 and not _walk(Descent.DOWN):
+			return false
+	if trip.portal() or not _reload() or trip.shaft_cleared != level - 1 or trip.portal():
+		failure = "Torbesuch"
+		return false
+	if not _walk(Descent.HOME):
+		return false
+	trip.return_home()
+	var gold := trip.inventory.gold
+	trip.return_home()
+	return not run and trip.shaft_cleared == level and trip.inventory.gold == gold and _reload()
+
+
+func _operate() -> bool:
+	for attempt in 24:
+		var slot := run.shaft_story.next_slot(run.shaft_floor(), run.current)
+		if slot < 0 and run.current % 4 == 3:
+			for i in run.shaft_controls().size():
+				if run.shaft_controls()[i].active:
+					slot = i
+					break
+		if slot < 0:
+			return true
+		if not run.use_device(slot):
+			failure = "Gerät %d" % slot
+			return false
+		for i in 200:
+			run.advance(STEP)
+			if run.game.route.is_empty():
+				break
+		if not _reload():
+			return false
+	failure = "Aufgabe wiederholt sich"
+	return false
+
+
+func _walk(target: int) -> bool:
+	var before := run.game
+	if run.travel(target):
+		for step in 300:
+			run.advance(STEP)
+			if run.returned or run.game != before:
+				return true
+	failure = "Weg zu %d" % target
+	return false
+
+
+func _fight() -> bool:
+	battles += 1
+	var wave := -1
+	var goal := Vector2.INF
+	var game := run.game
+	for step in 3600:
+		if not run.guarded():
+			return true
+		if run.finished():
+			break
+		if wave != run._wave:
+			guards += game.enemies.size()
+			wave = run._wave
+		var trial := run.shaft_combat.trial
+		var next := trial.goal if trial else Vector2.INF
+		if next.is_finite() and goal != next:
+			game.release()
+			run.move_to(next)
+		elif not next.is_finite() and game.warden.hp > 0 and not game.attacking:
+			run.attack()
+			game.hold(game.warden_pos - game.hero_pos)
+		goal = next
+		run.advance(STEP)
+	failure = "Welle %d, Leben %d, Ziel %s" % [wave, game.hero.hp, goal]
+	return false

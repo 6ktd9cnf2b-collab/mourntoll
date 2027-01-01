@@ -22,6 +22,8 @@ var reach: float
 var windup: float
 var recovery: float
 var hp: int
+# Phasengrenze für abgeschirmte Gegner, auch bei Mehrfachtreffern.
+var health_floor := 0
 var pace := 1.0
 var phase := Phase.IDLE
 var technique := Loot.Move.SPIN
@@ -171,9 +173,9 @@ func is_protected() -> bool:
 
 # Bei einem Flächentreffer gilt für alle Opfer der Schutz vor dem ersten Schaden.
 func take_damage(amount: int, guarded := is_protected()) -> int:
-	if hp == 0 or amount <= 0:
+	if hp <= health_floor or amount <= 0:
 		return 0
-	var lost := mini(hp, ceili(amount * 0.5) if guarded else amount)
+	var lost := mini(hp - health_floor, ceili(amount * 0.5) if guarded else amount)
 	hp -= lost
 	damaged.emit()
 	if hp == 0:

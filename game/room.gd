@@ -39,11 +39,11 @@ var _walking_blocks: Array[AABB] = []
 var _graph := AStar2D.new()
 
 
-func _init(layout := 0, passages: Array[Vector2i] = [], depth := 0, extension: Hall = null) -> void:
+func _init(layout := 0, passages: Array[Vector2i] = [], depth := 0, extension: Hall = null, open_center := false) -> void:
 	variant = layout
 	doors = passages
 	hall = extension
-	if not hall or hall.expedition.is_empty():
+	if not open_center and (not hall or hall.expedition.is_empty()):
 		_crypt(depth)
 	# AABB unterstützt Streckenschnitte. Alle Wege liegen in der Ebene y = 0.
 	if hall:

@@ -23,6 +23,7 @@ var keepsakes: Array[String] = []
 var inscriptions: Array[String] = []
 var run: Descent
 var visiting := false
+var shaft_cleared := 0
 var active_run: Descent:
 	get: return null if visiting else run
 var completed := false:
@@ -156,6 +157,19 @@ func leave_arena(abandon := false, saved: Journey = null) -> bool:
 	return true
 
 
+func shaft_open() -> bool:
+	return not run and completed and returned and shaft_cleared < Descent.ShaftBook.TITLES.size()
+
+
+func enter_shaft(force_fallback := false) -> bool:
+	if not shaft_open():
+		return false
+	run = Descent.new(seed_value, inventory, skills, Dungeon.VERSION, "", null, shaft_cleared + 1, force_fallback)
+	run.completed = true
+	run.inscriptions = inscriptions
+	return true
+
+
 func depart(generator := Dungeon.VERSION) -> void:
 	if not run:
 		_start(generator, "")
@@ -190,6 +204,11 @@ func portal() -> String:
 func return_home() -> String:
 	if not run or not run.returned:
 		return ""
+	if run.shaft_story:
+		if run.depth != Descent.ShaftPlan.FLOORS - 1 or run.current != Descent.ShaftPlan.LAST \
+				or run.guarded() or not run.shaft_story.complete(run.shaft_floor()):
+			return ""
+		shaft_cleared = run.shaft_story.level
 	var region := run.plan.expedition
 	var story := run.floors[0].plan.story
 	if story and story.solved() and story.id not in keepsakes:

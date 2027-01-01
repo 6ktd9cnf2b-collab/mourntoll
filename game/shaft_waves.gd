@@ -1,0 +1,74 @@
+extends RefCounted
+
+const Combat = preload("res://game/shaft_combat.gd")
+const Room = preload("res://game/room.gd")
+const WARNING := 1.15
+const MIN_DISTANCE := 3.0
+# Wachen und wiederkehrende Elitetypen je Ebene. Aktuelle und frühere
+# Typen teilen sich das Kontingent, kein zusätzlicher Gegner entsteht.
+const GUESTS := [
+	[], [], [], [],
+]
+const GUARDS := [
+	["skeleton_sword", "skeleton_pike"], ["skeleton_axe", "skeleton_sword"],
+	["hound", "skeleton_pike"], ["skeleton_pike", "lancer"],
+]
+
+var groups: Array[Dictionary] = []
+var arrivals: Array[Vector2] = []
+
+
+func _init(number: int, index: int) -> void:
+	var level := ceili(number / 4.0)
+	var section := floori(index / 4.0)
+	var total := 14 + number + section
+	var entry := floori(total * 0.4)
+	var boss := number % 4 == 0 and index == 10
+	var count := entry if index % 4 == 0 else total - entry - int(boss)
+	# Die ersten drei Eliteplätze gehören je einem Abschnitt. Zusätzliche
+	# Plätze wechseln zwischen den sechs Kämpfen, auch über Levelgrenzen.
+	var rank := section + (3 if index % 4 == 2 else 0)
+	var elite_count := floori((number + 2 + 5 - rank) / 6.0)
+	var kinds: Array[String] = []
+	var elites: Array[int] = []
+	var guards: Array = GUARDS[number - 1]
+	var assigned := 0
+	for i in count:
+		var type := 0
+		if assigned * count <= i * elite_count and assigned < elite_count:
+			assigned += 1
+			type = level
+			var guests: Array = GUESTS[number - 1]
+			if not guests.is_empty() and assigned % 2 == 0:
+				type = guests[(rank + (assigned >> 1) - 1) % guests.size()]
+		elites.append(type)
+		kinds.append(Combat.elite_kind(type) if type else guards[(i + section) % guards.size()])
+	for start in range(0, count, 6):
+		groups.append({"kinds": kinds.slice(start, start + 6), "elites": elites.slice(start, start + 6), "boss": false})
+	if boss:
+		groups.append({"kinds": [Combat.boss_kind(level)], "elites": [0], "boss": true})
+
+
+func mark(wave: int, room: Room, hero: Vector2) -> void:
+	arrivals.clear()
+	var group := groups[wave]
+	if group.boss:
+		var point := Vector2.ZERO if hero.length() >= MIN_DISTANCE else -hero.normalized() * 3.1
+		arrivals.append(Vector2.RIGHT * 3.1 if hero.is_zero_approx() else point)
+		return
+	var angle := (wave * 5 % 12) * TAU / 12
+	for radius: float in [5.0, 3.5, 6.5]:
+		for i in 12:
+			var point := Vector2.from_angle(angle + i * TAU / 12) * radius
+			if hero.distance_to(point) < MIN_DISTANCE or not room.walkable(point):
+				continue
+			arrivals.append(point)
+			if arrivals.size() == group.kinds.size():
+				return
+
+
+func clear_for(hero: Vector2) -> bool:
+	for point in arrivals:
+		if hero.distance_to(point) < MIN_DISTANCE:
+			return false
+	return true

@@ -1,0 +1,209 @@
+extends Node3D
+
+const Combat = preload("res://game/shaft_combat.gd")
+const Trial = Combat.Trial
+const WarningArea = preload("res://art/warning.gd")
+const WOOD := Color("75452b")
+const IRON := Color("364552")
+const CHALK := Color("ffe6af")
+const LIGHT := Color("b4efff")
+const ROPE := Color("997e57")
+const NUMBERS := ["I", "II", "III", "IV"]
+
+var _marks: Array[MeshInstance3D] = []
+var _texts: Array[Label3D] = []
+var _areas: Array[WarningArea] = []
+var _ink: Dictionary[Color, StandardMaterial3D] = {}
+var _room: Combat.Encounter.Room
+var _count := 0
+var _text := 0
+var _shown := 0
+var _box := BoxMesh.new()
+var _ring := TorusMesh.new()
+var _round := CylinderMesh.new()
+
+
+func _init() -> void:
+	_ring.inner_radius = 0.9
+	_ring.outer_radius = 1.0
+	_ring.rings = 8
+	_round.radial_segments = 12
+
+
+func display(combat: Combat, figures: Array) -> void:
+	visible = combat != null and not combat.game.finished()
+	if not visible:
+		return
+	if _room != combat.game.room:
+		_room = combat.game.room
+		for area in _areas:
+			area.fit_floor(_room)
+	_count = 0
+	_text = 0
+	_shown = 0
+	for i in mini(figures.size(), combat.game.enemies.size()):
+		if not figures[i].has_meta(&"shaft_dressed"):
+			_dress(figures[i], combat, i)
+	if combat.trial:
+		_boss(combat.trial)
+	else:
+		if combat.cover.is_finite():
+			_tub(combat.cover)
+		if not combat.reprisals.is_empty():
+			var lane := combat.reprisals[0]
+			var progress := 1.0 - combat.remaining / lane.duration
+			_warn(lane, progress, true)
+			_tip(lane, progress)
+	for i in range(_count, _marks.size()):
+		_marks[i].hide()
+	for i in range(_text, _texts.size()):
+		_texts[i].hide()
+	for i in range(_shown, _areas.size()):
+		_areas[i].hide()
+
+
+func _dress(figure, combat: Combat, i: int) -> void:
+	figure.set_meta(&"shaft_dressed", true)
+	var foe := combat.game.enemies[i]
+	if combat.roles.get(foe, 0) == 1 and figure._head:
+		for j in 3:
+			var fiber := MeshInstance3D.new()
+			fiber.mesh = _ring
+			fiber.material_override = _paint(CHALK if j == 1 else ROPE)
+			fiber.position = Vector3(0, -0.044 + j * 0.027, -0.024)
+			fiber.scale = Vector3(0.152, 0.31, 0.153)
+			fiber.rotation.z = 0.15 - j * 0.05
+			figure._head.add_child(fiber)
+
+
+func _warn(lane: Combat.Lane, progress: float, delayed := false) -> void:
+	if _shown == _areas.size():
+		var area := WarningArea.new()
+		area.fit_floor(_room)
+		_areas.append(area)
+		add_child(area)
+	var mark := _areas[_shown]
+	_shown += 1
+	mark.show()
+	mark.update_area(lane.start, lane.radius, lane.inner, lane.start != lane.end, lane.end,
+		progress, 0.0, lane.origin, delayed)
+
+
+func _tip(lane: Combat.Lane, progress: float) -> void:
+	var guide := lane.start.direction_to(lane.end)
+	var tip := lane.start.lerp(lane.end, smoothstep(0.52, 1.0, progress))
+	for side: int in [-1, 1]:
+		var back := tip - guide * 0.34 + guide.orthogonal() * side * 0.17
+		_beam(_point(tip, 0.19), _point(back, 0.19), 0.075, LIGHT)
+
+
+func _boss(trial: Trial) -> void:
+	for lane in trial.lanes:
+		_warn(lane, 1.0 - trial.remaining / trial.duration)
+	_posts(trial)
+	if trial.goal.is_finite():
+		# Eine vollständige Doppellinie markiert den Tritt, Kerben die Gefahr.
+		_circle(trial.goal, Trial.REACH, LIGHT)
+		_circle(trial.goal, Trial.REACH - 0.16, LIGHT)
+		_label(trial.goal, "Hier", 0.42)
+
+
+func _posts(trial: Trial) -> void:
+	var up := trial.stage != Trial.Stage.OPEN
+	var shield := trial.center + trial.center.direction_to(trial.game.hero_pos) * 0.73
+	var plate := _piece(_round, _point(shield, 1.2 if up else 0.24), Vector3(1.48, 0.09, 1.48), IRON)
+	if up:
+		var axis := trial.center.direction_to(shield)
+		plate.rotation = Vector3(PI / 2.0, atan2(axis.x, axis.y), 0)
+	var rim := _piece(_ring, plate.position, Vector3(0.77, 2.1, 0.77), ROPE)
+	rim.rotation = plate.rotation
+	for i in trial.anchors.size():
+		var pole := trial.anchors[i]
+		var rank := trial.order.find(i)
+		var taut := rank == trial.beat
+		_piece(_round, _point(pole, 0.82), Vector3(0.36, 0.82, 0.36), WOOD)
+		for y in [0.2, 1.26, 1.56]:
+			_piece(_round, _point(pole, y), Vector3(0.41, 0.08, 0.41), CHALK if taut else IRON)
+		if rank >= trial.beat:
+			_label(pole, NUMBERS[rank], 2.03)
+		var start := _point(trial.center, 1.15)
+		var finish := _point(pole, 1.2)
+		if taut:
+			_beam(start, finish, 0.08, CHALK)
+		else:
+			var previous := start
+			for k in range(1, 7):
+				var t := k / 6.0
+				var next := start.lerp(finish, t) - Vector3.UP * 3.2 * t * (1.0 - t)
+				_beam(previous, next, 0.055, ROPE)
+				previous = next
+
+
+func _tub(point: Vector2) -> void:
+	_piece(_round, _point(point, 0.47), Vector3(1.86, 0.47, 1.86), WOOD)
+	_piece(_round, _point(point, 0.95), Vector3(1.7, 0.012, 1.7), IRON)
+	for h in [0.18, 0.76, 0.94]:
+		_piece(_ring, _point(point, h), Vector3(0.99, 1.2, 0.99), CHALK if h > 0.9 else IRON)
+
+
+func _point(p: Vector2, height: float) -> Vector3:
+	var floor_y := _room.hall.floor_height(p) if _room.hall else 0.0
+	return Vector3(p.x, floor_y + height, p.y)
+
+
+func _beam(a: Vector3, b: Vector3, thickness: float, tint: Color) -> void:
+	var direction := b - a
+	var bar := _piece(_box, a.lerp(b, 0.5), Vector3(thickness, thickness, direction.length()), tint)
+	bar.rotation = Basis.looking_at(direction).get_euler()
+
+
+func _circle(p: Vector2, radius: float, tint: Color) -> void:
+	_piece(_ring, _point(p, 0.063), Vector3(radius, 0.6, radius), tint)
+
+
+func _paint(tint: Color) -> StandardMaterial3D:
+	if not _ink.has(tint):
+		var material := StandardMaterial3D.new()
+		material.albedo_color = tint
+		if tint in [LIGHT, CHALK]:
+			material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		else:
+			material.emission_enabled = true
+			material.emission = tint
+			material.emission_energy_multiplier = 0.42
+		_ink[tint] = material
+	return _ink[tint]
+
+
+func _piece(shape: Mesh, point: Vector3, size: Vector3, tint: Color) -> MeshInstance3D:
+	if _count == _marks.size():
+		var part := MeshInstance3D.new()
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(part)
+		_marks.append(part)
+	var mark := _marks[_count]
+	_count += 1
+	mark.show()
+	mark.mesh = shape
+	mark.position = point
+	mark.rotation = Vector3.ZERO
+	mark.scale = size
+	mark.material_override = _paint(tint)
+	return mark
+
+
+func _label(point: Vector2, title: String, height: float) -> void:
+	if _text == _texts.size():
+		var label := Label3D.new()
+		label.font_size = 34
+		label.pixel_size = 0.012
+		label.outline_size = 10
+		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		label.no_depth_test = true
+		add_child(label)
+		_texts.append(label)
+	var mark := _texts[_text]
+	_text += 1
+	mark.show()
+	mark.text = title
+	mark.position = _point(point, height)

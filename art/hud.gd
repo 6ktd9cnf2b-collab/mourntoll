@@ -25,6 +25,7 @@ const Dialog = preload("res://art/dialog.gd")
 const Tracery = Dialog.Tracery
 const Village = preload("res://art/village.gd")
 const Journey = preload("res://game/journey.gd")
+const ShaftBook = preload("res://game/shaft_book.gd")
 const Descent = preload("res://game/descent.gd")
 const Dungeon = preload("res://game/dungeon.gd")
 const Story = preload("res://game/tomb_story.gd")
@@ -464,6 +465,8 @@ func _draw() -> void:
 		_village()
 	else:
 		_map()
+		if _run.shaft_waves and not _run.shaft_waves.arrivals.is_empty():
+			_arrival_marks(_run.shaft_waves.arrivals, 1.0 - _run._delay / Descent.ShaftWaves.WARNING)
 		if _run.patrol and not _run.patrol.arrivals.is_empty():
 			_arrival_marks(_run.patrol.arrivals, 1.0 - _run.patrol.remaining / Descent.Patrol.WARNING)
 		if _run.guarded():
@@ -474,7 +477,7 @@ func _draw() -> void:
 		label.call()
 	_labels.clear()
 	if save_failed:
-		var x := size.x - 178 if _run and _run.current == Dungeon.CHAMBER and _run.completed else size.x * 0.5
+		var x := size.x - 178 if _run and not _run.shaft_story and _run.current == Dungeon.CHAMBER and _run.completed else size.x * 0.5
 		_text(Vector2(x, 40), "Nicht gespeichert", 19, Color("ffac8c"))
 	if aim_hint:
 		_banner(aim_hint + "   ·   Esc abbrechen", 528, 142)
@@ -513,6 +516,8 @@ func _invalid_wall() -> void:
 
 
 func place(run: Descent) -> String:
+	if run.shaft_story:
+		return "%02d · %s" % [run.shaft_floor(), ShaftBook.floor_name(run.shaft_floor())]
 	if run.arena:
 		return "Monsteransturm  ·  Welle %d" % run.arena.wave
 	if not run.plan.expedition.is_empty():
@@ -523,6 +528,14 @@ func place(run: Descent) -> String:
 
 
 func _destination(index: int) -> String:
+	if _run.shaft_story:
+		var number := _run.shaft_floor()
+		match index:
+			Descent.HOME: return "↑   Heimkehr"
+			Descent.UP: return "↑   " + ShaftBook.floor_name(number - 1)
+			Descent.DOWN: return "↓   " + ShaftBook.floor_name(number + 1)
+		var room: String = ["Eingang", "Wegscheide", "Torhalle", "Seitenkammer"][index % 4]
+		return "%s · %s" % [Descent.ShaftPlan.IDS[index], room]
 	if not _run.plan.expedition.is_empty() and index != Descent.HOME:
 		return PATHS[_run.plan.expedition][index]
 	match index:
@@ -548,7 +561,10 @@ func _title() -> void:
 	Tracery.bevel(self, Rect2(12, -20, 280, 105), 18, INK, Color("12121600"), Color.TRANSPARENT)
 	const PLACES := {-1: "Mühlensteg", 0: "Dorfplatz", 1: "Totengarten"}
 	var caption := place(_run) if _run else str(PLACES[_district()])
-	_text(p + Vector2(0, 41), caption, 28, GOLD, _heading)
+	var font_size := 28
+	while font_size > 16 and _heading.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > 267:
+		font_size -= 1
+	_text(p + Vector2(0, 41), caption, font_size, GOLD, _heading)
 	_text(p + Vector2(0, 68), "Stufe %d   ·   %d Gold" % [
 		_journey.skills.level(), _journey.inventory.gold], 15, PAPER)
 	if _run and _run.channel and not _run.finished():
@@ -609,6 +625,11 @@ func _village() -> void:
 		_text(p + Vector2(0, 30), "Die Treppe führt ins Gewölbe.", 17, PAPER)
 		_text(p + Vector2(0, 57), "Bronzestaub liegt auf den Stufen.", 17, MINT)
 		_waves(Village.STAIRS)
+	if _journey.completed and _journey.returned:
+		var sign := Village.landmark(Village.STAIRS) + Village.Paths.EAST * 3.18 + Village.Paths.FRONT * 0.44
+		var board := _screen(sign, 1.53)
+		var unit := size.y / _camera.size
+		_ground_space.append(Rect2(board - Vector2(1.13, 0.45) * unit, Vector2(2.26, 0.94) * unit))
 	if _journey.completed:
 		# Nur die Bronze öffnet die Lektüre. Auf den Stufen beginnt weiter der Abstieg.
 		var front := Village.landmark(Village.STAIRS) + Village.Paths.FRONT * Village.PLAQUE.z
@@ -617,6 +638,11 @@ func _village() -> void:
 		var end := _screen(front + edge, Village.PLAQUE.y - 0.34)
 		_targets["tablet"] = Rect2(corner, end - corner).grow(4)
 	var stairs := "Tor · Rückkehr" if _journey.visiting else "↓   Ins Gewölbe"
+	if _journey.shaft_open():
+		var board := Village.landmark(Village.STAIRS) + Village.Paths.EAST * 3.18
+		_label("shaft", board, "Zweiter Schacht · %02d" % (_journey.shaft_cleared + 1), GOLD)
+	if _journey.shaft_cleared and not _journey.visiting:
+		_label("shaft_log", Village.landmark(Village.STAIRS), "Letzte Heimkehr", PAPER)
 	if _journey.completed and not _journey.visiting:
 		stairs = "Fund abholen · Abstieg" if _journey.pending else "Aufträge · Abstieg"
 	_label(Village.STAIRS, Village.landmark(Village.STAIRS), stairs, GOLD)
@@ -666,6 +692,9 @@ func _map() -> void:
 	if _run.arena:
 		_arena_status()
 		return
+	if _run.shaft_story:
+		_shaft_map()
+		return
 	if _run.current == Dungeon.CHAMBER:
 		if _run.completed:
 			_finale()
@@ -693,6 +722,32 @@ func _map() -> void:
 		_text(center + Vector2(0, 108), bank + " trocken" + (" · Rad frei" if plan.mill.released else ""), 16, MINT)
 
 
+func _shaft_map() -> void:
+	var center := Vector2(size.x - 137, 56)
+	Tracery.bevel(self, Rect2(center.x - 123, 6, 246, 139), 12, INK, Color("141017ea"), Dialog.EDGE)
+	_chart(center)
+	var nameplate := ShaftBook.place(_run.shaft_floor(), _run.current)
+	_text(center + Vector2(0, 60), nameplate, 17, GOLD)
+	_text(center + Vector2(0, 81), _destination(_run.current), 15, PAPER)
+	var hint := ""
+	if _run.shaft_waves and _run._delay > 0.0:
+		hint = "Nachschub · Meide die markierten Zugänge."
+	elif _run.shaft_combat:
+		hint = _run.shaft_combat.hint()
+	elif not _run.guarded():
+		hint = _run.shaft_story.objective(_run.shaft_floor(), _run.current)
+	if not hint:
+		return
+	var point := Vector2(size.x * 0.5, 110 if _run.guarded() else 52)
+	var width := minf(620, size.x - 610)
+	var font_size := 19
+	while font_size > 13 and _serif.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > width:
+		font_size -= 1
+	var panel := Rect2(point - Vector2(width * 0.5 + 15, 25), Vector2(width + 30, 39))
+	Tracery.bevel(self, panel, 10, INK, Dialog.BASE, Dialog.BRASS)
+	_text(point, hint, font_size, GOLD, _serif)
+
+
 func _chart(center: Vector2) -> void:
 	var plan := _run.plan
 	var edges := plan.chart(_run.visited)
@@ -705,10 +760,14 @@ func _chart(center: Vector2) -> void:
 			area = area.expand(point)
 			points[index] = point
 	var stride := Vector2(45, 56 / maxf(area.size.y, 2))
+	if plan.shaft:
+		stride = Vector2(187 / maxf(area.size.x, 4), 71 / maxf(area.size.y, 3))
 	for index in points:
 		points[index] = center + (points[index] - area.get_center()) * stride
 	for pair in edges:
 		var open := _run.exits_open() and _run.current in [pair.x, pair.y]
+		if open and plan.shaft:
+			open = (pair.x if pair.y == _run.current else pair.y) in _run.connections()
 		_map_link(points[pair.x], points[pair.y], open)
 	for index in points:
 		_map_room(index, points[index], true, area.size.y >= 4)
@@ -740,6 +799,8 @@ func _map_room(index: int, point: Vector2, charted: bool, compact := false) -> v
 	var visited := index in _run.visited
 	var fill := GOLD if visited else Dialog.MUTED
 	var radius := 12.0 if compact else 14.0
+	if _run.shaft_story:
+		radius = 8.0
 	if index == _run.current:
 		fill = MINT
 		draw_circle(point, radius + 3, Dialog.BASE, true, -1, true)
@@ -748,7 +809,7 @@ func _map_room(index: int, point: Vector2, charted: bool, compact := false) -> v
 	_diamond(point, radius - 3, fill)
 	if not visited:
 		_diamond(point, radius - 6, Dialog.BASE)
-	if charted and visited and index in [Dungeon.ENTRY, Dungeon.EXIT]:
+	if charted and visited and index in [Dungeon.ENTRY, Descent.ShaftPlan.LAST if _run.shaft_story else Dungeon.EXIT]:
 		var sign_step := -1 if index == Dungeon.ENTRY else 1
 		var steps := PackedVector2Array()
 		for i in range(-1, 2):
@@ -853,6 +914,14 @@ func _landmarks() -> void:
 			if story.nearest(_game.hero_pos) == controls[i]:
 				caption += "  [E]"
 			_label(controls[i], controls[i], caption, PAPER)
+	if _run.shaft_story:
+		var controls := _run.shaft_controls()
+		for i in controls.size():
+			var tool := controls[i]
+			if tool.active:
+				_label(Descent.SHAFT_CONTROL + i, tool.point, tool.label, MINT)
+		if _run.shortcut() != Descent.NONE:
+			_label(Descent.SHORTCUT, Vector2.ZERO, "Rückweg · " + Descent.ShaftPlan.IDS[_run.shortcut()], PAPER)
 	if not _run.guarded():
 		if _run.has_seam:
 			_label(Descent.SEAM, _run.threshold(Descent.SEAM), "Lichtspalt untersuchen", GOLD)
@@ -869,7 +938,7 @@ func _landmarks() -> void:
 			var text := _destination(index)
 			if index == Dungeon.CACHE and _run.seeking_mold():
 				text += "  ·  Gussform"
-			elif index == Dungeon.CACHE and index not in _run.visited and not _run.plan.mill:
+			elif not _run.shaft_story and index == Dungeon.CACHE and index not in _run.visited and not _run.plan.mill:
 				text += "  ·  Rüstung" if _run.plan.expedition.is_empty() else "  ·  Schutz"
 			if _run.plan.passages and index == Dungeon.EXIT and index not in _run.visited:
 				text += "  ·  Wachen"
@@ -919,7 +988,10 @@ func _label(key: Variant, point: Vector2, caption: String, color: Color) -> void
 		anchor = _screen(point, 1.35)
 	if not _run and key is String and _journey.completed:
 		# Platz für beide Zeilen der Bronzetafel lassen.
-		anchor.x += 213 if anchor.x < size.x - 336 else -213
+		if _journey.returned and key == "arena":
+			anchor.x -= 213
+		else:
+			anchor.x += 213 if anchor.x < size.x - 336 else -213
 	if _run and key is String:
 		anchor = _screen(point, 1.15)
 	if _run and _run.current == Dungeon.CACHE and _run.plan.story:
@@ -1155,6 +1227,16 @@ func _tips(right: Vector2) -> void:
 		else:
 			_text(right, "Die Ausgänge bleiben offen.", 18, GOLD)
 			_text(right + Vector2.DOWN * 26, "Kämpfe oder lauf weiter.", 16, PAPER)
+	elif _run.shaft_story and not combat:
+		var count := _run.shaft_story.thresholds()
+		var title := ShaftBook.title(_run.shaft_story.level)
+		if _run.shaft_story.level == 1:
+			title = "%d von 12 Schwellen" % count
+		var action := "Wähle den goldenen Weg."
+		if _run.shaft_story.objective(_run.shaft_floor(), _run.current):
+			action = "Klicke aufs Schild · [E] nächster Griff"
+		_text(right, title, 17, GOLD)
+		_text(right + Vector2.DOWN * 26, action, 15, PAPER)
 	elif _run.contract and not _run.guarded():
 		var title := "Verteidigung" if _run.contract.id == Descent.Contract.DEFEND else "Bergung"
 		_text(right, title, 19, GOLD)
@@ -1354,7 +1436,7 @@ func _combat_tip(right: Vector2, index: int) -> void:
 		return
 	if _game.sentries and _game.enemies[_game.target_index].waiting:
 		if _game.alert:
-			_text(right, Enemy.NAMES[_game.enemies[_game.target_index].kind] + " wartet", 18, GOLD)
+			_text(right, _enemy_name(_game.enemies[_game.target_index]) + " wartet", 18, GOLD)
 			_text(right + Vector2(0, 26), "Zum Angriff anklicken", 17, PAPER)
 		else:
 			_text(right, "Zwei Wachposten", 18, GOLD)
@@ -1453,7 +1535,7 @@ func _bar_left(y: float) -> float:
 
 
 func _bar_right(y: float) -> float:
-	var top := 124 if _run.current == Dungeon.CHAMBER else 210
+	var top := 124 if not _run.shaft_story and _run.current == Dungeon.CHAMBER else 210
 	return size.x - (330 if y < top else 114)
 
 
@@ -1552,6 +1634,8 @@ func _horde() -> void:
 	if _run.arena:
 		count += _game.reserve
 	var title := "Skeletthorde" if _game.enemies[0].kind.begins_with("skeleton") else "Ansturm"
+	if _run.shaft_waves:
+		title = "Gruppe %d/%d" % [_run._wave + 1, _run.shaft_waves.groups.size()]
 	if _game.ambushed:
 		title = "Hinterhalt"
 	elif _run.patrol and _run.patrol.active:
@@ -1560,7 +1644,7 @@ func _horde() -> void:
 		title = "Welle %d" % _run.arena.wave
 	_text(center + Vector2.UP * 8, "%s   ·   %d übrig" % [title, count], 22, GOLD, _heading)
 	_health(center + Vector2.DOWN * 3, 248, 6, target.fighter, BLOOD)
-	_text(center + Vector2(-60, 28), Enemy.NAMES[target.kind], 16, PAPER)
+	_text(center + Vector2(-60, 28), _enemy_name(target), 16, PAPER)
 	_text(center + Vector2(82, 28), _score(target.fighter), 15, PAPER)
 
 
@@ -1610,6 +1694,8 @@ func _squad() -> void:
 
 
 func _enemy_name(foe: Enemy) -> String:
+	if _run.shaft_combat:
+		return _run.shaft_combat.name_of(_game.enemies.find(foe))
 	return "Gießerschatten" if _run.arena and foe.kind == "boss" else Enemy.NAMES[foe.kind]
 
 

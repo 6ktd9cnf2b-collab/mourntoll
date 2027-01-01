@@ -1,0 +1,97 @@
+extends RefCounted
+
+const Encounter = preload("res://game/encounter.gd")
+const Lane = preload("res://game/shaft_lane.gd")
+const REACH := 0.94
+enum Stage { WAIT, WINDUP, OPEN }
+
+var game: Encounter
+var level: int
+var center: Vector2
+var anchors: Array[Vector2] = []
+var order: Array[int] = []
+var lanes: Array[Lane] = []
+var goal := Vector2.INF
+var stage := Stage.WAIT
+var hint := ""
+var beat := 0
+var turns := 0
+var remaining := 0.0
+var duration := 0.0
+
+
+func _init(number: int, encounter: Encounter) -> void:
+	level = number
+	game = encounter
+	center = game.warden_pos
+	game.enemies[0].stationary = true
+	game.warden.max_hp = 120
+	game.warden.hp = game.warden.max_hp
+	game.warden.health_floor = game.warden.hp
+	for i in 3:
+		anchors.append(center + Vector2.DOWN.rotated(i * TAU / 3) * 2.85)
+
+
+func advance(delta: float) -> void:
+	remaining = move_toward(remaining, 0.0, delta)
+	if stage == Stage.OPEN and game.warden.hp == game.warden.health_floor:
+		remaining = 0.0
+	if remaining > 0.0:
+		return
+	if stage == Stage.WINDUP:
+		var hit := lanes.any(func(lane: Lane): return lane.contains(game.hero_pos))
+		if hit:
+			game.hero.take_damage(18)
+		_resolve(not hit, goal.distance_to(game.hero_pos) <= REACH)
+		return
+	if game.hero_pos.distance_to(center) > 7.5:
+		_wait(0.0, "Komm näher an die Pfosten.")
+		return
+	game.warden.health_floor = game.warden.hp
+	beat = 0
+	order = [turns % 3]
+	if game.warden.hp * 2 <= game.warden.max_hp:
+		order.append((turns + 1) % 3)
+	turns += 1
+	_hook()
+
+
+func _hook() -> void:
+	var post := anchors[order[beat]]
+	var side := center.direction_to(post).orthogonal()
+	lanes = [Lane.new(center, post, 0.62, center)]
+	_prompt(post + 1.24 * side, "Quer zum Zug · Lege das Tau um den markierten Pfosten.")
+
+
+func _resolve(clear: bool, at_goal: bool) -> void:
+	if not clear or not at_goal:
+		_wait(0.8, "Der Haken ist frei · Versuch es am nächsten Pfosten.")
+	elif beat + 1 < order.size():
+		beat += 1
+		_hook()
+	else:
+		_open("Haken fest · Jetzt angreifen!")
+
+
+func _prompt(point: Vector2, text: String, seconds := 2.6) -> void:
+	stage = Stage.WINDUP
+	goal = point
+	hint = text
+	remaining = seconds
+	duration = seconds
+
+
+func _wait(seconds: float, text: String) -> void:
+	game.warden.health_floor = game.warden.hp
+	stage = Stage.WAIT
+	remaining = seconds
+	goal = Vector2.INF
+	hint = text
+	order.clear()
+	lanes.clear()
+
+
+func _open(text: String, seconds := 4.5) -> void:
+	_wait(seconds, text)
+	stage = Stage.OPEN
+	game.warden.health_floor = floori(game.warden.max_hp / 2.0) if game.warden.hp * 2 > game.warden.max_hp else 0

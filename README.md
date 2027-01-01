@@ -373,6 +373,24 @@ Der Spieltest ohne Anleitung, der Musiktest und die Kopfhörerprobe sind
 bestanden. Der [Testbericht](docs/m4-pruefung.md) dokumentiert die manuelle
 Abnahme, den isolierten Export und die Offline-Prüfung mit zwei Seeds.
 
+## Galerien und Blender-Szenen
+
+Öffne die HTML-Dateien im lokalen Klon mit dem Browser. Die Galerien
+funktionieren offline. Bilder, Filme und Schriften liegen neben der jeweiligen
+Seite. Die beiden bearbeitbaren Szenen wurden mit Blender 5.3.1 geprüft.
+
+| Galerie | Inhalt | Blender-Szene |
+| --- | --- | --- |
+| [Dorflichter](docs/galerien/Dorflichter/Vergleich.html) | Dorfplatz, Fähren und Werkstätten | [Dorflichter.blend](docs/galerien/Dorflichter/Dorflichter.blend) |
+| [Gewölbelicht](docs/galerien/Gewoelbelicht/Vergleich.html) | Krypta, Salzstollen und Glockenguss | [Gewoelbelicht.blend](docs/galerien/Gewoelbelicht/Gewoelbelicht.blend) |
+| [Licht und Glocken](docs/galerien/Licht-und-Glocken/Vergleich.html) | Elf Vorher-Nachher-Vergleiche | – |
+| [Erzählspuren](docs/galerien/Erzaehlspuren/index.html) | 18 Spielaufnahmen mit Spoilern | – |
+
+Der Rundgang durch die Gewölbe ist für GitHub neu komprimiert.
+Auflösung, Bildrate und alle 14 Kapitel bleiben erhalten. Hinweise zu
+[Schrift und Lizenz](art/fonts/README.md) und zum [Skelettmodell](docs/skelett.md)
+gelten auch für die Galerien. Godot überspringt den Galerieordner beim Import.
+
 ## Spielinhalte und Prüfergebnisse
 
 - [Spielkonzept und Umfang der geplanten Demo](docs/spielkonzept.md)

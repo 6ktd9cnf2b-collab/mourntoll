@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mourntoll · Licht und Glocken</title>
+<style>
+@font-face{font-family:Grenze;src:url(Bilder/GrenzeGotisch.ttf)}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#e4bd7e;--line:#765638;--paper:#f8eedc;--split:43%}
+body{margin:0;background:radial-gradient(ellipse at 38% -25%,#292323 0,#121418 55%,#090a0d 95%);color:var(--paper);font:15px/1.5 system-ui,sans-serif;min-height:100svh;display:grid;place-items:center}
+main{width:min(1280px,94vw,max(780px,160svh - 324px));padding:16px 0 20px}
+header,footer,.tools,.steps,.choices{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font:500 37px/1 Grenze,Georgia,serif;color:var(--gold);margin:0}
+a,button,select{font:inherit;background:#211e20;color:var(--paper);border:1px solid var(--line);border-radius:4px;padding:8px 14px;cursor:pointer;text-decoration:none}
+button:hover,a:hover,select:hover{background:#3f3028;color:#fff4df}
+button:focus-visible,select:focus-visible,a:focus-visible,.frame:focus-within{outline:3px solid #83d8cd;outline-offset:3px}
+select{max-width:48vw;min-width:190px}
+.tools{gap:7px}.steps{gap:4px}.steps button{font-size:22px;line-height:20px;height:41px;width:42px;padding:0}
+a{color:var(--gold);letter-spacing:.015em}
+.frame{width:100%;aspect-ratio:8/5;margin:16px 0 12px;position:relative;overflow:hidden;background:#080808;box-shadow:0 12px 40px #0006;outline:1px solid var(--line)}
+.frame img{width:100%;height:100%;display:block;position:absolute;inset:0;pointer-events:none}
+#past{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+.rule{position:absolute;height:100%;width:2px;left:var(--split);background:var(--gold);transform:translateX(-1px);box-shadow:0 0 5px #000;pointer-events:none}
+.rule i{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:50%;border:1px solid var(--gold);background:#171417ed;color:var(--gold);font:24px/39px Georgia;text-align:center;width:44px;height:44px;box-shadow:0 0 0 3px #21191398}
+input{position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;cursor:ew-resize;touch-action:pan-y}
+footer{flex-wrap:wrap}
+footer span{color:#c8b9a5;font-size:13px}
+.choices{gap:5px}.choices button{padding:5px 13px;font-size:14px}
+.choices [aria-pressed=true]{color:#170f09;background:var(--gold)}
+h2{font:500 25px/1.2 Grenze,Georgia,serif;margin:0 0 3px;color:var(--gold)}
+@media(max-width:740px){header,.tools{flex-wrap:wrap}header{gap:15px}main{width:94vw}.tools{width:100%;justify-content:space-between}.choices{width:100%}.choices button{flex:1;padding:9px 5px}a{font-size:13px;padding:9px}h1{font-size:33px}select{min-width:0;max-width:52vw;font-size:14px;padding:8px 4px}body{align-items:start}}
+</style>
+<main>
+<header>
+<h1>Mourntoll</h1>
+<div class="tools">
+<div class="steps"><button id="prev" aria-label="Vorige Szene">‹</button><select id="scene" aria-label="Szene"></select><button id="next" aria-label="Nächste Szene">›</button></div>
+<a href="Mourntoll.mp4">▶ Film · 24 s</a>
+</div>
+</header>
+<div class="frame">
+<img id="now" alt="">
+<img id="past" alt="">
+<div class="rule" aria-hidden="true"><i>‹ ›</i></div>
+<input type="range" min="0" max="100" value="43" id="split" aria-label="Anteil des früheren Bildes links" aria-describedby="hint">
+</div>
+<footer>
+<div><h2 id="title" aria-live="polite"></h2><span id="hint">Links vorher, rechts nachher. Ziehe die Trennlinie oder nutze die Pfeiltasten.</span></div>
+<div class="choices" aria-label="Ansicht"><button data-value="100">Vorher</button><button data-value="50">Vergleich</button><button data-value="0">Nachher</button></div>
+</footer>
+</main>
+<script>
+const shots=[
+['Krypta','Vorkrypta','Pilgerlicht und Feuerstellen'],
+['Wand0','Arkaden','Steinfugen und Zahnfries am Durchgang'],
+['Anprobe','Inventar','Brustpanzer vor dem Anlegen'],
+['Feuer','Flammenring','Feuerschein auf dem Pflaster'],
+['Eis','Frost','Eisäste im Nahkampf'],
+['Zoom','Hallenübersicht','Wege und Deckung aus der Ferne'],
+['Ebene1','Salzstollen','Streiflicht auf den Wachen'],
+['Wand2','Glutgießerei','Das Licht der Öfen'],
+['Kammer','Glockenkammer','Der Erzgießer am Glockenjoch'],
+['Glocke','Doppelschlag','Der erste Glockenschlag'],
+['Moor','Erlenbruch','Streulicht auf dem Nebenpfad']
+];
+const get=id=>document.getElementById(id);
+const select=get('scene'), split=get('split'), modes=document.querySelectorAll('[data-value]');
+shots.forEach((s,i)=>select.add(new Option(String(i+1).padStart(2,'0')+' · '+s[1],i)));
+function show(index){
+  select.selectedIndex=(index+shots.length)%shots.length;
+  const [file,name,detail]=shots[select.selectedIndex];
+  get('title').textContent=detail;
+  get('now').src='Bilder/Danach-'+file+'.png';
+  get('past').src='Bilder/Davor-'+file+'.png';
+  get('now').alt=name+' nachher';
+  get('past').alt=name+' vorher';
+}
+function move(value){
+  split.value=value;
+  document.documentElement.style.setProperty('--split',value+'%');
+  document.querySelector('.rule').hidden=value==0||value==100;
+  modes.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.value=='50'?value>0&&value<100:b.dataset.value==value)));
+  split.setAttribute('aria-valuetext',value+' Prozent vorher, '+(100-value)+' Prozent nachher');
+}
+modes.forEach(b=>b.onclick=()=>move(b.dataset.value));
+split.oninput=()=>move(split.value);
+select.onchange=()=>show(select.selectedIndex);
+get('prev').onclick=()=>show(select.selectedIndex-1);
+get('next').onclick=()=>show(select.selectedIndex+1);
+show(0);move(split.value);
+</script>
+</html>

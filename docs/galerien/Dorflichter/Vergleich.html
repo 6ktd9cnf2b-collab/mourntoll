@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dorflichter · Mourntoll</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face{font-family:Grenze;src:url("Bilder/GrenzeGotisch.ttf") format("truetype");font-weight:100 900;font-display:swap}
+:root{color-scheme:dark;--ink:#f7ecd9;--gold:#edc582;--mist:#a8b8b8;--edge:#374141;--w: min(96vw, 1560px, max(1100px,calc((100svh - 220px)*1.6 + 305px)))}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0 auto;width:var(--w);font:15px/1.5 system-ui,sans-serif;background:#0b1114 radial-gradient(ellipse at 29% 0,#1d2b2c,transparent 71%) fixed;color:var(--ink);padding:0 12px 20px}
+a{color:inherit;text-underline-offset:.25em}
+button{color:inherit;background:none;border:0;text-align:left;cursor:pointer;font:inherit;line-height:1.28;padding:0}
+button:hover,a:hover{color:#ffdc95}
+button:focus-visible,a:focus-visible,#stage:has(input:focus-visible){outline:3px solid #9deee1;outline-offset:3px}
+header,footer,.bar,nav,.tools,.pager,#choices{display:flex;align-items:center;gap:12px}
+header{height:clamp(72px,11svh,112px);justify-content:space-between}
+#title{display:flex;align-items:center;gap:16px}
+#title svg{width:37px;color:var(--gold)}
+h1,h2,p{margin:0}
+h1,h2{font-family:Grenze,Georgia,serif;font-weight:600;line-height:1}
+h1{font-size:clamp(33px,3vw,54px);color:var(--gold)}
+small,.cap,.lab{font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:680}
+small{display:block;color:#abc6c5;letter-spacing:.31em;font-size:10px}
+nav{gap:clamp(16px,2.6vw,35px)}
+nav button{font-weight:560;color:var(--mist);padding:13px 1px;border-bottom:2px solid transparent}
+nav [aria-pressed=true]{color:var(--gold);border-color:currentColor}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(228px,21vw,298px);gap:clamp(18px,2vw,34px);align-items:start}
+#stage{aspect-ratio:8/5;background:#0a0f10;position:relative;overflow:hidden;isolation:isolate;outline:1px solid #83704e;box-shadow:0 16px 35px #0205086b;--at:29%}
+.layer,video,#art{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain}
+.layer img{width:var(--size);position:absolute;left:var(--left);top:var(--top)}
+#before{clip-path:inset(0 calc(100% - var(--at)) 0 0)}
+.lab{background:#091211eb;color:#fff4da;position:absolute;left:14px;top:14px;padding:5px 10px;letter-spacing:.11em;border:1px solid #99836a80}
+#after .lab{left:auto;right:14px;color:#a1f0df}
+#rail{position:absolute;left:var(--at);top:0;bottom:0;background:#ffe5ab;width:2px;transform:translateX(-1px);box-shadow:0 0 6px #000}
+#rail::before{content:'‹  ›';white-space:pre;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#101819ed;width:46px;height:46px;text-align:center;border-radius:50%;font:600 26px/40px Georgia;letter-spacing:1px;color:#ffe5ab;border:2px solid}
+input[type=range]{opacity:0;position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:ew-resize;touch-action:pan-y}
+.bar{margin-top:19px;justify-content:space-between;position:relative;gap:18px}
+h2{font-size:clamp(27px,2.4vw,36px);color:var(--gold)}
+#desc{margin-top:7px;font-size:clamp(14px,1.05vw,17px);max-width:79ch;color:#dbddda}
+#choices{gap:18px;flex-wrap:wrap;margin-top:12px}
+#choices button{color:var(--mist);font-size:14px;padding:3px 0}
+#choices button[aria-pressed=true]{color:#a1f0df;border-bottom:1px solid}
+aside{padding:0 0 13px}
+.cap{color:#b2c8c8;letter-spacing:.18em;margin:0 0 13px;display:flex;align-items:center;gap:12px}
+.cap:after{content:'';flex:1;background:var(--edge);height:1px}
+#list{display:grid;gap:1px}
+#list button{width:100%;height:clamp(42px,5.95svh,68px);display:flex;align-items:center;padding:0 11px;gap:14px;color:#dfe4df;border-bottom:1px solid #293536;font-weight:540;font-size:clamp(14px,1.06vw,17px)}
+#list span{color:#9eafaf;font-size:12px;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+#list [aria-pressed=true]{color:#ffdf9a;background:linear-gradient(90deg,#4a3c26,transparent);box-shadow:inset 3px 0 #e7b864}
+#list [aria-pressed=true] span{color:inherit}
+#list [aria-pressed=true]::after{content:'◆';margin-left:auto;font-size:10px}
+#list button:hover{background:#263030;color:var(--ink)}
+.pager{justify-content:space-between;margin-top:14px;color:var(--mist);font-size:13px;font-variant-numeric:tabular-nums}
+.pager button,.tools button,.tools a{border:1px solid #53605c;color:var(--ink);padding:8px 13px;display:inline-flex;align-items:center;justify-content:center;min-height:40px;font-size:14px;text-decoration:none;white-space:nowrap;line-height:1.1}
+.pager button{font-size:20px;min-width:50px}
+.pager button:hover,.tools button:hover,.tools a:hover{background:#c9ae79;color:#0b1718}
+footer{justify-content:space-between;flex-wrap:wrap;margin-top:23px;border-top:1px solid #34403e;color:var(--mist);font-size:13px;padding:14px 0}
+footer a{color:#c7d4cf}
+@media(max-width:940px){
+ body{width:100%;padding:0 18px 22px}
+ main{display:block}aside{margin-top:20px}#list{grid-template-columns:1fr 1fr;column-gap:13px}
+ #list button{height:44px}.bar{margin-top:14px}
+}
+@media(max-width:620px){
+ header{height:auto;flex-wrap:wrap;gap:3px;padding:16px 0 14px}nav{width:100%;justify-content:space-between}
+ #title{gap:12px}#title svg{width:29px}nav button{font-size:14px;padding:9px 0}
+ body{padding:0 12px 15px}.lab{left:6px;top:6px;padding:3px 6px;font-size:9px}#after .lab{right:6px}
+ #rail::before{height:36px;width:36px;font-size:22px;line-height:30px}
+ .bar{flex-wrap:wrap;gap:12px}.tools{gap:8px}.tools button,.tools a{font-size:13px;min-height:35px;padding:7px 10px}
+ #list{column-gap:8px}#list button{font-size:13px;gap:6px;padding:0 6px}#list span{font-size:10px}#list [aria-pressed=true]::after{display:none}
+}
+</style>
+<header>
+<div id="title">
+<svg viewBox="0 0 48 62" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+<path d="M24 2L45 16V46L24 60L3 46V16Z"/><circle cx="24" cy="15" r="3"/>
+<path d="M10 40C19 33 9 19 24 18C39 19 29 33 38 40V43H10Z" fill="#edc582"/><path d="M24 17L21 26L26 30L22 34L25 44" stroke="#1b2221" stroke-width="2.7"/><path d="M20 46Q24 52 28 46Z"/>
+</svg><div><small>Mourntoll</small><h1>Dorflichter</h1></div>
+</div>
+<nav aria-label="Ansicht"><button id="game">Im Spiel</button><button id="model">In Blender</button><button id="film">Rundgang</button></nav>
+</header>
+<main>
+<section>
+<div id="stage">
+<div id="compare">
+<div class="layer" id="after"><img alt=""><span class="lab">Nachher</span></div>
+<div class="layer" id="before"><img alt=""><span class="lab">Vorher</span></div>
+<div id="rail"></div>
+<input aria-label="Anteil des vorherigen Spielbilds" id="slider" type="range" min="0" max="100" value="29">
+</div>
+<img hidden id="art" alt="">
+<video hidden controls playsinline preload="none" src="Rundgang.mp4" poster="Bilder/Neu-Dorf.png" aria-label="Stummer Spaziergang vom Dorf zu beiden Ufern und zurück"></video>
+</div>
+<div class="bar"><h2 aria-live="polite" id="heading"></h2><div class="tools"><button id="detail">Detail</button><a id="open" target="_blank" rel="noopener">Original öffnen ↗</a></div></div>
+<p id="desc"></p>
+<div id="choices" aria-label="Weitere Blickwinkel"></div>
+</section>
+<aside>
+<div class="cap" id="listTitle">Zehn Motive</div>
+<div id="list"></div>
+<div class="pager"><button aria-label="Voriges Motiv" id="prev">←</button><span id="counter"></span><button aria-label="Nächstes Motiv" id="next">→</button></div>
+</aside>
+</main>
+<footer><span id="hint"></span><a href="Dorflichter.blend" download>Blender-Datei laden ↓</a></footer>
+<script>
+const $=s=>document.querySelector(s)
+const chapters=[
+['Brunnen','Kupferdach und Glasauge','Zwei Laternen rahmen den Abstieg. Über den Stufen bleibt das Joch der verschwundenen Glocke frei. Nach der Heimkehr ist hier Platz für vier Namen.',
+[['Dorf','Dorfplatz',2.45,.5,.21],['Tafel','Gedenktafel',2.28,.5,.22],['Platz','Mit Bedienleiste',1.65,.5,.3]],4],
+['Intarsien','Die gesprungene Glocke','Die Glocke im Pflaster weist auf das Läuten hin. Im Westen wird sie zum Schaufelrad, im Osten zur Fensterrose. Das Licht bricht sich an den nassen Steinkanten.',
+[['Dorf','Glocke',2.15,.5,.534],['Muehle-frei','Rad',2.19,.483,.54],['Friedhof-frei','Rose',2.19,.517,.54]],1],
+['Fachwerk','Läden unter Schieferdächern','Fenster, hölzerne Läden und Blumenkästen setzen sich um die Hausecken fort. Von den Stegen aus sieht man den Efeu an den Balken.',
+[['West','Westseite',2.17,.348,.24],['Ost','Ostseite',2.17,.652,.24]],1],
+['Schmiede','Rabans Werkstatt','Ein Amboss hängt über der Schmiede. Drei Klingen stehen neben der Esse, ein weiterer Rohling glüht auf dem Amboss. Im Rundgang siehst du das Feuer flackern.',
+[['Dorf','Schmiede',2.52,.23,.266],['Platz','Mit Bedienleiste',2.09,.24,.254]],7],
+['Markt','Ennas Kräuterstand','Das Flaschenschild führt zum Markt. Unter dem gestreiften Tuch hängen Kräuterbündel über den Tränken. Geflochtene Körbe fassen das Obst.',
+[['Dorf','Markt',2.57,.777,.26],['Platz','Mit Bedienleiste',2.09,.76,.254]],6],
+['Holzstege','Über die Bohlen','Seile und Metallbögen verbinden die Pfosten. Abgewetzte Brettkanten, Nägel und kleine Risse unterbrechen die langen Holzflächen.',
+[['West','Mühlensteg',1.84,.294,.563],['Ost','Totengarten',1.84,.706,.563]],2],
+['Uferpflanzen','Das Ufer im Herbst','Eine Eberesche mit goldrotem Laub beschattet den Kornwagen. Farn, Fingerhut und Dornsträucher wachsen am Wasser. Für die heimgekehrten Tiere bleibt Raum.',
+[['Hirsch','Beim Hirsch',1.77,.27,.374],['Uhu','Beim Uhu',1.83,.77,.406],['Dorf','Am Zaun',1.62,.54,.79]],2],
+['Mühle','Kornwagen und Wasserrad','Neben Jara stehen Garben, Säcke und ein Mühlstein mit radialen Rillen. Bronze und Eisen fassen die Speichen und Schaufeln des Wasserrads ein.',
+[['Muehle-frei','Mühle',1.67,.46,.281],['Hirsch','Nach der Heimkehr',1.58,.44,.28]],9],
+['Kapelle','Licht im Totengarten','Geschmiedete Beschläge folgen dem Spitzbogen über der Tür. Vierzehn Kerzen und farbiges Glas beleuchten den Eingang. Die Rosette kehrt im Pflaster wieder.',
+[['Friedhof-frei','Portal',1.91,.56,.27],['Uhu','Nach der Heimkehr',1.77,.61,.283]],10],
+['Fähren','Hirsch und Uhu am Bug','Die Fähren teilen sich den hölzernen Rumpf. Der Hirsch weist zum Erlenbruch, der Uhu zum Frostchor. Riemen und Tau liegen über dem geschlossenen Boden.',
+[['Muehle-frei','Hirsch',2.51,.504,.788],['Friedhof-frei','Uhu',2.51,.5,.79]],5]
+]
+
+const lenses=[
+['Dorfplatz','Der Dorfplatz','Das Dorf als Miniatur mit vier Fachwerkhäusern, zwei Stegen und der gesprungenen Glocke.'],
+['Mühlensteg','Der Mühlensteg','Eberesche, Schaufelrad und Hirschfähre am westlichen Ufer.'],
+['Totengarten','Der Totengarten','Lichter am Wasser und die Fensterrose der Kapelle über dem östlichen Platz.'],
+['Brunnen','Das Auge über dem Abstieg','Die verzierten Traufen, die Laternenketten und das leere Joch aus der Nähe.'],
+['Hirschfähre','Aufbruch zum Erlenbruch','Der geschnitzte Hirsch über den kupfernen Beschlägen der Fähre.'],
+['Kräuterstand','Unter Ennas Markise','Getrocknete Kräuter, etikettierte Flaschen und zwei Obstkörbe neben dem Eingang.'],
+['Schmiede','Am Feuer der Schmiede','Raban mit dem Hammer zwischen Amboss und Esse. Die drei geschliffenen Klingen stehen neben ihm bereit.'],
+['Uhufähre','Der Uhu am Ostkai','Die Flügel der Galionsfigur bestehen aus vier übereinanderliegenden Federreihen.'],
+['Mühle','Das Rad bei Jara','Speichen und genietete Schaufeln neben dem gerillten Mühlstein.'],
+['Kapelle','Die Kapelle im Kerzenlicht','Das Portal und die Bleiruten der Fensterrose aus der Nähe.']
+]
+let mode='game',chapter=0,lens=0,variant=0,detail=false
+const controls=['game','model','film']
+function show(which){
+ if(mode!==which && which==='model')lens=chapters[chapter][4]-1
+ if(which!=='film') $('video').pause()
+ mode=which
+ controls.forEach(key=>$('#'+key).setAttribute('aria-pressed',mode===key))
+ $('#compare').hidden=mode!=='game'
+ $('#art').hidden=mode!=='model'
+ $('video').hidden=mode!=='film'
+ $('#choices').hidden=mode!=='game'
+ $('#detail').hidden=mode!=='game'
+ $('#listTitle').textContent=mode==='model'?'Zehn Kameras':'Zehn Motive'
+ $('#list').replaceChildren()
+ const menu=mode==='model'?lenses:chapters
+ menu.forEach(([name],i)=>{
+    const el=document.createElement('button')
+    const num=document.createElement('span')
+    num.textContent=String(i+1).padStart(2,'0')
+    el.append(num,name)
+    el.onclick=()=>jump(i)
+    $('#list').append(el)
+ })
+ render()
+}
+function jump(index){
+ const k=(index+10)%10
+ variant=0
+ if(mode==='model')lens=k
+ else {chapter=k;detail=k!==0}
+ if(mode==='film')show('game')
+ else render()
+}
+function split(){
+ const v=Number($('#slider').value)
+ $('#stage').style.setProperty('--at',v+'%')
+ $('#slider').setAttribute('aria-valuetext',v+' Prozent vorher, '+(100-v)+' Prozent nachher')
+ $('#rail').hidden=v===0||v===100
+ $('#after .lab').hidden=v>80
+ $('#before .lab').hidden=v<20
+}
+function render(){
+ const game=mode==='game',model=mode==='model'
+ const current=model?lens:chapter
+ const n=String(current+1).padStart(2,'0')
+ $('#counter').textContent=n+' / 10'
+ document.querySelectorAll('#list button').forEach((el,i)=>el.setAttribute('aria-pressed',mode!=='film'&&i===current))
+ const page=game?chapters[chapter]:model?lenses[lens]:['','Vom Brunnen zu beiden Ufern','Ein zusammenhängender Weg durch die laufende Spielszene. Die Bedienleiste ist ausgeblendet, Hirsch und Uhu sind bereits zurückgekehrt.']
+ $('#heading').textContent=page[1]
+ $('#desc').textContent=page[2]
+ $('#hint').textContent=game?'Godot 4.8  ·  1920 × 1200  ·  Trennlinie ziehen oder mit den Pfeiltasten bewegen.':model?'Blender 5.3.1  ·  Cycles  ·  Eigene Studiobeleuchtung und Waldkulisse.':'Godot 4.8  ·  27 Sekunden  ·  60 Bilder pro Sekunde  ·  Ohne Ton'
+ if(model){
+    $('#art').src='Atelier/'+n+'.png'
+    $('#art').alt=page[2]
+    $('#open').href=$('#art').src
+ }else if(game){
+    const [pic,label,z,x,y]=page[3][variant]
+    const zoom=detail?z:1
+    const offset=p=>100*Math.max(1-zoom,Math.min(0,.5-p*zoom))+'%'
+    const style=$('#stage').style
+    style.setProperty('--size',(zoom*100)+'%')
+    style.setProperty('--left',offset(x))
+    style.setProperty('--top',offset(y))
+    $('#after img').src='Bilder/Neu-'+pic+'.png'
+    $('#before img').src='Bilder/Alt-'+pic+'.png'
+    $('#before img').alt=label+' vor der Überarbeitung'
+    $('#after img').alt=label+' nach der Überarbeitung'
+    $('#detail').textContent=detail?'Ganzes Bild':'Vergrößern'
+    $('#open').href=$('#after img').src
+    const variants=page[3]
+    $('#choices').replaceChildren()
+    if(variants.length>1)variants.forEach(([id,text],i)=>{
+       const btn=document.createElement('button')
+       btn.textContent=text
+       btn.setAttribute('aria-pressed',i===variant)
+       btn.onclick=()=>{variant=i;render();$('#choices').children[i].focus({preventScroll:true})}
+       $('#choices').append(btn)
+    })
+    split()
+ }else{
+    $('#open').href='Rundgang.mp4'
+ }
+}
+controls.forEach(name=>$('#'+name).onclick=()=>show(name))
+$('#slider').oninput=split
+$('#detail').onclick=()=>{detail=!detail;render()}
+$('#prev').onclick=()=>jump((mode==='model'?lens:chapter)-1)
+$('#next').onclick=()=>jump((mode==='model'?lens:chapter)+1)
+show('game')
+</script>
+</html>

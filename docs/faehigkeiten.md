@@ -30,36 +30,19 @@ bis zum Erzgießer und zurück. Alle 45 Wege gelangen ohne Kauf, Waffenwechsel
 oder aktive Fähigkeiten. Nach jedem Raum wurde eine Kopie des Spielstands
 als JSON geladen und die Klasse geprüft.
 
-## Spurt
-
-Zeige im Kampf auf eine freie Stelle und drücke die **Leertaste**.
-Halte während des Spurts die linke Maustaste weiter gedrückt, um nach
-der Landung den nächsten Hieb in Zeigerrichtung auszuführen. Ist der
-zweite Hieb schon gelandet, folgt der dritte. Ein unterbrochener Hieb
-zählt nicht. Loslassen, ein neuer Befehl und die Pause beenden die Folge.
-
-Die Figur löst sich vom Ziel und spurtet geradlinig zum Zeiger, höchstens
-2,7 m als Eisenwacht, 3 m als Pilger und 3,6 m als Dornläufer. Wände
-und Gegner stoppen den Spurt. Plane den Weg so, dass du die Gefahrenzone
-rechtzeitig verlässt. Auch während des Spurts kannst du getroffen werden.
-
-Der Spurt kostet keine Kraft. Zwei Sekunden nach dem Start kannst du
-erneut spurten. Der [Bewegungstest](../tests/test_dash.gd) prüft unter
-anderem die Reichweiten, Hindernisse und einen Abbruch per Klick.
-
 ## Reifanker
 
 Bring den Eisuhu nach Hause und sprich bei geschlossenem Tor mit Ivo.
-Er bringt dir den Reifanker kostenlos bei. Lege ihn auf einen der vier
-Zauberplätze. Markiere im Kampf deinen Standort für 20 Mana. Die
+Er bringt dir den Reifanker kostenlos bei. Lege ihn auf einen freien
+Platz und wähle ihn aus. Mit Rechtsklick markierst du im Kampf deinen
+Standort für 20 Mana. Die
 Schneeflocke bleibt drei Sekunden liegen. Der Ring um sie wird kürzer.
-Drücke in dieser Zeit denselben Platz **Zurück** ein zweites Mal. Das geht
+Klicke in dieser Zeit erneut mit der rechten Maustaste. Das geht
 auch mit leerem Manavorrat.
 
 Bis zu sieben Meter überbrückst du in einem Schritt. Der direkte Weg
 und der Landepunkt müssen frei sein. Bei einer Blockade kannst du es bis
-zum Ablauf erneut versuchen. Während eines Spurts lässt sich der Reifanker
-weder setzen noch benutzen. Eine Pause hält den Countdown an. Bei Wellenende,
+zum Ablauf erneut versuchen. Eine Pause hält den Countdown an. Bei Wellenende,
 Tod und Neustart verfällt die Markierung.
 
 Die Rückkehr beendet deinen Angriff und verwirft angeklickte Laufziele,
@@ -192,8 +175,7 @@ Ein Neustart beginnt bei null.
 
 ## Parade und Konter
 
-Sobald **F** über dem Pilger erscheint, drücke einmal **F** oder die
-**rechte Maustaste**. Dafür hast du die letzten 0,50 Sekunden vor dem
+Sobald **F** über dem Pilger erscheint, drücke einmal **F**. Dafür hast du die letzten 0,50 Sekunden vor dem
 Treffer Zeit. Der Pilger dreht sich zum Angreifer und wehrt den Schlag
 beim Kontakt ab. Er kontert automatisch oder lenkt den Pfeil zum Schützen
 zurück. Beides kostet keine Kraft. Ein Konter verursacht das Anderthalbfache
@@ -271,7 +253,7 @@ Vampir und ein nachgerückter Hetzer in beiden Durchgängen gleich platziert.
 | Folgeangriff auf den markierten Vampir | Mana vorher | Nach Frostschuss | Danach |
 | --- | ---: | ---: | ---: |
 | Direkter Waffentreffer per Klick | 100 | 76 | 84 |
-| Feuerball über Taste 7 | 100 | 76 | 64 |
+| Feuerball mit **7** und Rechtsklick | 100 | 76 | 64 |
 
 Der Hetzer überlebte mit 12 Leben. Sein Abstand zum Einschlag stieg im
 Treffertakt von 2,69 m auf 4,62 m. Er war im selben Takt noch auf den

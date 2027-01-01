@@ -41,8 +41,8 @@ gespeicherten Ecken nicht. Beim Laden beginnt ihre Wartezeit von vorn. Verlässt
 den Raum während der Verfolgung, gilt der Eintritt in den nächsten
 Raum als neuer sicherer Stand.
 Liegen gelassene Funde kannst du später abholen, auch nach dem Laden.
-Ein Besuch durchs Tor unterbricht den Abstieg. Mit **P** gelangst du an
-dieselbe Stelle zurück. Erst die reguläre Heimkehr beendet den Abstieg.
+Ein Besuch durchs Tor unterbricht den Abstieg. Mit dem Torzauber oder über den Brunnen
+gelangst du an dieselbe Stelle zurück. Erst die reguläre Heimkehr beendet den Abstieg.
 Gegenstände am Boden bleiben dann im alten Gewölbe zurück.
 
 Nach einer Niederlage in der Glockenkammer beginnt der nächste Versuch
@@ -87,7 +87,7 @@ passende Spielfassung. **Ohne Speichern spielen** lässt die Dateien unberührt.
 
 ## Datenformat
 
-[Version 23](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
+[Version 24](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
 (`pilgrim`, `sentinel` oder `ranger`). Spielstände bis Version 4 führen
 den Pilger fort. Die Klassenfähigkeit und die maximale Lebenszahl müssen
 zur Klasse passen. `quest` bezeichnet den Auftrag (`find_bell`). `completed` hält den Sieg
@@ -96,6 +96,21 @@ Gespräch. `xp` bestimmt die freigeschalteten Fähigkeiten. `active` ist die
 Fähigkeit auf **Q**. `gold` enthält den Goldbestand. Jeder Gegenstand
 speichert Vorlage, Zusatz und Bonus sowie
 Ausrüstungsplatz oder Rasterposition. Kampfwerte werden daraus berechnet.
+
+Seit Version 24 enthält `quick_bar` zehn Einträge in der Reihenfolge
+**1, 2, 3, 4, 5, 6, 7, 8, 9, 0**. Jeder Eintrag ist leer oder nennt die
+Grundwaffe (`base`), ein Verbrauchsmittel oder einen gelernten Zauber.
+Ausrüstung trägt die Ziffer im Feld `quick` am einzelnen Fund. Ihr Eintrag
+in `quick_bar` bleibt leer. Die Ziffer 0 bezeichnet den letzten Platz.
+Doppelte Belegungen, unbekannte IDs und ungelernte Zauber sind ungültig.
+Der Vorrat ergibt sich aus dem Rucksack. Die aktuelle Auswahl wird beim
+Laden zurückgesetzt.
+
+Beim Laden älterer Spielstände bleiben die Zuordnungen von Waffen,
+Rüstungen und Zaubern erhalten. Grundwaffe und Tränke behalten die
+bisherigen Plätze. Das Tor kommt auf **4** oder einen anderen freien
+Platz. Bei voller Leiste ist es unter **K → Kampfzauber** verfügbar.
+Zurück geht es auch über den Brunnen.
 
 Version 23 ergänzt den optionalen Eintrag `arena`. Er enthält die
 Wellennummer, den Pausenstatus, die Lebenspunkte und die Bodenfunde.
@@ -172,7 +187,7 @@ das gelesene Frostbuch, `steam` zusätzlich den Feuerball. Unbekannte
 Formen und fehlende Voraussetzungen machen den Stand ungültig. Die
 kurzlebigen Kampfmarken werden nicht gespeichert.
 
-Seit Version 11 enthält `spell_bar` genau vier Zeichenketten für die Tasten
+In Version 11 bis 23 enthält `spell_bar` genau vier Zeichenketten für die Tasten
 7, 8, 9 und 0. Ein leerer Eintrag steht für einen freien Platz. Nur gelernte
 Kampfzauber sind zulässig, jede ID höchstens einmal. Die Zuordnung von
 Version 10 ergibt sich beim Laden aus den bisherigen Stammplätzen.
@@ -188,7 +203,7 @@ Raums. Bei einem Besuch durchs Tor bleibt der Abstieg in `level` gespeichert.
 `level.portal` enthält die begehbare Rückkehrposition `x` und `y`.
 
 Ab Version 9 enthält `mana` eine ganze Zahl von 0 bis 100. Das optionale
-Feld `quick` am einzelnen Ausrüstungsteil belegt eine der Tasten 2 bis 4.
+Feld `quick` am einzelnen Ausrüstungsteil belegt bis Version 23 eine der Tasten 2 bis 4.
 Jede Taste darf nur einmal vorkommen. Grundwaffe und Trankzahl ergeben
 sich aus Klasse und Rucksack. Spielstände der Versionen 1 bis 8 erhalten
 volles Mana und die ersten drei Ausrüstungsteile in Speicherreihenfolge

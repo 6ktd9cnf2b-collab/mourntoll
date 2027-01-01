@@ -440,6 +440,13 @@ func _anchor(check: Callable) -> void:
 	check.call(game.hero.hp == 92 and run.inventory.gold == gold and run.skills.cooldown == 1.0,
 		"Reifanker erhält Schaden, Beute und Wartezeit")
 	check.call(not run.cast_spell("anchor").is_empty(), "Nur eine kostenlose Rückkehr")
+	game.hero_pos = Vector2(-3, -1)
+	game.warden_pos = Vector2(6, 1)
+	run.skills.mana = 20
+	check.call(run.cast_spell("anchor").is_empty(), "Ein neuer Anker vor dem Pfeiler")
+	game.hero_pos = Vector2(1, -1)
+	check.call(not run.cast_spell("anchor").is_empty() and game.hero_pos == Vector2(1, -1),
+		"Keine Rückkehr durch den Pfeiler oder um die Ecke")
 
 
 func _both_lessons(check: Callable) -> void:
@@ -455,8 +462,8 @@ func _both_lessons(check: Callable) -> void:
 	run.game = _pair()
 	run.game.alert = true
 	var origin := run.game.hero_pos
-	check.call(run.cast_spell(run.skills.spell_at(7)).is_empty()
-		and run.cast_spell(run.skills.spell_at(0)).is_empty() and run.skills.mana == 64,
+	check.call(run.cast_spell(run.inventory.action_at(7)).is_empty()
+		and run.cast_spell(run.inventory.action_at(0)).is_empty() and run.skills.mana == 64,
 		"Beide Unterrichtszauber wirken auf derselben Stelle")
 	run.game.hero_pos += Vector2.DOWN
 	check.call(run.cast_spell("anchor").is_empty() and run.game.hero_pos == origin

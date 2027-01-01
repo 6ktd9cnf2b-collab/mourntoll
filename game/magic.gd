@@ -1,6 +1,5 @@
 extends RefCounted
 
-const Dash = preload("res://game/dash.gd")
 const Encounter = preload("res://game/encounter.gd")
 const Enemy = preload("res://game/enemy.gd")
 const FrostMarks = preload("res://game/frost_marks.gd")
@@ -81,8 +80,6 @@ func unavailable(id: String, game: Encounter, skills: Skills) -> String:
 			return "Lerne den Zauber bei %s im Dorf." % Spells.LESSONS[id].teacher
 		return "Finde zuerst das Zauberbuch eines teuflischen Magiers."
 	if id == "anchor":
-		if game.dash.active():
-			return "Während des Spurts ist der Reifanker gesperrt."
 		var anchor := _anchor()
 		if anchor:
 			return _recall_error(game, anchor.center)
@@ -102,8 +99,15 @@ static func _recall_error(game: Encounter, point: Vector2) -> String:
 		return "Der Reifanker braucht einen laufenden Kampf."
 	if game.hero_pos.distance_to(point) > ANCHOR_REACH:
 		return "Reifanker außer Reichweite · höchstens %d m" % ANCHOR_REACH
-	if not Dash.clear_path(game.room, game.enemies, game.hero_pos, point):
+	if not game.room.can_step(game.hero_pos, point):
 		return "Rückweg zum Reifanker versperrt."
+	for foe in game.enemies:
+		if foe.fighter.hp == 0:
+			continue
+		var closest := point if point == game.hero_pos else Geometry2D.get_closest_point_to_segment(
+			foe.pos, game.hero_pos, point)
+		if foe.pos.distance_to(closest) < 2.0 * Room.RADIUS:
+			return "Rückweg zum Reifanker versperrt."
 	return ""
 
 

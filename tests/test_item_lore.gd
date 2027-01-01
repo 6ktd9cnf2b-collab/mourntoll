@@ -181,7 +181,7 @@ func _spells(root: Window, check: Callable) -> void:
 	panel.open_book()
 	var notes := panel.book.get_node("Notes") as Button
 	_click(notes)
-	check.call(_pages.keys() == ["Heilung", "Tor ins Dorf"], "Zu Beginn sieht man nur die Notizen zu H und P")
+	check.call(_pages.keys() == ["Heilung", "Tor ins Dorf"], "Zu Beginn sieht man nur die Notizen zu Heilung und Tor")
 	panel.close()
 	panel.close()
 	trip.returned = true
@@ -208,12 +208,13 @@ func _spells(root: Window, check: Callable) -> void:
 	trip.depart()
 	panel.open(trip.skills, trip)
 	panel.open_book()
-	check.call(panel.book.get_node("Back").find_next_valid_focus() == notes,
-		"Bei gesperrter Leiste bleibt der Fokus auf dem Weg zur Lektüre im Zauberbuch")
-	_key(root, KEY_TAB)
+	var actions := trip.inventory.actions.duplicate()
+	for i in Spells.NAMES.size():
+		_key(root, KEY_TAB)
+	check.call(notes.has_focus(), "Unterwegs führt Tab über alle gelernten Zauber zu den Randnotizen")
 	_key(root, KEY_ENTER)
 	check.call(notes.has_focus() and _pages.size() == 8 and _pages.keys()[0] == "Feuerball"
-		and panel.book.get_node("fireball").disabled, "Lesen mit der Tastatur ändert die Belegung unterwegs nicht")
+		and trip.inventory.actions == actions, "Lesen mit der Tastatur ändert die Belegung unterwegs nicht")
 	panel.free()
 
 

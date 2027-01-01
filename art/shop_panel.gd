@@ -130,7 +130,7 @@ func _location(item: Loot) -> String:
 	var cell := _pack.bag[item]
 	var key := _pack.quick_key(item)
 	var place := "Spalte %d · Reihe %d" % [cell.x + 1, cell.y + 1]
-	return place + (" · [%d]" % key if key else "")
+	return place + (" · [%d]" % key if key >= 0 else "")
 
 
 func _preview(choice: String) -> void:

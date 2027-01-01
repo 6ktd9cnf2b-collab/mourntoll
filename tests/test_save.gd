@@ -4,6 +4,7 @@ const Checkpoint = preload("res://game/checkpoint.gd")
 const Descent = preload("res://game/descent.gd")
 const SaveStore = preload("res://game/save_store.gd")
 const Journey = preload("res://game/journey.gd")
+const Inventory = preload("res://game/inventory.gd")
 const Loot = preload("res://game/loot.gd")
 const Dungeon = preload("res://game/dungeon.gd")
 const Mill = Dungeon.Mill
@@ -65,6 +66,7 @@ func _contract(check: Callable) -> void:
 	trip.returned = true
 	var old := Checkpoint.encode(trip)
 	old.version = 15
+	old.spell_bar = old.quick_bar.slice(6)
 	old.erase("secondary")
 	old.erase("specialization")
 	old.erase("inscriptions")
@@ -116,6 +118,7 @@ func _named_weapon(check: Callable) -> void:
 		broken.items[0][pair[0]] = pair[1]
 		check.call(not Checkpoint.decode(broken), "Falsches Einzelstück abgewiesen · " + pair[0])
 	data.version = 16
+	data.spell_bar = data.quick_bar.slice(6)
 	data.level.generator = 7
 	check.call(not Checkpoint.decode(data), "Alte Version kennt keine Einzelstücke")
 
@@ -198,6 +201,7 @@ func _corners(check: Callable) -> void:
 		"Fehlende Eckendaten im aktuellen Format ersetzen den gültigen Spielstand nicht")
 	DirAccess.remove_absolute(path)
 	legacy.version = 20
+	legacy.spell_bar = legacy.quick_bar.slice(6)
 	restored = Checkpoint.decode(legacy)
 	check.call(restored and Checkpoint.encode(restored).level.floors.all(
 		func(state): return state.get("corners") == {}), "Version 20 beginnt ohne erkundete Ecken")
@@ -227,10 +231,12 @@ func _inscriptions(check: Callable) -> void:
 	data.erase("inscriptions")
 	check.call(not Checkpoint.decode(data), "Fehlendes Verzeichnis in neuen Profilen erkennen")
 	data.version = 15
+	data.spell_bar = data.quick_bar.slice(6)
 	data.level.generator = 6
 	trip = Checkpoint.decode(data)
 	check.call(trip and Checkpoint.encode(trip).inscriptions.is_empty(), "Alte Profile beginnen ohne Spuren")
 	data.version = 18
+	data.spell_bar = data.quick_bar.slice(6)
 	data.level.generator = 9
 	trip = Checkpoint.decode(data)
 	check.call(trip and trip.run.plan.version == 9 and trip.run.inscription().is_empty(),
@@ -270,11 +276,11 @@ func _lesson(id: String, region: String, check: Callable) -> void:
 	trip = Checkpoint.decode(old)
 	var gold := trip.inventory.gold
 	check.call(trip.study(id) and not trip.study(id) and trip.inventory.gold == gold
-		and trip.skills.spell_at(7) == id, "Altprofil erhält einmal kostenlosen Unterricht und einen freien Platz")
+		and trip.inventory.action_at(7) == id, "Altprofil erhält einmal kostenlosen Unterricht und einen freien Platz")
 	trip.depart()
 	var data := Checkpoint.encode(trip)
 	var restored := Checkpoint.decode(data)
-	check.call(restored and restored.skills.spell_at(7) == id, "Unterricht beim Laden im Gewölbe bewahren")
+	check.call(restored and restored.inventory.action_at(7) == id, "Unterricht beim Laden im Gewölbe bewahren")
 	var forged := data.duplicate(true)
 	forged.freed.clear()
 	check.call(not Checkpoint.decode(forged), "Unterricht setzt den passenden Hüter voraus")
@@ -290,7 +296,7 @@ func _spell_bar(check: Callable) -> void:
 	old.version = 10
 	old.erase("spell_bar")
 	var migrated := Checkpoint.decode(old)
-	check.call(migrated and migrated.skills.spell_bar == ["", "ring", "wall", ""],
+	check.call(migrated and migrated.inventory.actions.slice(6) == ["", "ring", "wall", ""],
 		"Version 10 behält die bisherigen Tasten unabhängig von der Lesereihenfolge")
 	trip.assign_spell(0, "wall")
 	var data := Checkpoint.encode(trip)
@@ -301,10 +307,46 @@ func _spell_bar(check: Callable) -> void:
 	for bar in [null, {}, [], ["ring", "wall", ""], ["wall", "wall", "", ""], ["wall", 9, "", ""],
 			["", "unknown", "ring", ""], ["ring", "", "frost", ""], ["wall", "", "", ""], ["heal", "", "wall", ""]]:
 		var broken := data.duplicate(true)
+		broken.version = 23
 		broken.spell_bar = bar
+		broken.erase("quick_bar")
 		check.call(not Checkpoint.decode(broken) and not store.write(broken)
 			and FileAccess.get_file_as_string(path) == saved, "Fehlerhafte Zauberplätze ersetzen keinen Spielstand")
-	check.call(store.read().skills.spell_bar == ["", "ring", "", "wall"], "Die gültige Belegung bleibt lesbar")
+	for change in [null, [], {}, ["tonic"], data.quick_bar + [""]]:
+		var broken := data.duplicate(true)
+		broken.quick_bar = change
+		check.call(not Checkpoint.decode(broken), "Eine Leiste hat genau zehn Plätze")
+	for change in [null, 1, false, [], "dirk", "ring", "frost", "missing", "base"]:
+		var broken := data.duplicate(true)
+		broken.quick_bar = JSON.parse_string(JSON.stringify(data.quick_bar))
+		broken.quick_bar[1] = change
+		check.call(not store.write(broken) and FileAccess.get_file_as_string(path) == saved,
+			"Ungültige, doppelte oder ungelernte Belegung verworfen")
+	var prior := data.duplicate(true)
+	prior.version = 23
+	prior.spell_bar = prior.quick_bar.slice(6)
+	prior.erase("quick_bar")
+	prior.items = [{"id": "dirk", "place": "bag", "x": 1, "y": 2, "bonus": 0, "affix": "", "quick": 4}]
+	var legacy := Checkpoint.decode(prior)
+	check.call(legacy and legacy.inventory.shortcuts[4].id == "dirk"
+		and legacy.inventory.actions.slice(6) == prior.spell_bar and legacy.inventory.action_key("portal") == 3,
+		"Version 23 erhält Waffe und Zauberplätze und legt das Tor auf einen freien Platz")
+	prior.spells.append("fireball")
+	prior.spells.append("frost")
+	prior.spell_bar.assign(["frost", "ring", "fireball", "wall"])
+	for key in [2, 3]:
+		var row: Dictionary = prior.items[0].duplicate()
+		row.x = key
+		row.quick = key
+		prior.items.append(row)
+	legacy = Checkpoint.decode(prior)
+	check.call(legacy and not Inventory.KEYS.any(legacy.inventory.empty_key)
+		and legacy.inventory.actions.slice(6) == prior.spell_bar
+		and legacy.inventory.bag.size() == 3 and legacy.inventory.action_key("portal") == -1
+		and legacy.skills.spells == prior.spells and legacy.assign_spell(0, "portal")
+		and Checkpoint.decode(Checkpoint.encode(legacy)).inventory.action_at(0) == "portal",
+		"Volle alte Leiste behält alle zehn Plätze, das Tor bleibt frei zuweisbar")
+	check.call(store.read().inventory.actions.slice(6) == ["", "ring", "", "wall"], "Die gültige Belegung bleibt lesbar")
 	for suffix in ["", ".tmp", ".bak"]:
 		if FileAccess.file_exists(path + suffix):
 			DirAccess.remove_absolute(path + suffix)
@@ -351,6 +393,7 @@ func _tomb(check: Callable) -> void:
 		return
 	var legacy := data.duplicate(true)
 	legacy.version = 12
+	legacy.spell_bar = legacy.quick_bar.slice(6)
 	legacy.level.generator = 5
 	legacy.level.erase("tomb")
 	legacy.erase("keepsakes")
@@ -759,6 +802,7 @@ func _frost_form(check: Callable) -> void:
 	check.call(loaded and loaded.choose_calling("ranger") and Checkpoint.encode(loaded).get("frost_form") == "steam"
 		and loaded.skills.spells == trip.skills.spells, "Klassenwechsel erhält Bücher und Frostform")
 	data.version = 11
+	data.spell_bar = data.quick_bar.slice(6)
 	data.erase("frost_form")
 	var old := Checkpoint.decode(data)
 	check.call(old and old.skills.spells == trip.skills.spells and Checkpoint.encode(old).get("frost_form") == "base",
@@ -770,9 +814,10 @@ func _frost_form(check: Callable) -> void:
 	trip.assign_spell(7, "anchor")
 	data = Checkpoint.encode(trip)
 	data.version = 11
+	data.spell_bar = data.quick_bar.slice(6)
 	data.erase("frost_form")
 	old = Checkpoint.decode(data)
-	check.call(old and old.skills.frost_form == "base" and old.skills.spell_bar == trip.skills.spell_bar
+	check.call(old and old.skills.frost_form == "base" and old.inventory.actions.slice(6) == trip.inventory.actions.slice(6)
 		and old.skills.spells == trip.skills.spells, "Migration übernimmt auch Unterricht und getauschte Tasten")
 
 
@@ -784,6 +829,7 @@ func _grips(check: Callable) -> void:
 	var data := Checkpoint.encode(trip)
 	var old := data.duplicate(true)
 	old.version = 13
+	old.spell_bar = old.quick_bar.slice(6)
 	var loaded := Checkpoint.decode(old)
 	check.call(loaded and is_equal_approx(loaded.inventory.shortcuts[2].reach(), 1.45),
 		"Altprofile erhalten die ursprüngliche Balance")
@@ -804,6 +850,7 @@ func _grips(check: Callable) -> void:
 	check.call(not Checkpoint.decode(data), "Kein Griff vor der ersten Heimkehr")
 	data.returned = true
 	data.version = 13
+	data.spell_bar = data.quick_bar.slice(6)
 	check.call(not Checkpoint.decode(data), "Alte Versionen dürfen keinen Griff einschleusen")
 	for id in ["pike", "cap", "tonic", "book_frost", "unknown"]:
 		var forged := Checkpoint.encode(trip)
@@ -847,6 +894,7 @@ func _side_paths(check: Callable) -> void:
 		trip.explore(region)
 		var old := Checkpoint.encode(trip)
 		old.version = 12
+		old.spell_bar = old.quick_bar.slice(6)
 		old.level.generator = 3
 		var loaded := Checkpoint.decode(old)
 		check.call(loaded and not loaded.run.plan.mill and Checkpoint.encode(loaded).level == old.level,
@@ -976,6 +1024,7 @@ func _second_skill(check: Callable) -> void:
 	trip.skills.select("judgment")
 	var old := Checkpoint.encode(trip)
 	old.version = 15
+	old.spell_bar = old.quick_bar.slice(6)
 	old.erase("secondary")
 	old.erase("specialization")
 	var loaded := Checkpoint.decode(old)
@@ -1041,6 +1090,7 @@ func _arena_save(check: Callable) -> void:
 	var trip := Journey.new(2828)
 	var old := Checkpoint.encode(trip)
 	old.version = 22
+	old.spell_bar = old.quick_bar.slice(6)
 	check.call(Checkpoint.decode(old) != null, "Dorf vor Einführung des Ansturms")
 	trip.enter_arena(10)
 	var before := Checkpoint.encode(trip)

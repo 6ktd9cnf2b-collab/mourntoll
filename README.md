@@ -48,28 +48,31 @@ verändert weder die Geschichte noch den Seed des nächsten Gewölbes.
 ## Inventar und Schnellauswahl
 
 Im Gewölbe und auf Nebenpfaden sammelst du Heiltränke und neue Zauberbücher
-beim Laufen und Spurten ein. Unter **Esc** kannst du das abschalten und die
+beim Laufen ein. Unter **Esc** kannst du das abschalten und die
 Aufnahme von Ausrüstung getrennt aktivieren. Ein Klick auf eine Waffe oder
 Rüstung öffnet nach dem Aufheben weiterhin den Vergleich.
 
 Drücke **I**. Ein Klick zeigt die Werte. In der Mitte siehst du deine Figur
 mit der ausgewählten Rüstung oder die Waffe als vergrößertes 3D-Modell.
 Erst ein **Doppelklick** oder **Anlegen** wechselt die Ausrüstung.
-Die [Schnellauswahl](docs/beute.md#schnellauswahl) bleibt
-unten im Bild. Klicke im Spiel auf ein Feld oder drücke die passende Taste.
+Die [Schnellauswahl](docs/beute.md#schnellauswahl) hat zehn frei belegbare Plätze.
+Wähle im Inventar einen Trank oder eine Waffe und drücke die gewünschte
+Ziffer. Zauber legst du unter **K → Kampfzauber** auf dieselben Plätze.
+Zum Entfernen wählst du im Inventar **Leeren** und dann den Platz.
 
-| Taste | Aktion |
+Zu Beginn liegen die Grundwaffe auf **1**, das Tor auf **4**, Heiltränke
+auf **5** und Manatränke auf **6**. Du kannst alle zehn Plätze ändern.
+Der helle Doppelrahmen mit Spitzen zeigt deine aktuelle Auswahl.
+
+| Eingabe | Aktion |
 | --- | --- |
-| **1** | Zur Grundwaffe deiner Klasse wechseln |
-| **2–4** | Waffe oder Rüstung anlegen. Zum Belegen im Inventar ein Teil auswählen und die Taste drücken. |
-| **5** | Einen Heiltrank trinken und bis zu 24 Leben zurückgewinnen |
-| **6** | Einen Manatrank trinken und bis zu 45 Mana zurückgewinnen |
-| **7, 8, 9, 0** | Belegten Kampfzauber einsetzen |
-| **Umschalt + Zaubertaste** | Flammenwand zielen, mit Linksklick setzen oder mit **Esc** abbrechen |
+| **1 2 3 4 5 6 7 8 9 0** oder Klick auf einen Platz | Einen Trank aus dem Vorrat nehmen, die Ausrüstung wechseln oder einen Zauber auswählen |
+| **Rechtsklick** | Den ausgewählten Zauber wirken. Er bleibt für den nächsten Rechtsklick ausgewählt. |
+| **Linksklick** | Zum angeklickten Boden gehen oder den angeklickten Gegner angreifen |
+| **Leertaste** | Für 18 Mana bis zu 40 Leben heilen. Die Auswahl und der Trankvorrat bleiben erhalten. |
+| **F** | Parieren und kontern |
 | **E** | In der Grabkammer den Keil lösen oder den nächsten Spiegel drehen, in der Glutgießerei beim Vampirangriff den Zughebel ziehen, im Schöpfwerk das Wehr stellen oder die Radsperre lösen. |
 | **Q**, **W** | Erste oder zweite Fähigkeit einsetzen. Mit **K** wechselst du die Belegung. |
-| **H** | Heilung wirken |
-| **P** | Tor ins Dorf öffnen oder zum Ausgangspunkt zurückkehren |
 
 Du startest mit **30 Gold**, **zwei Heiltränken** und **100 Mana**.
 Raban verkauft Ausrüstung. Nach der ersten regulären Heimkehr passt er unter
@@ -85,38 +88,36 @@ Am ersten Glockenschacht erscheint nach der Skelettwache ein **teuflischer
 Magier**. Weiche seinem Höllenkreis aus und besiege ihn. Laufe über sein
 Buch, um den Feuerball zu lernen. Sein Stammplatz ist **7**. Ist er
 schon belegt, nutzt der Feuerball den ersten freien Platz. Ist die Leiste
-voll, bleibt der Zauber gelernt und du kannst ihn im Dorf belegen. Die weiteren
+voll, bleibt der Zauber gelernt und du kannst ihn später belegen. Die weiteren
 [Zauberbücher](docs/beute.md#zauberbücher) findest du im Salzstollen und
 in der Glutgießerei.
 
-Öffne im Dorf **Fähigkeiten [K] → Kampfzauber**. Wähle einen gelernten
+Öffne **Fähigkeiten [K] → Kampfzauber**. Wähle einen gelernten
 Zauber und klicke auf seinen neuen Platz oder drücke die Ziffer. Zwei
 bereits belegte Zauber tauschen die Plätze. Mit **Tab** und **Eingabe**
 kannst du die Auswahl auch ohne Maus bedienen. **Esc** führt zurück.
-Während eines Abstiegs und bei offenem Tor kannst du die Belegung ansehen
-und nach der regulären Heimkehr wieder ändern.
+Du kannst die Plätze auch unterwegs oder bei offenem Tor ändern.
 
-| Standardtaste | Zauber | Mana | Wirkung |
+| Startbelegung oder bevorzugter Platz | Zauber | Mana | Wirkung |
 | --- | --- | ---: | --- |
 | **7** | Feuerball | 12 | Explodiert am ersten Gegner auf seiner Bahn und trifft auch Gegner im Umkreis von 1,85 m. |
 | **8** | Flammenring | 20 | Brennt 3 Sekunden lang im Umkreis von 2,65 m und bewegt sich mit dir. |
 | **9** | Flammenwand | 30 | Setzt am Ziel eine 8 m breite und 3,6 m tiefe Fläche für 4 Sekunden in Brand. |
 | **0** | Frostschuss | 24 | 14 Eisblitze schlängeln sich über den Boden und unterbrechen das Ausholen getroffener Gegner. |
-| **H** | Heilung | 18 | Stellt bis zu 40 Leben wieder her. |
-| **P** | Tor ins Dorf | 15 | Öffnet außerhalb eines laufenden Kampfes den Weg zum Dorfbrunnen. Der Rückweg ist kostenlos. |
+| **Leertaste** | Heilung | 18 | Stellt bis zu 40 Leben wieder her. |
+| **4** | Tor ins Dorf | 15 | Öffnet außerhalb eines laufenden Kampfes den Weg zum Dorfbrunnen. Der Rückweg ist kostenlos. |
 | Frei wählbar | [Lockgeläut](docs/gegner.md#lockgeläut) | 16 | Jara lehrt dich nach der Rettung des Moorhirschs, bis zu drei Verfolger abzulenken. |
 | Frei wählbar | [Reifanker](docs/faehigkeiten.md#reifanker) | 20 | Ivo lehrt dich nach der Rettung des Eisuhus, einen Rückweg für drei Sekunden zu markieren. |
 
-Feuerball und Flammenwand zielen während eines Angriffs auf den gewählten
-Gegner. Sonst wählen sie den nächsten sichtbaren Gegner in bis zu 12 m
+Der Feuerball fliegt während eines Angriffs zum gewählten Gegner.
+Sonst trifft er den nächsten sichtbaren Gegner in bis zu 12 m
 Entfernung. Die blaue Zahl am Zauber zeigt seine Kosten. Ein **!** bedeutet,
 dass Mana fehlt. Pro gewonnenem Raumkampf erhältst du bis zu 15 Mana zurück.
 Am Ende eines Abstiegs füllt sich der Vorrat wieder auf 100.
 
-Mit **Zielen** rechts über der Leiste oder **Umschalt + Zaubertaste** kannst
-du die Flammenwand quer über einen Laufweg legen. Die Zahl neben **Zielen**
-zeigt die aktuelle Taste an (anfangs **9**). Der Kampf läuft weiter und ein Rechtsklick
-pariert. Klicke bis zu 12 m entfernt auf freien, sichtbaren Boden. Eine
+Wähle die Flammenwand auf der Leiste. Die Vorschau folgt dem Zeiger.
+Mit **Rechtsklick** setzt du sie auf freien, sichtbaren Boden in bis zu
+12 m Entfernung. **Linksklick** bewegt die Figur oder greift an. Eine
 gestrichelte Umrandung mit Kreuz zeigt ein ungültiges Ziel. Erst das Setzen
 kostet Mana. Hinter Deckung und auf unbetretbarem Boden brennt nichts.
 **Esc** oder ein Menü bricht das Zielen ab. Zwischen zwei Wellen ist die
@@ -129,7 +130,7 @@ Feuerball schaffst du Platz. Die [Regeln für Folgeangriffe](docs/faehigkeiten.m
 erklären die gebrochene Raute über den Gegnern.
 
 Beim Besuch durch das Tor kannst du einkaufen und Ausrüstung wechseln.
-Drücke im Dorf erneut **P** oder klicke auf **Tor · Rückkehr** am Brunnen.
+Wirke das Tor erneut per Rechtsklick oder klicke auf **Tor · Rückkehr** am Brunnen.
 Der [Rückweg](docs/spielstand.md) bleibt auch nach dem Laden offen.
 Die Klasse und den nächsten Abstieg kannst du nach der regulären
 Heimkehr wählen.
@@ -182,12 +183,9 @@ Ist bereits ein Menü offen, schließt **Esc** zuerst dieses Menü.
    warten sechs Skelette. Im Ansturm rücken zwölf weitere nach. Die Raute
    markiert dein Ziel, das Ausrufezeichen den Angreifer. **Klicke auf den
    Boden**, um aus dem Kreis zu treten oder einem Stoß oder Pfeil seitlich
-   auszuweichen. Für einen schnellen Spurt richte den Zeiger auf
-   freien Boden und drücke die **Leertaste**. Halte beim Angreifen die
-   linke Maustaste durchgehend gedrückt, um nach dem Spurt in
-   Zeigerrichtung weiterzuschlagen. Lass los, um auf Abstand zu bleiben.
+   auszuweichen.
    Erscheint **F** über dem
-   Pilger, kannst du auch mit **F** oder **Rechtsklick** [parieren und
+   Pilger, kannst du mit **F** [parieren und
    kontern](docs/faehigkeiten.md#parade-und-konter). So lenkst du sogar
    Pfeile zum Schützen zurück. **Q** löst die erste Fähigkeit aus. **Halte die
    linke Maustaste auf einem Gegner**, um nach jedem Sieg in Zeigerrichtung
@@ -289,7 +287,8 @@ und Materialien liegen in [art](art/). Beim ersten Import lädt Godot
 auch den [Materialatlas und die Grabfigur](docs/raumteile.md#quellen-und-prüfung).
 Die [Figuren](docs/gegner.md#herkunft-und-prüfung) nutzen vorgefertigte
 3D-Modelle. Blender brauchst du nur zum Neuerzeugen der Figuren,
-der [Gewölbe und Gegenstände](docs/raumteile.md#blender-modelle-der-gewölbe)
+der [Gewölbe und Gegenstände](docs/raumteile.md#blender-modelle-der-gewölbe),
+der [Inventarleiste](docs/bedienung.md#inventar-und-schnellauswahl-prüfen)
 oder der [Modelle des Dorfs](docs/dorf.md#blender-modelle-des-dorfs).
 Für Text nutzt das Spiel vorhandene Systemschriften und Godots Standardschrift.
 Weitere Pakete oder Exportvorlagen sind zum Spielen und Testen nicht nötig.

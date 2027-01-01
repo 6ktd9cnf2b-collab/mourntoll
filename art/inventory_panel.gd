@@ -14,6 +14,9 @@ var _skills: Skills
 var _allow_drop := true
 var _preview: Inventory
 var _notice := ""
+var _base: Button
+var _empty: Button
+var _placing := ""
 var _tradeoff := ""
 var _equip: Button
 var _drop: Button
@@ -37,7 +40,17 @@ func _ready() -> void:
 			var button := _button("Cell%d%d" % [col, row], "", GRID + Vector2(cell) * CELL,
 				Vector2.ONE * CELL, _choose_cell.bind(cell))
 			button.gui_input.connect(_cell_input.bind(cell))
+	_base = _action("Base", "Grundwaffe", Vector2(192, 44), _prepare_slot.bind(Inventory.BASE))
+	_empty = _action("Clear", "Leeren", Vector2(100, 44), _prepare_slot.bind("clear"))
+	_empty.tooltip_text = "Dann den zu leerenden Platz anklicken oder die Ziffer drücken."
 	_finish_layout()
+
+
+func _layout() -> void:
+	super()
+	if _base:
+		_base.position = Vector2(size.x * 0.5 - 478, size.y - 53)
+		_empty.position = Vector2(size.x * 0.5 + 385, size.y - 53)
 
 
 func _slot_pos(slot: String) -> Vector2:
@@ -82,6 +95,7 @@ func _select(item: Loot, notice := "") -> void:
 		wielded = Loot.make(_pack.weapon_id())
 	_show_selection(item, wielded)
 	_preview = _pack.preview(item) if item else null
+	_placing = ""
 	_notice = notice
 	_equip.visible = item != null
 	_equip.disabled = _preview == null
@@ -185,13 +199,23 @@ func _choose_cell(cell: Vector2i) -> void:
 			changed.emit()
 
 
+func _prepare_slot(action: String) -> void:
+	_select(null, "Platz zum Leeren wählen." if action == "clear" else "Platz für die Grundwaffe wählen.")
+	_placing = action
+
+
 func assign_quick(key: int) -> void:
-	if key not in Inventory.GEAR_KEYS:
+	if _placing == "clear":
+		_pack.clear_quick(key)
+		_select(null, "Platz [%d] ist frei." % key)
+	elif _placing == Inventory.BASE:
+		_pack.bind_action(key, Inventory.BASE)
+		_select(null, "Grundwaffe liegt jetzt auf [%d]." % key)
+	elif _pack.assign_quick(key, _selected):
+		_select(_selected, "%s liegt jetzt auf [%d]." % [_selected.title, key])
+	else:
+		_select(null, "Zuerst ein Stück oder „Leeren“ wählen.")
 		return
-	if not _pack.assign_quick(key, _selected):
-		_select(_selected, "Wähle zuerst eine Waffe oder Rüstung.")
-		return
-	_select(_selected, "%s liegt jetzt auf Taste %d." % [_selected.title, key])
 	changed.emit()
 
 
@@ -242,9 +266,9 @@ func _draw() -> void:
 	_draw_details()
 	draw_set_transform(Vector2.ZERO)
 	draw_rect(Rect2(0, size.y - 59, size.x, 59), BASE)
-	var rail := Vector2(size.x * 0.5 - 491, size.y - 59)
-	Tracery.bevel(self, Rect2(rail, Vector2(982, 58)), 9, HEADER, BASE, EDGE)
-	_text(rail.x + 19, rail.y + 37, "Schnellauswahl", 24, GOLD, _heading)
+	var rail := Vector2(roundf(size.x * 0.5) - 496, size.y - 59)
+	draw_texture_rect_region(preload("res://art/quick_bar.png"), Rect2(rail, Vector2(992, 59)),
+		Rect2(0, 205, 4960, 295))
 
 
 func _showcase() -> void:
@@ -309,7 +333,7 @@ func _frame(area: Rect2, item: Loot) -> void:
 		Tracery.bevel(self, area.grow(-5), 5, Color.TRANSPARENT, Color.TRANSPARENT, rim)
 	if rare:
 		_icons.crown(area.position + Vector2(15, 15))
-	if item and _pack.quick_key(item):
+	if item and _pack.quick_key(item) >= 0:
 		var at := area.end - Vector2(23, 23)
 		draw_rect(Rect2(at, Vector2(21, 21)), BASE)
 		_text(at.x + 6, at.y + 16, str(_pack.quick_key(item)), 14, GOLD)
@@ -333,12 +357,13 @@ func _draw_details() -> void:
 		_text(578, 423, "Ein Klick vergleicht die Werte.", 20, PAPER, _serif)
 		_text(578, 455, "Doppelklick legt Waffen und Rüstung an.", 20, PAPER, _serif)
 		Tracery.divider(self, Vector2(789, 481), 208)
-		_text(578, 520, "Wähle ein Teil und drücke 2, 3 oder 4,", 20, PAPER, _serif)
-		_text(578, 549, "um es in die Schnellauswahl zu legen.", 20, PAPER, _serif)
-		_text(578, 585, "[1] Grundwaffe    [5] Heiltrank    [6] Manatrank", 16, MINT)
+		_text(578, 520, "Wähle ein Stück und drücke 1 bis 0", 20, PAPER, _serif)
+		_text(578, 549, "oder klicke unten auf einen Platz.", 20, PAPER, _serif)
+		_text(578, 585, "Leeren → Platz wählen   ·   Zauber unter [K]", 16, MINT)
 		_text(578, 628, _notice, 17, MINT)
 		return
 
+	_text(578, 642, "Schnellzugriff · Platz anklicken oder 1 bis 0 drücken", 16, GOLD)
 	var in_bag := _pack.bag.has(_selected)
 	var worn: Loot = _pack.equipped.get(_selected.slot)
 	var quality := "Gewöhnlich"
@@ -355,7 +380,8 @@ func _draw_details() -> void:
 		_text(578, 247, "Füllt bis zu %d Mana auf" % _selected.mana, 19, MINT)
 		var after := mini(Skills.MAX_MANA, _skills.mana + _selected.mana)
 		_text(578, 328, "Mana             %d  →  %d" % [_skills.mana, after], 22, PAPER)
-		_text(578, 386, "Mana ist voll." if _equip.disabled else "Auch im Spiel mit Taste 6.", 18, MUTED)
+		if _equip.disabled:
+			_text(578, 386, "Mana ist voll.", 18, MUTED)
 		_text(578, 615, _notice, 17, Color("ffbf76"))
 		return
 	if _selected.slot == Loot.CONSUMABLE:
@@ -377,7 +403,6 @@ func _draw_details() -> void:
 		_text(578, 588, _tradeoff, 16, PAPER)
 	if _selected.slot == Loot.WEAPON:
 		_effects(462, _selected if in_bag else null)
-	_text(578, 642, "Schnellauswahl belegen   [2]   [3]   [4]", 17, GOLD)
 	if not _preview:
 		if _selected.slot == Loot.WEAPON:
 			_comparison(287, action, _weapon_values(_selected if in_bag else null), Loot.WEAPON)

@@ -64,7 +64,6 @@ var village := Village.new()
 var _town := Encounter.new()
 var _target := Vector2.INF
 var _aiming := false
-var _wall_click := false
 var _held_cursor := Vector2.ZERO
 var wall_preview := WarningArea.new()
 var _resume: Journey
@@ -105,7 +104,6 @@ func _ready() -> void:
 	crossing.name = "Crossing"
 	wall_preview.hide()
 	add_child(wall_preview)
-	$HUD.aim_requested.connect(_aim_wall)
 	for node in [village, hero, warden, sound, menu, threat, volley, eruption, crossing, bursts, props]:
 		add_child(node)
 	props.broken.connect(_container_broken)
@@ -273,7 +271,7 @@ func _show_village() -> void:
 func _enter_grove() -> void:
 	if journey.visiting:
 		menu.close()
-		$HUD.notice("Kehre zuerst mit [P] durch das Tor zurück.")
+		$HUD.notice("Kehre zuerst durch das Tor am Brunnen zurück.")
 		return
 	if not menu.visible or not journey.explore(Dungeon.Expedition.GROVE):
 		return
@@ -371,7 +369,7 @@ func _town_step(delta: float) -> void:
 		if destination == Village.STAIRS:
 			_portal()
 		else:
-			$HUD.notice("Kehre zuerst mit [P] durch das Tor zurück.")
+			$HUD.notice("Kehre zuerst durch das Tor am Brunnen zurück.")
 		return
 	match destination:
 		Village.STAIRS:
@@ -909,10 +907,8 @@ func _gathered(items: Array[Loot]) -> void:
 	for item in items:
 		var key := journey.inventory.quick_key(item)
 		if item.slot == Loot.BOOK:
-			key = journey.skills.spell_key(item.spell)
-		elif item.id == "tonic":
-			key = Inventory.TONIC_KEY
-		labels.append(item.title + (" [%d]" % key if key > 0 else ""))
+			key = journey.inventory.action_key(item.spell)
+		labels.append(item.title + (" [%d]" % key if key >= 0 else ""))
 	sound.play(&"loot", game.hero_pos)
 	$HUD.refresh_quick()
 	$HUD.notice(" · ".join(labels))
@@ -958,57 +954,74 @@ func _pause() -> void:
 	$HUD.block_controls(_paused(), panel.visible and not reader.visible)
 
 
-func _quick(key: int, keyboard := false) -> void:
+func _quick(key: int) -> void:
+	if key not in Inventory.KEYS:
+		return
 	if panel.visible:
 		panel.assign_quick(key)
 		return
 	if _paused() or (descent and descent.finished()):
 		return
 	var pack := journey.inventory
-	if key in Spells.KEYS:
-		if _aiming:
-			_cancel_aim()
-			if not keyboard:
-				return
-		var id := journey.skills.spell_at(key)
-		if id.is_empty():
-			$HUD.notice("Freier Platz · Zauberbuch finden oder im Dorf unter Fähigkeiten [K] belegen.")
-		else:
-			_spell(id)
+	if pack.empty_key(key):
+		$HUD.notice("Freier Platz · Im Inventar [I] oder unter Kampfzauber [K] belegen.")
 		return
-	if key in [Inventory.TONIC_KEY, Inventory.MANA_KEY]:
-		var mana := key == Inventory.MANA_KEY
-		var potions := pack.tonics("mana" if mana else "tonic")
-		var before := journey.skills.mana if mana else game.hero.hp
-		if potions.is_empty():
-			var title := "Manatränke" if mana else "Heiltränke"
-			$HUD.notice("Keine %s. Enna verkauft sie im Dorf." % title)
-			return
-		if not pack.consume(potions[0], game.hero, journey.skills):
-			$HUD.notice("Dein Mana ist schon voll." if mana else "Dein Leben ist schon voll.")
-			return
-		if mana:
-			$HUD.notice("Manatrank   ·   +%d Mana" % (journey.skills.mana - before))
-		else:
-			$HUD.notice("Heiltrank   ·   +%d Leben" % (game.hero.hp - before))
-	elif key == Inventory.BASE_KEY:
+	_cancel_aim()
+	var id := pack.action_at(key)
+	if id in Spells.NAMES:
+		pack.selected = key
+		$HUD.refresh_quick()
+		if id == "wall":
+			_aim_wall()
+		return
+	if id == Inventory.BASE:
 		var worn: Loot = pack.equipped.get(Loot.WEAPON)
-		if not worn:
-			return
-		if not pack.unequip(worn):
+		if worn and not pack.unequip(worn):
 			$HUD.notice("Im Rucksack fehlt Platz für die Waffe.")
 			return
+	elif id:
+		pack.selected = key
+		_drink(id)
+		$HUD.refresh_quick()
+		return
 	else:
-		var item: Loot = pack.shortcuts.get(key)
-		if not item:
-			$HUD.notice("Im Inventar [I] Ausrüstung wählen und %d drücken." % key)
-			return
-		if pack.equipped.get(item.slot) == item:
-			return
-		if not pack.equip(item):
+		var item: Loot = pack.shortcuts[key]
+		if pack.equipped.get(item.slot) != item and not pack.equip(item):
 			$HUD.notice("Im Rucksack fehlt Platz für den Tausch.")
 			return
+	pack.selected = key
 	_change()
+
+
+func _drink(id: String) -> void:
+	var pack := journey.inventory
+	var potions := pack.tonics(id)
+	if potions.is_empty():
+		$HUD.notice("%s aufgebraucht · Bei Enna im Dorf erhältlich." % Loot.NAMES[id])
+		return
+	var mana := potions[0].mana > 0
+	var before := journey.skills.mana if mana else game.hero.hp
+	if not pack.consume(potions[0], game.hero, journey.skills):
+		$HUD.notice("Dein Mana ist schon voll." if mana else "Dein Leben ist schon voll.")
+		return
+	var gain := (journey.skills.mana if mana else game.hero.hp) - before
+	$HUD.notice("%s   ·   +%d %s" % [Loot.NAMES[id], gain, "Mana" if mana else "Leben"])
+	_save()
+
+
+func _cast_selected(cursor: Vector2) -> void:
+	var pack := journey.inventory
+	var id := pack.action_at(pack.selected)
+	if id not in Spells.NAMES:
+		$HUD.notice("Wähle zuerst einen Zauber auf der Leiste.")
+		return
+	if id == "wall":
+		var point := _wall_point(cursor)
+		if point.is_finite():
+			_cancel_aim()
+			_spell(id, point)
+	else:
+		_spell(id)
 
 
 func _study(id: String) -> void:
@@ -1023,12 +1036,12 @@ func _study(id: String) -> void:
 func _learned(id: String) -> void:
 	sound.play(&"loot", game.hero_pos)
 	$HUD.refresh_quick()
-	var key := journey.skills.spell_key(id)
+	var key := journey.inventory.action_key(id)
 	if id == "frost":
 		var place := "Leiste voll" if key < 0 else "[%d]" % key
 		$HUD.notice("Frostschuss %s · Im Dorf unter [K] Kampfzauber → Frostformen wählen." % place, 5400)
 	elif key < 0:
-		$HUD.notice("%s gelernt · Leiste voll · Im Dorf unter Fähigkeiten [K] wechseln." % Spells.NAMES[id], 5400)
+		$HUD.notice("%s gelernt · Leiste voll · Unter Kampfzauber [K] belegen." % Spells.NAMES[id], 5400)
 	else:
 		$HUD.notice("Gelernt   ·   %s   [%d]   ·   %d Mana" % [Spells.NAMES[id], key, Spells.COST[id]], 4200)
 	_save()
@@ -1042,7 +1055,7 @@ func _portal() -> void:
 	if journey.visiting:
 		_show_village()
 		_town_sound()
-		$HUD.notice("Tor geöffnet   ·   [P] bringt dich kostenlos zurück.", 4200)
+		$HUD.notice("Tor geöffnet   ·   Zurück mit Rechtsklick oder am Brunnen.", 4200)
 	else:
 		_start()
 		$HUD.notice("Zurück am Ausgangspunkt.")
@@ -1050,9 +1063,6 @@ func _portal() -> void:
 
 
 func _aim_wall() -> void:
-	if _aiming:
-		_cancel_aim()
-		return
 	if _paused() or in_village() or descent.finished():
 		return
 	var failure := descent.magic.unavailable("wall", game, journey.skills)
@@ -1081,7 +1091,7 @@ func _preview_wall(cursor: Vector2) -> void:
 	var point := _wall_point(cursor)
 	var error := Magic.wall_error(game, point) if point.is_finite() else "Freien Boden wählen"
 	wall_preview.visible = error.is_empty()
-	$HUD.aim_hint = error if error else "Flammenwand mit Linksklick setzen"
+	$HUD.aim_hint = error if error else "Flammenwand mit Rechtsklick setzen"
 	$HUD.rejected_wall = point if error else Vector2.INF
 	if wall_preview.visible:
 		wall_preview.preview_wall(point, Magic.direction(game.hero_pos, point))
@@ -1285,25 +1295,18 @@ func _input(event: InputEvent) -> void:
 		return
 	if descent and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		game.release()
-		if event.pressed:
-			var repeat: bool = _wall_click and event.double_click
-			_wall_click = false
-			if repeat:
-				get_viewport().set_input_as_handled()
-				return
 	if _aiming and event is InputEventMouseMotion:
 		_preview_wall(event.position)
-	if descent and (game.steering or game.dash_aim.is_finite()) and event is InputEventMouseMotion:
+	if descent and game.steering and event is InputEventMouseMotion:
 		_held_cursor = event.position
 	elif descent and game.holding and event is InputEventMouseMotion:
 		var point := _floor_point(event.position)
 		if point.is_finite():
 			game.hold(point - game.hero_pos)
-	# Nach einem Mausklick behält die Aktion den Tastaturfokus. Im Kampf
-	# gehört die Leertaste dem Spurt, Eingabe aktiviert das fokussierte Feld.
-	if event is InputEventKey and event.keycode == KEY_SPACE and descent and not _paused() and not game.finished():
-		if event.pressed and not event.echo:
-			_dodge(get_viewport().get_mouse_position())
+	# Leertaste vor der GUI abfangen, damit ein fokussierter Platz nicht mit auslöst.
+	if event is InputEventKey and event.keycode == KEY_SPACE and not _paused():
+		if event.pressed and not event.echo and descent and not descent.finished():
+			_spell("heal")
 		get_viewport().set_input_as_handled()
 		return
 	if not event is InputEventKey or not event.pressed or event.echo:
@@ -1340,12 +1343,8 @@ func _input(event: InputEvent) -> void:
 		var number: int = event.keycode - KEY_0
 		if skills.book.visible:
 			skills.book.assign(number)
-		elif event.shift_pressed and journey.skills.spell_at(number) == "wall":
-			_aim_wall()
 		else:
-			_quick(number, true)
-	elif event.keycode in [KEY_H, KEY_P]:
-		_quick(event.keycode, true)
+			_quick(number)
 	elif event.keycode == KEY_K:
 		_toggle_skills()
 	elif event.keycode in [KEY_Q, KEY_W]:
@@ -1363,15 +1362,6 @@ func _input(event: InputEvent) -> void:
 	else:
 		return
 	get_viewport().set_input_as_handled()
-
-
-func _dodge(cursor: Vector2) -> void:
-	if descent.dodge(_floor_point(cursor)):
-		_held_cursor = cursor
-		bursts.add("grit", hero.position, Vector3.ZERO, 0.32)
-		sound.play(&"step", game.hero_pos)
-	elif game.dash.cooldown == 0.0:
-		$HUD.reject(cursor)
 
 
 func _wall_point(cursor: Vector2) -> Vector2:
@@ -1410,8 +1400,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not event is InputEventMouseButton or not event.pressed:
 		return
-	if event.button_index == MOUSE_BUTTON_RIGHT and descent:
-		descent.parry()
+	if event.button_index == MOUSE_BUTTON_RIGHT:
+		if not $HUD.over_hud(event.position):
+			_cast_selected(event.position)
+			get_viewport().set_input_as_handled()
 		return
 	if descent and game.room.hall and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		var step := 0.125 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -0.125
@@ -1423,14 +1415,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.button_index != MOUSE_BUTTON_LEFT:
 		return
 	var cursor: Vector2 = event.position
-	if _aiming:
-		_cancel_aim()
-		_wall_click = true
-		get_viewport().set_input_as_handled()
-		var point := _wall_point(cursor)
-		if point.is_finite():
-			_spell("wall", point)
-		return
 	var index := _enemy_at(cursor)
 	var target: Variant = $HUD.target_at(cursor)
 	if in_village() and target is String:
@@ -1532,10 +1516,6 @@ func _physics_process(delta: float) -> void:
 		# Beim Nachrücken kann dieselbe Begegnung eine neue Glocke erhalten.
 		var wave := game.wrath
 		var elapsed := wave.elapsed
-		if game.dash_aim.is_finite():
-			var aim := _floor_point(_held_cursor)
-			if aim.is_finite():
-				game.dash_aim = aim
 		if game.steering:
 			game.steer(_floor_point(_held_cursor), delta)
 		descent.advance(delta)
@@ -1719,10 +1699,6 @@ func _pose(figure: Figure, actor: Fighter, point: Vector2, rival: Vector2, delta
 	if figure == hero:
 		hero.chaining = game.attacking and not defending and actor.in_reach(point.distance_to(rival)) \
 			and game.room.clear(point, rival)
-		hero.sprint = game.dash.drive if actor.hp > 0 else 0.0
-		if hero.sprint > 0.0 and distance > 0.001 and sound.levels.bright:
-			var wake := bursts.add("dash", previous, figure.position - previous, 0.17)
-			wake.tint = callings.TINT[journey.inventory.calling]
 	figure.follow_up = actor.follow_up
 	figure.bright = sound.levels.bright
 	figure.light_silhouette(point.distance_to(game.hero_pos), preparing or figure == warden)
@@ -1762,8 +1738,8 @@ func _pose(figure: Figure, actor: Fighter, point: Vector2, rival: Vector2, delta
 		if direction.is_zero_approx():
 			direction = hero.position - figure.position
 		turn_speed = 9.0
-	elif preparing or defending or repositioning or figure.sprint > 0.0:
-		# Warnbahn, Deckung und Spurt geben die Richtung unmittelbar vor.
+	elif preparing or defending or repositioning:
+		# Warnbahn und Deckung geben die Richtung unmittelbar vor.
 		turn_speed = 0.0
 	figure.face(direction, delta, turn_speed)
 	if repositioning:

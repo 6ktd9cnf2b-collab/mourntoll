@@ -50,7 +50,7 @@ In einem neuen Abstieg kannst du wieder Kisten und Fässer finden.
 ## Beim Laufen sammeln
 
 Im Gewölbe und auf Nebenpfaden nimmst du Heiltränke und unbekannte
-Zauberbücher im Umkreis von **1,2 Metern** mit, auch beim Spurt. Mauern und
+Zauberbücher im Umkreis von **1,2 Metern** mit. Mauern und
 Abgründe verhindern das. In der Pause (**Esc**) schaltest du diese Hilfe
 und das Sammeln von Ausrüstung getrennt um. Die Einstellungen bleiben
 beim Neustart erhalten. Anfangs bleibt Ausrüstung liegen.
@@ -63,28 +63,31 @@ Türen, Hebel und Auftragsobjekte bedienst du weiter selbst.
 
 ## Schnellauswahl
 
-Die Felder am unteren Bildschirmrand funktionieren per Klick und über
-die angezeigten Tasten. Ein Häkchen zeigt, was du gerade trägst.
+Du kannst alle zehn Plätze von **1** bis **0** frei belegen. Im Spiel
+aktivierst du einen Platz per Klick oder mit seiner Ziffer. Der helle
+Doppelrahmen mit Spitzen zeigt die Auswahl, ein Häkchen die getragene
+Ausrüstung. In der Pause sind die Plätze gesperrt.
 
-- **1** wechselt zur Grundwaffe der aktuellen Klasse. Die bisherige Waffe
-  muss in den Rucksack passen.
-- **2**, **3** und **4** legen Waffen oder Rüstung an. Neue Funde und
-  Käufe belegen automatisch den ersten freien Platz. Zum Ändern wählst du
-  im Inventar ein Teil und klickst unten auf den Platz oder drückst die
-  Ziffer. Hat das Teil schon eine Taste, tauschen die beiden Plätze.
-  Verkauf und Abwurf geben den Platz frei.
-- **5** verbraucht bei einer Verwundung einen Heiltrank aus dem Rucksack.
-  Die Zahl am Fläschchen zeigt, wie viele du noch hast. Andere Heilmittel
-  wählst du im Inventar über **Verwenden**.
-- **6** trinkt einen Manatrank. Bei vollem Mana behältst du den Trank.
-- **7**, **8**, **9** und **0** sind die vier frei belegbaren
-  [Zauberplätze](../README.md#magie-und-zauberbücher). **H** und **P**
-  bleiben für Heilung und Tor reserviert.
+- **Tränke und Heilmittel** wählst du im Inventar mit **I** aus. Drücke
+  eine Ziffer oder klicke auf den Platz. Die Zahl am Symbol zählt alle
+  Flaschen dieser Sorte im Rucksack. Jeder erfolgreiche Einsatz verbraucht
+  genau eine. Mit elf Heiltränken auf **3** kannst du elfmal trinken, sofern
+  du jeweils verwundet bist. Bei vollem Leben oder vollem Mana behältst du
+  die entsprechende Flasche. Steht der Zähler auf null, gilt die Belegung
+  weiter für die nächste Flasche.
+- **Waffen und Rüstungen** legst du genauso auf die Leiste. Funde und
+  Käufe nutzen den ersten freien Platz. Zwei gleichartige Waffen behalten
+  ihre eigenen Griffe und Boni. Bei einem Wechsel muss die bisherige Waffe
+  in den Rucksack passen. Verkauf und Abwurf geben den Platz frei.
+  Über **Grundwaffe** unten links kannst du die Startwaffe neu zuordnen.
+- **Zauber** belegst du unter **K → Kampfzauber**. Die Ziffer wählt den
+  Zauber aus. Erst ein Rechtsklick in der Spielwelt wirkt ihn. Die
+  **Leertaste** heilt unabhängig von der Auswahl für 18 Mana.
 
-Im offenen Inventar änderst du mit den Ziffern die Ausrüstungsplätze.
-Die Zauberplätze änderst du im Dorf unter **Fähigkeiten [K] → Kampfzauber**.
-In der Pause sind die Plätze gesperrt. Die Belegung folgt
-denselben [Speicherpunkten](spielstand.md) wie die Ausrüstung.
+Ist das gewählte Stück oder der Zauber bereits auf der Leiste, tauschen
+beide Plätze. Über **I → Leeren** und die gewünschte Ziffer entfernst du
+nur die Zuordnung. Die Belegung folgt denselben
+[Speicherpunkten](spielstand.md) wie die Ausrüstung.
 
 Das Inventar zeigt die Startklinge und alle zwölf Waffen aus dem Katalog
 mit ihren 3D-Modellen. Für jede Kombination aus Waffe und Griff entsteht eine
@@ -107,8 +110,8 @@ noch fehlende Bücher.
 | Glutgießerei, Eingang | Frostschuss | **0** |
 
 Ist der Stammplatz belegt, landet der Zauber auf dem ersten freien Platz
-in der Reihenfolge **7, 8, 9, 0**. Bei voller Leiste bleibt der Zauber
-gelernt. Wechsle im Dorf unter **Fähigkeiten [K] → Kampfzauber**.
+in der Reihenfolge **7, 8, 9, 0, 1, 2, 3, 4, 5, 6**. Bei voller Leiste bleibt der Zauber
+gelernt. Wechsle unter **Fähigkeiten [K] → Kampfzauber**.
 
 Du kannst das Buch gleich nach dem Tod des Magiers oder nach dem
 Raumkampf lesen. Bei einer Niederlage gilt der Stand vor dem Kampf.
@@ -120,7 +123,7 @@ Liegt das Buch nach dem Kampf noch am Boden, kannst du unter **Spuren und Buch [
 die Randnotiz lesen, bevor du den Zauber lernst.
 Unter **K → Kampfzauber → Randnotizen** kannst du das Gelesene im
 Dorf und unterwegs wiederfinden. Die Auswahl zeigt nur gelernte
-Zauber, auch wenn gerade alle vier Plätze belegt sind. Heilung und
+Zauber, auch wenn gerade alle zehn Plätze belegt sind. Heilung und
 Tor ins Dorf stehen von Beginn an darin. Nach dem Unterricht kommen
 Jaras und Ivos Notizen dazu.
 

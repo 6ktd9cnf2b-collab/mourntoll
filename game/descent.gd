@@ -150,7 +150,6 @@ func _win_arena() -> void:
 		return
 	arena.resting = true
 	game.stop_actions()
-	game.dash.stop()
 	var coins := mini(Inventory.MAX_GOLD - inventory.gold, mini(25, arena.wave + 4))
 	inventory.gold += coins
 	if arena.boss():
@@ -453,14 +452,6 @@ func attack(index := -1) -> void:
 		_destination = NONE
 		_target = null
 		game.attack(index)
-
-
-func dodge(target: Vector2) -> bool:
-	if finished() or not game.dodge(target):
-		return false
-	_destination = NONE
-	_target = null
-	return true
 
 
 func parry() -> void:
@@ -827,8 +818,6 @@ func cast_spell(id: String, point := Vector2.INF) -> String:
 	if id == "anchor" and (not fighting() or _delay > 0.0):
 		return "Der Reifanker braucht einen laufenden Kampf."
 	var failure := magic.cast(id, game, skills, point)
-	if failure.is_empty() and game.dash_aim.is_finite():
-		game.release()
 	if id == "anchor" and not failure and magic.anchor_remaining() == 0.0:
 		_destination = NONE
 		_target = null
@@ -842,22 +831,17 @@ func prepare_portal() -> void:
 	if patrol:
 		patrol.rest()
 	game.stop_actions()
-	game.dash.stop()
 	_clear_magic()
 
 
 func cast(second := false) -> String:
 	var failure := skills.use(game, second)
-	if failure.is_empty() and game.dash_aim.is_finite():
-		game.release()
 	if failure.is_empty() and not guarded():
 		_finish_wave()
 	return failure
 
 
 func _finish_wave() -> void:
-	if game.dash_aim.is_finite():
-		game.release()
 	skills.clear_mark()
 	magic.end_wave()
 	if arena:
@@ -940,7 +924,7 @@ func _gather(origin: Vector2) -> void:
 		var supplies := (item.id == "tonic" or item.slot == Loot.BOOK) and auto_supplies
 		if item == _target or not (gear or supplies):
 			continue
-		# Bei einem Spurt kann der ganze Sammelbereich zwischen zwei Takten liegen.
+		# Auch bei großen Zeitschritten den Weg zwischen beiden Punkten prüfen.
 		var near := Geometry2D.get_closest_point_to_segment(point, origin, end) if straight else end
 		if near.distance_to(point) > PICKUP_RADIUS or not game.room.clear(near, point):
 			continue

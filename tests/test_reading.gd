@@ -111,10 +111,10 @@ func _items(scene, check: Callable) -> void:
 	scene.skills.open_book("fireball")
 	var notes := scene.skills.book.get_node("Notes") as Button
 	notes.grab_focus()
-	var keys := trip.skills.spell_bar.duplicate()
+	var keys := trip.inventory.actions.duplicate()
 	notes.pressed.emit()
 	_key(scene, KEY_8)
-	check.call("Schornstein" in scene.reader.accessibility_description and keys == trip.skills.spell_bar,
+	check.call("Schornstein" in scene.reader.accessibility_description and keys == trip.inventory.actions,
 		"Randnotizen verändern auch beim Belegen keine Zauberplätze")
 	_key(scene, KEY_ESCAPE)
 	check.call(notes.has_focus() and scene.skills.book.visible, "Zurück zur Zauberauswahl")

@@ -10,7 +10,7 @@ func run(check: Callable) -> void:
 	scene.set_physics_process(false)
 	_key(tree.root, KEY_ESCAPE)
 	check.call(scene.menu.visible, "Esc lässt die Spielauswahl offen")
-	scene._begin()
+	scene._new_game()
 	scene.get_node("HUD/Bag").grab_focus()
 	var button: Button = scene.get_node_or_null("HUD/Pause")
 	check.call(button != null and button.is_visible_in_tree() and "Esc" in button.text,

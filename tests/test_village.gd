@@ -191,10 +191,12 @@ func _trace(tree: SceneTree, check: Callable) -> void:
 			"Der erste Dreh schreibt von selbst den Zwischenstand")
 		if scene._resume:
 			scene._continue()
-			_key(tree.root, KEY_P)
+			_key(tree.root, KEY_0 + scene.journey.inventory.action_key("portal"))
+			_click(tree.root, hud.size * 0.5, MOUSE_BUTTON_RIGHT)
 			check.call(scene.journey.visiting and scene.journey.keepsakes.is_empty(),
-				"Nach dem Laden führt P ins Dorf ohne Andenken")
-			_key(tree.root, KEY_P)
+				"Nach dem Laden führt das Tor ins Dorf ohne Andenken")
+			_key(tree.root, KEY_0 + scene.journey.inventory.action_key("portal"))
+			_click(tree.root, hud.size * 0.5, MOUSE_BUTTON_RIGHT)
 			await tree.process_frame
 			await tree.process_frame
 			_click(tree.root, hud._targets[Tomb.FAR].get_center())
@@ -252,10 +254,10 @@ func _walk(scene: Duel) -> void:
 			break
 
 
-func _click(window: Window, point: Vector2) -> void:
+func _click(window: Window, point: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 	var event := InputEventMouseButton.new()
 	event.position = window.get_final_transform() * point
-	event.button_index = MOUSE_BUTTON_LEFT
+	event.button_index = button
 	event.pressed = true
 	window.push_input(event)
 	event.pressed = false

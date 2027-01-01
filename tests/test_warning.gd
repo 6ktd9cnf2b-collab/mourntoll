@@ -269,11 +269,12 @@ func _lever_scene(check: Callable) -> void:
 		event.pressed = true
 		event.position = hud._targets[channel].get_center()
 		run.skills.learn("wall")
-		scene._aim_wall()
+		scene._quick(9)
+		event.button_index = MOUSE_BUTTON_RIGHT
 		scene._unhandled_input(event)
-		check.call(not scene._aiming and run.game.route.is_empty() and run.magic.active.is_empty()
-			and channel.ready, "Klick auf die Hebelbeschriftung beim Zielen löst weder Wand noch Hebel aus")
-		scene._aim_wall()
+		check.call(scene._aiming and run.game.route.is_empty() and run.magic.active.is_empty()
+			and channel.ready, "Rechtsklick auf die Hebelbeschriftung löst weder Wand noch Hebel aus")
+		event.button_index = MOUSE_BUTTON_LEFT
 		var key := InputEventKey.new()
 		key.keycode = KEY_E
 		key.pressed = true

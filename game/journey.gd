@@ -36,6 +36,7 @@ var completed := false:
 func _init(value: int) -> void:
 	seed_value = value
 	village_seed = value
+	skills.learned.connect(inventory.place_spell)
 
 
 func break_barrel(slot: int) -> Dictionary:
@@ -83,14 +84,7 @@ func study(id: String) -> bool:
 
 
 func assign_spell(key: int, id: String) -> bool:
-	var slot := Spells.SLOTS.find(key)
-	if run or slot < 0 or id not in skills.spells or id in Spells.INITIAL:
-		return false
-	var previous := skills.spell_bar.find(id)
-	if previous >= 0:
-		skills.spell_bar[previous] = skills.spell_bar[slot]
-	skills.spell_bar[slot] = id
-	return true
+	return id in skills.spells and inventory.bind_action(key, id)
 
 
 func choose_frost(form: String) -> bool:

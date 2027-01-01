@@ -223,7 +223,7 @@ Dem Blutkreis des Vampirs musst du weiter ausweichen.
 
 Für das Glockentor prüfen die [Wellentests](../tests/test_waves.gd) die
 Reiseseeds 0 bis 127, beide Eigenschaften mit allen drei Skelettwaffen
-und den Ausweichweg der Eisenwacht ohne Spurt. Die [Gegnertests](../tests/test_enemies.gd)
+und den Ausweichweg der Eisenwacht. Die [Gegnertests](../tests/test_enemies.gd)
 decken Radien, Trefferzeit und Abbruch ab. Der [Szenentest](../tests/test_warning.gd)
 prüft die zweite Warnung, Pause und Neustart.
 
@@ -378,7 +378,7 @@ Deckung und die Bodenfreiheit des langen Bronzeschwerts.
 Beim Abbiegen folgt der Pilger dem neuen Weg sofort. Blick und Schultern
 leiten die Drehung ein, der Mantel schwingt nach. Der Standfuß bleibt
 am Boden, bis er sich abstößt. Bei einer engen Kehre hebt er früher ab,
-damit sich die Beine nicht kreuzen. Ein Spurt oder eine Parade richtet
+damit sich die Beine nicht kreuzen. Eine Parade richtet
 den Pilger sofort aus.
 
 Für den Vergleich bog der Pilger mit der Startklinge bei 5,2 m/s nach

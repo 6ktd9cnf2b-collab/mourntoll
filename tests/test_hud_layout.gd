@@ -121,8 +121,8 @@ func _notice_space(hud: Probe, viewport: SubViewport, camera: Camera3D, check: C
 		await hud.get_tree().process_frame
 		await hud.get_tree().process_frame
 		var notice := hud.lines[message].grow_individual(29, 6, 29, 6)
-		check.call(not notice.intersects(hud.lines["[Leertaste]   Spurt zum Zeiger"]),
-			"Auch der Rahmen eines langen Hinweises lässt die Spurtanweisung frei")
+		check.call(not notice.intersects(hud.lines["[Leertaste]   Heilung · 18 Mana"]),
+			"Auch der Rahmen eines langen Hinweises lässt die Heilanweisung frei")
 		check.call(hud._wrath.visible and not notice.intersects(hud._wrath.get_rect()),
 			"Auch im breiten Fenster bleibt Glockenzorn neben langen Hinweisen frei")
 		check.call(hud._playfield_bottom() < notice.position.y,
@@ -313,13 +313,10 @@ func _waiting(hud: Probe, viewport: SubViewport, camera: Camera3D, check: Callab
 	await viewport.get_tree().process_frame
 	check.call(frames.is_empty() and hud._enemy_bars.size() == 1,
 		"Wartende Wachen behalten Anzeige und Klickziele ohne erneuten Aufbau")
-	for change in ["Blick", "Spurt", "Kampf"]:
+	for change in ["Blick", "Kampf"]:
 		match change:
 			"Blick": camera.position.x += 0.1
-			"Spurt": game.dash.cooldown = 1.0
-			"Kampf":
-				game.dash.cooldown = 0.0
-				game.attack()
+			"Kampf": game.attack()
 		frames.clear()
 		hud.refresh_view()
 		await viewport.get_tree().process_frame

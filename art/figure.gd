@@ -62,7 +62,6 @@ var bright := true
 var rare_weapon := false
 var death_mode := -1
 var guard := 0.0
-var sprint := 0.0
 var deflection := 0.0
 var shuffle := Vector2.ZERO
 var trail: WeaponTrail
@@ -356,7 +355,6 @@ func reset(peaceful := false) -> void:
 	chaining = false
 	_lead = 0.0
 	guard = 0.0
-	sprint = 0.0
 	deflection = 0.0
 	shuffle = Vector2.ZERO
 	if trail:
@@ -503,10 +501,10 @@ func pose(delta: float, walking: bool, windup: float, recovery: float, dead: boo
 			flutter = _impulse.length() * sin(18.0 * _cloth_time) * (1.0 - smoothstep(0.0, 0.4, _cloth_time))
 			sideways = _impulse.dot(basis.x.normalized()) * flutter
 		var swing := -0.118 - _gait.drive * 0.082 + stride * 0.036 + sin(_time * 3.0) * 0.05
-		_cloak.rotation.x = lerpf(swing - sprint * 0.42 - flutter * 0.32, 0.24, _fall)
+		_cloak.rotation.x = lerpf(swing - flutter * 0.32, 0.24, _fall)
 		_cloak.rotation.y = -0.155 * stride + 0.21 * (lift - fatigue) - 0.38 * _bank + sideways
 		_cloak.rotation.z = 0.061 * stride + 0.032 * sin(_time * 2.3) - sideways * 1.5
-	var lean := -0.08 - sprint * 0.24
+	var lean := -0.08
 	lean -= _gait.drive * (0.156 if kind == "hero" else 0.09)
 	# Die Schultern drehen gegen das Becken und gleichen dessen Neigung aus.
 	var run := Vector3(lean, 0.21 * stride, -0.62 * _gait.roll)

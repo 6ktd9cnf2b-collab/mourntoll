@@ -116,6 +116,7 @@ func _checkpoint(check: Callable) -> void:
 	old.erase("broken_barrels")
 	check.call(not Checkpoint.decode(old), "Die neue Version benötigt die Fassmaske")
 	old.version = 21
+	old.spell_bar = old.quick_bar.slice(6)
 	var legacy := Checkpoint.decode(old)
 	legacy.depart()
 	old = Checkpoint.encode(legacy)
@@ -123,6 +124,7 @@ func _checkpoint(check: Callable) -> void:
 		floor_data.erase("broken")
 	check.call(not Checkpoint.decode(old), "Die neue Version benötigt pro Ebene die Behältermasken")
 	old.version = 21
+	old.spell_bar = old.quick_bar.slice(6)
 	old.erase("broken_barrels")
 	legacy = Checkpoint.decode(old)
 	check.call(legacy and not legacy.broken_barrels and legacy.run.floors.all(
@@ -140,10 +142,10 @@ func _passing(check: Callable) -> void:
 	run.ground()[bottle] = at + Vector2.RIGHT * 1.5
 	run.ground()[blade] = at + Vector2.RIGHT
 	run.ground()[other] = at + Vector2.RIGHT * 2
-	run.game.dodge(at + Vector2.RIGHT * 3)
-	run.advance(0.3)
+	run.move_to(at + Vector2.RIGHT * 3)
+	run.advance(1.0)
 	check.call(bottle in trip.inventory.bag and other in trip.inventory.bag and blade in run.ground()
-		and run.game.hero_pos.distance_to(at) > 2.8, "Auch mitten im Spurt nur die beiden Tränke einsammeln")
+		and run.game.hero_pos.distance_to(at) > 2.8, "Beim Vorbeilaufen nur die beiden Tränke einsammeln")
 	run.auto_gear = true
 	var manual := []
 	run.picked_up.connect(func(item): manual.append(item))

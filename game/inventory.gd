@@ -5,14 +5,17 @@ const Inventory := preload("res://game/inventory.gd")
 const Loot := preload("res://game/loot.gd")
 const Fighter := preload("res://game/fighter.gd")
 const Skills = preload("res://game/skills.gd")
+const Spells = preload("res://game/spells.gd")
 const GRID := Vector2i(6, 4)
 const NO_SPACE := Vector2i(-1, -1)
 const MAX_GOLD := 9999
-const BASE_KEY := 1
-const GEAR_KEYS := [2, 3, 4]
-const TONIC_KEY := 5
-const MANA_KEY := 6
+const KEYS := [1, 2, 3, 4, 5, 6, 7, 8, 9, 0]
+const BASE := "base"
 
+# Ausrüstung verweist auf ein einzelnes Stück. Alle anderen Plätze merken
+# sich eine ID, auch wenn gerade keine Flasche dieser Sorte im Rucksack ist.
+var actions: Array[String] = [BASE, "", "", "portal", "tonic", "mana", "", "", "", ""]
+var selected := -1
 var bag: Dictionary[Loot, Vector2i] = {}
 var equipped: Dictionary[String, Loot] = {}
 var shortcuts: Dictionary[int, Loot] = {}
@@ -26,6 +29,8 @@ func copy() -> Inventory:
 	other.bag = bag.duplicate()
 	other.equipped = equipped.duplicate()
 	other.shortcuts = shortcuts.duplicate()
+	other.actions = actions.duplicate()
+	other.selected = selected
 	other.gold = gold
 	other.calling = calling
 	return other
@@ -58,31 +63,86 @@ func pickup(item: Loot, auto_assign := true) -> bool:
 
 
 func fill_quick(item: Loot) -> void:
-	if item.slot != Loot.CONSUMABLE and quick_key(item) == 0:
-		for key in GEAR_KEYS:
-			if not shortcuts.has(key):
-				assign_quick(key, item)
-				return
+	if item.slot == Loot.CONSUMABLE or quick_key(item) >= 0:
+		return
+	for key: int in KEYS:
+		if empty_key(key):
+			assign_quick(key, item)
+			return
+
+
+func place_spell(id: String) -> void:
+	var book := Spells.BOOKS.find(id)
+	if book >= 0 and empty_key(Spells.PREFERRED[book]):
+		bind_action(Spells.PREFERRED[book], id)
+		return
+	for key: int in Spells.PREFERRED + KEYS.slice(0, 6):
+		if empty_key(key):
+			bind_action(key, id)
+			return
+
+
+func action_at(key: int) -> String:
+	return actions[KEYS.find(key)] if key in KEYS else ""
+
+
+func action_key(id: String) -> int:
+	var slot := actions.find(id)
+	return KEYS[slot] if slot >= 0 and not id.is_empty() else -1
+
+
+func empty_key(key: int) -> bool:
+	return key in KEYS and not shortcuts.has(key) and action_at(key).is_empty()
 
 
 func quick_key(item: Loot) -> int:
+	if item and item.slot == Loot.CONSUMABLE:
+		return action_key(item.id)
 	var key: Variant = shortcuts.find_key(item)
-	return key if key != null else 0
+	return key if key != null else -1
 
 
 func assign_quick(key: int, item: Loot) -> bool:
-	if key not in GEAR_KEYS or not item or item.slot == Loot.CONSUMABLE:
+	if not item or (not bag.has(item) and equipped.get(item.slot) != item):
 		return false
-	if not bag.has(item) and equipped.get(item.slot) != item:
+	if item.slot == Loot.CONSUMABLE:
+		return bind_action(key, item.id)
+	return _place(key, "", item, quick_key(item))
+
+
+func bind_action(key: int, id: String) -> bool:
+	return _place(key, id, null, action_key(id))
+
+
+func clear_quick(key: int) -> bool:
+	if key not in KEYS or empty_key(key):
 		return false
-	var previous := quick_key(item)
-	if previous:
-		if shortcuts.has(key):
-			shortcuts[previous] = shortcuts[key]
-		else:
-			shortcuts.erase(previous)
-	shortcuts[key] = item
+	_set_slot(key, "", null)
+	if selected == key:
+		selected = -1
 	return true
+
+
+func _place(key: int, id: String, item: Loot, previous: int) -> bool:
+	if key not in KEYS:
+		return false
+	# Beim Verschieben auch über Typgrenzen hinweg beide Belegungen tauschen.
+	if previous >= 0:
+		_set_slot(previous, action_at(key), shortcuts.get(key))
+	if selected == key:
+		selected = previous
+	elif selected == previous and previous >= 0:
+		selected = key
+	_set_slot(key, id, item)
+	return true
+
+
+func _set_slot(key: int, id: String, item: Loot) -> void:
+	actions[KEYS.find(key)] = id
+	if item:
+		shortcuts[key] = item
+	else:
+		shortcuts.erase(key)
 
 
 func tonics(id := "tonic") -> Array[Loot]:
@@ -131,7 +191,8 @@ func drop(item: Loot) -> bool:
 		if not item or equipped.get(item.slot) != item:
 			return false
 		equipped.erase(item.slot)
-	shortcuts.erase(quick_key(item))
+	if item.slot != Loot.CONSUMABLE:
+		clear_quick(quick_key(item))
 	return true
 
 

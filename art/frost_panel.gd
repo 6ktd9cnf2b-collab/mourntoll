@@ -67,7 +67,7 @@ func _refresh() -> void:
 	var skills := _trip.skills
 	_missing = ""
 	for id in ["frost", "fireball"]:
-		if id in skills.spells and id not in skills.spell_bar:
+		if id in skills.spells and id not in _trip.inventory.actions:
 			_missing = id
 			break
 	_place.visible = not _missing.is_empty()

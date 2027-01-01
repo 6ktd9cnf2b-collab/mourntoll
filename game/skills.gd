@@ -1,5 +1,6 @@
 extends RefCounted
 
+signal learned(id: String)
 signal leveled(level: int, explanation: String)
 
 const Calling = preload("res://game/calling.gd")
@@ -58,7 +59,6 @@ var energy := float(MAX_ENERGY)
 var mana := MAX_MANA
 var spells: Array[String] = Spells.INITIAL.duplicate()
 var frost_form := "base"
-var spell_bar: Array[String] = ["", "", "", ""]
 var cooldown := 0.0
 
 
@@ -74,7 +74,6 @@ func copy() -> Skills:
 	other.energy = energy
 	other.mana = mana
 	other.spells = spells.duplicate()
-	other.spell_bar = spell_bar.duplicate()
 	other.frost_form = frost_form
 	other.cooldown = cooldown
 	return other
@@ -86,11 +85,7 @@ func learn(id: String, freed: Array[String] = []) -> bool:
 	if id in spells:
 		return false
 	spells.append(id)
-	var slot := Spells.BOOKS.find(id)
-	if slot < 0 or spell_bar[slot] != "":
-		slot = spell_bar.find("")
-	if slot >= 0:
-		spell_bar[slot] = id
+	learned.emit(id)
 	return true
 
 
@@ -98,16 +93,6 @@ func permits_frost(form: String) -> bool:
 	if form == "base":
 		return true
 	return form in Spells.FROST_FORMS and "frost" in spells and (form != "steam" or "fireball" in spells)
-
-
-func spell_at(key: int) -> String:
-	var slot := Spells.SLOTS.find(key)
-	return spell_bar[slot] if slot >= 0 else Spells.KEYS.get(key, "")
-
-
-func spell_key(id: String) -> int:
-	var slot := spell_bar.find(id)
-	return Spells.SLOTS[slot] if slot >= 0 and not id.is_empty() else -1
 
 
 func restore_mana(amount: int) -> void:

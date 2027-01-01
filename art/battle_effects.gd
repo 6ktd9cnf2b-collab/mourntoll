@@ -253,13 +253,6 @@ func _draw_event(event: Dictionary, t: float) -> void:
 		return
 	var origin: Vector3 = event.origin
 	var direction: Vector3 = event.dir
-	if event.kind == "dash":
-		var side := direction.cross(Vector3.UP).normalized()
-		for i in 3:
-			var start := origin + Vector3.UP * (0.27 + 0.28 * i + t * 0.09)
-			start += side * (0.19 * (i - 1))
-			stroke(start, start + direction, 0.022 * (1.0 - t), Color(event.tint, 0.6 * (1.0 - t)))
-		return
 	if event.kind in ["ice", "thorn"]:
 		_spike(origin, direction, t, event.kind == "ice")
 		return

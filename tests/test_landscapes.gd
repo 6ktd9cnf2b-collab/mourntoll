@@ -454,7 +454,7 @@ func _machine_water(scene: Duel, check: Callable) -> void:
 		and game.room.path(game.hero_pos, water).is_empty() and not game.room.path(game.hero_pos, dry).is_empty(),
 		"Auf dem Wasser gibt es kein Laufziel")
 	scene.journey.skills.learn("wall")
-	scene._aim_wall()
+	scene._quick(9)
 	var motion := InputEventMouseMotion.new()
 	motion.position = scene.camera.unproject_position(scene._world(dry))
 	scene._input(motion)
@@ -466,7 +466,6 @@ func _machine_water(scene: Duel, check: Callable) -> void:
 		"Zielvorschau weist das Wasser zurück")
 	scene._cancel_aim()
 	var start := game.hero_pos
-	check.call(scene.descent.dodge(water), "Spurt zur Wasserkante")
+	check.call(not game.move_to(water), "Kein Laufbefehl ins Wasser")
 	scene._physics_process(0.3)
-	check.call(game.hero_pos != start and game.room.walkable(game.hero_pos)
-		and game.hero_pos.y >= 6.0 + Room.RADIUS, "Der Spurt endet vor dem Wasser")
+	check.call(game.hero_pos == start and game.room.walkable(game.hero_pos), "Die Figur bleibt am Ufer")

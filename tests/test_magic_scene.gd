@@ -19,35 +19,42 @@ func run(check: Callable) -> void:
 	var scene := _launch(tree, path)
 	scene._new_game()
 	var hud := scene.get_node("HUD")
-	var heal := hud.get_node("Spell_heal") as Button
-	var portal := hud.get_node("Spell_portal") as Button
-	var ball := hud.get_node("Spell_fireball") as Button
+	var heal := hud.get_node("Quick2") as Button
+	var portal := hud.get_node("Quick4") as Button
+	var ball := hud.get_node("Quick7") as Button
 	_press(tree.root, KEY_K)
 	var book := scene.skills.get_node("SpellPanel")
 	_click(scene.skills.get_node("Spells"))
 	check.call(book.get_node("Back").has_focus(), "Ohne Buch bleibt Zurück erreichbar")
+	_click(book.get_node("heal"))
+	_press(tree.root, KEY_2)
 	_press(tree.root, KEY_ESCAPE)
 	_press(tree.root, KEY_ESCAPE)
-	check.call(heal.visible and "18 Mana" in heal.accessibility_name and "Gesperrt" in ball.tooltip_text,
-		"Heilung und Tor stehen neben gesperrten Büchern")
+	check.call(heal.visible and "18 Mana" in heal.accessibility_name and "Frei" in ball.tooltip_text,
+		"Heilung lässt sich auch auf die Leiste legen")
 	scene.journey.depart()
 	scene._start()
 	scene._save()
 	_press(tree.root, KEY_I)
-	_press(tree.root, KEY_P)
-	check.call(portal.disabled and not scene.in_village() and scene.journey.skills.mana == 100,
+	_click_at(tree.root, hud.size * 0.5, MOUSE_BUTTON_RIGHT)
+	check.call(not portal.disabled and not scene.in_village() and scene.journey.skills.mana == 100,
 		"Keine Zauber hinter dem Inventar")
 	_press(tree.root, KEY_I)
 	_click(ball)
-	check.call(scene.journey.skills.mana == 100 and not scene.game.alert and "Zauberbuch" in hud._message,
-		"Gesperrter Platz erklärt den Fundort")
+	check.call(scene.journey.skills.mana == 100 and not scene.game.alert and "Freier Platz" in hud._message,
+		"Freier Platz erklärt die Belegung")
 	scene.game.hero.hp = 70
 	_click(heal)
+	check.call(scene.game.hero.hp == 70 and heal.selected, "Klick wählt nur den Heilungszauber")
+	_click_at(tree.root, hud.size * 0.5, MOUSE_BUTTON_RIGHT)
 	check.call(scene.game.hero.hp == 100 and scene.journey.skills.mana == 82, "Heilung per Klick bis zum Maximum")
 	scene.journey.skills.mana = 15
 	scene.game.hero_pos += Vector2.LEFT * 0.3
 	var origin := scene.game.hero_pos
 	_press(tree.root, KEY_P)
+	check.call(not scene.in_village(), "P öffnet kein Tor mehr")
+	_press(tree.root, KEY_4)
+	_click_at(tree.root, hud.size * 0.5, MOUSE_BUTTON_RIGHT)
 	check.call(scene.in_village() and scene.journey.visiting and "0 Mana" in portal.accessibility_name,
 		"Tor bringt die Figur ins Dorf und schaltet die kostenlose Rückkehr frei")
 	check.call("Zu wenig Mana" in heal.accessibility_name and "40 Leben" in heal.tooltip_text
@@ -55,7 +62,7 @@ func run(check: Callable) -> void:
 		"Heilung erklärt fehlendes Mana, das kostenlose Tor bleibt nutzbar")
 	_press(tree.root, KEY_K)
 	_click(scene.skills.get_node("Spells"))
-	check.call(book.visible and book.get_node("Back").has_focus(), "Beim Torbesuch bleibt die Leiste gesperrt")
+	check.call(book.visible and not book.get_node("portal").disabled, "Beim Torbesuch bleibt das Tor belegbar")
 	_press(tree.root, KEY_ESCAPE)
 	_press(tree.root, KEY_ESCAPE)
 	scene.shop.open(scene.journey.inventory, Shop.GROCER)
@@ -96,16 +103,22 @@ func run(check: Callable) -> void:
 			DirAccess.remove_absolute(path + suffix)
 
 
+func _fill_gear(trip: Duel.Journey) -> void:
+	for id in ["dirk", "cap"]:
+		trip.inventory.pickup(Duel.Loot.make(id))
+
+
 func _lesson(tree: SceneTree, id: String, region: String, teacher: Vector2, check: Callable) -> void:
 	var path := "user://test-lesson-%d.json" % Time.get_ticks_usec()
 	var scene := _launch(tree, path)
 	scene._new_game()
 	var trip := scene.journey
 	trip.returned = true
+	_fill_gear(trip)
 	for spell: String in Spells.BOOKS:
 		trip.skills.learn(spell)
 	trip.assign_spell(7, "wall")
-	var previous := trip.skills.spell_bar.duplicate()
+	var previous := trip.inventory.actions.duplicate()
 	scene._target = teacher
 	scene._town_step(Pilgrim.STEP)
 	var offer := scene.menu.get_node("Study") as Button
@@ -123,11 +136,11 @@ func _lesson(tree: SceneTree, id: String, region: String, teacher: Vector2, chec
 	check.call(offer.visible and Spells.NAMES[id] in offer.text, "Unterricht beim passenden Dorfbewohner")
 	_click(offer)
 	var book := scene.skills.book
-	check.call(book.visible and book.get_node("Place7").has_focus() and trip.skills.spell_bar == previous
+	check.call(book.visible and book.get_node("Place1").has_focus() and trip.inventory.actions == previous
 		and id in scene.store.read().skills.spells, "Unterricht öffnet die volle Leiste ohne eigene Wahl zu ersetzen")
 	_press(tree.root, KEY_7)
-	check.call(trip.skills.spell_at(7) == id and "wall" in trip.skills.spells
-		and scene.store.read().skills.spell_at(7) == id, "Neuer Zauber ersetzt die Wand, sie bleibt erlernt")
+	check.call(trip.inventory.action_at(7) == id and "wall" in trip.skills.spells
+		and scene.store.read().inventory.action_at(7) == id, "Neuer Zauber ersetzt die Wand, sie bleibt erlernt")
 	_press(tree.root, KEY_ESCAPE)
 	_press(tree.root, KEY_ESCAPE)
 	scene._target = teacher
@@ -138,17 +151,18 @@ func _lesson(tree: SceneTree, id: String, region: String, teacher: Vector2, chec
 	trip = scene.journey
 	trip.returned = true
 	trip.freed.append(region)
+	_fill_gear(trip)
 	trip.study(id)
 	for spell in ["fireball", "ring", "frost"]:
 		trip.skills.learn(spell)
-	previous = trip.skills.spell_bar.duplicate()
+	previous = trip.inventory.actions.duplicate()
 	trip.depart()
 	scene._start()
 	trip.skills.learn("wall")
 	scene._learned("wall")
 	note = scene.get_node("HUD")._message
 	check.call("Leiste voll" in note and "[K]" in note and "wall" in scene.store.read().skills.spells
-		and trip.skills.spell_bar == previous, "Auch ein späteres Buch lässt alle vier Plätze unverändert")
+		and trip.inventory.actions == previous, "Auch ein späteres Buch lässt alle zehn Plätze unverändert")
 	scene.sound.stop()
 	scene.free()
 	await tree.process_frame
@@ -173,7 +187,7 @@ func _bindings(tree: SceneTree, check: Callable) -> void:
 	check.call(book.visible and book.get_node("ring").disabled, "Nur gelernte Zauber sind auswählbar")
 	_click(book.get_node("wall"))
 	_click(book.get_node("Place7"))
-	check.call(skills.spell_at(7) == "wall" and scene.store.read().skills.spell_at(9) == "fireball",
+	check.call(scene.journey.inventory.action_at(7) == "wall" and scene.store.read().inventory.action_at(9) == "fireball",
 		"Maus tauscht beide Plätze und speichert sie")
 	_press(root, KEY_ESCAPE)
 	check.call(toggle.has_focus() and not book.visible, "Esc kehrt zu Kampfzauber zurück")
@@ -183,26 +197,35 @@ func _bindings(tree: SceneTree, check: Callable) -> void:
 	_press(root, KEY_0)
 	_press(root, KEY_ESCAPE)
 	_press(root, KEY_ESCAPE)
-	check.call(skills.spell_at(0) == "fireball" and not scene.skills.visible,
+	check.call(scene.journey.inventory.action_at(0) == "fireball" and not scene.skills.visible,
 		"Tastatur verschiebt den Feuerball auf 0")
 	scene.journey.depart()
 	scene._start()
 	scene._save()
 	await _draw(tree, hud)
-	var aim := hud.get_node("AimWall") as Button
-	var wall := hud.get_node("Spell_wall") as Button
-	check.call(wall.key == 7 and "30 Mana" in wall.accessibility_name and "Umschalt + 7" in aim.accessibility_name
-		and not aim.get_rect().intersects(hud.get_node("Pause").get_rect()), "Anzeige und Zielaktion wandern auf 7")
-	_press(root, KEY_7, true)
-	check.call(scene._aiming, "Umschalt + neue Taste zielt")
-	_press(root, KEY_ESCAPE)
+	var wall := hud.get_node("Quick7") as Button
+	check.call(wall.key == 7 and "30 Mana" in wall.accessibility_name and "Rechtsklick" in wall.accessibility_name,
+		"Die Anzeige wandert mit der Flammenwand auf Platz 7")
 	scene.game.warden_pos = scene.game.hero_pos + Vector2.UP
 	_press(root, KEY_0)
+	check.call(not wall.selected and hud.get_node("Quick0").selected and skills.mana == 100,
+		"Die Auswahl kostet kein Mana")
+	_click_at(root, hud.size * 0.5, MOUSE_BUTTON_RIGHT)
 	_click(wall)
-	check.call(skills.mana == 58 and scene.descent.magic.active.size() == 2, "Tasten und Klick wirken zum neuen Preis")
+	check.call(wall.selected and not hud.get_node("Quick0").selected and skills.mana == 88,
+		"Die Umrandung folgt dem gewählten Zauber")
+	_click_at(root, hud._screen(scene.game.hero_pos + Vector2.UP), MOUSE_BUTTON_RIGHT)
+	check.call(skills.mana == 58 and scene.descent.magic.active.size() == 2, "Rechtsklick wirkt beide Zauber")
+	skills.mana = 29
+	hud.refresh_quick()
+	check.call("Zu wenig Mana" in wall.accessibility_name, "Die Leiste warnt bei fehlendem Mana")
+	skills.restore_mana(1)
+	await _draw(tree, hud)
+	check.call("Zu wenig Mana" not in wall.accessibility_name and wall.selected,
+		"Zurückgewonnenes Mana aktualisiert den Platz ohne erneute Auswahl")
 	scene.game.hero.take_damage(999)
 	_press(root, KEY_R)
-	check.call(scene.journey.skills.spell_bar == ["wall", "", "", "fireball"], "Neustart behält die Wahl")
+	check.call(scene.journey.inventory.actions.slice(6) == ["wall", "", "", "fireball"], "Neustart behält die Wahl")
 	scene.sound.stop()
 	scene.free()
 	await tree.process_frame
@@ -256,8 +279,8 @@ func _read(scene: Duel, check: Callable) -> void:
 		scene._physics_process(Pilgrim.STEP)
 		if not scene.descent.ground().has(book):
 			break
-	var button := hud.get_node("Spell_fireball") as Button
-	check.call("fireball" in scene.store.read().skills.spells and "Gesperrt" not in button.tooltip_text
+	var button := hud.get_node("Quick7") as Button
+	check.call("fireball" in scene.store.read().skills.spells and "Feuerball" in button.tooltip_text
 		and not scene.panel.visible, "Aufheben lernt und speichert Feuerball und gibt Taste 7 frei")
 
 
@@ -269,7 +292,11 @@ func _cast(scene: Duel, check: Callable) -> void:
 		scene.journey.skills.mana = 100
 		scene.game.warden_pos = scene.game.hero_pos + Vector2.RIGHT
 		_press(scene.get_window(), KEY_0 + key)
-		var spell: String = Spells.KEYS[key]
+		var spell: String = Spells.BOOKS[Spells.PREFERRED.find(key)]
+		check.call(scene.journey.skills.mana == 100 and scene.descent.magic.active.is_empty(),
+			"Ziffer wählt ohne Wirkung " + spell)
+		var cursor: Vector2 = scene.get_node("HUD")._screen(scene.game.warden_pos)
+		_click_at(scene.get_window(), cursor, MOUSE_BUTTON_RIGHT)
 		var magic := scene.descent.magic
 		check.call(magic.active.size() == 1 and magic.active[0].id == spell
 			and scene.journey.skills.mana == 100 - Spells.COST[spell], "Richtiger Platz und Kosten für " + spell)
@@ -280,7 +307,8 @@ func _cast(scene: Duel, check: Callable) -> void:
 		scene._physics_process(0.1)
 		check.call(not magic.hits and scene.bursts.mesh.get_surface_count() == 1,
 			"Treffer und sichtbare Wirkung von " + spell + " verarbeitet")
-		_press(scene.get_window(), KEY_P)
+		_press(scene.get_window(), KEY_4)
+		_click_at(scene.get_window(), cursor, MOUSE_BUTTON_RIGHT)
 		check.call(not scene.in_village(), "Kein Tor im Kampf mit " + spell)
 
 
@@ -294,39 +322,34 @@ func _wall(scene: Duel, check: Callable) -> void:
 	run.game.warden_pos = Vector2(-3, 1)
 	scene._update_view(0.0)
 	await _draw(scene.get_tree(), hud)
-	var aim := hud.get_node("AimWall") as Button
-	var wall := hud.get_node("Spell_wall") as Button
-	check.call(aim.visible and aim.text.ends_with(str(wall.key)) and "Umschalt" in aim.accessibility_name
-		and not aim.get_rect().intersects(wall.get_rect()),
-		"Zielen ist neben dem automatischen Zauber erreichbar")
-	_click(aim)
-	check.call(scene._aiming and run.magic.active.is_empty() and not run.game.alert,
-		"Zielen wartet auf einen Bodenklick")
+	var wall := hud.get_node("Quick9") as Button
+	_press(root, KEY_9, true)
+	check.call(wall.selected and scene._aiming and run.magic.active.is_empty() and not run.game.alert,
+		"Auch mit Umschalt wählt die Ziffer die Wand nur aus")
 	_press(root, KEY_ESCAPE)
 	check.call(not scene._aiming and not scene.pause_menu.visible, "Esc bricht nur das Zielen ab")
-	_press(root, KEY_9, true)
+	_press(root, KEY_9)
 	_click(hud.get_node("Pause"))
-	check.call(scene.pause_menu.visible and not scene._aiming and aim.disabled, "Pause beendet die Vorschau")
+	check.call(scene.pause_menu.visible and not scene._aiming and wall.disabled, "Pause beendet die Vorschau")
 	_press(root, KEY_ESCAPE)
-	_press(root, KEY_9, true)
+	_press(root, KEY_9)
 	_press(root, KEY_I)
 	check.call(scene.panel.visible and not scene._aiming and not scene.wall_preview.visible,
 		"Inventar beendet das Zielen")
 	_press(root, KEY_I)
-	_press(root, KEY_9, true)
-	_click(hud.get_node("Spell_ring"))
+	_press(root, KEY_9)
+	_click(hud.get_node("Quick8"))
 	check.call(not scene._aiming and run.magic.active.is_empty(), "Andere Symbole brechen das Zielen ab")
-	_press(root, KEY_9, true)
-	_click_at(root, Vector2(150, 70))
-	check.call(not scene._aiming and run.magic.active.is_empty() and run.skills.mana == 100
+	_press(root, KEY_9)
+	_click_at(root, Vector2(150, 70), MOUSE_BUTTON_RIGHT)
+	check.call(scene._aiming and run.magic.active.is_empty() and run.skills.mana == 100
 		and run.game.route.is_empty(), "Kein Einsatz und kein Laufbefehl auf dem HUD")
-	_press(root, KEY_9, true)
 	scene._physics_process(Pilgrim.STEP)
 	scene._physics_process(run.game.warden.windup - 0.12)
 	var target := Vector2(0, 1)
 	var cursor: Vector2 = hud._screen(target)
-	_click_at(root, cursor, MOUSE_BUTTON_RIGHT)
-	check.call(run.game.guarding and scene._aiming, "Kampf und Rechtsklick-Parade laufen beim Zielen weiter")
+	_press(root, KEY_F)
+	check.call(run.game.guarding and scene._aiming, "F pariert auch beim Zielen")
 	var motion := InputEventMouseMotion.new()
 	run.game.hold(Vector2.UP)
 	motion.position = root.get_final_transform() * (hud.size + Vector2(400, 1500))
@@ -338,32 +361,47 @@ func _wall(scene: Duel, check: Callable) -> void:
 	var preview := scene.wall_preview.position
 	check.call(scene.wall_preview.visible and Vector2(preview.x, preview.z).distance_to(target) < 0.001
 		and scene.wall_preview._plane.size == Vector2(3.6, 8), "Vorschau am freien Zielpunkt")
-	_click_at(root, cursor)
-	_click_at(root, cursor, MOUSE_BUTTON_LEFT, true)
+	_click_at(root, cursor, MOUSE_BUTTON_RIGHT)
+	_click_at(root, cursor, MOUSE_BUTTON_RIGHT, true)
 	check.call(not scene._aiming and not scene.wall_preview.visible and run.game.route.is_empty()
 		and run.magic.active.size() == 1 and run.magic.active[0].center.distance_to(target) < 0.001
 		and run.skills.mana == 70, "Doppelklick setzt die Wand einmal, ohne zu laufen")
-	_press(root, KEY_9, true)
+	_press(root, KEY_9)
 	check.call(not scene._aiming and run.skills.mana == 70, "Kein Zielen während des Brands")
 	run.restore(Dungeon.EXIT, [Dungeon.ENTRY, Dungeon.HUB], true, 100)
 	run.game.warden_pos = run.game.hero_pos + Vector2.UP
 	run.game.warden.hp = 1
-	_press(root, KEY_9, true)
+	_press(root, KEY_9)
 	scene._cast()
 	scene._physics_process(Pilgrim.STEP)
-	_press(root, KEY_9, true)
+	_press(root, KEY_9)
 	check.call(not scene._aiming and run.game.finished() and run.guarded() and run.skills.mana == 70,
 		"Die Pause vor der zweiten Welle beendet und sperrt das Zielen")
 	scene._physics_process(1.0)
+	run.game.hero_pos = Vector2(-4, 1)
 	run.game.warden_pos = run.game.hero_pos + Vector2.UP
-	_click(wall)
-	check.call(run.magic.active.size() == 1 and run.magic.active[0].center == run.game.warden_pos
-		and run.skills.mana == 40, "Ein Klick auf das Symbol zielt nach dem Wechsel wieder automatisch")
+	scene._position_camera(true)
+	scene._update_view(0.0)
+	await _draw(scene.get_tree(), hud)
+	_click_at(root, hud._screen(run.game.warden_pos), MOUSE_BUTTON_RIGHT)
+	check.call(run.magic.active.size() == 1 and run.magic.active[0].center.distance_to(run.game.warden_pos) < 0.001
+		and run.skills.mana == 40, "In der zweiten Welle wirkt ein weiterer Rechtsklick ohne erneute Auswahl")
 	run.restore(Dungeon.EXIT, [Dungeon.ENTRY, Dungeon.HUB], true, 50)
-	_press(root, KEY_9, true)
+	run.game.hero_pos = Vector2(-6, 1)
+	run.game.warden_pos = Vector2(-6, -1)
+	scene._position_camera(true)
+	scene._update_view(0.0)
+	await _draw(scene.get_tree(), hud)
+	_press(root, KEY_9)
 	_press(root, KEY_H)
-	check.call(not scene._aiming and run.game.hero.hp == 90 and run.skills.mana == 22,
-		"Die Heilung per Taste bleibt während des Zielens sofort verfügbar")
+	check.call(run.game.hero.hp == 50 and run.skills.mana == 40, "H löst keine Heilung mehr aus")
+	_press(root, KEY_SPACE)
+	check.call(scene._aiming and run.game.hero.hp == 90 and run.skills.mana == 22,
+		"Leertaste heilt während des Zielens und erhält die Auswahl")
+	_click_at(root, hud._screen(Vector2(-4, 1)))
+	check.call(not run.game.route.is_empty() and run.skills.mana == 22, "Linksklick geht auch mit ausgewählter Wand")
+	_click_at(root, hud._screen(run.game.warden_pos))
+	check.call(run.game.attacking and run.skills.mana == 22, "Linksklick greift mit ausgewählter Wand an")
 
 
 func _wall_limits(scene: Duel, check: Callable) -> void:
@@ -377,15 +415,15 @@ func _wall_limits(scene: Duel, check: Callable) -> void:
 	scene._update_view(0.0)
 	await _draw(scene.get_tree(), hud)
 	run.skills.mana = 29
-	_press(root, KEY_9, true)
+	_press(root, KEY_9)
 	check.call(not scene._aiming and "30 Mana" in hud._message, "Fehlendes Mana vor dem Zielen erklären")
 	run.skills.mana = 30
-	_press(root, KEY_9, true)
+	_press(root, KEY_9)
 	var behind: Vector2 = hud._screen(pillar + Vector2.DOWN * 2)
 	scene._preview_wall(behind)
 	check.call(hud.rejected_wall.is_finite() and "Deckung" in hud.aim_hint and not scene.wall_preview.visible,
 		"Unterbrochene Kontur und Hinweis hinter dem Pfeiler")
-	_click_at(root, behind)
+	_click_at(root, behind, MOUSE_BUTTON_RIGHT)
 	check.call(not scene._aiming and run.skills.mana == 30 and run.game.route.is_empty()
 		and not run.game.alert, "Klick hinter Deckung verbraucht weder Mana noch alarmiert er Gegner")
 	run.game.hero_pos = Vector2(-6, 1)
@@ -394,11 +432,11 @@ func _wall_limits(scene: Duel, check: Callable) -> void:
 	scene._resize()
 	scene._update_view(0.0)
 	await _draw(scene.get_tree(), hud)
-	_press(root, KEY_9, true)
-	_click_at(root, hud._screen(Vector2(6.01, 1)))
+	_press(root, KEY_9)
+	_click_at(root, hud._screen(Vector2(6.01, 1)), MOUSE_BUTTON_RIGHT)
 	check.call(run.skills.mana == 30 and "Reichweite" in hud._message, "12,01 m bleiben außer Reichweite")
-	_press(root, KEY_9, true)
-	_click_at(root, hud._screen(Vector2(6, 1)))
+	_press(root, KEY_9)
+	_click_at(root, hud._screen(Vector2(6, 1)), MOUSE_BUTTON_RIGHT)
 	check.call(run.skills.mana == 0 and run.magic.active.size() == 1, "12 m per Bodenklick kosten genau 30 Mana")
 
 
@@ -446,11 +484,12 @@ func _anchor(scene: Duel, check: Callable) -> void:
 	var run := scene.descent
 	run.restore(Dungeon.EXIT, [Dungeon.ENTRY, Dungeon.HUB], true, 100)
 	var hud := scene.get_node("HUD")
-	var slot := hud.get_node("Spell_anchor") as Button
+	var slot := hud.get_node("Quick8") as Button
 	run.skills.mana = 20
 	scene.game.alert = true
 	scene.game.warden_pos = scene.game.hero_pos + Vector2.UP
 	_press(scene.get_window(), KEY_8)
+	_click_at(scene.get_window(), hud.size * 0.5, MOUSE_BUTTON_RIGHT)
 	var held := InputEventKey.new()
 	held.keycode = KEY_8
 	held.pressed = true
@@ -463,11 +502,11 @@ func _anchor(scene: Duel, check: Callable) -> void:
 		scene._physics_process(Pilgrim.STEP)
 	await _draw(scene.get_tree(), hud)
 	check.call("2,5 s" in slot.accessibility_name, "Die Restzeit folgt der Spielzeit")
-	_click(slot)
+	_click_at(scene.get_window(), hud.size * 0.5, MOUSE_BUTTON_RIGHT)
 	check.call(run.magic.anchor_remaining() == 0.0 and run.skills.mana == 0
 		and "20 Mana" in slot.accessibility_name, "Klick kehrt auch mit leerem Manavorrat zurück")
 	run.skills.mana = 20
-	_press(scene.get_window(), KEY_8)
+	_click_at(scene.get_window(), hud.size * 0.5, MOUSE_BUTTON_RIGHT)
 	scene._physics_process(Pilgrim.STEP)
 	var remaining := run.magic.anchor_remaining()
 	check.call(remaining > 0.0 and scene.bursts.mesh.get_surface_count() == 1,
@@ -486,7 +525,7 @@ func _anchor(scene: Duel, check: Callable) -> void:
 		and not run.cast_spell("anchor").is_empty(), "Tod sperrt die Rückkehr und löscht den Anker")
 	scene._restart()
 	check.call(scene.descent.magic.anchor_remaining() == 0.0 and scene.game.hero.hp > 0
-		and scene.journey.skills.spell_at(8) == "anchor" and "Zurück" not in slot.accessibility_name,
+		and scene.journey.inventory.action_at(8) == "anchor" and "Zurück" not in slot.accessibility_name,
 		"Der Neustart übernimmt kein Bodenzeichen")
 
 
@@ -522,6 +561,7 @@ func _forms(tree: SceneTree, check: Callable) -> void:
 	_click(forms.get_node("base"))
 	check.call(trip.skills.frost_form == "base", "Zur Grundform kann man kostenlos zurückkehren")
 	_press(tree.root, KEY_ESCAPE)
+	_fill_gear(trip)
 	# Beide Unterrichtszauber verdrängen je ein Buch von der vollen Leiste.
 	trip.skills.learn("wall")
 	trip.skills.learn("ring")
@@ -537,20 +577,21 @@ func _forms(tree: SceneTree, check: Callable) -> void:
 		"Zuerst das für beide Formen benötigte Frostbuch belegen")
 	_click(place)
 	_press(tree.root, KEY_0)
-	check.call(trip.skills.spell_at(0) == "frost", "Frostschuss ersetzt den Reifanker")
+	check.call(trip.inventory.action_at(0) == "frost", "Frostschuss ersetzt den Reifanker")
 	_click(open)
 	check.call(place.visible and "Feuerball" in place.accessibility_name, "Fehlender Feuerball führt zur Leiste")
 	_click(place)
 	_press(tree.root, KEY_7)
 	var saved := scene.store.read()
-	check.call(saved and saved.skills.spell_at(7) == "fireball" and saved.skills.frost_form == "steam"
+	check.call(saved and saved.inventory.action_at(7) == "fireball" and saved.skills.frost_form == "steam"
 		and saved.skills.spells == trip.skills.spells and saved.skills.spells.size() == 8,
 		"Dampfschlag, beide Bücher und beide verdrängten Unterrichtszauber bleiben gespeichert")
 	_press(tree.root, KEY_ESCAPE)
 	_press(tree.root, KEY_ESCAPE)
 	trip.depart()
 	scene._start()
-	_press(tree.root, KEY_P)
+	_press(tree.root, KEY_4)
+	_click_at(tree.root, scene.get_node("HUD").size * 0.5, MOUSE_BUTTON_RIGHT)
 	_press(tree.root, KEY_K)
 	_click(scene.skills.get_node("Spells"))
 	check.call(trip.visiting and book.visible and open.disabled and not trip.choose_frost("steam"),
@@ -569,17 +610,18 @@ func _walk_over_book(tree: SceneTree, check: Callable) -> void:
 	scene.journey.depart()
 	scene._begin()
 	var trip := scene.journey
+	_fill_gear(trip)
 	while trip.inventory.free_cells() > 0:
 		trip.inventory.pickup(Duel.Loot.make("tonic"))
 	for id in ["ring", "wall", "frost"]:
 		trip.skills.learn(id)
 	trip.skills.learn("lure", ["fen"])
-	var bar := trip.skills.spell_bar.duplicate()
+	var bar := trip.inventory.actions.duplicate()
 	var book := Duel.Loot.make("book_fireball")
 	trip.run.ground()[book] = scene.game.hero_pos + Vector2.RIGHT
 	trip.run.move_to(scene.game.hero_pos + Vector2.RIGHT * 1.5)
 	scene._physics_process(0.1)
-	check.call("fireball" in trip.skills.spells and trip.skills.spell_bar == bar
+	check.call("fireball" in trip.skills.spells and trip.inventory.actions == bar
 		and book not in trip.run.ground() and not scene._paused() and not scene.game.route.is_empty(),
 		"Volle Tasche und volle Leiste lassen den Feuerball ohne Stopp lernen")
 	scene.sound.stop()

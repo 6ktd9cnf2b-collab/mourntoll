@@ -450,7 +450,7 @@ func _pour(check: Callable) -> void:
 		and game.enemies.slice(0, 3).all(func(foe): return foe.fighter.hp == full - 19)
 		and game.enemies[3].fighter.hp == full and not run.pull_lever(),
 		"Auch im langen Schritt genau ein Treffer je Figur einschließlich beider Ränder")
-	# Die langsamste Klasse kann ohne Spurt aus der Mitte laufen.
+	# Die langsamste Klasse kann aus der Mitte laufen.
 	run.restore(Dungeon.ENTRY, [], true, 130)
 	_vampire(trip)
 	game = run.game

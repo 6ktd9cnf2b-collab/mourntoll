@@ -10,7 +10,7 @@ const Journey = preload("res://game/journey.gd")
 const Loot = preload("res://game/loot.gd")
 const Skills = preload("res://game/skills.gd")
 const Spells = preload("res://game/spells.gd")
-const VERSION := 23
+const VERSION := 24
 const MAX_GROUND := 64
 # Pro Halle bis zu acht Behälter und im Stollen sechs zusätzliche Wandfässer.
 const EXTRA_TONICS := Dungeon.ROOM_COUNT * (8 + ContainerLoot.WALL_SLOTS)
@@ -35,7 +35,7 @@ static func encode(trip: Journey) -> Dictionary:
 		"xp": trip.skills.xp, "active": trip.skills.active, "gold": bag.gold,
 		"secondary": trip.skills.secondary, "specialization": trip.skills.specialization,
 		"mana": trip.skills.mana, "spells": trip.skills.spells.duplicate(),
-		"spell_bar": trip.skills.spell_bar.duplicate(), "frost_form": trip.skills.frost_form,
+		"quick_bar": bag.actions.duplicate(), "frost_form": trip.skills.frost_form,
 		"items": items, "level": null,
 	}
 	if trip.pending:
@@ -91,11 +91,11 @@ static func _encode_floor(state: FloorState) -> Dictionary:
 	return {"visited": visited, "corners": corners, "broken": broken, "ground": ground}
 
 
-static func _item(item: Loot, place: String, point: Vector2, quick := 0) -> Dictionary:
+static func _item(item: Loot, place: String, point: Vector2, quick := -1) -> Dictionary:
 	var row := {"id": item.id, "affix": item.affix, "bonus": item.bonus,
 		"place": place, "x": point.x, "y": point.y}
 	# Die Taste gehört zum einzelnen Fund, auch bei zwei identischen Waffen.
-	if quick:
+	if quick >= 0 and item.slot != Loot.CONSUMABLE:
 		row.quick = quick
 	if item.grip != "base":
 		row.grip = item.grip
@@ -191,8 +191,17 @@ static func decode(source: Variant) -> Journey:
 					return null
 			elif not trip.skills.learn(id):
 				return null
-	if data.version >= 11 and not _restore_bar(trip.skills, data.get("spell_bar")):
-		return null
+	if data.version >= 24:
+		if not _restore_actions(trip, data.get("quick_bar")):
+			return null
+	else:
+		trip.inventory.actions = [Inventory.BASE, "", "", "", "tonic", "mana", "", "", "", ""]
+		if data.version >= 11:
+			if not _restore_legacy_bar(trip, data.get("spell_bar")):
+				return null
+		else:
+			for id in trip.skills.spells.slice(2):
+				trip.inventory.place_spell(id)
 	if data.version >= 12:
 		if not data.get("frost_form") is String or not trip.skills.permits_frost(data.frost_form):
 			return null
@@ -200,6 +209,12 @@ static func decode(source: Variant) -> Journey:
 	var grips: bool = data.version >= 14 and trip.returned
 	if not _unpack(trip.inventory, data.get("items"), int(data.version), grips):
 		return null
+	if data.version < 24:
+		# Für das bisher feste Tor keinen Gegenstand oder Zauber verdrängen.
+		for key: int in [4, 3, 2, 7, 8, 9, 0]:
+			if trip.inventory.empty_key(key):
+				trip.inventory.bind_action(key, "portal")
+				break
 	if data.has("arena"):
 		if data.version < 23 or data.level != null or not _restore_arena(trip, data.arena, grips):
 			return null
@@ -257,8 +272,26 @@ static func _restore_inscriptions(trip: Journey, saved: Variant) -> bool:
 	return true
 
 
-static func _restore_bar(skills: Skills, bar: Variant) -> bool:
-	if not bar is Array or bar.size() != Spells.SLOTS.size():
+static func _restore_actions(trip: Journey, bar: Variant) -> bool:
+	if not bar is Array or bar.size() != Inventory.KEYS.size():
+		return false
+	var chosen: Array[String] = []
+	for id in bar:
+		if not id is String:
+			return false
+		if id == "":
+			continue
+		var remedy: bool = id in Loot.TEMPLATES and Loot.TEMPLATES[id].slot == Loot.CONSUMABLE
+		if id in chosen or (id != Inventory.BASE and not remedy and id not in trip.skills.spells):
+			return false
+		chosen.append(id)
+	trip.inventory.actions.assign(bar)
+	return true
+
+
+static func _restore_legacy_bar(trip: Journey, bar: Variant) -> bool:
+	var skills := trip.skills
+	if not bar is Array or bar.size() != Spells.PREFERRED.size():
 		return false
 	var chosen: Array[String] = []
 	for id in bar:
@@ -270,9 +303,11 @@ static func _restore_bar(skills: Skills, bar: Variant) -> bool:
 			return false
 		chosen.append(id)
 	# Ein Tausch lässt nur dann Plätze frei, wenn es weniger als vier Zauber gibt.
-	if chosen.size() != mini(Spells.SLOTS.size(), skills.spells.size() - Spells.INITIAL.size()):
+	if chosen.size() != mini(Spells.PREFERRED.size(), skills.spells.size() - Spells.INITIAL.size()):
 		return false
-	skills.spell_bar.assign(bar)
+	for i in bar.size():
+		if bar[i]:
+			trip.inventory.bind_action(Spells.PREFERRED[i], bar[i])
 	return true
 
 
@@ -296,12 +331,15 @@ static func _unpack(pack: Inventory, items: Variant, version: int, grips: bool) 
 		else:
 			return false
 		if version < 9:
-			pack.fill_quick(item)
+			if item.slot != Loot.CONSUMABLE and pack.shortcuts.size() < 3:
+				pack.fill_quick(item)
 		elif row.has("quick"):
-			if not _int_in(row.quick, Inventory.GEAR_KEYS.front(), Inventory.GEAR_KEYS.back()):
+			if item.slot == Loot.CONSUMABLE or not _int_in(row.quick, 0, 9):
 				return false
 			var key := int(row.quick)
-			if pack.shortcuts.has(key) or not pack.assign_quick(key, item):
+			if version < 24 and key not in [2, 3, 4]:
+				return false
+			if not pack.empty_key(key) or not pack.assign_quick(key, item):
 				return false
 	return true
 

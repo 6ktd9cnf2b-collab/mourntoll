@@ -369,8 +369,10 @@ func _scene(check: Callable) -> void:
 	mouse.pressed = true
 	mouse.position = tree.root.size * 0.5
 	tree.root.push_input(mouse)
+	check.call(not scene.game.guarding, "Rechtsklick löst keine Parade mehr aus")
+	tree.root.push_input(key)
 	scene._physics_process(0.26)
-	check.call(scene.game.reflecting() and scene.hero.trail.visible, "Rechtsklick lenkt den Pfeil um")
+	check.call(scene.game.reflecting() and scene.hero.trail.visible, "F lenkt den Pfeil um")
 	scene._physics_process(0.18)
 	check.call(scene.game.warden.hp == 61 and scene.game.hero.hp == 100, "Der Pfeil trifft den Schützen")
 	for kind in ["skeleton_sword", "skeleton_pike", "lancer", "gnome"]:

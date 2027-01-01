@@ -154,7 +154,7 @@ func move(f, delta: float, walking: bool, distance: float, lift: float, fatigue:
 
 
 func _plant_feet(f, left: Vector3, right: Vector3, delta: float) -> void:
-	var track: bool = _stop < 2.0 and delta > 0.0 and f._fall == 0.0 and f.sprint == 0.0 \
+	var track: bool = _stop < 2.0 and delta > 0.0 and f._fall == 0.0 \
 		and f.shuffle.is_zero_approx()
 	if track and _tracking:
 		var turn: float = f.basis.z.signed_angle_to(_frame.basis.z, Vector3.UP)

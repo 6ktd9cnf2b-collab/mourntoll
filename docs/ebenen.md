@@ -92,7 +92,7 @@ Klicke auf den Keil, den Spiegel oder die jeweilige Beschriftung.
 hin und bedient es. Ein neuer Laufbefehl bricht den Anlauf ab. Das Spiel
 speichert jeden Dreh und das Lösen des Keils. Sobald **Rinne gelöst**
 oder **Nische gelöst** erscheint, bist du fertig. Mit **L** gehst du
-der Spur in der Schale oder an der Tafel nach. Mit **P** kannst du
+der Spur in der Schale oder an der Tafel nach. Durch das Tor kannst du
 zwischendurch ins Dorf. Erst die reguläre Heimkehr bringt das
 [Andenken](dorf.md#andenken-aus-der-vorkrypta).
 

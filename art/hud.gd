@@ -6,7 +6,6 @@ signal bag_requested
 signal sound_requested
 signal skills_requested
 signal cast_requested(second: bool)
-signal aim_requested
 signal wrath_requested
 signal calling_requested
 signal pause_requested
@@ -15,7 +14,7 @@ signal read_requested(title: String, pages: Dictionary)
 
 const ActionButton = preload("res://art/action_button.gd")
 const Globe = preload("res://art/globe.gd")
-const SpellSlot = preload("res://art/spell_slot.gd")
+const RAIL_ART = preload("res://art/quick_bar.png")
 const Spells = preload("res://game/spells.gd")
 const Magic = preload("res://game/magic.gd")
 const QuickSlot = preload("res://art/quick_slot.gd")
@@ -77,7 +76,6 @@ var _bag: ActionButton
 var _skills: ActionButton
 var _cast: ActionButton
 var _second: ActionButton
-var _aim: ActionButton
 var aim_hint := ""
 var rejected_wall := Vector2.INF
 var _wrath: Button
@@ -87,7 +85,6 @@ var _pause: ActionButton
 @onready var _life := Globe.new("Life", Color("f52c29"))
 @onready var _mana := Globe.new("Mana", Color("295afa"))
 var _quick: Array[QuickSlot] = []
-var _spells: Array[SpellSlot] = []
 var _journey: Journey
 var save_failed := false:
 	set(value):
@@ -118,6 +115,7 @@ var _cursor := Vector2.INF
 
 func _ready() -> void:
 	theme = Dialog.INTERFACE
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_serif = get_theme_font("font", "Button")
 	_heading = get_theme_font("heading", "Gothic")
 	_shade.gradient = Gradient.new()
@@ -165,10 +163,6 @@ func _ready() -> void:
 	_second = _control("CastSecond", "W", _cast.size)
 	_second.pressed.connect(cast_requested.emit.bind(true))
 	_second.hide()
-	_aim = _control("AimWall", "Zielen", Vector2(94, 44))
-	_aim.add_theme_font_size_override("font_size", 14)
-	_aim.pressed.connect(func(): aim_requested.emit())
-	_aim.hide()
 	_wrath = _control("Wrath", "[G]   Glockenzorn", Vector2(231, 44))
 	_wrath.pressed.connect(func(): wrath_requested.emit())
 	_calling = _control("Calling", "", Vector2(111, 46))
@@ -192,18 +186,12 @@ func _layout() -> void:
 	_mana.position = origin + Vector2(RAIL + 4, -66)
 	_wrath.position = origin + Vector2(-14, -109)
 	var cursor := origin
-	for group in [[_bag, _skills], [_cast, _second], _quick, _spells, [_sound, _pause]]:
+	for group in [[_bag, _skills], [_cast, _second], _quick, [_sound, _pause]]:
 		for button: Button in group:
 			button.position = cursor
 			cursor.x += button.size.x + 3
 		cursor.x += 4
 	_calling.position = _cast.position
-	_aim.position = origin + Vector2(RAIL - _aim.size.x, -51)
-	for slot in _spells:
-		if slot.id == "wall":
-			_aim.text = "Zielen %d" % slot.key
-			_aim.tooltip_text = "Flammenwand zielen · Umschalt + %d · Linksklick setzt die Wand · Esc bricht ab" % slot.key
-			_aim.accessibility_name = _aim.tooltip_text
 
 
 func _control(key: String, caption: String, dimensions: Vector2) -> ActionButton:
@@ -239,16 +227,11 @@ func reset(journey: Journey, game: Encounter, camera: Camera3D) -> void:
 	_calling.tooltip_text += " · " + Journey.Calling.NAMES[journey.inventory.calling]
 	# Nach den Dialogen einfügen, damit die Plätze auch beim Belegen erreichbar sind.
 	if _quick.is_empty():
-		for key in range(Inventory.BASE_KEY, Inventory.MANA_KEY + 1):
+		for key: int in Inventory.KEYS:
 			var slot := QuickSlot.new(key)
 			add_child(slot)
 			slot.pressed.connect(quick_requested.emit.bind(key))
 			_quick.append(slot)
-		for key: int in Spells.KEYS:
-			var slot := SpellSlot.new(key)
-			add_child(slot)
-			slot.pressed.connect(quick_requested.emit.bind(key))
-			_spells.append(slot)
 		_layout()
 	block_controls(false)
 	refresh_quick()
@@ -306,16 +289,9 @@ func set_muted(muted: bool) -> void:
 
 
 func refresh_quick() -> void:
-	for slot in _quick:
-		slot.refresh(_journey.inventory)
-	# Vor einem Tausch die Knotennamen beider Zauber freigeben.
-	for slot in _spells:
-		if slot.id != _journey.skills.spell_at(slot.key):
-			slot.name = "Key%d" % slot.key
 	var remaining := _anchor_time()
-	for slot in _spells:
-		slot.refresh(_journey.skills, _journey.visiting, remaining)
-	_layout()
+	for slot in _quick:
+		slot.refresh(_journey, remaining)
 	queue_redraw()
 
 
@@ -326,19 +302,14 @@ func _anchor_time() -> float:
 func block_controls(blocked: bool, assigning := false) -> void:
 	_next_wave.disabled = blocked
 	_leave.disabled = blocked
-	_aim.disabled = blocked
-	for button in [_bag, _skills, _cast, _second, _wrath, _sound, _pause, _calling, _aim, _read]:
+	for button in [_bag, _skills, _cast, _second, _wrath, _sound, _pause, _calling, _read]:
 		button.focus_mode = FOCUS_NONE if blocked else FOCUS_ALL
 	# Die Leiste liegt zum Belegen über den Dialogen und erhält deren Schatten separat.
 	var tint := Color("827a76") if blocked and not assigning else Color.WHITE
-	for slot in _spells:
-		slot.modulate = tint
-		slot.focus_mode = FOCUS_NONE if blocked else FOCUS_ALL
-		slot.disabled = blocked
 	for slot in _quick:
 		slot.modulate = tint
 		slot.focus_mode = FOCUS_NONE if blocked else FOCUS_ALL
-		slot.disabled = blocked and not (assigning and slot.key in Inventory.GEAR_KEYS)
+		slot.disabled = blocked and not assigning
 
 
 func notice(message: String, duration := 2600) -> void:
@@ -457,7 +428,7 @@ func _waiting() -> bool:
 	# Vor dem ersten Alarm bleiben die Wachen an ihren Posten. Während
 	# der Kampf-, Ziel- und Zeitanzeigen weiterhin jedes Bild zeichnen.
 	return (_run.guarded() and not _run.fighting() and not _run.finished()
-		and _game.route.is_empty() and _game.dash.cooldown == 0.0
+		and _game.route.is_empty()
 		and not _run.hazard and not _run.channel and _run.magic.active.is_empty()
 		and _run.skills.cooldown == 0.0 and _run.skills.energy == Skills.MAX_ENERGY
 		and _run.ground().is_empty() and aim_hint.is_empty())
@@ -469,10 +440,9 @@ func _draw() -> void:
 	var now := Time.get_ticks_msec()
 	_idle_position = Vector2.INF
 	draw_texture_rect(_shade, Rect2(Vector2.ZERO, size), false)
-	for slot in _spells:
-		if slot.id == "anchor":
-			slot.update_anchor(_journey.skills, _anchor_time())
-	_aim.visible = _run != null and not _game.finished() and "wall" in _journey.skills.spell_bar
+	var remaining := _anchor_time()
+	for slot in _quick:
+		slot.update_magic(_journey, remaining)
 	if rejected_wall.is_finite():
 		_invalid_wall()
 	if _run and _game.wrath.elapsed < _game.wrath.DURATION and _game.hero.hp > 0:
@@ -628,7 +598,7 @@ func _village() -> void:
 		return
 	var p := Vector2(size.x - 212, 48)
 	if _journey.visiting:
-		_text(p, "Tor geöffnet   [P]", 28, GOLD, _heading)
+		_text(p, "Tor geöffnet", 28, GOLD, _heading)
 		_text(p + Vector2(0, 30), "Rückkehr · " + place(_journey.run), 17, MINT)
 	elif _journey.completed:
 		_text(p, "Die Glocke schweigt", 28, GOLD, _heading)
@@ -646,7 +616,7 @@ func _village() -> void:
 		var corner := _screen(front - edge, Village.PLAQUE.y + 0.34)
 		var end := _screen(front + edge, Village.PLAQUE.y - 0.34)
 		_targets["tablet"] = Rect2(corner, end - corner).grow(4)
-	var stairs := "Tor · Rückkehr   [P]" if _journey.visiting else "↓   Ins Gewölbe"
+	var stairs := "Tor · Rückkehr" if _journey.visiting else "↓   Ins Gewölbe"
 	if _journey.completed and not _journey.visiting:
 		stairs = "Fund abholen · Abstieg" if _journey.pending else "Aufträge · Abstieg"
 	_label(Village.STAIRS, Village.landmark(Village.STAIRS), stairs, GOLD)
@@ -1089,18 +1059,14 @@ func _label_rect(foot: Vector2, width: float) -> Rect2:
 
 func _player() -> void:
 	var center := Vector2(roundf(size.x * 0.5), size.y)
-	var rim := Rect2(center - Vector2(496, 96), Vector2(992, 104))
-	Tracery.bevel(self, rim, 10, Color("352e27"), Dialog.BASE, Dialog.EDGE)
-	draw_texture_rect_region(Dialog.SURFACES, rim.grow(-6), Rect2(16, 644, 594, 594), Color("84756c66"))
-	for x in [-210, 168]:
-		Tracery.gem(self, center + Vector2(x, -77), 5, Dialog.BRASS)
+	draw_texture_rect(RAIL_ART, Rect2(center - Vector2(496, 100), Vector2(992, 100)), false)
 	_resource(_life, "Leben", _game.hero.hp, _game.hero.max_hp)
 	_resource(_mana, "Mana", _journey.skills.mana, Skills.MAX_MANA)
 	var combat := _run != null and _run.guarded() and not _run.finished()
 	_wrath_status(combat)
 	if _run and _run.finished():
 		return
-	var line := center + Vector2.UP * 71
+	var line := center + Vector2.UP * 69
 	if combat:
 		var energy_at := line - Vector2(351, 2)
 		_skill_status(energy_at)
@@ -1110,15 +1076,11 @@ func _player() -> void:
 			_text(line + Vector2.RIGHT * 74, _second.caption, 14, PAPER)
 		else:
 			_attack_status(line + Vector2.RIGHT * 74)
-		var wait := _game.dash.cooldown
-		var prompt := "[Leertaste]   Spurt zum Zeiger"
-		if wait > 0:
-			prompt = ("Spurt in %.1f s" % (ceilf(wait * 10) / 10.0)).replace(".", ",")
-		_text(line + Vector2.RIGHT * 279, prompt, 14, GOLD if wait > 0 else MINT)
+		_text(line + Vector2.RIGHT * 312, "[Leertaste]   Heilung · %d Mana" % Spells.COST.heal, 14, MINT)
 	else:
 		_text(line - Vector2(351, 0), Journey.Calling.NAMES[_journey.inventory.calling], 18, GOLD, _serif)
 		_attack_status(line)
-		_text(line + Vector2.RIGHT * 293, "Zauber", 17, PAPER, _serif)
+		_text(line + Vector2.RIGHT * 293, "Zauber · Rechtsklick", 17, PAPER, _serif)
 	if not _calling.visible:
 		for button in [_cast, _second]:
 			if not button.visible:
@@ -1158,9 +1120,7 @@ func _wrath_status(combat: bool) -> void:
 
 func _attack_status(at: Vector2) -> void:
 	var action := "Angriff" if _game.attacking else "Schlagbereit"
-	if _game.dash.active():
-		action = "Spurt"
-	elif _game.guarding:
+	if _game.guarding:
 		action = "Parade"
 	elif _game.hero.counter:
 		action = "Pfeil zurück" if _game.reflecting() else "Konter"
@@ -1379,7 +1339,7 @@ func _combat_tip(right: Vector2, index: int) -> void:
 			elif foe.parry_attempted:
 				hint = "Parade verpasst · Ausweichen!"
 			elif foe.parry_open():
-				hint = "Jetzt parieren!  [F] / Rechtsklick"
+				hint = "Jetzt parieren!  [F]"
 		var title := _enemy_name(foe) + " holt aus"
 		if foe.aftershock > 0.0:
 			title = "1 · Angriff    2 · " + ("Kreis" if foe.resonance == "step" else "Ring")

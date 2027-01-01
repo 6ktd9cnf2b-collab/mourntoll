@@ -1,7 +1,6 @@
 extends RefCounted
 
 const Arena = preload("res://game/arena.gd")
-const Dash = preload("res://game/dash.gd")
 const Enemy = preload("res://game/enemy.gd")
 const Fighter = preload("res://game/fighter.gd")
 const Loot = preload("res://game/loot.gd")
@@ -36,12 +35,9 @@ var weapon_hit := -1
 var wrath := Wrath.new()
 var streak := 0
 var rush_remaining := 0.0
-var dash := Dash.new()
 var combo := 0
 var holding := false
 var steering := false
-var dash_aim := Vector2.INF
-var _resume_ground := false
 var _hold_time := 0.0
 const HOLD_DELAY := 0.18
 var _direction := Vector2.ZERO
@@ -93,7 +89,6 @@ func setup(kinds: Array, spawn: Vector2, formation: Array = [], posted := false,
 	wrath = Wrath.new()
 	_clear_rush()
 	if not keep_moving:
-		dash = Dash.new()
 		release()
 	combo = 0
 	hits.clear()
@@ -169,9 +164,7 @@ func ambush(kinds: Array, origin: Vector2, standalone: bool) -> bool:
 	if points.is_empty():
 		return false
 	if standalone:
-		var movement := dash
 		setup(kinds.slice(0, points.size()), Vector2.ZERO, points)
-		dash = movement
 	else:
 		# Behalte Ziel, Angriffsphase und die Indizes bereits fliegender Zauber.
 		var first := enemies.size()
@@ -273,7 +266,6 @@ func move_to(goal: Vector2) -> bool:
 	if path.is_empty():
 		return false
 	stop_actions()
-	dash.stop()
 	route = path
 	return true
 
@@ -315,7 +307,6 @@ func release() -> void:
 		if not guarding and not hero.counter:
 			hero.cancel_attack()
 			attacking = false
-	dash_aim = Vector2.INF
 	steering = false
 	_hold_time = 0.0
 	holding = false
@@ -357,7 +348,7 @@ func _continue_chain() -> void:
 func attack(index := -1) -> void:
 	if finished():
 		return
-	if container.is_finite() or dash_aim.is_finite():
+	if container.is_finite():
 		stop_actions()
 	if index != -1 and index != target_index:
 		if index < 0 or index >= enemies.size() or enemies[index].fighter.hp == 0:
@@ -365,43 +356,8 @@ func attack(index := -1) -> void:
 		hero.cancel_attack()
 		guarding = false
 		target_index = index
-	dash.stop()
 	route.clear()
 	attacking = true
-
-
-func dodge(target: Vector2) -> bool:
-	if finished() or not dash.begin(room, enemies, hero_pos, target, hero.pace):
-		return false
-	var resume := holding
-	_resume_ground = steering
-	var confirmed := hero.sequence
-	stop_actions()
-	if resume:
-		dash_aim = target
-		_direction = hero_pos.direction_to(target)
-		hero.sequence = confirmed
-	return true
-
-
-func _land() -> void:
-	var direction := dash_aim - hero_pos
-	dash_aim = Vector2.INF
-	if finished():
-		release()
-		return
-	# Nur in Zeigerrichtung wieder einsteigen. Das alte Ziel kann inzwischen
-	# hinter der Figur stehen oder bereits gefallen sein.
-	steering = true
-	_hold_time = HOLD_DELAY
-	hold(direction if not direction.is_zero_approx() else _direction)
-	_continue_chain()
-	if not _resume_ground:
-		steering = false
-		if not attacking:
-			release()
-	if attacking:
-		_approach_target(0.0)
 
 
 func stop_actions() -> void:
@@ -459,7 +415,6 @@ func advance(delta: float) -> void:
 		if rush_remaining < -0.000001:
 			_clear_rush()
 	wrath.advance(delta, enemies)
-	hero_pos = dash.advance(delta, hero_pos, enemies, room)
 	if guarding and warden.phase != Fighter.Phase.WINDUP:
 		guarding = false
 	if holding and not attacking and warden.hp > 0:
@@ -502,8 +457,6 @@ func advance(delta: float) -> void:
 		toll.advance(delta, hero, hero_pos)
 	if hero.hp == 0:
 		release()
-	elif dash_aim.is_finite() and not dash.active():
-		_land()
 
 
 func _swing_at_container(delta: float, available: float) -> void:

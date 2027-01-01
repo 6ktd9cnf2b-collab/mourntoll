@@ -50,7 +50,17 @@ func _eleven_flasks(check: Callable) -> void:
 		"Zwölfter Tastendruck heilt nicht und verbraucht keinen Manatrank")
 	pack.pickup(Loot.make("tonic"))
 	_key(tree.root, KEY_3)
-	check.call(scene.game.hero.hp == 98 and pack.tonics().is_empty(), "Nachschub ohne erneutes Belegen")
+	check.call(scene.game.hero.hp == 98 and pack.tonics().is_empty() and slot.selected,
+		"Nachschub ohne erneutes Belegen und mit sichtbarer Auswahl")
+	_key(tree.root, KEY_I)
+	scene.panel._select(pack.tonics("mana")[0])
+	_key(tree.root, KEY_0)
+	_key(tree.root, KEY_I)
+	_key(tree.root, KEY_0)
+	check.call(pack.tonics("mana").size() == 1 and not slot.selected, "Volles Mana erhält den Trank auf 0")
+	scene.journey.skills.mana = 30
+	_key(tree.root, KEY_0)
+	check.call(scene.journey.skills.mana == 75 and pack.tonics("mana").is_empty(), "Platz 0 nutzt den Manatrank")
 	scene.sound.stop()
 	scene.free()
 	await tree.process_frame
@@ -61,29 +71,39 @@ func _eleven_flasks(check: Callable) -> void:
 
 func _spells(check: Callable) -> void:
 	var trip := Journey.new(1873)
-	var skills := trip.skills
-	check.call(not trip.assign_spell(7, "fireball") and not trip.assign_spell(8, "heal"),
-		"Ungelesene Bücher und feste Zauber lassen sich nicht belegen")
-	skills.learn("wall")
-	check.call(skills.spell_at(9) == "wall" and trip.assign_spell(8, "wall")
-		and skills.spell_at(9).is_empty(), "Flammenwand vom Stammplatz auf einen leeren Platz verschieben")
-	skills.learn("ring")
-	check.call(skills.spell_at(7) == "ring" and skills.spell_at(8) == "wall",
-		"Bei besetztem Stammplatz kommt das Buch auf den ersten freien Platz")
-	skills.learn("fireball")
-	skills.learn("frost")
-	check.call(trip.assign_spell(0, "wall") and skills.spell_bar == ["ring", "frost", "fireball", "wall"]
-		and not trip.assign_spell(KEY_H, "ring") and skills.spell_at(KEY_P) == "portal",
-		"Zwei gelernte Zauber tauschen, H und P bleiben fest")
-	var original := skills.copy()
+	var pack := trip.inventory
+	check.call(not trip.assign_spell(7, "fireball") and trip.assign_spell(8, "heal"),
+		"Nur bekannte Zauber lassen sich belegen")
+	trip.skills.learn("wall")
+	check.call(pack.action_at(9) == "wall" and trip.assign_spell(8, "wall")
+		and pack.action_at(9) == "heal", "Flammenwand mit Heilung tauschen")
+	trip.skills.learn("ring")
+	check.call(pack.action_at(7) == "ring" and pack.action_at(8) == "wall",
+		"Bei besetztem Stammplatz kommt das Buch auf den ersten freien Zauberplatz")
+	var blade := Loot.make("dirk")
+	var bottle := Loot.make("tonic")
+	pack.pickup(blade)
+	pack.pickup(bottle)
+	for key: int in Inventory.KEYS:
+		check.call(pack.assign_quick(key, blade) and pack.shortcuts[key] == blade
+			and pack.assign_quick(key, bottle) and pack.action_at(key) == "tonic"
+			and trip.assign_spell(key, "portal") and pack.action_at(key) == "portal"
+			and pack.clear_quick(key) and pack.empty_key(key),
+			"Waffe, Trank und Tor auf [%d] belegen, tauschen und leeren" % key)
+	check.call(pack.bag.size() == 2 and trip.skills.spells.size() == 4,
+		"Leeren entfernt weder Gegenstände noch Zauber")
+	pack.assign_quick(0, blade)
+	trip.assign_spell(3, "portal")
+	trip.assign_spell(0, "portal")
+	check.call(pack.shortcuts[3] == blade and pack.action_at(0) == "portal",
+		"Der Zauber tauscht mit der Waffe auf Platz 0")
 	trip.choose_calling("ranger")
 	trip.depart()
-	check.call(not trip.assign_spell(9, "ring") and trip.portal().is_empty()
-		and not trip.assign_spell(7, "wall") and original.spell_bar == skills.spell_bar,
-		"Klassenwahl erhält die Belegung, Abstieg und Torbesuch sperren Änderungen")
+	check.call(trip.portal().is_empty() and trip.assign_spell(5, "wall"),
+		"Zauber bleiben auch während eines Torbesuchs frei belegbar")
 	var loaded := Checkpoint.decode(Checkpoint.encode(trip))
 	check.call(loaded and loaded.visiting and loaded.portal().is_empty()
-		and loaded.skills.spell_bar == original.spell_bar, "Rückkehr nach dem Laden behält die Zauberplätze")
+		and loaded.inventory.actions == pack.actions, "Rückkehr nach dem Laden behält die Zauberplätze")
 
 
 func _save(check: Callable) -> void:
@@ -112,7 +132,7 @@ func _save(check: Callable) -> void:
 		var broken := data.duplicate(true)
 		broken.mana = change
 		check.call(not Checkpoint.decode(broken), "Ungültiges Mana verworfen")
-	for change in [1, 2, 3.5, 5, "3", null]:
+	for change in [-1, 1, 2, 3.5, 5, 10, "3", null]:
 		var broken := data.duplicate(true)
 		broken.items[1].quick = change
 		check.call(not Checkpoint.decode(broken), "Ungültiger oder doppelter Schnellplatz verworfen")
@@ -122,20 +142,21 @@ func _save(check: Callable) -> void:
 	check.call(not Checkpoint.decode(bad), "Tränke belegen keinen Ausrüstungsplatz")
 	check.call(pack.assign_quick(2, twin) and pack.shortcuts[3] == blade
 		and pack.shortcuts[2] == twin, "Gleiche Waffen tauschen Plätze nach Instanz")
-	check.call(not pack.assign_quick(1, twin) and not pack.assign_quick(4, Loot.make("dirk"))
-		and not pack.assign_quick(5, cap), "Reservierte Tasten und fremde Gegenstände sind geschützt")
+	check.call(not pack.assign_quick(-1, twin) and not pack.assign_quick(4, Loot.make("dirk"))
+		and not pack.assign_quick(10, cap), "Ungültige Tasten und fremde Gegenstände sind geschützt")
 	var copy := pack.copy()
 	check.call(copy.drop(blade) and not copy.shortcuts.has(3) and pack.shortcuts[3] == blade,
 		"Abwurf bereinigt nur die eigene Leiste")
-	check.call(Shop.new(Shop.SMITH).sell(pack, cap) and not pack.shortcuts.has(4),
+	check.call(Shop.new(Shop.SMITH).sell(pack, cap) and not pack.shortcuts.has(7),
 		"Verkauf räumt den zugehörigen Platz")
+	pack.assign_quick(0, twin)
 	trip.skills.mana = 17
 	trip.depart()
 	data = Checkpoint.encode(trip)
 	var loaded := Checkpoint.decode(JSON.parse_string(JSON.stringify(data)))
-	check.call(loaded and loaded.skills.copy().mana == 17 and loaded.inventory.shortcuts.size() == 2
+	check.call(loaded and loaded.skills.copy().mana == 17 and loaded.inventory.shortcuts.size() == 3
 		and loaded.inventory.shortcuts[3] == loaded.inventory.equipped[Loot.WEAPON]
-		and loaded.inventory.bag.has(loaded.inventory.shortcuts[2]) and Checkpoint.encode(loaded) == data,
+		and loaded.inventory.bag.has(loaded.inventory.shortcuts[0]) and Checkpoint.encode(loaded) == data,
 		"Mana und genaue Zuordnung überstehen Abstieg und Laden mit leerem Platz")
 	var ground := data.level.floors[0].ground as Array
 	ground[0].quick = 4
@@ -206,6 +227,13 @@ func _play(check: Callable) -> void:
 		_click(hud.get_node("Quick1"))
 		check.call(scene.hero.weapon_id == "" and scene.game.route.is_empty(), "Klick wechselt zur Grundwaffe")
 		_key(tree.root, KEY_I)
+		_click(scene.panel.get_node("Clear"))
+		_click(hud.get_node("Quick1"))
+		check.call(pack.empty_key(1) and pack.selected < 0 and not hud.get_node("Quick1").selected
+			and scene.store.read().inventory.empty_key(1), "Leeren entfernt die Auswahl dauerhaft")
+		_click(scene.panel.get_node("Base"))
+		_key(tree.root, KEY_1)
+		check.call(pack.action_at(1) == Inventory.BASE, "Grundwaffe lässt sich wieder belegen")
 		_click(scene.panel.get_node("Cell20"))
 		_click(hud.get_node("Quick3"))
 		check.call(pack.shortcuts.has(3) and not pack.shortcuts.has(2) and scene.hero.weapon_id == "",
@@ -258,14 +286,14 @@ func _dialogs(scene: Node, heal: Button, check: Callable) -> void:
 		"Odos Gespräch lässt die gesperrte Leiste frei")
 	scene.menu.close()
 	var gear: Button = heal.get_parent().get_node("Quick2")
-	var spell: Button = heal.get_parent().get_node("Spell_fireball")
+	var spell: Button = heal.get_parent().get_node("Quick7")
 	for window in [scene.callings, scene.panel, scene.skills]:
 		match window:
 			scene.callings: scene._toggle_callings()
 			scene.panel: scene._toggle_bag()
 			scene.skills: scene._toggle_skills()
 		check.call(window._origin().y + window.FRAME.y < top and heal.is_visible_in_tree()
-			and heal.disabled, "Freie Sicht auf die Leiste unter " + str(window.get_script().resource_path))
+			and heal.disabled == (window != scene.panel), "Freie Sicht auf die Leiste unter " + str(window.get_script().resource_path))
 		check.call((gear.modulate == Color.WHITE) == (window == scene.panel)
 			and gear.modulate == spell.modulate, "Nur beim Belegen im Inventar bleibt die Leiste hell")
 		window.close()
@@ -328,10 +356,10 @@ func _grip_switch(check: Callable) -> void:
 	hero.advance_attack(0.55, scene.game.warden, false)
 	check.call(scene.hero.weapon_grip == "short" and is_equal_approx(hero.recovery, 0.4675)
 		and hero.phase == Fighter.Phase.RECOVERY, "Der schnelle Spalter kürzt keine laufende Erholung")
-	_key(tree.root, KEY_4)
+	_key(tree.root, KEY_7)
 	hero.advance_attack(0.0825, scene.game.warden, false)
 	check.call(scene.hero.weapon_grip == "base" and is_equal_approx(hero.reach, 1.45)
-		and hero.phase == Fighter.Phase.IDLE, "Mit Taste 4 endet die Erholung weiterhin nach 0,6325 Sekunden")
+		and hero.phase == Fighter.Phase.IDLE, "Mit Taste 7 endet die Erholung weiterhin nach 0,6325 Sekunden")
 	_key(tree.root, KEY_1)
 	check.call(scene.hero.weapon_id == "" and is_equal_approx(hero.reach, Fighter.HERO.reach),
 		"Die Grundwaffe behält ihre eigene Reichweite")

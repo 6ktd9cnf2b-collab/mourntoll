@@ -61,8 +61,8 @@ Mit dem Moorhirsch an der Mühle bietet dir Jara kostenlos das
 unterrichtet dich Ivo im Totengarten kostenlos im Gebrauch des
 [Reifankers](faehigkeiten.md#reifanker). Sprich nach der regulären Heimkehr
 mit ihnen, solange kein Tor offen ist. Nach dem Unterricht öffnet sich die
-Zauberleiste. Ist sie voll, kannst du einen Platz neu belegen oder mit
-**Esc** alle vier Plätze behalten. Auch dann bleibt der Zauber gelernt.
+Zauberauswahl. Ist die Leiste voll, kannst du einen Platz neu belegen oder mit
+**Esc** alle zehn Plätze behalten. Auch dann bleibt der Zauber gelernt.
 
 Sobald der Moorhirsch zurück ist, kannst du bei Jara auch **Zum Schöpfwerk**
 wählen. Der [Rundweg unter dem Mühlensteg](ebenen.md#das-schöpfwerk)
@@ -112,7 +112,7 @@ Ein erfolgreicher Auftrag bringt bei Heimkehr zusätzlich 24 Gold bis zur
 Obergrenze und die angegebene Chance auf ein [Einzelstück](beute.md#waffen-mit-besonderer-wirkung).
 Bei zu wenig Platz wartet es an der Treppe. Wähle **Fund abholen**, bevor
 du den nächsten Auftrag annimmst. Freie Abstiege bleiben jederzeit möglich.
-Das Tor mit **P** unterbricht einen Auftrag. Wer vor Erreichen des Ziels
+Das Tor ins Dorf unterbricht einen Auftrag. Wer vor Erreichen des Ziels
 regulär heimkehrt, gibt ihn auf und behält die normalen Funde. **R** nach
 einer Niederlage startet die Begegnung erneut mit der ersten Gruppe.
 Der Erzgießer bleibt besiegt und die Glocke schweigt.

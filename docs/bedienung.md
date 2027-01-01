@@ -35,7 +35,7 @@ Unter Metal wurden Dorf, Inventar und Kampf bei 1280 × 800, 960 × 540,
 720 × 1080 und 1728 × 800 mit simulierten Eingaben verglichen. Die
 [Anzeigeprüfung](../tests/test_hud_layout.gd) deckte im Breitbild eine
 Überlagerung mit Glockenzorn auf. Lange Hinweise
-lassen jetzt Glockenzorn, Spurt und Fundnamen frei. Alle 19.089 Prüfungen
+lassen jetzt Glockenzorn und Fundnamen frei. Alle 19.089 Prüfungen
 mit Godot 4.8 bestanden.
 
 Beim [Offline-Test](../tests/release_check.gd) traf ein Ausweichklick einen
@@ -75,15 +75,34 @@ und verrät die Auflösung.
 
 ## Inventar und Schnellauswahl prüfen
 
-Die [Bedienung der Schnellplätze](beute.md#schnellauswahl) lässt sich schon
-im Dorf ausprobieren. Kaufe bei Raban den Grabdolch für 14 Gold. Öffne
-mit **I** das Inventar, wähle den Dolch und drücke **4**. Schließe das
-Inventar. **4** legt den Dolch an, **1** wechselt zur Startklinge zurück.
-Nach dem Laden bleiben 16 Gold und die Zuordnung auf Taste 4 erhalten.
+Die [Schnellauswahl](beute.md#schnellauswahl) zeigt zehn Ziffern von **1**
+bis **0**. Ein goldener Doppelrahmen mit Spitzen markiert die Auswahl.
+Der Tastaturfokus ist rechteckig, der Mauszeiger hellt den Hintergrund auf.
+Ein Häkchen zeigt, was die Figur trägt.
 
-Im ersten gezielten Godot-Lauf vor der Umsetzung schlugen 40 von 530
-Prüfungen fehl. Nach der Umsetzung bestand der vollständige Lauf mit
-`"$GODOT" --headless --path . --script tests/run.gd` alle 6.869 Prüfungen.
+1. Kaufe bei Raban den Grabdolch für 14 Gold. Öffne mit **I** das Inventar,
+   wähle den Dolch und drücke **0**. Schließe das Inventar. **0** legt ihn
+   an, **1** wechselt zur Startklinge zurück. Nach dem Laden bleiben
+   16 Gold und die Zuordnung auf **0** erhalten.
+2. Wähle im Inventar einen Heiltrank und drücke **3**. Schließe das
+   Inventar. Drücke bei einer Verwundung **3**. Der Vorrat sinkt um eins.
+   Bei vollem Leben oder leerem Vorrat darf sich die Zahl nicht ändern.
+3. Wähle im Inventar **Leeren** und dann **3**. Die Ziffer bleibt sichtbar.
+   Die übrigen Flaschen bleiben im Rucksack. Über **Grundwaffe** kannst du
+   die Startwaffe auf jeden Platz legen.
+
+[Das Blender-Skript](../tools/quick_bar.py) erzeugt die Leiste mit zehn
+Fassungen (4960 × 500), die Auswahl (320 × 250) und die Symbole (2400 × 1500).
+Zum Neurendern mit Blender 5.3.1 aus dem Projektordner ausführen und
+anschließend mit Godot importieren.
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender -b -t 6 --python-exit-code 1 -P tools/quick_bar.py
+```
+
+Godot zeichnet Ziffern, Vorrat und Manakosten über die Renderbilder.
+Die Sichtprüfung unter Metal umfasste 960 × 540, 1280 × 800 und
+2560 × 1600 mit elf Heiltränken auf Platz 3 und ausgewähltem Feuerball.
 
 | Prüfung | Beobachtung |
 | --- | --- |
@@ -98,7 +117,8 @@ in der Klassenwahl frei. Geprüft wurden außerdem die Waffenansicht bei
 
 ## Magie prüfen
 
-Betritt das Gewölbe und drücke vor dem ersten Angriff **P**. Kaufe bei
+Betritt das Gewölbe. Wähle vor dem ersten Angriff das Tor (anfangs **4**)
+und klicke mit der rechten Maustaste auf den Boden. Kaufe bei
 Enna einen Manatrank und lade die Reise neu. Klicke am Brunnen auf
 **Tor · Rückkehr**. Am Ausgangspunkt im Gewölbe hast du 20 Gold und
 85 Mana. **6** füllt den Vorrat auf 100 Mana und verbraucht einen Trank.
@@ -116,7 +136,8 @@ die vier Buchzauber, Heilung und Tor bei 1280 × 800 geprüft, der Flammenring z
 1. Öffne mit **K** die Fähigkeiten und wähle **Kampfzauber**. Setze die
    Flammenwand per Klick auf **7**, den Feuerball mit **Tab**, **Eingabe**
    und **0** auf die letzte Taste. Bei der Flammenwand muss jetzt
-   **Umschalt + 7** die Zielvorschau öffnen.
+   **7** die Zielvorschau öffnen. Ein Rechtsklick setzt die Wand.
+   Ein Linksklick auf den Boden bewegt die Figur.
 2. Kehre regulär mit beiden Hütern ins Dorf zurück. Lerne bei Jara das
    [Lockgeläut](gegner.md#lockgeläut) und bei Ivo den
    [Reifanker](faehigkeiten.md#reifanker). Ersetze bei voller Leiste
@@ -147,7 +168,7 @@ und die passende Waffeneigenschaft. Mit **Tab** kannst du die Taste
 auswählen. **K** öffnet die Übersicht beim gewählten Platz und **Esc**
 gibt ihm den Fokus zurück. **Eingabe** setzt die fokussierte Aktion ein.
 Im Kampf löst die **Leertaste** auch nach einem Klick auf eine Fähigkeit
-nur den Spurt aus.
+nur die Heilung aus.
 
 Bei einer [Spezialisierung](faehigkeiten.md#spezialisierungen) stehen
 neben dem Kraftvorrat der Folgeangriff und die verbleibende Zeit.
@@ -163,10 +184,9 @@ Anprobe verdeckte die Eisenpike zunächst den Helm. Die Kamera blickt
 jetzt von der anderen Seite auf Zweihänder und zeigt auch die Spitze.
 Geprüft wurde mit vorbereiteten Szenen und simulierten Eingaben.
 
-Solange noch Gegner leben, zeigt die Leiste rechts unten, wann du mit der
-**Leertaste** wieder [spurten](faehigkeiten.md#spurt) kannst. Ein Klick
-gibt deiner Figur sofort einen neuen Befehl und beendet den Spurt. Die
-Pause hält Bewegung und Abklingzeit an.
+Die **Leertaste** heilt für 18 Mana, auch wenn gerade ein anderer Zauber
+ausgewählt ist. **F** pariert. Die rechte Maustaste wirkt den ausgewählten
+Zauber. Die Pause hält Bewegung und Abklingzeit an.
 
 Der [Layouttest](../tests/test_hud_layout.gd) prüft unter anderem die
 Reichweitengrenze, fehlende Kraft, den letzten Augenblick der Abklingzeit
@@ -229,8 +249,7 @@ in der Spielszene. In allen drei Fenstergrößen standen beim ersten
 Kampf mit Seed 1873 der normale Angriff und Wuchtstoß bereit. Am
 Glockentor mit Seed 2 waren die beiden Warnbahnen des zweiten Trupps,
 der markierte Gratspieß und **W bereit** gleichzeitig erkennbar. Ein
-Klick auf Bannschlag stoppte den Spieß. Der Spurt führte aus der
-Pfeilbahn, ohne den Pilger zu verletzen.
+Klick auf Bannschlag stoppte den Spieß.
 
 | Fenster | Geprüfte Schritte | Falsche Ziele bei drei Funden und Tür |
 | --- | ---: | ---: |
@@ -246,7 +265,7 @@ Bronzeklinge die Eisenpike ersetzt. Der Schlagabstand sank von 0,95 auf
 wegen Platzmangels gesperrt.
 
 Im ersten Durchlauf ragte ein Reichweitenhinweis in die nächste
-Schaltfläche. Die Leertaste konnte bei Fokus auf W zusätzlich zum Spurt
+Schaltfläche. Die Leertaste konnte bei Fokus auf W
 einen zweiten Einsatz anfordern. Nach der Korrektur prüfen der
 [Layouttest](../tests/test_hud_layout.gd) die Breiten aller acht Zeichen
 und der [Pausentest](../tests/test_pause.gd) den Rückweg per Tastatur.

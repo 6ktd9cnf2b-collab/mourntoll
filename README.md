@@ -40,9 +40,10 @@ beim Laufen und Spurten ein. Unter **Esc** kannst du das abschalten und die
 Aufnahme von Ausrüstung getrennt aktivieren. Ein Klick auf eine Waffe oder
 Rüstung öffnet nach dem Aufheben weiterhin den Vergleich.
 
-Drücke **I**. Ein Klick zeigt die Werte, ein **Doppelklick** legt eine
-Waffe oder Rüstung an. In der Mitte siehst du die Waffe als vergrößertes
-3D-Modell. Die [Schnellauswahl](docs/beute.md#schnellauswahl) bleibt
+Drücke **I**. Ein Klick zeigt die Werte. In der Mitte siehst du deine Figur
+mit der ausgewählten Rüstung oder die Waffe als vergrößertes 3D-Modell.
+Erst ein **Doppelklick** oder **Anlegen** wechselt die Ausrüstung.
+Die [Schnellauswahl](docs/beute.md#schnellauswahl) bleibt
 unten im Bild. Klicke im Spiel auf ein Feld oder drücke die passende Taste.
 
 | Taste | Aktion |
@@ -100,8 +101,9 @@ Entfernung. Die blaue Zahl am Zauber zeigt seine Kosten. Ein **!** bedeutet,
 dass Mana fehlt. Pro gewonnenem Raumkampf erhältst du bis zu 15 Mana zurück.
 Am Ende eines Abstiegs füllt sich der Vorrat wieder auf 100.
 
-Mit **Zielen** über der Flammenwand oder **Umschalt + Zaubertaste** (anfangs **9**) kannst du sie
-quer über einen Laufweg legen. Der Kampf läuft weiter und ein Rechtsklick
+Mit **Zielen** rechts über der Leiste oder **Umschalt + Zaubertaste** kannst
+du die Flammenwand quer über einen Laufweg legen. Die Zahl neben **Zielen**
+zeigt die aktuelle Taste an (anfangs **9**). Der Kampf läuft weiter und ein Rechtsklick
 pariert. Klicke bis zu 12 m entfernt auf freien, sichtbaren Boden. Eine
 gestrichelte Umrandung mit Kreuz zeigt ein ungültiges Ziel. Erst das Setzen
 kostet Mana. Hinter Deckung und auf unbetretbarem Boden brennt nichts.

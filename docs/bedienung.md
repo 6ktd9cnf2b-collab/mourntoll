@@ -24,10 +24,12 @@ im Messingrahmen zu lesen. Die Überschriften verwenden
 die vertrauten Systemschriften und Godots Standardschrift erhalten.
 
 Öffne mit **I** das Inventar. Der doppelte Rahmen markiert die Auswahl,
-die Krone kennzeichnet seltene Stücke. Das Spitzbogenfenster zeigt die
-Modelle der Waffen, Rüstungen und Tränke. Salben und Elixiere behalten ihre
-eigenen Zeichen. Beim Belegen bleibt die Schnellauswahl hell. In der Pause
-wird sie mit dem Hintergrund abgedunkelt.
+die Krone kennzeichnet seltene Stücke. Im Spitzbogenfenster trägt die Figur
+zunächst ihre aktuelle Ausrüstung. Wähle eine Rüstung aus dem Rucksack,
+um sie anzuprobieren. Bei einem Umhang oder einem Schild auf dem Rücken
+dreht sich die Figur um. Waffen und Tränke siehst du einzeln vergrößert.
+Beim Belegen bleibt die Schnellauswahl hell. In der Pause wird sie mit dem
+Hintergrund abgedunkelt.
 
 Unter Metal wurden Dorf, Inventar und Kampf bei 1280 × 800, 960 × 540,
 720 × 1080 und 1728 × 800 mit simulierten Eingaben verglichen. Die
@@ -101,12 +103,15 @@ die vier Buchzauber, Heilung und Tor bei 1280 × 800 geprüft, der Flammenring z
 
 ## Die Aktionsleiste im Kampf
 
+Die rote Kugel links zeigt das Leben, die blaue rechts das Mana. Beide
+nennen auch den aktuellen und den maximalen Wert. Dazwischen liegen die
+Tasten in einer Reihe. Der goldene Balken links darüber zeigt die Kraft.
+
 Klicke auf eine Fähigkeit oder drücke **Q**. Ab Stufe 2 kommt **W** hinzu.
-Neben der Glocke zeigt der obere Balken die Kraft. Jede Fähigkeit hat
-ein eigenes Zeichen. Während der Wartezeit siehst du einen wachsenden
-Ring und die verbleibenden Sekunden. Danach zeigt der Ring, ob du
-genug Kraft hast. Fehlt Kraft, steht die fehlende Menge an der Taste.
-Ein Häkchen bedeutet, dass auch das Ziel und der Zeitpunkt passen.
+Über der Reihe stehen die Namen und die Kraftkosten. Während der Wartezeit
+siehst du einen wachsenden Ring und die verbleibenden Sekunden. Ein
+Minuszeichen vor der Zahl zeigt an, wie viel Kraft noch fehlt. Ein Häkchen
+bedeutet, dass auch das Ziel und der Zeitpunkt passen.
 
 Halte den Zeiger über eine Fähigkeit für Kosten, Reichweite, Wirkung
 und die passende Waffeneigenschaft. Mit **Tab** kannst du die Taste
@@ -118,8 +123,16 @@ nur den Spurt aus.
 Bei einer [Spezialisierung](faehigkeiten.md#spezialisierungen) stehen
 neben dem Kraftvorrat der Folgeangriff und die verbleibende Zeit.
 Die Anzeige prüft dazu dieselben Bedingungen wie der
-[Einsatz der Fähigkeit](../game/skills.gd). Die Zeile unter dem Lebensbalken
-beschreibt unabhängig davon den normalen Angriff.
+[Einsatz der Fähigkeit](../game/skills.gd). Die Anzeige zum normalen
+Angriff wechselt mit der zweiten Fähigkeit nach oben links. Aufgaben
+wie der Schmelzkanal haben dort Vorrang.
+
+Für den [Szenentest](../tests/test_atmosphere.gd) und die Sichtprüfung
+unter Metal wurden die Füllstände unabhängig verändert. Bei 960 × 540,
+1280 × 800 und 1440 × 810 blieben Zahlen und Tasten sichtbar. In der
+Anprobe verdeckte die Eisenpike zunächst den Helm. Die Kamera blickt
+jetzt von der anderen Seite auf Zweihänder und zeigt auch die Spitze.
+Geprüft wurde mit vorbereiteten Szenen und simulierten Eingaben.
 
 Solange noch Gegner leben, zeigt die Leiste rechts unten, wann du mit der
 **Leertaste** wieder [spurten](faehigkeiten.md#spurt) kannst. Ein Klick

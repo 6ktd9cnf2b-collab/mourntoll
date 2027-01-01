@@ -109,7 +109,7 @@ Die [Steine](../art/ashlar.gd) haben abgeschrägte Kanten. Relief und
 Rauheit folgen den Poren, Rissen und Ablagerungen des Materials.
 An abgenutzten und feuchten Stellen reflektiert der Boden das Licht stärker.
 Die [Flammen](../art/flame.gdshader) flackern in zwei übereinander aufsteigenden
-Schichten. Ein warmes Licht folgt dem Pilger. In diesem Licht werfen
+Schichten. Ein kühles Licht folgt dem Pilger. In diesem Licht werfen
 nur die Figuren Schatten, damit Mauern neben dem Pilger ihn nicht
 verdunkeln. Mit einem verdeckenden Aufbau
 verschwindet dessen eigenes Licht. Jeder Raum hat ein gerichtetes Licht über der nächsten
@@ -122,6 +122,20 @@ Ein schmaler Lichtkegel in den großen Hallen hebt beim Ausholen die
 Figur hervor, deren Angriff die Warnung zeigt. Er trifft nur die Ebene
 der Figuren. Bei gedämpftem Kampflicht entfällt dieser Kegel. Die
 Bodenzeichen und die Hinweise im HUD bleiben erhalten.
+
+In der Vorkrypta liegen die Steinplatten in versetzten Reihen. Über den
+Bögen verläuft ein Zahnfries mit dem Glockensiegel. Warmes Feuer markiert
+die Durchgänge. Beim Herauszoomen wird die ganze Halle heller, damit du
+auch die entfernten Wege erkennen kannst. Auf den offenen Nebenpfaden
+bleibt mehr Streulicht. Im Dorf gilt wieder die Tagesbeleuchtung.
+
+Die [Zauber](../art/spell_effects.gd) teilen sich bis zu drei Lichtkegel.
+Der Schein folgt dem Feuerball, den Spitzen der Eisäste oder den Flanken
+der Flammenwand. Beim Eintritt in die Glockenkammer fällt Licht vom Joch
+auf den Erzgießer. Jeder Glockenschlag hellt die Umgebung kurz auf.
+Mit gedämpftem Kampflicht bleibt dieses Licht konstant und die Zauber
+beleuchten den Boden schwächer. Die [Szenenprüfung](../tests/test_atmosphere.gd)
+prüft auch den Wechsel zurück ins Dorf.
 
 ## Quellen und Prüfung
 

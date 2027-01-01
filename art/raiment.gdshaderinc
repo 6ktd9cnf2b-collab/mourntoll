@@ -21,6 +21,9 @@ varying vec3 axis;
 void vertex() {
 	local = VERTEX;
 	axis = NORMAL;
+#ifdef CREATURE
+	articulate(VERTEX, NORMAL, UV2.x);
+#endif
 }
 
 float noise_at(vec3 p, vec3 weight) {

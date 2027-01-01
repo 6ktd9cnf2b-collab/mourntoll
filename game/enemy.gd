@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Enemy = preload("res://game/enemy.gd")
+const Menagerie = preload("res://game/menagerie.gd")
 const Fighter = preload("res://game/fighter.gd")
 const Room = preload("res://game/room.gd")
 const NAMES := {
@@ -9,6 +10,13 @@ const NAMES := {
 	"skeleton_sword": "Knochenwache", "skeleton_axe": "Hornschütze", "skeleton_pike": "Speerwache",
 	"gnome": "Grubengnom", "troll": "Steintroll", "vampire": "Vampir",
 	"boss": "Erzgießer", "stag": "Moorhirsch", "owl": "Eisuhu", "moth": "Nachtpfau",
+	"black_knight": "Schwarzer Ritter", "bell_golem": "Glockengolem", "bridge_troll": "Brückentroll",
+	"dark_wolf": "Dunkelwolf", "giant_rat": "Riesenratte", "thorn_widow": "Dornwitwe",
+	"salt_scorpion": "Salzskorpion", "ore_beetle": "Erzschröter", "shaft_bat": "Schachtfledermaus",
+	"bog_toad": "Moorunke", "shard_witch": "Scherbenhexe", "chain_penitent": "Kettenbüßer",
+	"plague_reeve": "Pestvogt", "wick_mother": "Dochtmutter", "coin_eater": "Münzfresser",
+	"root_elder": "Wurzelgreis", "frost_serpent": "Frostnatter", "slag_boar": "Schlackeneber",
+	"deep_kraken": "Tiefenkrake", "ash_drake": "Aschedrache",
 }
 const STATS := {
 	"warden": Fighter.WARDEN,
@@ -28,12 +36,43 @@ const STATS := {
 	"owl": {"max_hp": 168, "damage": 34, "reach": 4.8, "windup": 1.22, "recovery": 1.53},
 	"moth": {"max_hp": 186, "damage": 31, "reach": 4.5, "windup": 1.12, "recovery": 1.64},
 	"boss": {"max_hp": 210, "damage": 44, "reach": 2.5, "windup": 1.15, "recovery": 1.55},
+	"black_knight": {"max_hp": 108, "damage": 29, "reach": 2.1, "windup": 0.84, "recovery": 1.37},
+	"bell_golem": {"max_hp": 142, "damage": 37, "reach": 2.28, "windup": 1.36, "recovery": 2.03},
+	"bridge_troll": {"max_hp": 126, "damage": 36, "reach": 2.35, "windup": 1.21, "recovery": 1.82},
+	"dark_wolf": {"max_hp": 54, "damage": 22, "reach": 1.4, "windup": 0.74, "recovery": 1.04},
+	"giant_rat": {"max_hp": 32, "damage": 16, "reach": 1.05, "windup": 0.68, "recovery": 0.96},
+	"thorn_widow": {"max_hp": 57, "damage": 23, "reach": 2.88, "windup": 1.03, "recovery": 1.61},
+	"salt_scorpion": {"max_hp": 78, "damage": 30, "reach": 2.42, "windup": 1.02, "recovery": 2.07},
+	"ore_beetle": {"max_hp": 72, "damage": 26, "reach": 1.62, "windup": 0.92, "recovery": 1.36},
+	"shaft_bat": {"max_hp": 45, "damage": 21, "reach": 3.45, "windup": 0.84, "recovery": 1.62},
+	"bog_toad": {"max_hp": 63, "damage": 25, "reach": 3.85, "windup": 1.06, "recovery": 1.94},
+	"shard_witch": {"max_hp": 65, "damage": 28, "reach": 4.42, "windup": 1.09, "recovery": 1.43},
+	"chain_penitent": {"max_hp": 91, "damage": 31, "reach": 2.8, "windup": 1.11, "recovery": 1.79},
+	"plague_reeve": {"max_hp": 70, "damage": 23, "reach": 4.06, "windup": 1.24, "recovery": 1.64},
+	"wick_mother": {"max_hp": 76, "damage": 19, "reach": 3.7, "windup": 1.27, "recovery": 1.55},
+	"coin_eater": {"max_hp": 66, "damage": 27, "reach": 1.54, "windup": 0.89, "recovery": 1.46},
+	"root_elder": {"max_hp": 119, "damage": 30, "reach": 3.84, "windup": 1.35, "recovery": 1.84},
+	"frost_serpent": {"max_hp": 59, "damage": 24, "reach": 1.83, "windup": 0.81, "recovery": 1.1},
+	"slag_boar": {"max_hp": 92, "damage": 34, "reach": 3.61, "windup": 1.12, "recovery": 1.95},
+	"deep_kraken": {"max_hp": 105, "damage": 29, "reach": 3.26, "windup": 1.17, "recovery": 1.75},
+	"ash_drake": {"max_hp": 136, "damage": 38, "reach": 3.06, "windup": 1.34, "recovery": 1.96},
 }
 const SPEED := {
 	"warden": 2.6, "archer": 2.0, "lancer": 2.9, "mage": 1.9, "cantor": 1.7, "stalker": 3.3, "hound": 4.4,
 	"skeleton_sword": 3.1, "skeleton_axe": 2.4, "skeleton_pike": 2.7,
 	"gnome": 4.6, "troll": 1.9, "vampire": 3.5,
 	"boss": 2.4, "stag": 3.2, "owl": 2.55, "moth": 2.9,
+	"black_knight": 2.6, "bell_golem": 1.74, "bridge_troll": 2.01, "dark_wolf": 4.35,
+	"giant_rat": 4.09, "thorn_widow": 3.32, "salt_scorpion": 2.71, "ore_beetle": 2.54,
+	"shaft_bat": 4.2, "bog_toad": 2.13, "shard_witch": 2.19, "chain_penitent": 2.38,
+	"plague_reeve": 2.2, "wick_mother": 1.94, "coin_eater": 2.57, "root_elder": 1.72,
+	"frost_serpent": 3.48, "slag_boar": 3.2, "deep_kraken": 2.08, "ash_drake": 2.45,
+}
+const LANES := {
+	"black_knight": 0.57, "bridge_troll": 0.99, "dark_wolf": 0.49, "thorn_widow": 0.37,
+	"salt_scorpion": 0.41, "ore_beetle": 0.52, "shaft_bat": 0.51, "bog_toad": 0.34,
+	"plague_reeve": 0.67, "coin_eater": 0.79, "root_elder": 0.59, "frost_serpent": 0.46,
+	"slag_boar": 0.68, "deep_kraken": 0.88,
 }
 const STOMP := 2.18
 const AFTERSHOCK_DELAY := 0.85
@@ -50,6 +89,8 @@ signal struck(attacker)
 signal ground_breaks(attacker)
 
 var kind: String
+var creature: bool
+var mirror := false
 var fighter: Fighter
 var cantor: Enemy
 var pos: Vector2
@@ -106,14 +147,31 @@ var _charging := false
 func _init(type: String, spawn: Vector2, in_horde := false) -> void:
 	kind = type
 	fighter = Fighter.new(STATS[kind])
-	if in_horde:
+	creature = kind in Menagerie.KINDS
+	if in_horde and creature:
+		fighter.max_hp = ceili(fighter.max_hp * 0.20)
+		fighter.hp = fighter.max_hp
+		fighter.damage = ceili(fighter.damage * 0.76)
+	elif in_horde:
 		# Am Eingang reicht auch gegen Speerwachen ein Treffer der Startklinge.
 		fighter.max_hp = 15 if kind == "skeleton_pike" else 12
 		fighter.hp = fighter.max_hp
 		fighter.damage = 21
 	pos = spawn
 	radius = fighter.reach
+	if kind in LANES:
+		line = true
+		radius = LANES[kind]
 	match kind:
+		"bell_golem":
+			resonance = "step"
+		"chain_penitent":
+			inner = 0.92
+		"shard_witch":
+			mirror = true
+			radius = 1.16
+		"wick_mother":
+			radius = 1.32
 		"archer", "lancer", "skeleton_pike", "skeleton_axe":
 			line = true
 			radius = {"archer": 0.42, "lancer": 0.8, "skeleton_pike": 0.38, "skeleton_axe": 0.38}[kind]
@@ -146,14 +204,37 @@ static func chant_target(group: Array[Enemy]) -> Enemy:
 	return null
 
 
+func blade_factor(origin: Vector2) -> float:
+	var winding := fighter.phase == Fighter.Phase.WINDUP
+	var resting := fighter.phase == Fighter.Phase.RECOVERY
+	var facing := pos.direction_to(aim).dot(pos.direction_to(origin))
+	match kind:
+		"black_knight":
+			if resting or (winding and facing < 0.25):
+				return 2.0
+			return 0.5
+		"bell_golem":
+			return 2.0 if winding else 1.0
+		"salt_scorpion", "shaft_bat", "bog_toad", "slag_boar", "deep_kraken":
+			return 2.0 if resting else 1.0
+		"chain_penitent":
+			return 2.0 if pos.distance_to(origin) < inner else 1.0
+		"coin_eater":
+			return 2.0 if winding and facing < 0.0 else 1.0
+		"ash_drake":
+			return 2.0 if winding and absf(facing) < 0.45 else 1.0
+	return 1.0
+
+
 func can_follow_echo(distance: float) -> bool:
 	var melee := kind in BLADES or kind in SPEARS or kind in ["hound", "troll"]
+	melee = melee or (creature and fighter.reach < 3.0 and movable())
 	return (melee and not stationary and not deceived and not waiting and emergence <= 0.0 and leap <= 0.0
 		and fighter.hp > 0 and fighter.phase == Fighter.Phase.IDLE and distance > fighter.reach)
 
 
 func movable() -> bool:
-	return not stationary and kind not in ["troll", "boss", "stag", "owl", "moth", "warden"]
+	return not stationary and kind not in ["bell_golem", "root_elder", "troll", "boss", "stag", "owl", "moth", "warden"]
 
 
 func stagger_for(duration: float) -> void:
@@ -169,6 +250,7 @@ func begin_attack(target: Vector2, goal: Vector2, room: Room) -> void:
 	if stagger > 0.0 or aftershock > 0.0 or not fighter.begin_attack():
 		return
 	# Die Warnung bleibt bis zum Treffer fest in der Welt.
+	_charging = false
 	parry_attempted = false
 	volley = false
 	aim = target
@@ -179,7 +261,6 @@ func begin_attack(target: Vector2, goal: Vector2, room: Room) -> void:
 		_next_line = not line
 		radius = 0.95 if line else fighter.reach
 	elif kind == "stag":
-		_charging = false
 		line = not fighter.follow_up
 		radius = 0.73 if line else STOMP
 	elif kind == "owl":
@@ -195,7 +276,7 @@ func begin_attack(target: Vector2, goal: Vector2, room: Room) -> void:
 		radius = 1.48
 	if line:
 		var length := 4.8 if kind == "boss" else fighter.reach
-		if kind in ["skeleton_pike", "skeleton_axe", "stag"]:
+		if creature or kind in ["skeleton_pike", "skeleton_axe", "stag"]:
 			# Die runde Kappe endet genau an der Waffenreichweite.
 			length -= radius
 		if wall_wave:
@@ -204,7 +285,7 @@ func begin_attack(target: Vector2, goal: Vector2, room: Room) -> void:
 	elif kind == "stalker":
 		center = target.move_toward(goal, 3.25)
 		aim = center
-	elif kind in ["mage", "vampire"]:
+	elif kind in ["mage", "vampire", "wick_mother", "shard_witch"]:
 		center = target
 
 
@@ -220,7 +301,8 @@ func sheltered(point: Vector2) -> bool:
 
 
 func parryable() -> bool:
-	return kind in BLADES or kind in SPEARS or kind in BOWS
+	return (kind in BLADES or kind in SPEARS or kind in BOWS
+		or kind in ["black_knight", "dark_wolf", "giant_rat", "ore_beetle", "coin_eater", "frost_serpent"])
 
 
 func parry_open(window := PARRY_WINDOW) -> bool:
@@ -235,6 +317,8 @@ func advance_attack(delta: float, hero: Fighter, point: Vector2, room: Room, gua
 	var before := hero.hp
 	fighter.advance_attack(delta, hero, hits and not guarded)
 	if winding_up and fighter.phase != Fighter.Phase.WINDUP:
+		if kind in ["slag_boar", "shaft_bat"]:
+			_charging = true
 		if kind == "stag":
 			_charging = line
 			fighter.reach = STOMP if line else STATS.stag.reach
@@ -295,7 +379,7 @@ func recovery_step(target: Vector2, delta: float) -> Vector2:
 		# Nach einem kurzen Gegenangriffsfenster schwenkt der Falter
 		# seitlich um die Figur. Die Wegsuche prüft jeden Teilschritt.
 		return target + offset.rotated(weight * (0.86 if fighter.follow_up else -0.86))
-	if kind in BLADES and distance <= fighter.reach + 0.5:
+	if (kind in BLADES or kind in ["dark_wolf", "giant_rat"]) and distance <= fighter.reach + 0.5:
 		var angle := 0.78 if kind == "gnome" else 0.54
 		return target + offset.rotated(weight * (-angle if fighter.follow_up else angle))
 	if kind in BOWS or kind in SPEARS:
@@ -312,6 +396,10 @@ func contains(point: Vector2) -> bool:
 		# den fest anvisierten Punkt um wenige Mikrometer verfehlen.
 		var gap := nearest.distance_to(point)
 		return gap <= radius or is_equal_approx(gap, radius)
+	if kind == "ash_drake" and center != aim:
+		var facing := center.direction_to(aim).dot(center.direction_to(point))
+		if absf(facing) < 0.45 and point != center:
+			return false
 	if kind == "moth" and end.distance_to(point) <= radius:
 		return true
 	var distance := center.distance_to(point)

@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Encounter = preload("res://game/encounter.gd")
+const Menagerie = preload("res://game/menagerie.gd")
 const Loot = preload("res://game/loot.gd")
 const Room = preload("res://game/room.gd")
 const START := Vector2(0, 4)
@@ -51,6 +52,11 @@ func total() -> int:
 func kind(index: int) -> String:
 	if boss():
 		return "boss"
+	# Nur die sofort sichtbare Formation enthält Kreaturen. Die markierten
+	# Reserveplätze und jede fünfte Welle bleiben den Arenawachen vorbehalten.
+	if wave >= 2 and index < FORMATION.size() and index % 2 == 1:
+		var offset := seed_value + wave * 3 + (index >> 1)
+		return Menagerie.KINDS[posmod(offset, Menagerie.KINDS.size())]
 	var types := ["skeleton_sword"]
 	if wave >= 2:
 		types.append("skeleton_pike")

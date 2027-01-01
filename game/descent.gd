@@ -15,6 +15,7 @@ const FloorState = preload("res://game/floor_state.gd")
 const Skills = preload("res://game/skills.gd")
 const Squad = preload("res://game/squad.gd")
 const Expedition = preload("res://game/expedition.gd")
+const Menagerie = preload("res://game/menagerie.gd")
 const Magic = preload("res://game/magic.gd")
 const Patrol = preload("res://game/patrol.gd")
 const Spells = preload("res://game/spells.gd")
@@ -297,10 +298,10 @@ func _setup_wave(formation: Array = []) -> void:
 	if not game.room.hall:
 		return
 	if game.horde:
-		game.reserve = 12
+		game.reserve = Menagerie.FIRST_RESERVE
 		return
 	match game.enemies[0].kind:
-		"gnome", "vampire": game.reserve = 30
+		"gnome", "vampire": game.reserve = Menagerie.DEEP_RESERVE
 		"troll": game.reserve = 9  # Einer der zehn Begleiter wacht schon beim Kantor.
 
 
@@ -762,7 +763,7 @@ func _discover_corner(wait_for_wave := false) -> void:
 		return
 	_pending_corner = Vector2.INF
 	var standalone := not guarded()
-	if not game.ambush(_ambushers(), origin, standalone):
+	if not game.ambush(_lurkers(), origin, standalone):
 		return
 	if patrol:
 		patrol.rest()
@@ -812,6 +813,20 @@ func _advance_patrol(delta: float) -> void:
 	_start_extra_fight()
 	game.start_patrol(_ambushers(), points)
 	ambush_started.emit(true)
+
+
+func _lurkers() -> Array:
+	match plan.expedition:
+		Expedition.FEN: return ["bog_toad", "deep_kraken"]
+		Expedition.FROST: return ["frost_serpent", "shard_witch"]
+		Expedition.GROVE: return ["dark_wolf", "root_elder"]
+		Dungeon.Mill.ID: return ["bridge_troll", "giant_rat"]
+	if current == Dungeon.CACHE:
+		return ["coin_eater", "giant_rat"]
+	match depth:
+		1: return ["salt_scorpion", "ore_beetle"]
+		2: return ["black_knight", "wick_mother"]
+	return ["thorn_widow", "dark_wolf"]
 
 
 func _ambushers() -> Array:

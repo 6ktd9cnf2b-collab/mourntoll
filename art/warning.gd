@@ -17,6 +17,7 @@ uniform float inner_radius;
 uniform float half_length;
 uniform float charge;
 uniform vec2 attacker;
+uniform vec2 safe_flank;
 uniform vec2 half_room;
 uniform vec4 blocks[MAX_BLOCKS];
 uniform int block_count;
@@ -80,6 +81,9 @@ void fragment() {
 		vec2 edge = wall_half - abs(point);
 		inside = min(edge.x, edge.y);
 		aa = max(fwidth(inside), 0.001);
+	}
+	if (abs(dot(world - attacker, safe_flank)) < length(world - attacker) * 0.45 && length(safe_flank) > 0.5) {
+		discard;
 	}
 	if (inside <= 0.0 || blocked(world)) {
 		discard;
@@ -185,7 +189,9 @@ func preview_wall(center: Vector2, axis: Vector2) -> void:
 
 
 func update_area(center: Vector2, radius: float, inner: float, line: bool, end: Vector2,
-		charge: float, height: float, attacker := Vector2.ZERO, delayed := false) -> void:
+		charge: float, height: float, attacker := Vector2.ZERO, delayed := false,
+		safe_flank := Vector2.ZERO) -> void:
+	_material.set_shader_parameter("safe_flank", safe_flank)
 	_material.set_shader_parameter("attacker", attacker)
 	_material.set_shader_parameter("delayed", delayed)
 	var span := end - center if line else Vector2.ZERO

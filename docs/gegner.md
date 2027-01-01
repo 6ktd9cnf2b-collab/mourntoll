@@ -2,15 +2,15 @@
 
 Am Eingang der Vorkrypta stehen je zwei Knochenwachen, Speerwachen und
 Hornschützen. Sobald du dich einer Wache näherst, stürmt die Horde
-los. In der großen Eingangshalle steigen nach 0,3 Sekunden die ersten
-von zwölf weiteren Wachen aus dem Boden. Sie kommen von beiden Seiten
-und aus dem hinteren Teil der Halle. Auf den alten Grundrissen ohne
-Seitenschiffe bleiben es sechs. Mit der Startklinge fällt jede Wache mit einem
-Treffer. Die Wache am Glockenschacht und die späteren Skelettwachen
+los. In der großen Eingangshalle rücken nach 0,3 Sekunden
+drei Wachen und 15 Kreaturen nach. Sie kommen von mehreren Seiten.
+Auf den alten Grundrissen ohne Seitenschiffe bleiben es sechs Skelette.
+Mit der Startklinge fällt am Eingang jeder Gegner mit einem Treffer.
+Die Wache am Glockenschacht und die späteren Skelettwachen
 halten mehr aus.
 
 Die Raute über dem Kopf markiert dein Ziel. Oben siehst du dessen Leben
-und die Zahl der übrigen Skelette. Ein Ausrufezeichen zeigt, wer gerade
+und die Zahl der übrigen Gegner. Ein Ausrufezeichen zeigt, wer gerade
 ausholt. Während eine Wache angreift, suchen die übrigen Nahkämpfer
 seitlich Platz. Nach einem tödlichen Treffer springt die Raute zur nächsten
 Wache. Halte die linke Maustaste zum Weiterkämpfen oder klicke gezielt.
@@ -33,6 +33,48 @@ beide. Der Dauerangriff lässt einen wartenden Posten in Ruhe. Klicke ihn
 an, um ihn anzugreifen. Erst nach beiden Siegen erholst du dich vor dem
 Magier. Ab dem ersten Alarm bleibt das Tor bis zum Ende des Raumkampfs
 gesperrt. Mit **R** nach einer Niederlage stehen beide wieder am Eingang.
+
+## Das Bestiarium
+
+Die [20 Figuren aus der Blender-Galerie](galerien/Bestiarium/README.md)
+erscheinen direkt auf begehbarem Boden. Weder ein Zeichen noch ein Ton
+verrät ihren Standort vorab. Erst wenn ein Gegner angreift, kannst du
+an seiner Haltung und der Kampfanzeige erkennen, wie du ausweichst.
+
+In der Vorkrypta kämpfen neun Arten mit. Im Salzstollen begleiten
+zehn Arten den Grubengnom, zehn weitere den Vampir in der Glutgießerei.
+Von jeder dieser Arten rücken dort zwei Gegner nach. Dazu kommen
+Hinterhalte in den Ecken, die erste Gruppe der normalen Arenawellen
+ab Welle zwei und bis zu zwei Plätze der ersten Gruppe im zweiten
+Schacht. Eliten, Schutzgesänge und Bossplätze bleiben erhalten.
+
+| Gegner | Gefahr | Konter |
+| --- | --- | --- |
+| Schwarzer Ritter | Sein Schild halbiert frontale Hiebe. | Gehe beim Stoß um ihn herum. In der Flanke und während der Erholung zählt der Hieb doppelt. |
+| Glockengolem | Er widersteht Rückstoß. Nach dem Schlag folgt eine zweite Welle an deiner alten Position. | Triff die Glocke beim Ausholen für doppelten Schaden und verlasse den Nachschlagkreis. |
+| Brückentroll | Der Pfahl drängt dich zurück. Jeder Treffer heilt den Troll um sieben Leben. | Weiche seitlich aus und nutze die lange Erholung. |
+| Dunkelwolf | Bei einem Biss mit einem zweiten Wolf in der Flanke wirst du langsamer. | Engstellen verhindern die Zange. Du kannst den Biss parieren. |
+| Riesenratte | Nach einem Biss folgen die Ratten deiner Spur drei Sekunden lang schneller. | Pariere den Biss oder erledige mehrere mit einem Rundschlag. |
+| Dornwitwe | Ihr Faden hält dich kurz fest. | Ein Hieb unterbricht das Spannen oder löst den Faden. |
+| Salzskorpion | Dem geraden Stich folgt nach einer Sekunde Giftschaden. | Ein Gegentreffer stoppt das Gift. Während der Erholung zählt er doppelt. |
+| Erzschröter | Bei einer Parade verklemmen die Zangen den Schild. | Triff den Käfer, um die nächste Parade sofort freizugeben. |
+| Schachtfledermaus | Sie stößt auf deine alte Position herab. | Weiche aus und triff sie beim Landen für doppelten Schaden. |
+| Moorunke | Die Zunge zieht dich aus fast vier Metern Entfernung heran. | Verlasse die schmale Bahn und schlage während der Erholung doppelt so hart zu. |
+| Scherbenhexe | Ihr Spiegel wirft einen direkten Feuerball zurück und kostet dich neun Leben. | Ein Waffenhieb zerbricht den Spiegel für den restlichen Kampf. |
+| Kettenbüßer | Die Kugel zieht dich im Trefferkreis zu ihm. | Dicht an der Kettenhand bist du sicher und richtest doppelten Schaden an. |
+| Pestvogt | Die Laterne vergiftet dich auf gerader Bahn. | Ein Waffenhieb stoppt das Ausholen oder die Giftwirkung. |
+| Dochtmutter | Trifft sie dich, heilt sie eine verwundete Wache in Sichtweite um bis zu neun Leben. | Unterbrich sie mit der Klinge oder trenne sie durch eine Säule von der Gruppe. |
+| Münzfresser | Der Deckel schnappt auf kurzer, breiter Bahn zu. | Schlage beim Zuschnappen von hinten auf das Scharnier für doppelten Schaden. |
+| Wurzelgreis | Seine Wurzeln halten dich fest. Er lässt sich nicht zurückstoßen. | Feuer richtet doppelten Schaden an. Ein Hieb befreit dich. |
+| Frostnatter | Der erste Biss bremst dich. Ein zweiter binnen vier Sekunden friert dich kurz fest. | Pariere oder nutze Feuer für doppelten Schaden. |
+| Schlackeneber | Sein Ansturm schleudert dich zurück. Feuer wirkt nur halb so stark. | Weiche seitlich aus und triff nach dem Ansturm mit der Klinge doppelt. |
+| Tiefenkrake | Der Arm zieht dich heran und hält dich fest. | Ein Hieb auf den Kraken löst den Griff und zählt in der Erholung doppelt. |
+| Aschedrache | Er trifft vor und hinter sich und widersteht der Hälfte des Feuerschadens. | Bleibe beim Ausholen seitlich unter dem Flügel. Dort zählt der Treffer doppelt. |
+
+Die [Kampftests](../tests/test_menagerie.gd) prüfen unter anderem das
+Auftauchen, die erreichbaren Standorte, den Schild, die Schubrichtung
+und das Ende von Gift und Frost. Der [Figurentest](../tests/test_figure.gd)
+prüft alle Modelle beim Laufen, Ausholen, Zuschlagen und Fallen.
 
 ## Wiederkehrende Streiftrupps
 
@@ -62,9 +104,8 @@ der Glockenkammer. Das Dorf bleibt sicher. Die Arena hat ihren eigenen
 
 ## Hinterhalte in den Ecken
 
-Wenn du zum ersten Mal eine begehbare Ecke betrittst, brechen dort bis zu
-zwei Gegner aus dem Boden. Du erkennst sie am aufwirbelnden Staub und
-am Hinweis **Hinterhalt**. Der Blick mit der Kamera oder ein Klick aus der
+Wenn du zum ersten Mal eine begehbare Ecke betrittst, stehen dort sofort
+bis zu zwei Kreaturen. Der Blick mit der Kamera oder ein Klick aus der
 Ferne löst den Angriff noch nicht aus. Die Treppenabsätze bleiben frei.
 
 Auch in einem bereits geräumten Raum kann hinter dem nächsten Pfeiler noch
@@ -192,7 +233,7 @@ Reihe vor. Der Troll schiebt kleinere Gegner zur Seite. In der Gießerei
 stürzen sich Vampire zwischen den Hetzern auf dich. Die 30 Begleiter des
 Grubengnoms und des Vampirs am jeweiligen Eingang rücken in fünf Gruppen
 zu je sechs nach. Auch wenn du eine Gruppe schnell besiegst, kommen die
-übrigen noch aus den Luken. Bleib beim Ausweichen
+übrigen noch nach. Bleib beim Ausweichen
 in Bewegung. Du kannst weiterhin zwischen den Gegnern hindurchlaufen.
 
 Bei einem Treffer fliegen Splitter in Schlagrichtung. Vampire lösen sich
@@ -429,9 +470,8 @@ sobald die Figuren im Bild sind. Die Anzeige wurde bei 1280 × 800,
 
 Der [Szenentest](../tests/test_scene.gd) prüft alle sechs Klickziele am
 Eingang bei 1280 × 800, 720 × 1080 und 960 × 540. Im Metal-Fenster bei
-1280 × 800 besiegte der Pilger mit Seed 1873 im simulierten Dauerangriff alle
-18 Skelette und erhielt acht Münzen und 100 EP. Jeder der 846 Schritte
-brachte den Kampf um 1/60 Sekunde voran, auch direkt nach Treffern.
+1440 × 900 und Seed 1873 waren nach 126 Physikschritten 24 Gegner
+in der Vorkrypta. Das entspricht 2,1 Sekunden ab dem ersten Alarm.
 Die [Gruppentests](../tests/test_waves.gd)
 prüfen den Ansturm auch auf den älteren Kartenversionen.
 

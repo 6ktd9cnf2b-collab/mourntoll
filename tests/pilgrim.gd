@@ -83,7 +83,15 @@ static func visit(run: Descent, destination: int) -> bool:
 	if not run.travel(destination):
 		return false
 	var previous := run.game
-	for tick in 600:
+	# Nach einem langen Ausweichkampf kann der Weg quer durch beide
+	# Seitenschiffe führen. Berechne die Frist aus dem geplanten Laufweg.
+	var at := previous.hero_pos
+	var length := 0.0
+	for point in previous.route:
+		length += at.distance_to(point)
+		at = point
+	var steps := ceili(length / (previous.HERO_SPEED * previous.hero.pace * STEP))
+	for tick in maxi(600, steps + 60):
 		run.advance(STEP)
 		if run.game != previous or run.returned:
 			return true

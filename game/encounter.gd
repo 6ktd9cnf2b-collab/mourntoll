@@ -1,6 +1,8 @@
 extends RefCounted
 
+const Afflictions = preload("res://game/afflictions.gd")
 const Arena = preload("res://game/arena.gd")
+const Menagerie = preload("res://game/menagerie.gd")
 const Enemy = preload("res://game/enemy.gd")
 const Fighter = preload("res://game/fighter.gd")
 const Loot = preload("res://game/loot.gd")
@@ -32,6 +34,7 @@ var hero: Fighter
 var enemies: Array[Enemy] = []
 var hits: Array[int] = []
 var weapon_hit := -1
+var effects := Afflictions.new()
 var wrath := Wrath.new()
 var streak := 0
 var rush_remaining := 0.0
@@ -88,6 +91,7 @@ func setup(kinds: Array, spawn: Vector2, formation: Array = [], posted := false,
 	assert(kinds.size() == formation.size() if horde or sentries else kinds.size() in [1, 2] or coordinated)
 	_next_attacker = 0
 	enemies.clear()
+	effects = Afflictions.new()
 	wrath = Wrath.new()
 	_clear_rush()
 	if not keep_moving:
@@ -148,7 +152,12 @@ func _wake(index: int) -> void:
 
 func _add_enemy(kind: String, spawn: Vector2, from_reserve := false) -> void:
 	var enemy := Enemy.new(kind, spawn, horde or from_reserve)
-	if horde and kind == "skeleton_sword":
+	if enemy.creature and (horde or from_reserve):
+		# Sofort sichtbar, aber kein Angriff im Takt des Erscheinens.
+		enemy.stagger = 0.25
+	if kind == "dark_wolf":
+		enemy.flank = 1 if enemies.size() % 2 else -1
+	elif horde and kind == "skeleton_sword":
 		enemy.flank = enemies.size() % 3 - 1
 	enemy.fighter.died.connect(_enemy_defeated)
 	enemies.append(enemy)
@@ -177,7 +186,6 @@ func ambush(kinds: Array, origin: Vector2, standalone: bool) -> bool:
 	for i in points.size():
 		var foe := enemies[-1 - i]
 		foe.from_corner = true
-		foe.emergence = 0.32
 	ambushed = true
 	alert = true
 	return true
@@ -250,11 +258,15 @@ func _enemy_defeated() -> void:
 			target_index = i
 			alert = true
 	if not alert:
+		effects = Afflictions.new()
 		_clear_rush()
 
 
 func pending_groups() -> bool:
-	return reserve > 0 and (arena != null or enemies[0].kind in ["gnome", "vampire"])
+	# Auch wenn eine ganze Reihe gleichzeitig fällt, bleibt ein bereits
+	# laufender Ansturm bis zum letzten Nachzügler aktiv.
+	return reserve > 0 and (arena != null or enemies[0].kind in ["gnome", "vampire"]
+		or (enemies[0].kind.begins_with("skeleton_") and reserve < Menagerie.FIRST_RESERVE))
 
 
 func finished() -> bool:
@@ -372,7 +384,7 @@ func stop_actions() -> void:
 
 
 func parry_target() -> int:
-	if finished() or guarding:
+	if finished() or guarding or effects.jammed > 0.0:
 		return -1
 	for i in enemies.size():
 		var foe := enemies[i]
@@ -408,6 +420,8 @@ func advance(delta: float) -> void:
 	hits.clear()
 	weapon_hit = -1
 	counter_stepped = false
+	if warden.hp > 0 and hero.hp > 0:
+		effects.advance(delta, hero)
 	if hero.hp == 0:
 		return
 	var ringing := toll and toll.busy()
@@ -422,11 +436,11 @@ func advance(delta: float) -> void:
 	if holding and not attacking and warden.hp > 0:
 		_continue_chain()
 	var available := delta
+	var speed := HERO_SPEED * hero.pace * effects.pace()
 	if attacking and not guarding:
 		var countering := hero.counter and hero.phase == Fighter.Phase.IDLE
-		_approach_target((COUNTER_SPEED if countering else HERO_SPEED * hero.pace) * delta)
-	elif not route.is_empty():
-		var speed := HERO_SPEED * hero.pace
+		_approach_target((COUNTER_SPEED if countering else speed) * delta)
+	elif not route.is_empty() and speed > 0.0:
 		available = _follow(route, speed * delta) / speed
 
 	var smashing := container.is_finite()
@@ -446,13 +460,22 @@ func advance(delta: float) -> void:
 	for enemy in enemies:
 		var defended := guarding and enemy.fighter == warden
 		var remaining := (1.0 - warden.progress()) * warden.windup if defended else 0.0
+		var hp := hero.hp
 		if enemy.advance_attack(delta, hero, hero_pos, room, defended):
+			if enemy.kind == "ore_beetle":
+				effects.jammed = 2.5
 			# Auch wenn der Kontakt zwischen zwei Physiktakten liegt, beginnt
 			# der Konter direkt am Trefferzeitpunkt.
 			var rest := maxf(0.0, delta - remaining)
 			hero.prepare_counter(_perfect_guard)
 			_approach_target(rest * COUNTER_SPEED)
 			_advance_strike(rest)
+		elif enemy.creature and hero.hp < hp and hero.hp > 0:
+			var pushed := effects.impact(enemy, enemies, hero_pos, room)
+			if pushed != hero_pos:
+				hero_pos = pushed
+				if not route.is_empty():
+					route = room.path(hero_pos, route[-1])
 		if defended and enemy.fighter.phase != Fighter.Phase.WINDUP:
 			guarding = false
 	if ringing and warden.hp > 0:
@@ -503,10 +526,12 @@ func _advance_strike(delta: float) -> void:
 	var reflected := reflecting()
 	var finisher := combo == 4 and not hero.counter
 	var power := hero.strike_power(finisher)
-	hero.advance_attack(delta, target, _can_hit(), finisher)
+	var victim := enemies[primary]
+	hero.advance_attack(delta, target, _can_hit(), finisher, victim.blade_factor(hero_pos))
 	if target.hp == before:
 		return
 	hits.append(primary)
+	_blade_contact(victim)
 	if not reflected:
 		weapon_hit = primary
 	if holding and combo > 0:
@@ -520,13 +545,23 @@ func _advance_strike(delta: float) -> void:
 			continue
 		if _swept(axis, foe.pos - hero_pos) and room.clear(hero_pos, foe.pos):
 			hits.append(i)
-			foe.fighter.take_damage(power, foe == ward)
+			if foe.fighter.take_damage(ceili(power * foe.blade_factor(hero_pos)), foe == ward) > 0:
+				_blade_contact(foe)
 	if finisher:
 		if hero.technique == Loot.Move.SWEEP:
 			hurl(true)
 		elif hero.technique == Loot.Move.LEAP:
 			for i in hits:
 				enemies[i].stagger_for(STAGGER)
+
+
+func _blade_contact(foe: Enemy) -> void:
+	if not foe.creature:
+		return
+	effects.release(foe)
+	foe.mirror = false
+	if foe.kind in ["plague_reeve", "thorn_widow", "wick_mother"]:
+		foe.fighter.interrupt()
 
 
 func strike_radius() -> float:
@@ -734,29 +769,32 @@ func _reinforce(delta: float) -> void:
 		return
 	_arrival -= delta
 	while _arrival <= 0.0 and reserve > 0:
+		var kind := Menagerie.reinforcement(enemies[0].kind, reserve)
 		# Zwei Seitenzüge und offene Gräber im Rücken der ersten Reihe.
 		var side := 1 if reserve % 2 == 0 else -1
 		var from := Vector2(9.5 * side, -5.0 + (reserve % 11))
 		if reserve % 3 == 0:
 			from = Vector2(side * (1.0 + reserve % 7), -8.0)
-		for i in 48:
+		if kind in Menagerie.KINDS:
+			from = hero_pos + Vector2.UP.rotated(side * (0.32 + (reserve % 8) * 0.28)) * 6.4
+		for i in 72:
 			var point := from + Vector2.RIGHT.rotated(i * 2.4) * sqrt(i) * 0.9
+			if i >= 48:
+				# Am Hallenrand kann die ganze Suchspirale draußen liegen.
+				point = hero_pos + Vector2.RIGHT.rotated(i * TAU / 24) * 5.0
 			if point.distance_to(hero_pos) < 3 or not room.walkable(point) or not _spaced(null, point):
 				continue
 			if room.path(point, hero_pos).is_empty():
 				continue
-			var kind := "skeleton_pike" if reserve % 4 == 0 else "skeleton_sword"
-			match enemies[0].kind:
-				"gnome", "troll": kind = "archer" if reserve % 7 == 0 else "gnome"
-				"vampire": kind = "vampire" if reserve % 6 == 0 else "hound"
 			horde = true
 			_add_enemy(kind, point)
 			if warden.hp == 0:
 				target_index = enemies.size() - 1
-			enemies.back().emergence = 0.32
+			if not enemies.back().creature:
+				enemies.back().emergence = 0.32
 			reserve -= 1
 			break
-		if pending_groups():
+		if enemies[0].kind in ["gnome", "vampire"]:
 			_arrival += 0.65 if reserve % 6 == 0 else 0.12
 		else:
 			_arrival += 0.09
@@ -774,6 +812,8 @@ func _follow_echo(enemy: Enemy, delta: float) -> void:
 
 func _pursue(enemy: Enemy, delta: float) -> Vector2:
 	var speed: float = Enemy.SPEED[enemy.kind]
+	if enemy.kind == "giant_rat" and effects.scent > 0.0:
+		speed *= 1.45
 	var goal := enemy.echo if enemy.echo.is_finite() else hero_pos
 	if squad and not enemy.from_corner and not enemy.echo.is_finite():
 		goal = squad.goal(enemy, squad_members, hero_pos, room)
@@ -869,7 +909,7 @@ func push_wave(indices: Array[int], center := Vector2.INF, distance := 0.9) -> v
 		return enemies[a].pos.distance_squared_to(center) > enemies[b].pos.distance_squared_to(center))
 	for i in order:
 		var foe := enemies[i]
-		if foe.stationary:
+		if foe.stationary or foe.kind in ["bell_golem", "root_elder"]:
 			continue
 		# Längere Stöße brechen vor Hindernissen oder einer weiteren Figur ab.
 		var steps := ceili(distance / 0.25) if distance > HORDE_SPACING else 1

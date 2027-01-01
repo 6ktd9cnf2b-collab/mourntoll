@@ -17,6 +17,7 @@ const Anatomy = preload("res://art/anatomy.gd")
 const Collapse = preload("res://art/collapse.gd")
 const Bestiary = preload("res://art/bestiary.gd")
 const Moth = preload("res://art/moth.gd")
+const Creature = preload("res://art/creature.gd")
 const Guardian = preload("res://art/guardian.gd")
 const Gait = preload("res://art/gait.gd")
 const Idle = preload("res://art/idle.gd")
@@ -43,6 +44,8 @@ var anatomy: Anatomy
 var _remains: Collapse
 var kind: String
 var height: float
+var pick_width := 0.35
+var _creature: Creature
 var ground_height: Callable
 var _material := Sculpture.raiment()
 var _hips := Node3D.new()
@@ -117,9 +120,12 @@ var _fall := 0.0
 
 func _init(is_warden: bool, enemy_kind := "warden", grouped := false) -> void:
 	kind = enemy_kind if is_warden else "hero"
-	height = HEIGHTS[kind]
+	height = HEIGHTS.get(kind, 0.0)
 	add_child(_hips)
-	if kind == "hound":
+	if kind in Enemy.Menagerie.KINDS:
+		_creature = Creature.new(self)
+	elif kind == "hound":
+		pick_width = 0.7
 		_hound()
 	elif kind == "moth":
 		_moth = Moth.new(self)
@@ -295,6 +301,9 @@ func encrust(floor_no: int) -> void:
 	if floor_no == 0 or kind == "hero":
 		return
 	_shaft_guard = true
+	if _creature:
+		_salt(_hips, floor_no * 0.025)
+		return
 	var head := _wardrobe.neck if _wardrobe else _head
 	if not head:
 		head = _chest.get_node_or_null("Revenant")
@@ -505,6 +514,9 @@ func pose(delta: float, walking: bool, windup: float, recovery: float, dead: boo
 	var fatigue := (1.0 - smoothstep(0.16, 0.92, recovery)) if recovery >= 0.0 else strike
 	lift *= 1.0 - _relax
 	fatigue *= 1.0 - _relax
+	if _creature:
+		_creature.pose(self, delta, moving, distance, lift, fatigue)
+		return
 	if _guardian or _moth:
 		# Das dunkle Fell braucht im Schilf mehr Gegenlicht als Gefieder und Flügel.
 		var strength := 0.21 if kind == "stag" else 0.095

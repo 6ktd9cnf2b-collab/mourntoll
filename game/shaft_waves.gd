@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Combat = preload("res://game/shaft_combat.gd")
+const Menagerie = preload("res://game/menagerie.gd")
 const Room = preload("res://game/room.gd")
 const WARNING := 1.15
 const MIN_DISTANCE := 3.0
@@ -84,6 +85,16 @@ func _init(number: int, index: int) -> void:
 	elif number == 40:
 		var pair := [8, 1, 9]
 		_front(kinds, elites, [pair[section], 10, pair[(section + 1) % 3]])
+	# Zwei Plätze der ersten Gruppe. Eliten, Gesänge und die markierten
+	# Folgewellen behalten ihre jeweiligen Rollen und Positionen.
+	var added := 0
+	for i in range(mini(6, count) - 1, -1, -1):
+		if elites[i] or guards.has("cantor"):
+			continue
+		kinds[i] = Menagerie.KINDS[(number + index + added * 7) % Menagerie.KINDS.size()]
+		added += 1
+		if added == 2:
+			break
 	for start in range(0, count, 6):
 		groups.append({"kinds": kinds.slice(start, start + 6), "elites": elites.slice(start, start + 6), "boss": false})
 	if boss:

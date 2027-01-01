@@ -1014,6 +1014,16 @@ func _attack_status(at: Vector2) -> void:
 		action = "Erholung"
 	elif not _game.route.is_empty():
 		action = "In Bewegung"
+	if _game.effects.bound > 0.0:
+		action = "Festgehalten"
+	elif _game.effects.poison > 0.0:
+		action = "Vergiftet"
+	elif _game.effects.pace() < 1.0:
+		action = "Verlangsamt"
+	elif _game.effects.jammed > 0.0:
+		action = "Schild verklemmt"
+	elif _game.effects.scent > 0.0:
+		action = "Rattenspur"
 	_text(at, "%d Schaden · %s" % [_game.hero.damage, action], 14, GOLD)
 
 
@@ -1160,7 +1170,6 @@ func _combat_tip(right: Vector2, index: int) -> void:
 		_text(right + Vector2(0, 26), hint, 18, PAPER)
 		return
 	if _game.warden.hp == 0:
-		_text(right, "Verstärkung naht", 19, GOLD)
 		return
 	if _game.squad and _game.enemies.filter(func(e): return e.fighter.phase == Fighter.Phase.WINDUP).size() > 1:
 		_text(right, "Spieß und Pfeil", 18, GOLD)
@@ -1179,8 +1188,13 @@ func _combat_tip(right: Vector2, index: int) -> void:
 	for foe in _game.enemies:
 		if foe.fighter.phase != Fighter.Phase.WINDUP:
 			continue
-		var hint := "Verlasse den Kreis."
+		var hint := "Weiche seitlich aus." if foe.line else "Verlasse den Kreis."
 		match foe.kind:
+			"ash_drake": hint = "Geh unter einen Flügel."
+			"chain_penitent": hint = "Geh dicht an die Kettenhand."
+			"black_knight": hint = "Umgehe den Schild."
+			"plague_reeve", "thorn_widow", "wick_mother": hint = "Ein Hieb unterbricht den Angriff."
+			"bog_toad", "salt_scorpion", "slag_boar", "shaft_bat": hint = "Seitlich ausweichen, dann kontern."
 			"archer", "skeleton_axe": hint = "Weiche dem Pfeil seitlich aus."
 			"lancer", "skeleton_pike": hint = "Geh dem Spieß aus der Bahn."
 			"cantor": hint = "Im inneren Kreis bist du sicher."
@@ -1413,7 +1427,7 @@ func _horde() -> void:
 		_arrow(panel, body, GOLD)
 	if _run.arena:
 		count += _game.reserve
-	var title := "Skeletthorde" if _game.enemies[0].kind.begins_with("skeleton") else "Ansturm"
+	var title := "Verlieshorde" if _game.enemies[0].kind.begins_with("skeleton") else "Ansturm"
 	if _run.shaft_waves:
 		title = "Gruppe %d/%d" % [_run._wave + 1, _run.shaft_waves.groups.size()]
 	if _game.ambushed:

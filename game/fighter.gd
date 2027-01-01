@@ -131,7 +131,7 @@ func strike_power(finisher: bool) -> int:
 	return damage * 2 if finisher else damage
 
 
-func advance_attack(delta: float, target: Fighter, hits: bool, finisher := false) -> float:
+func advance_attack(delta: float, target: Fighter, hits: bool, finisher := false, factor := 1.0) -> float:
 	if phase == Phase.IDLE:
 		return delta
 	_elapsed += delta
@@ -141,7 +141,7 @@ func advance_attack(delta: float, target: Fighter, hits: bool, finisher := false
 		phase = Phase.RECOVERY
 		_next_follow_up = not follow_up
 		if hits:
-			var power := strike_power(finisher)
+			var power := ceili(strike_power(finisher) * factor)
 			if finisher and technique == Loot.Move.LUNGE:
 				# Erst die Summe runden. Kein Restschaden springt zum nächsten Ziel.
 				if target.is_protected():

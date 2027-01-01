@@ -808,8 +808,6 @@ func _ambush(standalone: bool) -> void:
 		_spawn()
 	else:
 		_add_figures()
-	if game.ambushed:
-		$HUD.notice("Hinterhalt! Gegner brechen aus der Ecke hervor.", 1700)
 
 
 func _spawn() -> void:
@@ -1601,7 +1599,7 @@ func _enemy_at(cursor: Vector2) -> int:
 		var head := camera.unproject_position(figure.position + Vector3.UP * figure.height)
 		var nearest := Geometry2D.get_closest_point_to_segment(cursor, head, feet)
 		var distance := cursor.distance_to(nearest)
-		var width := feet.distance_to(head) * (0.7 if figure.kind == "hound" else 0.35)
+		var width := feet.distance_to(head) * figure.pick_width
 		if figure.kind == "gnome":
 			width = maxf(width, 28.0)
 		if distance < width and distance < best:
@@ -1962,8 +1960,9 @@ func _update_marks() -> void:
 			volley.show()
 			volley.update_area(active.end, active.radius, 0, false, active.end,
 				active.fighter.progress(), floor_y, active.pos)
+		var axis := active.pos.direction_to(active.aim) if active.kind == "ash_drake" else Vector2.ZERO
 		threat.update_area(active.center, active.radius, active.inner, false, active.center,
-			active.fighter.progress(), floor_y, active.pos)
+			active.fighter.progress(), floor_y, active.pos, false, axis)
 
 
 func _squad_warning(area: WarningArea, foe: Enemy) -> void:

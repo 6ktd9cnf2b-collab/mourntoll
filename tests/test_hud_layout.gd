@@ -351,7 +351,7 @@ func _horde(hud: Probe, trip: Journey, viewport: SubViewport, camera: Camera3D,
 		hud.queue_redraw()
 		await viewport.get_tree().process_frame
 		await viewport.get_tree().process_frame
-		check.call(hud._enemy_bars.size() == 1 and hud.lines.has("Skeletthorde   ·   %d übrig" % remaining)
+		check.call(hud._enemy_bars.size() == 1 and hud.lines.has("Verlieshorde   ·   %d übrig" % remaining)
 			and hud.lines.has(hud._score(game.warden)), "Ein gemeinsamer Zähler und Leben des aktuellen Ziels")
 		if remaining == 6:
 			game.warden.take_damage(game.warden.hp)

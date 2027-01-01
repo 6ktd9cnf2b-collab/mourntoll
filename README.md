@@ -204,7 +204,8 @@ Neustart erhalten. Auch bei schweren Treffern läuft der Kampf in Echtzeit weite
 Ist bereits ein Menü offen, schließt **Esc** zuerst dieses Menü.
 
 1. **Klicke auf ein Skelett**, um dich zu nähern und zuzuschlagen. Am Eingang
-   warten sechs Skelette. Im Ansturm rücken zwölf weitere nach. Die Raute
+   warten sechs Skelette. In der großen Vorkrypta folgen drei Wachen und
+   15 Kreaturen wie Dunkelwölfe, Riesenratten und Dornwitwen. Die Raute
    markiert dein Ziel, das Ausrufezeichen den Angreifer. **Klicke auf den
    Boden**, um aus dem Kreis zu treten oder einem Stoß oder Pfeil seitlich
    auszuweichen.
@@ -266,7 +267,9 @@ Ist bereits ein Menü offen, schließt **Esc** zuerst dieses Menü.
    der Form. Eine Krone kennzeichnet seltene Stücke.
    Die Treppe führt in den Salzstollen zu Grubengnomen und einem Steintroll.
    In großen Hallen beim Grubengnom und beim Vampir rücken jeweils
-   30 Begleiter nach. Achte bei Pfeilsalven auf beide Schützen.
+   30 Begleiter nach, darunter jeweils 20 Kreaturen aus dem
+   [Bestiarium mit ihren Stärken und Schwächen](docs/gegner.md#das-bestiarium).
+   Achte bei Pfeilsalven auf beide Schützen.
    In der Glutgießerei entziehen dir Vampire Leben. Beim Ansturm am
    Eingang kannst du die [Gussrinne](docs/ebenen.md#die-gussrinne)
    einmal mit dem Zughebel oder **E** auslösen. Locke die Verfolger auf

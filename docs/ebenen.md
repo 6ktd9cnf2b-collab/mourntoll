@@ -13,10 +13,11 @@ die Glockenkammer.
 | 3 · Glutgießerei | Offene Mittelachse, seitliche Öfen und Gussrinnen | Wegschneider, Hetzer, Magier, Vampir | Skelett mit Grubengnom, danach Skelett mit ein oder zwei Begleitern | 16 |
 
 Jeder Magier bewacht ein anderes [Zauberbuch](beute.md#zauberbücher).
-Vor dem Boss triffst du auf zwölf Gegnertypen. In den großen Hallen kommen
-den sechs Skeletten am Eingang zwölf weitere zu Hilfe. Der Grubengnom im
+In den großen Hallen kommen zu den sechs Skeletten in der Vorkrypta
+drei Wachen und 15 Kreaturen hinzu. Im Lauf der drei Ebenen triffst du
+auf [alle 20 Arten des Bestiariums](gegner.md#das-bestiarium). Der Grubengnom im
 Salzstollen und der Vampir am Eingang der Glutgießerei bekommen je
-30 Begleiter. Am zweiten Glockenschacht wacht einer der zehn Begleiter
+30 Begleiter, davon je 20 aus dem Bestiarium. Am zweiten Glockenschacht wacht einer der zehn Begleiter
 des Steintrolls schon beim [Kantor](gegner.md#der-schutzgesang-des-kantors).
 Die anderen neun rücken beim Troll nach. Auf alten Karten ohne große
 Hallen bleibt der Kantor allein. Pro Raum gibt es eine Prämie.
@@ -108,8 +109,10 @@ mit und ohne Hinweis steht noch aus.
 
 Am Dorfbrunnen öffnet **A** die Auswahl. In der 52 × 45 Meter großen
 Arena bieten zwei Brunnen und Säulen Deckung. Die erste Welle besteht
-aus sechs Skeletten. Dann kommen Speere und Bögen hinzu, ab Welle sechs
-auch Grubengnome und Hetzer.
+aus sechs Skeletten. Ab Welle zwei stellen Kreaturen des Bestiariums
+die Hälfte der ersten Gruppe jeder regulären Welle. Sie stehen sofort in
+der Arena. Es kommen Speere und Bögen hinzu, ab Welle sechs auch
+Grubengnome und Hetzer.
 Die Zahl der Angreifer steigt pro Welle um zwei bis auf 60. Höchstens 18
 greifen gleichzeitig an. Die Anzeige oben zählt die Reserven mit.
 

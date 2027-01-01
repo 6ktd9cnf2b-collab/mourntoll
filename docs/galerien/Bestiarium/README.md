@@ -2,15 +2,25 @@
 
 [Auswahltafel öffnen](Auswahl.jpg) · [Blender-Datei öffnen](Bestiarium.blend)
 
-Diese 20 Gegner sind Entwürfe für Mourntoll. **Alle erscheinen unvermittelt.**
+Diese 20 Gegner kämpfen in Mourntoll. **Alle erscheinen unvermittelt.**
 Kein Ton, kein Licht und keine Markierung am Boden oder auf dem
 Bildschirm kündigen sie an.
 Die Nummern gehören nur zur Galerie.
 
-Die Begegnungen und Konter sind noch nicht im Spiel. Die Felsplatten dienen
-dem Vergleich. Die Größe der Gegner im Gewölbe ist noch offen.
+Die [Spielprofile und Konter](../../gegner.md#das-bestiarium) beschreiben
+die umgesetzten Angriffe. Die folgenden Entwürfe und die Texte in Blender
+zeigen die ursprünglichen Ideen, einschließlich zusätzlicher Geländeeffekte.
+Die Felsplatten dienen nur dem Vergleich.
 
 [![Die 20 Gegner in vier Reihen, von links oben nach rechts unten nummeriert](Auswahl.jpg)](Auswahl.jpg)
+
+## Im Gewölbe
+
+[![24 Gegner in der Vorkrypta bei Seed 1873](Vorkrypta.png)](Vorkrypta.png)
+
+Die Spielaufnahme zeigt die erste Horde 2,1 Sekunden nach Kampfbeginn.
+Ein gemeinsames Netz pro Art enthält Farben, Materialwerte und die
+beweglichen Teile. Die Galerie oben zeigt die hochauflösenden Vorlagen.
 
 ## In Blender auswählen
 
@@ -41,7 +51,10 @@ eigene Geometrie.
 
 ## Kampfprofile
 
-Die Modelle sind statische Vorlagen ohne Rig, Animation oder Spiellogik.
+Die Blender-Modelle sind statische Vorlagen. Der [Export](../../../tools/menagerie.py)
+erstellt daraus das gemeinsame Spielarchiv. Dazu im Projektstamm
+`blender -b --factory-startup --python-exit-code 1 -P tools/menagerie.py`
+mit Blender 5.3.1 ausführen. Godot animiert die Figuren im Spiel.
 Der Arbeitsbereich „Kampfprofile“ enthält diesen Katalog als Text.
 Zur Auswahl genügt die zweistellige Nummer. Die Namen unten öffnen die
 Einzelbilder.
@@ -209,7 +222,6 @@ Die Datei enthält keine übernommenen Fotos oder fremden 3D-Modelle.
 - Die [Große Hufeisennase](https://commons.wikimedia.org/wiki/File:Greater_horseshoe_bat_%28Rhinolophus_ferrumequinum%29_Hrdovicka.jpg)
   von Charles J. Sharp lieferte die Vorlage für Ohrmuscheln und Nasenblatt.
 
-Für die Beschriftung ist die [Projektschrift Grenze Gotisch](../../../art/fonts/README.md)
-von Omnibus-Type eingebettet. Copyright 2020 The Grenze Gotisch Project Authors.
-Die [SIL Open Font License 1.1](../../../art/fonts/OFL.txt) liegt auch als
-Text in der Blender-Datei.
+Für die Beschriftung der Galerie ist Grenze Gotisch von Omnibus-Type
+eingebettet. Copyright 2020 The Grenze Gotisch Project Authors.
+Die SIL Open Font License 1.1 liegt als Text in der Blender-Datei.

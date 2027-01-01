@@ -387,11 +387,19 @@ Seite. Die drei bearbeitbaren Szenen wurden mit Blender 5.3.1 geprüft.
 
 | Galerie | Inhalt | Blender-Szene |
 | --- | --- | --- |
+| [Eisen und Gold](docs/galerien/Eisen-und-Gold/Vergleich.html) | Dorfplatz und Vorkrypta im Spiel, im KI-Entwurf und in der früheren Fassung | – |
 | [Waffenkammer](docs/galerien/Waffenkammer/index.html) | Sechs Bildtafeln und die 36 Waffen in Bewegung | [Waffenkammer.blend](docs/galerien/Waffenkammer/Waffenkammer.blend) |
 | [Dorflichter](docs/galerien/Dorflichter/Vergleich.html) | Dorfplatz, Fähren und Werkstätten | [Dorflichter.blend](docs/galerien/Dorflichter/Dorflichter.blend) |
 | [Gewölbelicht](docs/galerien/Gewoelbelicht/Vergleich.html) | Krypta, Salzstollen und Glockenguss | [Gewoelbelicht.blend](docs/galerien/Gewoelbelicht/Gewoelbelicht.blend) |
 | [Licht und Glocken](docs/galerien/Licht-und-Glocken/Vergleich.html) | Elf Vorher-Nachher-Vergleiche | – |
 | [Erzählspuren](docs/galerien/Erzaehlspuren/index.html) | 18 Spielaufnahmen mit Spoilern | – |
+
+In „Eisen und Gold“ siehst du zuerst die Spielaufnahme. Wähle eine
+Vergleichsansicht und verschiebe die Trennlinie mit der Maus oder den
+Pfeiltasten. Die beiden Entwürfe entstanden mit OpenAI Imagegen auf Basis
+früherer Spielaufnahmen. Die übrigen Bilder stammen aus der macOS-App
+mit Metal bei 1920 × 1200 Pixeln und Seed 1873. „Vorher“ zeigt den Stand
+`2196eca`. Im Spiel erzeugt Godot die beiden Schauplätze aus 3D-Modellen.
 
 Der Rundgang durch die Gewölbe ist für GitHub neu komprimiert.
 Auflösung, Bildrate und alle 14 Kapitel bleiben erhalten. Hinweise zu

@@ -160,6 +160,12 @@ setzen die eigenen Blender-Modelle in Godot zusammen. Das
 [Materialatlas](raumteile.md#quellen-und-prüfung) wie das Gewölbe.
 Die schmalen Adern wechseln von Stein zu Stein. Nasse Stellen setzen
 sich über die Fugen hinweg fort und spiegeln das Laternenlicht.
+Die [Schieferdächer und die Brunnenverzierung](../tools/square.py) bestehen
+aus einzelnen Schindeln und Metallprofilen. Der [Shader für Holz und
+Schiefer](../art/joinery.gdshader) legt die Maserung entlang der Balken.
+Die [Galerie Eisen und Gold](galerien/Eisen-und-Gold/Vergleich.html)
+zeigt den Platz auch mit Spielanzeige.
+
 Die fünf [Dorfbewohner](../art/resident.gd) tragen Schürze, Schultertuch
 oder Mantel. Jara hält eine Garbe in den Händen. Bei Ivo hängen drei
 Schlüssel am Gürtel. Er stützt sich auf einen Spaten. Die Spielfigur

@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eisen und Gold · Mourntoll</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  color-scheme:dark;
+  --paper:#f4ecda; --gold:#f2ca89; --silver:#abbcbd; --blue:#a6e2de; --edge:#384347;
+  --gutter:clamp(22px,2.4vw,42px); --panel:clamp(242px,19vw,304px);
+}
+* { box-sizing:border-box }
+body {
+  margin:0 auto; padding:0 0 24px;
+  width:min(94vw,1900px,max(980px,calc((100svh - 184px)*1.6 + var(--panel) + var(--gutter))));
+  background:#090e13 radial-gradient(ellipse at 29% 0,#1d2b31,transparent 71%) fixed;
+  color:var(--paper); font:15px/1.53 system-ui,sans-serif;
+}
+h1,h2,h3,p,figure { margin:0 }
+h1,h2 { font:600 clamp(32px,3vw,49px)/1.07 "Iowan Old Style",Georgia,serif }
+h1 { color:var(--gold) }
+h2 { font-size:clamp(29px,2.3vw,38px); margin-bottom:12px }
+small,h3 { font-size:11px; font-weight:650; letter-spacing:.16em; text-transform:uppercase }
+small { display:block; font-size:10px; letter-spacing:.32em; color:#b6cdcb; margin-bottom:3px }
+button,a { color:inherit; font:inherit; cursor:pointer }
+button { background:none; border:0; padding:0; min-height:44px }
+a { text-underline-offset:4px; display:inline-flex; align-items:center; min-height:34px }
+button:hover,a:hover { color:var(--gold) }
+button:focus-visible,a:focus-visible,#stage:has(:focus-visible) { outline:3px solid var(--blue); outline-offset:4px }
+header,nav,figcaption,.title,.rules,.originals { display:flex; align-items:center }
+header { min-height:clamp(86px,11svh,118px); gap:var(--gutter) }
+.title { gap:15px }
+.title svg { width:38px; color:var(--gold) }
+.rules { flex:1; gap:9px; color:#a08151 }
+.rules::before,.rules::after,h3::after { content:""; flex:1; height:1px; background:var(--edge) }
+.rules i { width:7px; height:7px; transform:rotate(45deg); border:1px solid }
+nav { gap:clamp(20px,3vw,48px) }
+nav button { padding:0 3px; border-bottom:2px solid transparent; font-weight:600; color:var(--silver) }
+nav [aria-pressed=true] { color:var(--gold); border-bottom-color:currentColor }
+main { display:grid; grid-template-columns:minmax(0,1fr) var(--panel); gap:var(--gutter) }
+#stage {
+  position:relative; isolation:isolate; overflow:hidden; aspect-ratio:16/10; --cut:0%;
+  background:#080d11; outline:1px solid #8e7653; box-shadow:0 18px 48px #02050873;
+}
+.layer,.layer img,#slider { position:absolute; inset:0; width:100%; height:100% }
+.layer { display:grid; place-items:center; background:#0b131b; color:var(--silver); text-align:center }
+.layer img { object-fit:contain; background:#080d11 }
+.layer img:not([hidden]) + p { display:none }
+#reference { clip-path:inset(0 calc(100% - var(--cut)) 0 0) }
+.tag {
+  position:absolute; top:12px; left:12px; padding:5px 10px; background:#080e13ed;
+  border:1px solid #887452; color:var(--gold); font-size:12px; font-weight:600;
+}
+#game .tag { left:auto; right:12px; color:var(--blue); border-color:#476967 }
+#divider {
+  position:absolute; inset:0 auto 0 var(--cut); width:2px; transform:translateX(-1px);
+  background:#ffdf9a; box-shadow:0 0 5px #000;
+}
+#divider::before {
+  content:"‹  ›"; white-space:pre; position:absolute; left:50%; top:50%;
+  transform:translate(-50%,-50%); text-align:center; font:600 25px/37px Georgia,serif;
+  width:40px; height:40px; background:#0d161a; color:var(--gold);
+  border:1px solid currentColor; border-radius:50%; box-shadow:0 3px 14px #0009;
+}
+#slider { margin:0; opacity:0; cursor:ew-resize; touch-action:pan-y pinch-zoom }
+figcaption { margin-top:12px; justify-content:space-between; color:var(--silver); font-size:14px }
+figcaption button { min-width:28%; text-align:left; font-weight:550 }
+#showGame { text-align:right }
+#half { text-align:center; min-width:44px }
+#half svg { width:20px; vertical-align:middle; margin-right:6px }
+figcaption [aria-pressed=true] { color:var(--gold); text-decoration:underline; text-underline-offset:7px }
+#showGame[aria-pressed=true] { color:var(--blue) }
+#caption { color:#d5dddb }
+h3 { display:flex; gap:12px; align-items:center; color:var(--silver); margin:25px 0 10px }
+#choices { display:grid; grid-template-columns:minmax(0,1fr); gap:5px }
+#choices button {
+  display:flex; align-items:center; gap:14px; padding:8px 10px;
+  text-align:left; border-left:2px solid transparent; font-weight:550;
+}
+#choices img { width:32%; aspect-ratio:16/10; object-fit:contain; background:#080d11 }
+#choices [aria-pressed=true] { border-color:currentColor; color:var(--gold); background:linear-gradient(90deg,#493c26,transparent) }
+#choices [aria-pressed=true] img { outline:1px solid #d5ab67 }
+#choices button:hover { background-color:#202d30 }
+#hint,.originals { font-size:13px; color:var(--silver) }
+#hint { margin-top:16px }
+kbd { color:var(--paper); font:inherit; white-space:nowrap }
+.originals { flex-wrap:wrap; gap:0 18px }
+.originals h3 { flex-basis:100%; margin-bottom:4px }
+.originals a::after { content:"↗"; margin-left:5px; color:var(--gold) }
+@media(max-width:980px) {
+  body { width:94vw }
+  main { display:block }
+  aside { margin-top:13px; display:flex; flex-direction:column }
+  .story { order:1; margin-top:22px }
+  h3 { margin-top:8px }
+  #choices { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  #choices button { font-size:14px; gap:10px }
+  #hint { margin:10px 0 16px }
+  .originals { order:2 }
+}
+@media(max-width:650px) {
+  header { flex-wrap:wrap; gap:6px 12px; padding:16px 0 12px; justify-content:space-between }
+  .title { gap:10px }
+  .title svg { width:29px }
+  .rules { display:none }
+  nav { flex:1; justify-content:flex-end; gap:16px }
+  nav button { font-size:14px }
+  figcaption { margin-top:6px; font-size:13px }
+  #half span { display:none }
+  #half svg { margin:0 }
+  .tag { top:6px; left:6px; font-size:10px; padding:3px 6px }
+  #game .tag { right:6px }
+  #divider::before { width:32px; height:32px; font-size:21px; line-height:29px }
+  aside { margin-top:0 }
+  #choices button { flex-direction:column; padding:6px 5px; gap:6px; text-align:center; font-size:13px }
+  #choices img { width:100% }
+}
+@media(max-width:465px) {
+  nav { flex-basis:100%; justify-content:space-around }
+  nav button { flex:1 }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="title">
+    <svg viewBox="0 0 48 62" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+      <path d="M24 2L45 16V46L24 60L3 46V16Z"/><circle cx="24" cy="15" r="3"/>
+      <path d="M10 40C19 33 9 19 24 18C39 19 29 33 38 40V43H10Z" fill="currentColor"/>
+      <path d="M24 17L21 26L26 30L22 34L25 44" stroke="#1b2221" stroke-width="2.7"/>
+      <path d="M20 46Q24 52 28 46Z"/>
+    </svg>
+    <div><small>Mourntoll</small><h1>Eisen und Gold</h1></div>
+  </div>
+  <div class="rules" aria-hidden="true"><i></i></div>
+  <nav aria-label="Ort">
+    <button data-place="Dorf" aria-pressed="true">Dorf</button>
+    <button data-place="Krypta" aria-pressed="false">Gewölbe</button>
+  </nav>
+</header>
+<main>
+  <figure aria-labelledby="heading">
+    <div id="stage">
+      <div id="game" class="layer">
+        <img alt="">
+        <p>Die Spielaufnahme fehlt.</p>
+        <span class="tag" hidden>Spielaufnahme</span>
+      </div>
+      <div id="reference" class="layer">
+        <img alt="">
+        <p>Das Vergleichsbild fehlt.</p>
+        <span class="tag" hidden></span>
+      </div>
+      <div id="divider" hidden></div>
+      <input id="slider" type="range" min="0" max="100" value="0" aria-label="Bildvergleich" aria-describedby="hint">
+    </div>
+    <figcaption>
+      <button id="showReference">KI-Entwurf</button>
+      <button id="half" aria-label="Beide Bilder zur Hälfte zeigen">
+        <svg viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <path d="M9 3H2v14h7m6 0h7V3h-7M12 0v20"/><path d="M5 10h4l-2-2m2 2-2 2m12-2h-4l2-2m-2 2 2 2"/>
+        </svg><span>Vergleichen</span>
+      </button>
+      <button id="showGame" aria-pressed="true">Spielaufnahme</button>
+    </figcaption>
+  </figure>
+  <aside>
+    <div class="story" aria-live="polite">
+      <h2 id="heading"></h2>
+      <p id="caption"></p>
+    </div>
+    <h3 id="choicesTitle">Vergleichen mit</h3>
+    <div id="choices" role="group" aria-labelledby="choicesTitle">
+      <button data-view="Konzept" aria-pressed="true"><img alt="">KI-Entwurf</button>
+      <button data-view="Vorher" aria-pressed="false"><img alt="">Vorher</button>
+      <button data-view="HUD" aria-pressed="false"><img alt="">Spielanzeige</button>
+    </div>
+    <p id="hint">Ziehe im Bild oder nutze die Pfeiltasten <kbd>← →</kbd>. Für die volle Ansicht wähle den Namen unter dem Bild.</p>
+    <div class="originals">
+      <h3>Originale öffnen</h3>
+      <a id="openGame" target="_blank" rel="noopener">Spielaufnahme</a>
+      <a id="openReference" target="_blank" rel="noopener">KI-Entwurf</a>
+    </div>
+  </aside>
+</main>
+<script>
+const places = {
+  Dorf: {
+    name: "Dorfplatz",
+    caption: "Zwischen Schmiede und Markt schimmert das nasse Pflaster türkis. Die goldene Glocke im Stein kehrt als Stickerei auf dem Pilgermantel wieder.",
+    alt: "Ein Pilger steht vor dem Glockensiegel zwischen zwei Holzbrücken. Hinter dem Platz leuchtet ein Stern über der Treppe.",
+    earlier: "Auf dem rötlichen Pflaster glänzt das Glockensiegel. Der Mantel des Pilgers trägt noch keine Glocke."
+  },
+  Krypta: {
+    name: "Vorkrypta",
+    caption: "Ein roter Läufer führt zum Rosentor. Goldene Blätter rahmen die blaue Fensterrose. Am Gedenkbrunnen tragen die beiden dunklen Tafeln je eine Glocke.",
+    alt: "Eine Halle mit Säulen, Rosentor und Gedenkbrunnen. Skelette umringen den Pilger zwischen Grabsteinen und Feuerschalen.",
+    earlier: "Am blau beleuchteten Rosentor hängen Ketten. Die beiden Tafeln am Brunnen reichen unterschiedlich hoch."
+  }
+}
+const labels = {Konzept:"KI-Entwurf", Vorher:"Vorher", HUD:"Mit Spielanzeige"}
+const find = selector => document.querySelector(selector)
+const placesMenu = document.querySelectorAll("[data-place]")
+const choices = document.querySelectorAll("[data-view]")
+const slider = find("#slider")
+let place = "Dorf"
+let view = "Konzept"
+
+function split(value) {
+  slider.value = value
+  const cut = Number(slider.value)
+  const comparing = cut > 0 && cut < 100
+  find("#stage").style.setProperty("--cut", cut + "%")
+  find("#divider").hidden = !comparing
+  find("#reference .tag").hidden = !comparing || cut < 32
+  find("#game .tag").hidden = !comparing || cut > 68
+  find("#reference").setAttribute("aria-hidden", cut === 0)
+  find("#game").setAttribute("aria-hidden", cut === 100)
+  find("#showReference").setAttribute("aria-pressed", cut === 100)
+  find("#half").setAttribute("aria-pressed", comparing)
+  find("#showGame").setAttribute("aria-pressed", cut === 0)
+  slider.setAttribute("aria-valuetext", cut + " Prozent " + labels[view] + ", " + (100-cut) + " Prozent Spielaufnahme")
+}
+
+function picture(which) {
+  return "Bilder/" + place + "-" + which + ".png"
+}
+
+function showView(which, cut) {
+  view = which
+  for (const button of choices) button.setAttribute("aria-pressed", button.dataset.view === view)
+  const image = find("#reference img")
+  const scene = places[place]
+  image.src = picture(view)
+  image.alt = labels[view] + " · " + scene.name + ". " + (view === "Vorher" ? scene.earlier : scene.alt)
+  find("#openReference").href = picture(view)
+  for (const selector of ["#reference .tag", "#showReference", "#openReference"]) {
+    find(selector).textContent = labels[view]
+  }
+  split(cut)
+}
+
+function showPlace(which) {
+  place = which
+  const scene = places[place]
+  for (const button of placesMenu) button.setAttribute("aria-pressed", button.dataset.place === place)
+  find("#heading").textContent = scene.name
+  find("#caption").textContent = scene.caption
+  find("#game img").src = picture("Spiel")
+  find("#game img").alt = "Spielaufnahme · " + scene.name + ". " + scene.alt
+  find("#openGame").href = picture("Spiel")
+  for (const button of choices) button.querySelector("img").src = picture(button.dataset.view)
+  showView(view, slider.value)
+}
+
+for (const image of document.images) {
+  image.onerror = () => { image.hidden = true }
+  image.onload = () => { image.hidden = false }
+}
+for (const button of placesMenu) button.onclick = () => showPlace(button.dataset.place)
+for (const button of choices) button.onclick = () => showView(button.dataset.view, 50)
+find("#showReference").onclick = () => split(100)
+find("#half").onclick = () => split(50)
+find("#showGame").onclick = () => split(0)
+slider.oninput = () => split(slider.value)
+
+// Der ganze Bildbereich reagiert auf Klicks und Ziehen, auch am äußersten Rand.
+function slide(event) {
+  const box = slider.getBoundingClientRect()
+  split(100 * (event.clientX - box.left) / box.width)
+}
+slider.onpointerdown = event => {
+  if (!event.isPrimary || event.button !== 0) return
+  event.preventDefault()
+  slider.focus({preventScroll:true})
+  slider.setPointerCapture(event.pointerId)
+  slide(event)
+}
+slider.onpointermove = event => {
+  if (slider.hasPointerCapture(event.pointerId)) slide(event)
+}
+document.addEventListener("keydown", event => {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+  if (event.key === "Escape") split(0)
+  if (event.target === slider || !["ArrowLeft","ArrowRight"].includes(event.key)) return
+  event.preventDefault()
+  split(Number(slider.value) + (event.key === "ArrowRight" ? 5 : -5))
+})
+showPlace(place)
+</script>
+</body>
+</html>

@@ -225,6 +225,16 @@ Godot baut die [Rückwände](../art/architecture.gd), die [Gegenstände am Rand]
 und die übrigen Raumteile aus eigenen Skripten auf. Der Raum-Seed bestimmt
 die Plattenfolge, die Ablagerungen und das Geröll.
 
+In der Vorkrypta zeichnen je zwei Dreiecke die Oberseite jeder Bodenplatte.
+Die Platten teilen sich je acht mal acht Meter einen Zeichenaufruf. Der
+[Schiefer](../art/slate.gdshader) und das Dorfpflaster nutzen denselben
+[Shader für nassen Stein](../art/wet_stone.gdshaderinc). Er berechnet die
+Reflexe aus Lichtrichtung, Blickwinkel und der Oberfläche der Steine.
+Die [Kerzenspiegelungen](../art/lamplight.gd) liegen auf dem Boden oder
+dem erhöhten Torpodest und blenden mit den Leuchtern aus. Der
+[Grafiktest](../tests/test_gilding.gd) prüft das Podest, die Gruppierung
+der Platten und den Wechsel in andere Tiefen.
+
 Der [Materialatlas](../art/surfaces.png) entstand mit dem integrierten
 Werkzeug OpenAI Imagegen für Mourntoll, ohne Bildvorlage. Die
 [Grabfigur](../art/mourner.glb) wurde mit einem eigenen
@@ -455,6 +465,12 @@ Das Fenster während des Laufs sichtbar lassen und keine Eingaben machen.
 Die Sequenz beginnt mit Seed 1873 auf dem Titelbild, öffnet das Dorf,
 betritt die Eingangshalle, greift das erste Ziel an und öffnet die Pause.
 Auf eine Sekunde Vorlauf folgen je Szene vier Sekunden Messzeit.
+Ohne Pfadangabe misst `python3 tests/measure_macos.py` die lokale App unter
+`build/`. Neben dem Mittelwert zeigt der Lauf, wie viele Bildabstände länger
+als 20 ms waren. Der Wert `p95` ist der Abstand, den mindestens 95 % der
+Bilder einhalten. Grundlage sind die Zeitpunkte, zu denen Godot das Zeichnen
+abschließt. Die tatsächliche Anzeige auf dem Bildschirm kann davon abweichen.
+
 `ps` liefert die CPU-Zeit des Spiels über alle Threads. 100 % entsprechen
 einem ausgelasteten Kern. `ioreg` liefert etwa alle 200 ms die Auslastung
 der gesamten GPU einschließlich anderer Anwendungen. Godot meldet zusätzlich

@@ -23,15 +23,20 @@ var _equip: Button
 var _drop: Button
 var _fitting: SubViewport
 var _model: Portrait.Figure
+var _switch_view: Button
+var _show_model := false
+var _pictures: Dictionary[String, SubViewport] = {}
+var _picture: SubViewport
 
 
 func _ready() -> void:
-	_resolution = 1152
 	_detail_offset = Vector2(160, 0)
 	super()
 	_navigation("Zurück   [I]", close)
 	_equip = _button("Equip", "Anlegen", _detail_offset + Vector2(578, 510), Vector2(204, 54), _change_gear)
 	_drop = _button("Drop", "Auf den Boden", _detail_offset + Vector2(794, 510), Vector2(206, 54), _drop_item)
+	_switch_view = _button("SwitchView", "Anprobe", Vector2(539, 573), Vector2(154, 44), _toggle_view)
+	_magnifier(Vector2(536, 160), Vector2(160, 406))
 	for slot in SLOTS:
 		var button := _button(slot, "", _slot_pos(slot), Vector2(222, 82), _choose_slot.bind(slot))
 		button.accessibility_name = SLOTS[slot]
@@ -64,13 +69,6 @@ func open(inventory: Inventory, selected_item: Loot = null, hero: Fighter = null
 	_hero = hero
 	_skills = skills
 	_allow_drop = allow_drop
-	_prepare_item(Inventory.Calling.PROFILES[_pack.calling].weapon)
-	_prepare_item("tonic")
-	_prepare_item("mana")
-	for item: Loot in _pack.equipped.values():
-		_prepare_item(item.id, item.grip)
-	for item in _pack.bag:
-		_prepare_item(item.id, item.grip)
 	_present()
 	_select(selected_item)
 	if _equip.visible and not _equip.disabled:
@@ -94,7 +92,10 @@ func _select(item: Loot, notice := "") -> void:
 	var wielded: Loot = _pack.equipped.get(Loot.WEAPON)
 	if not item and not wielded:
 		wielded = Loot.make(_pack.weapon_id())
+	if not item or item != _selected:
+		_show_model = not item
 	_show_selection(item, wielded)
+	_update_view()
 	_preview = _pack.preview(item) if item else null
 	_placing = ""
 	_notice = notice
@@ -116,6 +117,29 @@ func _select(item: Loot, notice := "") -> void:
 	_describe_items()
 	_fit_armor()
 	queue_redraw()
+
+
+func _toggle_view() -> void:
+	_show_model = not _show_model
+	_update_view()
+	queue_redraw()
+
+
+func _update_view() -> void:
+	_lens.visible = not _show_model
+	var caption := "Angelegt"
+	if _selected:
+		caption = "Anprobe" if _selected.slot == Loot.ARMOR else "3D-Modell"
+	_switch_view.text = ("Detailbild" if _selected else "Waffenbild") if _show_model else caption
+	if not _show_model:
+		return
+	# Nur angeforderte Modelle rendern. Gleiche Griffe teilen sich die Aufnahme.
+	var id := _selected.id if _selected else _pack.weapon_id()
+	var grip := _selected.grip if _selected else _pack.weapon_grip()
+	var key := id + ":" + grip
+	if key not in _pictures:
+		_pictures[key] = Portrait.item(self, id, grip, 1152)
+	_picture = _pictures[key]
 
 
 func _fit_armor() -> void:
@@ -262,11 +286,12 @@ func _draw() -> void:
 		return
 	_window("Inventar")
 	_text(222, 73, "Spiel pausiert", 18, MUTED, _serif)
-	_item_image("tonic", Vector2(388, 66), Vector2(34, 36))
-	_item_image("mana", Vector2(574, 66), Vector2(34, 36))
-	var bottles := _pack.tonics().size() + _pack.tonics("tonic_large").size()
-	_text(411, 73, "Heiltränke  × %d" % bottles, 20, PAPER, _serif)
-	_text(598, 73, "Mana  %d / %d" % [_skills.mana, Skills.MAX_MANA], 20, Color("b2d7ff"), _serif)
+	var x := 364
+	for id in ["tonic", "tonic_large", "mana", "mana_large"]:
+		_icons.paint(id, Vector2(x, 66), Vector2(32, 38))
+		_text(x + 18, 73, "×%d" % _pack.tonics(id).size(), 19, PAPER, _serif)
+		x += 69
+	_text(634, 73, "Mana  %d / %d" % [_skills.mana, Skills.MAX_MANA], 19, Color("b2d7ff"), _serif)
 	_draw_pack()
 	_showcase()
 	draw_set_transform(_origin() + _detail_offset)
@@ -279,15 +304,21 @@ func _draw() -> void:
 
 
 func _showcase() -> void:
-	var center := Vector2(616, 398)
+	var center := Vector2(616, 370)
+	var area := Vector2(165, 386)
 	Tracery.window(self, Rect2(525, 127, 182, 504), Color("4a8684"))
 	Tracery.divider(self, Vector2(616, 641), 91)
+	if not _show_model:
+		_icons.paint(_selected.id if _selected else _pack.weapon_id(), center, area)
+		return
 	if not _selected or _selected.slot == Loot.ARMOR:
-		draw_texture_rect(_fitting.get_texture(), Rect2(530, 248, 172, 325), false)
-		var caption := "Anprobe" if _selected and _selected in _pack.bag else "Angelegt"
-		_text(576, 603, caption, 19, PAPER, _serif)
-	else:
-		_item_image(_selected.id, center, Vector2(174, 424), _selected.grip)
+		draw_texture_rect(_fitting.get_texture(), Rect2(530, 245, 172, 325), false)
+		center = Vector2(616, 208)
+		area = Vector2(110, 82)
+	var texture := _picture.get_texture()
+	var extent := texture.get_size()
+	extent *= minf(area.x / extent.x, area.y / extent.y)
+	draw_texture_rect(texture, Rect2(center - extent * 0.5, extent), false)
 
 
 func _draw_pack() -> void:
@@ -306,7 +337,7 @@ func _draw_pack() -> void:
 		var p := GRID + Vector2(_pack.bag[item]) * CELL
 		var area := Rect2(p, Vector2(item.size) * CELL).grow(-3)
 		_frame(area, item)
-		_item_image(item.id, area.get_center(), area.size * 0.9, item.grip)
+		_icons.paint(item.id, area.get_center(), area.size * 0.9)
 	var free := _pack.free_cells()
 	_text(356, 155, "1 Feld frei" if free == 1 else "%d Felder frei" % free, 18, MUTED)
 	_text(48, 525, "Angelegt", 31, GOLD, _heading)
@@ -316,9 +347,9 @@ func _draw_pack() -> void:
 		var item: Loot = _pack.equipped.get(slot)
 		_frame(Rect2(p, Vector2(222, 82)), item)
 		if slot == Loot.WEAPON:
-			_item_image(_pack.weapon_id(), p + Vector2(33, 41), Vector2(46, 68), _pack.weapon_grip())
+			_icons.paint(_pack.weapon_id(), p + Vector2(33, 41), Vector2(46, 68))
 		elif item:
-			_item_image(item.id, p + Vector2(33, 41), Vector2(54, 68))
+			_icons.paint(item.id, p + Vector2(33, 41), Vector2(54, 68))
 		if slot == Loot.WEAPON and not item:
 			var id := _pack.weapon_id()
 			var title: String = Loot.NAMES[id] if id else "Startklinge"

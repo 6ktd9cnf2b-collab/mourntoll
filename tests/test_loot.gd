@@ -9,6 +9,7 @@ const Encounter := preload("res://game/encounter.gd")
 
 func run(check: Callable) -> void:
 	_test_catalog(check)
+	_artwork(check)
 	_effects(check)
 	_echo(check)
 	_combinations(check)
@@ -67,6 +68,26 @@ func _test_catalog(check: Callable) -> void:
 	check.call(ids.size() == 51, "35 Waffen, zwölf Rüstungen und vier Tränke")
 	check.call(Loot.make("tonic", "sharp", 3) == null, "Heilmittel erhalten keine Waffenzusätze")
 	check.call(Loot.make("bronze", "sharp", 3).affix == "sharp", "Zusatz behält seine ID")
+
+
+func _artwork(check: Callable) -> void:
+	var ids := [""] + Loot.TEMPLATES.keys()
+	for spell in Loot.Spells.BOOKS:
+		ids.append("book_" + spell)
+	var regions := {}
+	for id in ids:
+		check.call(id in ItemIcon.PIECES, "Eigenes Detailbild für " + id)
+		if id not in ItemIcon.PIECES:
+			continue
+		var sheet: Texture2D = ItemIcon.PIECES[id][0]
+		var box: Rect2 = ItemIcon.PIECES[id][1]
+		check.call(Rect2(Vector2.ZERO, sheet.get_size()).encloses(box) and box.size.x > 0
+			and maxf(box.size.x, box.size.y) >= 320, "Vollständiger Bildausschnitt für " + id)
+		if sheet not in regions:
+			regions[sheet] = []
+		for other: Rect2 in regions[sheet]:
+			check.call(not box.intersects(other), "Getrennter Bildausschnitt für " + id)
+		regions[sheet].append(box)
 
 
 func _effects(check: Callable) -> void:

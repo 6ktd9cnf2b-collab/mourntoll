@@ -14,8 +14,8 @@ const FRAME := Vector2(1060, 680)
 var _pack: Inventory
 var _selected: Loot
 var _icons := ItemIcon.new(self)
-var _pictures: Dictionary[String, SubViewport] = {}
-var _resolution := 256
+var _lens: Button
+var _detail := preload("res://art/item_detail.gd").new()
 var _back: Button
 var _origin_button: Button
 var _origin_item: Loot
@@ -25,6 +25,7 @@ var _detail_offset := Vector2.ZERO
 
 func _ready() -> void:
 	super()
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	resized.connect(_layout)
 
 
@@ -50,7 +51,29 @@ func _finish_layout() -> void:
 	var last: Button = get_child(-1)
 	last.focus_next = last.get_path_to(_back)
 	_back.focus_previous = _back.get_path_to(last)
+	# Die Schnellplätze liegen im Inventar über dem Dialog. Die Großansicht
+	# bekommt eine eigene Ebene, damit auch Klicks auf die Leiste sie schließen.
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	layer.add_child(_detail)
+	visibility_changed.connect(_detail.hide)
 	_layout()
+
+
+func _magnifier(at: Vector2, dimensions: Vector2) -> void:
+	_lens = _button("Magnify", "", at, dimensions, func(): _detail.present(_lens, _origin_item))
+	_lens.accessibility_name = "Gegenstand vergrößern"
+	_lens.tooltip_text = "Bild vergrößern"
+	_lens.draw.connect(_draw_lens)
+
+
+func _draw_lens() -> void:
+	var at := Vector2(_lens.size.x - 16, 15)
+	_lens.draw_circle(at, 12, BASE, true, -1, true)
+	_lens.draw_circle(at, 6, GOLD, false, 1.8, true)
+	_lens.draw_line(at + Vector2(4, 4), at + Vector2(10, 10), GOLD, 3, true)
+	_lens.draw_line(at + Vector2.LEFT * 3, at + Vector2.RIGHT * 3, PAPER, 1.4, true)
+	_lens.draw_line(at + Vector2.UP * 3, at + Vector2.DOWN * 3, PAPER, 1.4, true)
 
 
 func _button(key: String, text: String, pos: Vector2, dimensions: Vector2, action: Callable) -> Button:
@@ -138,29 +161,6 @@ func _row(y: int, label: String, current: float, after: float,
 		var side := Vector2.RIGHT * 6
 		draw_colored_polygon(PackedVector2Array([at + up, at - up * 0.6 - side, at - up * 0.6 + side]), ink)
 		_text(930, y, delta, height, ink)
-
-
-func _prepare_item(id: String, grip := "base") -> void:
-	if id and Loot.TEMPLATES[id].slot == Loot.CONSUMABLE and id not in ["tonic", "mana"]:
-		return
-	var key := id + ":" + grip
-	if not _pictures.has(key):
-		_pictures[key] = Portrait.item(self, id, grip, _resolution)
-
-
-func _item_image(id: String, center: Vector2, area: Vector2, grip := "base") -> void:
-	var view := _pictures.get(id + ":" + grip) as SubViewport
-	if not view:
-		# Salben und Elixiere haben je ein eigenes Zeichen, aber kein eigenes Bodenmodell.
-		_icons.draw(Loot.TEMPLATES[id].symbol, _origin() + center, minf(area.x, area.y))
-		draw_set_transform(_origin())
-		return
-	var texture := view.get_texture()
-	var extent := texture.get_size()
-	extent *= minf(area.x / extent.x, area.y / extent.y)
-	var rect := Rect2(center - extent * 0.5, extent)
-	draw_texture_rect(texture, Rect2(rect.position + Vector2(2, 3), extent), false, Color("00000080"))
-	draw_texture_rect(texture, rect, false)
 
 
 func _footprint(item: Loot) -> String:

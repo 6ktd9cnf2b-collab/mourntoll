@@ -170,11 +170,12 @@ func _item_views(check: Callable) -> void:
 	var pack := Inventory.new()
 	for id: String in [""] + Loot.TEMPLATES.keys():
 		var item := Loot.make(id)
-		if item and item.slot == Loot.CONSUMABLE and id not in ["tonic", "mana"]:
-			continue
 		if item:
 			pack.pickup(item)
-		panel.open(pack)
+		panel.open(pack, item)
+		if item:
+			check.call(not panel._show_model, "Die Auswahl beginnt mit dem Detailbild von " + id)
+			panel.get_node("SwitchView").pressed.emit()
 		await tree.process_frame
 		await tree.process_frame
 		var weapon := not item or item.slot == Loot.WEAPON
@@ -182,7 +183,7 @@ func _item_views(check: Callable) -> void:
 		var view := panel.get_node_or_null(NodePath(path)) as SubViewport
 		check.call(view and view.own_world_3d and view.transparent_bg and view.size.y >= (1024 if weapon else 256)
 			and view.render_target_update_mode != SubViewport.UPDATE_ALWAYS,
-			"Einmalige hochauflösende 3D-Aufnahme im Raster für " + id)
+			"Einmalige hochauflösende 3D-Aufnahme für " + id)
 		if view:
 			var model := view.get_child(0) as MeshInstance3D
 			var camera := view.get_camera_3d()
@@ -200,8 +201,9 @@ func _item_views(check: Callable) -> void:
 						break
 			check.call(fits, "Das Modell bleibt vollständig im Bild für " + id)
 		if item:
-			panel.open(pack, item)
-			check.call(panel.get_node_or_null(NodePath(path)) == view, "Detailansicht teilt die Aufnahme")
+			panel.get_node("SwitchView").pressed.emit()
+			panel.get_node("SwitchView").pressed.emit()
+			check.call(panel._picture == view and panel._show_model, "Detailansicht teilt die Aufnahme")
 			pack.drop(item)
 	panel.free()
 
@@ -223,6 +225,11 @@ func _play(check: Callable) -> void:
 	if heal:
 		await _dialogs(scene, heal, check)
 		scene.shop.open(pack, Shop.SMITH)
+		_click(scene.shop.get_node("Magnify"))
+		check.call(scene.shop._detail.visible and scene.shop._detail.has_focus(), "Großansicht beim Händler")
+		_key(tree.root, KEY_ESCAPE)
+		check.call(scene.shop.visible and scene.shop.get_node("Magnify").has_focus() and pack.gold == 30,
+			"Esc kehrt ohne Einkauf zur Lupe zurück")
 		check.call("14 Gold" in scene.shop.get_node("Trade").text, "Der Dolch kostet 14 Gold")
 		_click(scene.shop.get_node("Trade"))
 		scene.shop.close()
@@ -240,6 +247,13 @@ func _play(check: Callable) -> void:
 		_key(tree.root, KEY_1)
 		check.call(pack.action_at(1) == Inventory.BASE, "Grundwaffe lässt sich wieder belegen")
 		_click(scene.panel.get_node("Cell20"))
+		_click(scene.panel.get_node("Magnify"))
+		_key(tree.root, KEY_6)
+		check.call(scene.panel._detail.visible and pack.action_at(6) == "mana",
+			"Großansicht schützt die Belegung vor Zifferntasten")
+		_click(hud.get_node("Quick3"))
+		check.call(not scene.panel._detail.visible and pack.shortcuts.has(2) and not pack.shortcuts.has(3),
+			"Klick im Bereich der Leiste schließt nur das Bild")
 		_click(hud.get_node("Quick3"))
 		check.call(pack.shortcuts.has(3) and not pack.shortcuts.has(2) and scene.hero.weapon_id == "",
 			"Klick auf die Leiste im Inventar belegt die Taste ohne Anlegen")
@@ -347,6 +361,10 @@ func _grip_switch(check: Callable) -> void:
 	smith.adjust(pack, pack.shortcuts[2], "long")
 	smith.adjust(pack, pack.shortcuts[3], "short")
 	_key(tree.root, KEY_I)
+	for item in pack.bag:
+		if item.id == "cleaver":
+			scene.panel._select(item)
+			_click(scene.panel.get_node("SwitchView"))
 	check.call(scene.panel.has_node("Weapon_cleaver_long") and scene.panel.has_node("Weapon_cleaver_short")
 		and scene.panel.has_node("Weapon_cleaver"), "Drei verschiedene Aufnahmen für drei gleichartige Spalter")
 	_key(tree.root, KEY_I)

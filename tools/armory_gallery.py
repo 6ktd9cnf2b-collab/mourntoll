@@ -1,4 +1,4 @@
-"""Standbilder der Waffenkammer und transparente Leistenbilder in Cycles."""
+"""Standbilder der Waffenkammer und transparente Modellübersicht in Cycles."""
 
 from math import cos, sin, pi, tau
 import sys
@@ -260,7 +260,7 @@ def atlas(objects):
     assert len(order) == len(set(order)) == len(objects)
     for i, name in enumerate(order):
         pose(objects[name], name, (i%6-2.5, 2.5-i//6), 0.87, 0.87, -0.74, 0)
-    shot(ROOT/"art"/"weapon_icons.png", 1536, 6, 6, 20, True)
+    shot(OUT/"weapon_icons.png", 1536, 6, 6, 20, True)
 
 
 def architecture():

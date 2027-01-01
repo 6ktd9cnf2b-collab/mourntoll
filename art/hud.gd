@@ -977,7 +977,7 @@ func _label(key: Variant, point: Vector2, caption: String, color: Color) -> void
 	var w := _serif.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, LABEL_SIZE).x
 	w += 68 if distant else 40
 	var icon_width := 0
-	if key is Loot and key.slot != Loot.BOOK:
+	if key is Loot:
 		icon_width = 56 if key.rare else 30
 		w += icon_width
 	var anchor := foot
@@ -1019,7 +1019,7 @@ func _label_body(rect: Rect2, caption: String, color: Color, foot: Vector2, dist
 			Tracery.gem(self, Vector2(x, rect.get_center().y), 3, rim)
 	if icon_width:
 		var icon := Vector2(rect.position.x + (49 if distant else 30), rect.get_center().y)
-		_icons.draw(item.symbol, icon, 30)
+		_icons.draw(item.id, icon, 30)
 		if item.rare:
 			_icons.crown(icon + Vector2.RIGHT * 27)
 	_text(rect.get_center() + Vector2(icon_width * 0.5, 7), caption, LABEL_SIZE, color, _serif)

@@ -1,17 +1,90 @@
 extends RefCounted
 
-const WEAPONS = preload("res://art/weapon_icons.png")
+const Loot = preload("res://game/loot.gd")
 const BASE_BLADE := 63
-# Alle Silhouetten sind um den Ursprung auf einem 100 × 100 großen Feld gezeichnet.
 const GOLD := Color("e6b96c")
-const STEEL := Color("c2d5dd")
 const DARK := Color("354354")
-const WOOD := Color("ae683e")
-const MINT := Color("74dfc9")
-const RED := Color("de6254")
-const PLUM := Color("ae82bb")
 
+const SWORDS = preload("res://art/items/swords.png")
+const POLES = preload("res://art/items/poles.png")
+const LEGENDS = preload("res://art/items/legends.png")
+const HAMMERS = preload("res://art/items/hammers.png")
+const AXES = preload("res://art/items/axes.png")
+const RELICS = preload("res://art/items/relics.png")
+const BLADES = preload("res://art/items/blades.png")
+const ARMOR = preload("res://art/items/armor.png")
+const MANTLES = preload("res://art/items/mantles.png")
+const POTIONS = preload("res://art/items/potions.png")
+const BOOKS = preload("res://art/items/books.png")
+
+# Bildausschnitte in Originalpixeln. Freiräume zwischen den Motiven bleiben außerhalb.
+const PIECES := {
+	"": [SWORDS, Rect2(20, 99, 210, 810)],
+	"bronze": [SWORDS, Rect2(258, 22, 210, 974)],
+	"greatsword": [SWORDS, Rect2(500, 126, 222, 765)],
+	"hrunting": [SWORDS, Rect2(783, 15, 198, 983)],
+	"blacksword": [SWORDS, Rect2(1023, 178, 228, 671)],
+	"excalibur": [SWORDS, Rect2(1274, 127, 243, 754)],
+	"pike": [POLES, Rect2(76, 49, 97, 921)],
+	"fork": [POLES, Rect2(299, 53, 165, 917)],
+	"halberd": [POLES, Rect2(542, 52, 178, 918)],
+	"gaebolg": [POLES, Rect2(825, 53, 125, 915)],
+	"gungnir": [POLES, Rect2(1070, 52, 137, 918)],
+	"pelias": [POLES, Rect2(1334, 50, 116, 920)],
+	"ruyi": [LEGENDS, Rect2(97, 54, 61, 917)],
+	"balmung": [LEGENDS, Rect2(275, 159, 218, 704)],
+	"kusanagi": [LEGENDS, Rect2(547, 52, 186, 920)],
+	"gram": [LEGENDS, Rect2(784, 133, 221, 764)],
+	"durendal": [LEGENDS, Rect2(1045, 168, 214, 685)],
+	"trident": [LEGENDS, Rect2(1317, 54, 182, 918)],
+	"maul": [HAMMERS, Rect2(39, 208, 254, 617)],
+	"mallet": [HAMMERS, Rect2(333, 149, 262, 736)],
+	"mace": [HAMMERS, Rect2(657, 216, 222, 607)],
+	"mjolnir": [HAMMERS, Rect2(944, 201, 265, 633)],
+	"heracles": [HAMMERS, Rect2(1282, 35, 199, 944)],
+	"hatchet": [AXES, Rect2(39, 102, 298, 830)],
+	"greataxe": [AXES, Rect2(430, 41, 283, 935)],
+	"cleaver": [AXES, Rect2(798, 91, 316, 844)],
+	"diamondaxe": [AXES, Rect2(1193, 42, 300, 934)],
+	"greenaxe": [RELICS, Rect2(34, 122, 245, 788)],
+	"parashu": [RELICS, Rect2(321, 122, 240, 793)],
+	"trishula": [RELICS, Rect2(677, 41, 188, 940)],
+	"rostam": [RELICS, Rect2(938, 287, 243, 467)],
+	"vajra": [RELICS, Rect2(1265, 123, 216, 795)],
+	"dirk": [BLADES, Rect2(61, 50, 272, 935)],
+	"carnwennan": [BLADES, Rect2(432, 38, 277, 950)],
+	"harpe": [BLADES, Rect2(771, 78, 340, 884)],
+	"firewhip": [BLADES, Rect2(1198, 41, 241, 945)],
+	"plate": [ARMOR, Rect2(66, 65, 359, 380)],
+	"mail": [ARMOR, Rect2(601, 18, 332, 476)],
+	"jerkin": [ARMOR, Rect2(1093, 68, 362, 385)],
+	"cap": [ARMOR, Rect2(73, 657, 375, 233)],
+	"helm": [ARMOR, Rect2(585, 583, 349, 357)],
+	"mask": [ARMOR, Rect2(1083, 591, 384, 337)],
+	"buckler": [MANTLES, Rect2(70, 60, 378, 392)],
+	"kite": [MANTLES, Rect2(609, 25, 326, 463)],
+	"tower": [MANTLES, Rect2(1132, 24, 303, 463)],
+	"cape": [MANTLES, Rect2(54, 555, 399, 434)],
+	"shawl": [MANTLES, Rect2(554, 561, 412, 419)],
+	"shroud": [MANTLES, Rect2(1107, 532, 359, 471)],
+	"tonic": [POTIONS, Rect2(263, 29, 138, 475)],
+	"mana": [POTIONS, Rect2(863, 29, 138, 475)],
+	"tonic_large": [POTIONS, Rect2(94, 550, 475, 646)],
+	"mana_large": [POTIONS, Rect2(692, 550, 476, 645)],
+	"book_fireball": [BOOKS, Rect2(15, 31, 593, 552)],
+	"book_ring": [BOOKS, Rect2(639, 33, 612, 565)],
+	"book_wall": [BOOKS, Rect2(7, 618, 621, 596)],
+	"book_frost": [BOOKS, Rect2(638, 618, 619, 611)],
+}
+
+static var _ids: Dictionary[int, String] = {BASE_BLADE: ""}
 var _canvas: CanvasItem
+
+
+static func _static_init() -> void:
+	for id in Loot.TEMPLATES:
+		if id in PIECES:
+			_ids[Loot.TEMPLATES[id].symbol] = id
 
 
 func _init(canvas: CanvasItem) -> void:
@@ -19,18 +92,36 @@ func _init(canvas: CanvasItem) -> void:
 
 
 static func has_symbol(symbol: int) -> bool:
-	return (symbol >= 0 and symbol <= 30) or (symbol >= 40 and symbol <= BASE_BLADE)
+	return symbol in _ids
 
 
-func draw(symbol: int, center: Vector2, height: float) -> void:
-	_canvas.draw_set_transform(center, 0.0, Vector2.ONE * (height / 100.0))
-	if symbol < 12 or symbol >= 40:
-		draw_weapon(_canvas, symbol, Rect2(-50, -50, 100, 100))
-	elif symbol < 24:
-		_armor(symbol)
-	else:
-		_remedy(symbol)
+func quick(symbol: int, center: Vector2, height: float) -> void:
+	draw(_ids[symbol], center, height)
+
+
+func draw(id: String, center: Vector2, height: float) -> void:
+	# Die Diagonale lässt auch im kleinen Fundzettel Platz für die lange Klinge.
+	var weapon := id.is_empty() or id in Loot.STRIKES
+	_canvas.draw_set_transform(center, PI * 0.24 if weapon else 0.0)
+	var area := Vector2.ONE * (height * 1.12 if weapon else height)
+	paint(id, Vector2.ZERO, area)
 	_canvas.draw_set_transform(Vector2.ZERO)
+
+
+func paint(id: String, center: Vector2, area: Vector2) -> void:
+	var sheet: Texture2D = PIECES[id][0]
+	var source: Rect2 = PIECES[id][1]
+	var extent := source.size * minf(area.x / source.size.x, area.y / source.size.y)
+	if id in ["tonic", "mana"]:
+		extent *= 0.86
+	if area.y < 80 and (id.is_empty() or id in Loot.STRIKES):
+		# Auf der Leiste würde der Schaft mancher Speere sonst nur einen Pixel belegen.
+		extent.x = clampf(extent.y * 0.35, extent.x, extent.x * 2.5)
+	var rect := Rect2(center - extent * 0.5, extent)
+	var offset := Vector2(1, 1.5) if area.y < 80 else Vector2(2, 4)
+	_canvas.draw_texture_rect_region(sheet, Rect2(rect.position + offset, extent), source, Color("000000af"))
+	var tint := Color(1.38, 1.38, 1.38) if area.y < 80 else Color.WHITE
+	_canvas.draw_texture_rect_region(sheet, rect, source, tint)
 
 
 func crown(at: Vector2) -> void:
@@ -39,101 +130,3 @@ func crown(at: Vector2) -> void:
 		at + Vector2(-4, 0), at + Vector2(0, -8), at + Vector2(4, 0),
 		at + Vector2(9, -5), at + Vector2(7, 5)]), GOLD)
 	_canvas.draw_line(at + Vector2(-6, 8), at + Vector2(6, 8), GOLD, 1.6)
-
-
-static func draw_weapon(canvas: CanvasItem, symbol: int, area: Rect2) -> void:
-	# Bisherige Nummern bleiben erhalten, 32 bis 39 gehören den Zaubern.
-	var index := symbol if symbol < 12 else symbol - 28
-	var size := WEAPONS.get_width() / 6.0
-	var tile := Vector2(index % 6, floori(index / 6.0)) * size
-	canvas.draw_texture_rect_region(WEAPONS, area, Rect2(tile, Vector2.ONE * size))
-
-
-func _armor(symbol: int) -> void:
-	var tint: Color = [WOOD, GOLD, STEEL, STEEL, GOLD, RED, WOOD, MINT, STEEL, PLUM, RED, MINT][symbol - 12]
-	if symbol < 15:
-		_poly([0,-28, 14,-46, 38,-35, 25,-12, 21,36, 0,48,
-			-21,36, -25,-12, -38,-35, -14,-46], tint)
-		for side in [-1, 1]:
-			_line(side * 28, -29, 0, -6, DARK, 5)
-			if symbol == 13:
-				_dot(side * 29, -29, 14, STEEL)
-		if symbol == 14:
-			for col in range(-2, 3):
-				_dot(col * 8, 6, 3.5, DARK)
-		_line(-22, 23, 22, 23, DARK, 10)
-		_line(-5, 23, 5, 23, GOLD, 8)
-	elif symbol < 18:
-		if symbol == 15:
-			_poly([-34,3, -28,-18, -13,-31, 13,-31, 28,-18, 34,3], tint)
-			_line(0, -32, 0, 25, GOLD, 7)
-			_line(-39, 3, 39, 3, GOLD, 9)
-		else:
-			_dot(0, -8, 31, tint)
-			var jaw := 14 if symbol == 17 else 29
-			_poly([-31,-10, 31,-10, jaw,36, -jaw,36], tint)
-			_line(-23, -1, 23, -1, DARK, 9)
-			_line(0, -20, 0, 18, STEEL, 6)
-	elif symbol < 21:
-		if symbol == 18:
-			_dot(0, 0, 37, tint)
-			_dot(0, 0, 29, DARK)
-			_dot(0, 0, 17, GOLD)
-		else:
-			var tip := 45 if symbol == 19 else 34
-			_poly([-35,-35, 0,-45, 35,-35, 30,21, 0,tip, -30,21], tint)
-			_line(0, -42, 0, tip - 3, DARK, 7)
-			_line(-31, -15, 31, -15, DARK, 6)
-	else:
-		var hem := 17 if symbol == 21 else 36
-		_poly([-17,-34, 17,-34, hem,45, 0,30, -hem,45], tint)
-		_poly([0,-26, 6,16, 0,30, -6,16], tint.darkened(0.45))
-		if symbol == 23:
-			_dot(0, -30, 19, tint)
-			_dot(0, -27, 11, DARK)
-		_dot(0, -14, 6, GOLD)
-
-
-func _remedy(symbol: int) -> void:
-	if symbol in [24, 30]:
-		_line(0, -42, 0, -16, WOOD, 19)
-		_line(-15, -33, 15, -33, GOLD, 8)
-		_poly([-14,-23, 14,-23, 32,4, 17,39, -17,39, -32,4], GOLD)
-		var glass := Color("bd252e") if symbol == 24 else Color("326bd3")
-		_poly([-12,-18, 12,-18, 28,4, 14,34, -14,34, -28,4], glass)
-		_poly([-12,-18, 12,-18, 28,4, -28,4], glass.lightened(0.23))
-		if symbol == 24:
-			_line(-16, 8, 16, 8, GOLD, 10)
-			_line(0, -9, 0, 25, GOLD, 10)
-		else:
-			_poly([0,-11, 12,7, 0,25, -12,7], Color("c2eeff"))
-		return
-	var liquid: Color = [PLUM, GOLD, MINT, RED, STEEL][symbol - 25]
-	if symbol < 27:
-		var width := 12 + (symbol - 24) * 7
-		_line(0, -39, 0, -16, STEEL, 17)
-		_line(-12, -41, 12, -41, WOOD, 8)
-		_poly([-9,-19, 9,-19, width,0, width,33, -width,33, -width,0], STEEL)
-		_poly([-width+4,2, width-4,2, width-4,29, -width+4,29], liquid)
-	else:
-		_poly([-31,-12, 31,-12, 24,30, -24,30], liquid)
-		_line(-35, -16, 35, -16, GOLD, 10)
-		for i in symbol - 26:
-			_dot((i - (symbol - 27) * 0.5) * 13, -29, 7, liquid)
-	_line(-8, 13, 8, 13, DARK, 5)
-	_line(0, 5, 0, 21, DARK, 5)
-
-
-func _poly(coords: Array, color: Color) -> void:
-	var points := PackedVector2Array()
-	for i in range(0, coords.size(), 2):
-		points.append(Vector2(coords[i], coords[i + 1]))
-	_canvas.draw_colored_polygon(points, color)
-
-
-func _dot(x: float, y: float, radius: float, color: Color) -> void:
-	_canvas.draw_circle(Vector2(x, y), radius, color, true, -1, true)
-
-
-func _line(x: float, y: float, end_x: float, end_y: float, color: Color, width: float) -> void:
-	_canvas.draw_line(Vector2(x, y), Vector2(end_x, end_y), color, width, true)

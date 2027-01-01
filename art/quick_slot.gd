@@ -8,8 +8,8 @@ const Spells = preload("res://game/spells.gd")
 const ItemIcon = preload("res://art/item_icon.gd")
 const ICONS = preload("res://art/quick_icons.png")
 const SELECTION = preload("res://art/quick_selected.png")
-const GLYPHS := {"fireball": 32, "ring": 33, "wall": 34, "frost": 35,
-	"heal": 36, "portal": 37, "lure": 38, "anchor": 39}
+const GLYPHS := {"fireball": 0, "ring": 1, "wall": 2, "frost": 3,
+	"heal": 4, "portal": 5, "lure": 6, "anchor": 7}
 const ICE := Color("82dcff")
 
 var key: int
@@ -21,6 +21,7 @@ var _worn := false
 var _cost := 0
 var _enough := false
 var _tenths := 0
+var _icons := ItemIcon.new(self)
 
 
 func _init(number: int) -> void:
@@ -109,11 +110,11 @@ func _label(at: Vector2, value: String, tint: Color, height := 15) -> void:
 
 func _draw() -> void:
 	if _symbol >= 0:
-		var tile := Vector2(_symbol % 8, floori(_symbol / 8.0)) * 300
 		var icon := Rect2(12, 3, 34, 34) if _count >= 0 else Rect2(17, 3, 40, 40)
-		if _symbol < 12 or _symbol >= 40:
-			ItemIcon.draw_weapon(self, _symbol, icon)
+		if id not in GLYPHS:
+			_icons.quick(_symbol, icon.get_center(), icon.size.y)
 		else:
+			var tile := Vector2(_symbol * 300, 0)
 			draw_texture_rect_region(ICONS, icon, Rect2(tile, Vector2(300, 300)))
 	if selected:
 		draw_texture_rect(SELECTION, Rect2(-1, -2, 64, 50), false)

@@ -25,6 +25,7 @@ func _ready() -> void:
 	_navigation("Zurück   [Esc]", close)
 	_button("Conversation", "Gespräch", Vector2(434, 41), Vector2(168, 48),
 		func(): conversation_requested.emit(_merchant))
+	_magnifier(Vector2(572, 183), Vector2(126, 111))
 	_button("Buy", "Kaufen", Vector2(48, 132), Vector2(222, 46), _browse.bind(Mode.BUY))
 	_button("Sell", "Verkaufen", Vector2(282, 132), Vector2(222, 46), _browse.bind(Mode.SELL))
 	_button("Grips", "Griffe", Vector2(360, 132), Vector2(144, 46), _browse.bind(Mode.GRIPS))
@@ -88,6 +89,7 @@ func _turn(offset: int) -> void:
 
 func _refresh() -> void:
 	_show_selection(null)
+	_lens.hide()
 	for button in _grips.values():
 		button.hide()
 	_items.assign(_shop.stock if _mode == Mode.BUY else _pack.bag.keys())
@@ -99,7 +101,6 @@ func _refresh() -> void:
 		_offers[row].visible = index < _items.size()
 		if _offers[row].visible:
 			var item := _items[index]
-			_prepare_item(item.id, item.grip)
 			_offers[row].accessibility_name = item.description()
 			if _mode == Mode.GRIPS:
 				_offers[row].accessibility_name += " · " + _location(item)
@@ -115,6 +116,7 @@ func _pages() -> int:
 
 func _choose(row: int) -> void:
 	_show_selection(_items[_page * ROWS + row])
+	_lens.visible = _mode != Mode.GRIPS
 	_receipt = ""
 	if _mode == Mode.GRIPS:
 		_preview(_selected.grip)
@@ -204,7 +206,8 @@ func _draw() -> void:
 		var area := Rect2(Vector2(48, 196 + row * 66), Vector2(456, 61))
 		inset(self, area, item == _selected)
 		var y := area.get_center().y
-		_item_image(item.id, Vector2(86, y), Vector2(60, 49), item.grip)
+		_icons.draw(item.id, _origin() + Vector2(86, y), 49)
+		draw_set_transform(_origin())
 		if _mode == Mode.GRIPS:
 			_text(128, y - 4, item.title, 19, PAPER)
 			_text(128, y + 19, _location(item), 16, MUTED)
@@ -259,7 +262,7 @@ func _details() -> void:
 			_text(578, 386, "Dein Kauf liegt im Rucksack. Öffne ihn mit I.", 17, MUTED)
 		return
 	var item := _selected
-	_item_image(item.id, Vector2(633, 237), Vector2(110, 96), item.grip)
+	_icons.paint(item.id, Vector2(633, 237), Vector2(110, 96))
 	_text(708, 225, item.title, 31, PAPER, _heading)
 	if item.slot == Loot.WEAPON:
 		_text(708, 265, _footprint(item) + "  ·  +%d Schaden" % item.damage, 18, MUTED)

@@ -1060,7 +1060,12 @@ func _player() -> void:
 		for button in [_cast, _second]:
 			if not button.visible:
 				Tracery.bell(self, button.get_rect().get_center(), 15)
-	_tips(center + Vector2(460, -164))
+	# Die Warnung steht dort, wo anschließend der Truppzähler erscheint.
+	# Rechts unten bleibt der Boden für die beiden Markierungen frei.
+	var tip := center + Vector2(460, -164)
+	if _run and _run.patrol and not _run.patrol.arrivals.is_empty():
+		tip = Vector2(center.x, 76 if save_failed else 36)
+	_tips(tip)
 
 
 func _resource(orb: Globe, title: String, current: int, maximum: int) -> void:

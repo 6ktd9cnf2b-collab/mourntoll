@@ -52,6 +52,7 @@ func run(check: Callable) -> void:
 	await _mill_map(hud, camera, check)
 	await _volley(hud, camera, check)
 	await _notice_space(hud, viewport, camera, check)
+	await _patrol(hud, viewport, camera, check)
 	var trip := Journey.new(42)
 	trip.depart()
 	trip.skills.learn("wall")
@@ -254,6 +255,45 @@ func _volley(hud: Probe, camera: Camera3D, check: Callable) -> void:
 		await hud.get_tree().process_frame
 		check.call(hud.lines.has("Pfeilsalve") == (step < 3) and hud.lines.has("F") == (step == 0),
 			"Salve und F bei Gefahr, Ausweichen, Parade und Kontakt im Schritt %d" % step)
+
+
+func _patrol(hud: Probe, viewport: SubViewport, camera: Camera3D, check: Callable) -> void:
+	var saved := camera.position
+	var trip := Journey.new(1877)
+	trip.depart()
+	var run := trip.run
+	run.restore(Dungeon.HUB, [Dungeon.ENTRY], false, 100)
+	run.travel(Dungeon.EXIT)
+	for i in 200:
+		run.advance(1.0 / 60)
+	var hero := run.game.hero_pos
+	camera.position = Duel.VAULT_OFFSET + Vector3(hero.x, 0.5, hero.y)
+	camera.size = Duel.HALL_VIEW.y
+	hud.reset(trip, run.game, camera)
+	for extent in [Vector2i(1280, 800), Vector2i(1728, 800), Vector2i(1280, 1280)]:
+		viewport.size = extent
+		hud.size = extent
+		hud.lines.clear()
+		hud.queue_redraw()
+		await viewport.get_tree().process_frame
+		await viewport.get_tree().process_frame
+		var title := "Streiftrupp naht"
+		check.call(hud.lines.has(title) and hud.lines[title].end.y < 120 and hud.lines.has("!")
+			and hud.lines.has("Meide die markierten Stellen."),
+			"Text oberhalb des Laufwegs und Ausrufezeichen auf dem Boden bei %s" % extent)
+		for point in run.patrol.arrivals:
+			var mark := hud._screen(point)
+			check.call(not hud._targets.values().any(func(rect: Rect2): return rect.has_point(mark)),
+				"Kein Wegweiser über der Markierung bei %s" % extent)
+	for i in 54:
+		run.advance(1.0 / 60)
+	hud.lines.clear()
+	hud.queue_redraw()
+	await viewport.get_tree().process_frame
+	await viewport.get_tree().process_frame
+	check.call(hud.lines.has("Die Ausgänge bleiben offen.") and hud._targets.has(Dungeon.EXIT)
+		and not hud.lines.has("Streiftrupp naht"), "Nach der Warnung bleibt die Tür zum Schacht wählbar")
+	camera.position = saved
 
 
 func _waiting(hud: Probe, viewport: SubViewport, camera: Camera3D, check: Callable) -> void:

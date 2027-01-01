@@ -59,12 +59,15 @@ git diff --check
 git diff --cached --check
 ```
 
-## Git und Abschluss pro Issue
+## Abschluss jeder Änderung
 
-1. **Eigenen Branch anlegen.** Aktualisiere `main` und erstelle für jedes
-   Issue einen eigenen Branch, etwa `codex/issue-17-gegner`. Das gilt auch
-   für kleine Änderungen und für jedes einzelne Issue eines Meilensteins.
-2. **Implementieren und prüfen.** Halte die Änderungen auf dieses Issue
+Dieser Ablauf ist für jede abgeschlossene Änderung verbindlich, auch für
+kleine Aufgaben, Dokumentation und Änderungen ohne Issue. Jedes Issue eines
+Meilensteins wird einzeln abgeschlossen.
+
+1. **Eigenen Branch anlegen.** Aktualisiere `main` und erstelle davon einen
+   eigenen Arbeitsbranch, etwa `codex/issue-17-gegner`.
+2. **Implementieren und prüfen.** Halte die Änderungen auf diese Aufgabe
    begrenzt. Führe die passenden [lokalen Prüfungen](#lokal-prüfen) aus.
    Prüfe vor jedem Commit die vorgemerkten Dateien mit `git diff --cached`
    und wähle eine aussagekräftige Commit-Nachricht.
@@ -73,13 +76,26 @@ git diff --cached --check
    Abnahmekriterien und prüfe mögliche Regressionen und die Testabdeckung.
    Behebe blockierende Befunde und prüfe die Korrekturen erneut.
 4. **In `main` mergen.** Wechsle nach erfolgreichem Review auf `main`,
-   aktualisiere ihn und merge den Issue-Branch. Prüfe den zusammengeführten
+   aktualisiere ihn und merge den Arbeitsbranch. Prüfe den zusammengeführten
    Stand lokal. Überschreibe keine fremde Arbeit.
-5. **Pushen.** Übertrage den geprüften Stand mit `git push origin main`.
-   Falls der Push scheitert, behalte den Branch und kläre die Ursache.
-   Vermeide erzwungene Pushes.
-6. **Lokalen Branch löschen.** Vergewissere dich nach erfolgreichem Push,
-   dass `origin/main` die Änderungen enthält. Lösche dann auf `main` nur
-   den lokalen Issue-Branch mit `git branch -d <branch>`.
+5. **Neu bauen und prüfen.** Erstelle für den zusammengeführten Stand einen
+   frischen [macOS-Release](README.md#lokale-macos-demo) in einem temporären
+   Verzeichnis. Prüfe die Signatur und teste die App mit `tests/check_macos.sh`.
+   Erstelle das ZIP mit `ditto -c -k --sequesterRsrc --keepParent` und prüfe
+   es mit `unzip -tq`. Bei einem Fehler bleibt der bisherige Build erhalten.
+6. **Pushen und bestätigen.** Übertrage den geprüften Stand mit
+   `git push origin main`. Prüfe mit `git fetch origin main` und
+   `git rev-parse main origin/main`, dass beide Commit-IDs übereinstimmen.
+   Bei einem Fehler behalte den Branch und kläre die Ursache. Vermeide
+   erzwungene Pushes. Ändert sich `main` dabei, wiederhole Prüfung und Build.
+7. **Alte Builds löschen.** Ersetze die bisherigen lokalen Spielbuilds in
+   `build/` einschließlich seiner Unterordner durch genau einen aktuellen
+   Build mit `build/Mourntoll.app` und `build/Mourntoll-macOS-arm64.zip`.
+   Lösche nur alte Spiel-Apps und ihre Release-Archive. Bewahre Galerien,
+   Blender-Dateien, Berichte und andere Arbeitsdateien. Prüfe abschließend,
+   dass nur die neue App und ihr ZIP als Spielbuild vorhanden sind.
+8. **Lokalen Branch löschen.** Lösche auf `main` nur den vollständig
+   gemergten Arbeitsbranch mit `git branch -d <branch>`.
 
-Beschreibe bei der Übergabe das Review, die Tests und noch offene Punkte.
+Berichte bei der Übergabe über Review, Prüfungen, gepushten Commit, neuen
+Build, gelöschte Altbuilds und offene Punkte.

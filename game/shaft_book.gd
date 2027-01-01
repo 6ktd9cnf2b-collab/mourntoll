@@ -8,6 +8,7 @@ const TITLES := [
 	"Der stille Sonntag",
 	"Die Straße der kleinen Leute",
 	"Vierzig Riemen",
+	"Der Zoll der Westfahrer",
 ]
 const CHAPTERS := [
 	{
@@ -64,7 +65,40 @@ const CHAPTERS := [
 			+ "vierzig schmale Wachsreste. Die Nummern entsprechen denen auf den Ruderbänken. Ivo holt das "
 			+ "Hafenbuch. An der Stelle, wo ein Name stehen müsste, steht ein Preis.",
 	},
+	{
+		"boss": "Der Zöllner",
+		"intro": "Ivo bekam die erste Seite nur zur Hälfte auf. Der Schreiber hatte das Buch zugeschlagen, als "
+			+ "das Wachs noch weich war. Zwischen den Zeilen hatte er die Leute beim Zuhören gezeichnet.\nHol "
+			+ "vier Abzüge aus dem Zollhaus. Jede Bank trägt einen Namen und ein Zeichen.",
+		"home": "Ivo legt die vier Abzüge hintereinander und liest den ersten Namen vor. »Runa. Löffel mit dem "
+			+ "krummen Stiel.« In der Spalte für die Ablösung ist vierzigmal dieselbe Hand zu sehen. Sie hat "
+			+ "jedes Mal nur den Preis eingetragen. Unter dem Zollhaus führt ein Gang zur alten Richtbank.",
+	},
 ]
+# Feste Banknummern, auch beim Lesen der Blätter in anderer Folge.
+const CREW := [
+	["Runa", "Löffel mit dem krummen Stiel"], ["Mats", "Knochennadel"],
+	["Ask", "Fischmesser"], ["Tora", "Stern über dem Tor"],
+	["Signe", "Kiefernzweig"], ["Gorm", "Dreizack"],
+	["Toke", "Möwe"], ["Freydis", "Schere mit einer Spitze"],
+	["Knut", "Kurzer Bootshaken"], ["Ylva", "Mond hinter dem Giebel"],
+	["Bjarne", "Spaten"], ["Liv", "Doppelhaken"],
+	["Frode", "Walfisch"], ["Siv", "Axt mit breiter Schneide"],
+	["Ove", "Netznadel"], ["Rike", "Weberschiffchen"],
+	["Tove", "Gedrehter Ring"], ["Arne", "Tür mit drei Nägeln"],
+	["Edla", "Schräger Schlüssel"], ["Bente", "Brunnenrad"],
+	["Dag", "Schöpferkelle"], ["Eydis", "Sechsspeichiges Rad"],
+	["Inga", "Kerbstock"], ["Rune", "Rechter Handschuh"],
+	["Solveig", "Doppelspindel"], ["Finn", "Aalreuse"],
+	["Ebbe", "Leuchter"], ["Joran", "Fass mit zwei Reifen"],
+	["Helga", "Flachskamm"], ["Björn", "Schiff mit zwei Segeln"],
+	["Edda", "Stechbeitel"], ["Unn", "Rabe"],
+	["Orvar", "Gebrochener Pfeil"], ["Aud", "Spule"],
+	["Sten", "Kalfathammer"], ["Asta", "Fünf Ähren"],
+	["Hakon", "Lederahle"], ["Dagny", "Flickzeug"],
+	["Torben", "Korbboden"], ["Merle", "Offenes Fenster"],
+]
+
 # Jeweils Name, Abschnitt A/B/C, Nebenraum, dessen Vorrat.
 const FLOORS := [
 	["Kellerstiege", "Fährstufe", "Waschkeller", "Riegelgang", 3, ""],
@@ -91,7 +125,22 @@ const FLOORS := [
 	["Zwanzig an Backbord", "Vorderbank", "Riemengasse", "Heckbank", 7, ""],
 	["Zwanzig an Steuerbord", "Ruderpforte", "Löffelbord", "Spantenbogen", 3, ""],
 	["Das Ruderhaus", "Achterdeck", "Pinnenlager", "Auslassgitter", 3, ""],
+	["Die Lochmünze", "Zollstiege", "Münztisch", "Fährkasse", 3, ""],
+	["Die Rückseite", "Buchbindersteg", "Falzkammer", "Presse", 11, ""],
+	["Der Preis einer Bank", "Pfandgang", "Händlerloge", "Wachsboden", 7, "mana"],
+	["Der letzte Abdruck", "Kassenbogen", "Siegelpresse", "Schreibstube", 11, ""],
 ]
+
+
+static func person(seat: int) -> String:
+	return CREW[seat - 1][0]
+
+
+static func ledger(page: int) -> String:
+	var lines := PackedStringArray()
+	for i in range(page * 10, page * 10 + 10):
+		lines.append("%02d  ·  %s\t%s" % [i + 1, person(i + 1), CREW[i][1]])
+	return "\n".join(lines)
 
 
 static func title(level: int) -> String:
@@ -178,6 +227,7 @@ static func tasks(floor_no: int) -> Array[Task]:
 		3: return _sunday(floor_no)
 		4: return _road(floor_no)
 		5: return _ship(floor_no)
+		6: return _customs(floor_no)
 	return []
 
 
@@ -426,5 +476,45 @@ static func _ship(floor_no: int) -> Array[Task]:
 					[["plate", "Tafel"], ["wax", "Wachs"]], "Vierzig Kerben im Wachs. Die Riemen arbeiten noch.",
 					[0, 1], "Ohne Jaras Tafel fehlen die Kerben."),
 				_aside("drawing", "Schiffsroute", "Bis zum Kap segelten sie. Von dort ruderten sie bis zur Landspitze."),
+			]
+	return []
+
+
+static func _customs(floor_no: int) -> Array[Task]:
+	match floor_no:
+		25:
+			return [
+				Task.new("Münze vor den ersten Pfosten halten", [["coin", "Lochmünze"]], "Das Boot liegt im Kreis."),
+				Task.new("Erst Boot, dann Glocke im Loch ausrichten", [["bell", "Glocke"], ["boat", "Boot"]],
+					"Der Kreis fällt aufs Fach hinter der Kasse.", [1, 0], "Das Boot weist zur Glocke."),
+				Task.new("Fach im Lichtkreis öffnen", [["page", "Blatt I"]], "Erste Zehnerreihe · die vorderen Bänke."),
+				_aside("coin", "Geldrolle", "Die Hälfte der Abgabe für einen Toten. So viel kostete die Fahrt für Lebende mit Gepäck."),
+			]
+		26:
+			return [
+				Task.new("Kaufbrief wenden", [["page", "Rückseite"]], "In den Fasern stecken die Zeichen."),
+				Task.new("Von rechts mit Kohle abreiben", [["coal", "Links"], ["coal", "Rechts"]],
+					"Unter dem Abrieb erscheinen die Namen.", [1], "So stehen die Zeichen spiegelverkehrt."),
+				Task.new("Hauszeichen an der zweiten Kerbenreihe ausrichten",
+					[["page", "I"], ["page", "II"]], "Zweite Zehnerreihe · Backbord ist vollständig.", [1]),
+				_aside("page", "Skizze", "Eine Frau mit einem Weberschiffchen am Knie."),
+			]
+		27:
+			return [
+				Task.new("Dampf unter den Kaufbrief leiten", [["steam", "Hahn"]], "Der Leim wird weich."),
+				Task.new("Blatt von der Ecke her lösen", [["page", "Abheben"]], "Unter den Preisen stehen Werkzeuge."),
+				Task.new("Werkzeuge den Kerben zuordnen", [["page", "III"], ["page", "II"]],
+					"Dritte Zehnerreihe · Steuerbord beginnt mit einer Kelle.", [0]),
+				_aside("page", "Schuldschein", "Getilgt. Der Manatrank neben dem Schein gehört niemandem mehr."),
+			]
+		28:
+			return [
+				Task.new("Presse anheben", [["press", "Spindel"]], "Unter der Platte liegt das letzte Blatt."),
+				Task.new("Viertes Blatt unter der Presse sichern", [["page", "Blatt IV"]],
+					"Alle vier Blätter sind bereit. Schiebe sie beim Wenden der Münze unter das Papier."),
+				Task.new("Alle vier Abzüge mit den Kerben vergleichen",
+					[["proof", "1–10"], ["proof", "11–20"], ["proof", "21–30"], ["proof", "31–40"]],
+					"Vierzig Namen. Ivo legt die vier Abzüge im Dorf aus.").any_order(),
+				_aside("spoon", "Bild", "Der Mann aß, als der Schreiber ihn zeichnete. Der Löffel hängt in einer Schlaufe."),
 			]
 	return []

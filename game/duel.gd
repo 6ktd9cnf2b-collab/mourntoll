@@ -156,6 +156,7 @@ func _ready() -> void:
 	$HUD.cast_requested.connect(_cast)
 	$HUD.wrath_requested.connect(_ring)
 	sound.bell.connect($HUD.ring)
+	panel.can_drop = func() -> bool: return descent != null and descent.can_drop()
 	panel.dropped.connect(func(item: Loot): descent.drop(item))
 	get_viewport().size_changed.connect(_resize)
 	add_child(preload("res://art/pause_background.gd").new(camera, pause_menu, mixer, [village, $Crypt]))
@@ -360,6 +361,17 @@ func _open_contracts() -> void:
 		var level := journey.shaft_cleared + 1
 		chapter = "%02d · %s" % [level, Descent.ShaftBook.title(level)]
 	contracts.open(journey.pending, chapter)
+
+
+func _shaft_log() -> void:
+	var chapter := journey.shaft_cleared
+	if chapter == 0:
+		return
+	var pages := {"Heimkehr": Descent.ShaftBook.title(chapter) + "\n\n" + Descent.ShaftBook.home(chapter)}
+	if chapter >= 7:
+		for i in 4:
+			pages["Plätze %02d–%02d" % [10 * i + 1, 10 * i + 10]] = Descent.ShaftBook.ledger(i)
+	reader.open("Zweiter Schacht", pages)
 
 
 func _enter_shaft() -> void:
@@ -1483,9 +1495,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			"arena": _request_arena("start")
 			"tablet": $HUD.read_here()
 			"shaft": _enter_shaft()
-			"shaft_log":
-				var chapter := journey.shaft_cleared
-				reader.open("Zweiter Schacht", {Descent.ShaftBook.title(chapter): Descent.ShaftBook.home(chapter)})
+			"shaft_log": _shaft_log()
 		return
 	if game.powder and target is Vector2 and Encounter.Powder.POINTS.find(target) in Encounter.Powder.CASKS:
 		var i := Encounter.Powder.POINTS.find(target)

@@ -642,7 +642,8 @@ func _village() -> void:
 		var board := Village.landmark(Village.STAIRS) + Village.Paths.EAST * 3.18
 		_label("shaft", board, "Zweiter Schacht · %02d" % (_journey.shaft_cleared + 1), GOLD)
 	if _journey.shaft_cleared and not _journey.visiting:
-		_label("shaft_log", Village.landmark(Village.STAIRS), "Letzte Heimkehr", PAPER)
+		var log_title := "Heimkehr · Ivos Abzüge" if _journey.shaft_cleared >= 7 else "Letzte Heimkehr"
+		_label("shaft_log", Village.landmark(Village.STAIRS), log_title, PAPER)
 	if _journey.completed and not _journey.visiting:
 		stairs = "Fund abholen · Abstieg" if _journey.pending else "Aufträge · Abstieg"
 	_label(Village.STAIRS, Village.landmark(Village.STAIRS), stairs, GOLD)
@@ -1444,8 +1445,9 @@ func _combat_tip(right: Vector2, index: int) -> void:
 			_text(right, "Zwei Wachposten", 18, GOLD)
 			_text(right + Vector2(0, 26), "Nutze die Felsen als Deckung.", 17, PAPER)
 		return
-	if _game.chant_target():
-		_text(right, "Kantor schützt den Gnom", 18, GOLD)
+	var protected := _game.chant_target()
+	if protected:
+		_text(right, "Kantor schützt den " + _enemy_name(protected), 18, GOLD)
 		_text(right + Vector2(0, 26), "Trenne sie an einem Pfeiler.", 17, PAPER)
 		return
 	var guard := _game.enemies[0]

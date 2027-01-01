@@ -134,7 +134,8 @@ func receive_chant(singer: Enemy, room: Room) -> void:
 
 func _in_chant(room: Room) -> bool:
 	return (fighter.hp > 0 and cantor.fighter.hp > 0 and not cantor.fighter.interrupted
-		and pos.distance_to(cantor.pos) <= CHANT_REACH and room.clear(cantor.pos, pos))
+		and pos.distance_to(cantor.pos) <= CHANT_REACH and room.clear(cantor.pos, pos)
+		and not cantor.sheltered(pos))
 
 
 static func chant_target(group: Array[Enemy]) -> Enemy:

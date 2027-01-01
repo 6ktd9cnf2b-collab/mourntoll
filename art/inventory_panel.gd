@@ -9,6 +9,7 @@ const GRID := Vector2(48, 173)
 const CELL := 76
 const SLOTS := {Loot.WEAPON: "Waffe", Loot.ARMOR: "Rüstung"}
 
+var can_drop: Callable
 var _hero: Fighter
 var _skills: Skills
 var _allow_drop := true
@@ -243,7 +244,12 @@ func _change_gear() -> void:
 
 
 func _drop_item() -> void:
-	if _allow_drop and _pack.drop(_selected):
+	if not _allow_drop or not _selected:
+		return
+	if can_drop.is_valid() and not can_drop.call():
+		_select(_selected, "Boden voll. Hebe auf dieser Ebene etwas auf.")
+		return
+	if _pack.drop(_selected):
 		var item := _selected
 		_select(null)
 		dropped.emit(item)

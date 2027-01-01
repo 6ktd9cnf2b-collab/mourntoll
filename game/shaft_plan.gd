@@ -32,6 +32,10 @@ const MAPS := [
 	["01 11 10 12 20 21 31 30 41 42 32 52", 7],  # 22 · Zwanzig an Backbord
 	["04 14 13 03 12 22 32 23 42 41 40 51", 3],  # 23 · Zwanzig an Steuerbord
 	["04 14 13 03 12 11 21 10 31 32 33 22", 3],  # 24 · Das Ruderhaus
+	["01 11 12 02 22 32 31 42 30 40 50 41", 3],  # 25 · Die Lochmünze
+	["03 13 12 14 22 32 31 42 41 51 50 40", 11],  # 26 · Die Rückseite
+	["04 14 24 13 23 33 32 22 31 21 11 20", 7],  # 27 · Der Preis einer Bank
+	["10 20 21 30 11 12 22 02 23 24 34 33", 11],  # 28 · Der letzte Abdruck
 ]
 
 var cells: Array[Vector2i] = []

@@ -51,6 +51,11 @@ func display(combat: Combat, figures: Array) -> void:
 	if combat.trial:
 		_boss(combat.trial)
 	else:
+		for foe in combat.roles:
+			if combat.roles[foe] == 7 and foe.fighter.phase == Combat.Encounter.Fighter.Phase.WINDUP:
+				var corner := foe.end + combat.fold(foe) * 0.64
+				_beam(_point(foe.center, 0.08), _point(foe.end, 0.08), 0.056, CHALK)
+				_beam(_point(foe.end, 0.08), _point(corner, 0.26), 0.16, CHALK)
 		if combat.cover.is_finite():
 			if combat.floor_no in [2, 7]:
 				_tub(combat.cover)
@@ -65,6 +70,15 @@ func display(combat: Combat, figures: Array) -> void:
 			elif combat.floor_no == 23:
 				_piece(_box, _point(combat.cover, 0.42), Vector3(1.89, 0.43, 0.43), WOOD)
 				_label(combat.cover, "Querbalken", 0.91)
+			elif combat.floor_no in [25, 26, 28]:
+				_piece(_box, _point(combat.cover, 0.39), Vector3(1.43, 0.78, 0.59), IRON)
+				var ledge := _piece(_box, _point(combat.cover, 0.84), Vector3(1.92, 0.13, 0.77), WOOD)
+				if combat.floor_no == 25:
+					ledge.rotation.x = 0.26
+				elif combat.floor_no == 26:
+					for side: int in [-1, 1]:
+						var hinge := combat.cover + Vector2.RIGHT * side * 0.56
+						_piece(_box, _point(hinge, 1.03), Vector3(0.35, 0.32, 0.74), CHALK)
 			elif 5 in combat.roles.values():
 				var wedge := _piece(_box, _point(combat.cover, 0.22), Vector3(1.7, 0.47, 0.64), WOOD)
 				wedge.rotation.x = 0.36
@@ -135,6 +149,8 @@ func _dress(figure, combat: Combat, i: int) -> void:
 		for wrist in figure.anatomy.hands:
 			var band := _badge(wrist, _ring, Vector3.ZERO, Vector3(0.09, 0.37, 0.09), IRON)
 			band.rotation.x = PI * 0.5
+	elif combat.roles.get(foe, 0) == 7:
+		_badge(figure._head, _round, Vector3(0, 0.026, -0.086), Vector3(0.18, 0.094, 0.11), ROPE)
 
 
 func _ribs(lane: Combat.Lane, progress: float) -> void:
@@ -187,6 +203,7 @@ func _boss(trial: Trial) -> void:
 		4: _hammers(trial)
 		5: _arch(trial)
 		6: _tiller(trial)
+		7: _coin(trial)
 	if trial.goal.is_finite():
 		# Eine vollständige Doppellinie markiert den Tritt, Kerben die Gefahr.
 		_circle(trial.goal, Trial.REACH, LIGHT)
@@ -429,3 +446,28 @@ func _tiller(trial: Trial) -> void:
 		_beam(_point(trial.center, 1.19), _point(swept, 0.2), 0.17, WOOD)
 		_beam(_point(trial.center, 1.25), _point(trial.center + trial.axis * 1.68, 1.25), 0.14, CHALK)
 		_piece(_box, _point(swept, 0.19), Vector3(0.64, 0.15, 0.39), ROPE)
+
+
+func _coin(trial: Trial) -> void:
+	for i in 4:
+		var paper := trial.center + Vector2.UP.rotated(i * PI / 2.0).orthogonal() * 2.87
+		_piece(_box, _point(paper, 0.047), Vector3(1.09, 0.06, 0.8), CHALK if i < trial.secured else WOOD)
+		if i < trial.secured and paper.distance_to(trial.goal) > 1.35:
+			_label(paper, "%d–%d" % [10 * i + 1, 10 * i + 10], 0.35)
+	if trial.stage != Trial.Stage.WINDUP:
+		return
+	for p: Vector2 in [trial.post, 2.0 * trial.center - trial.post]:
+		_piece(_box, _point(p, 0.51), Vector3(0.97, 1.02, 0.97), IRON)
+		_piece(_box, _point(p, 1.04), Vector3(1.03, 0.12, 1.03), ROPE)
+	var direction := trial.axis
+	var progress := 1.0 - trial.remaining / trial.duration
+	var hole := trial.center + direction * 2.4
+	if trial.beat == 1:
+		hole = hole.lerp(trial.center - direction * 2.4, progress)
+	_circle(hole, 1.14, CHALK)
+	_circle(hole, 1.48, ROPE)
+	var bow := hole - direction * 1.32
+	for side: int in [-1, 1]:
+		var stern := bow + direction * 0.42 + direction.orthogonal() * side * 0.21
+		_beam(_point(bow, 0.14), _point(stern, 0.14), 0.1, CHALK)
+	_label(bow, "Boot", 0.55)

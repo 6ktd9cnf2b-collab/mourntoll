@@ -9,6 +9,7 @@ const Waves = preload("res://game/shaft_waves.gd")
 
 func run(check: Callable) -> void:
 	_preparations(check)
+	_full_floors(check)
 	var trip := Journey.new(1873)
 	check.call(not trip.enter_shaft(), "Ohne Heimkehr bleibt der Schacht geschlossen")
 	trip.completed = true
@@ -97,6 +98,42 @@ func _valid_save(check: Callable, value: int) -> void:
 		check.call(not Checkpoint.decode(broken), "Ungültiger Schachtstand abgewiesen")
 	saved.shaft.floors[0].visited.append("CH")
 	check.call(not Checkpoint.decode(saved), "Keine übersprungenen Torhallen")
+
+
+func _full_floors(check: Callable) -> void:
+	var trip := Journey.new(2828)
+	trip.returned = true
+	trip.completed = true
+	for i in 24:
+		trip.inventory.pickup(Journey.Descent.Loot.make("dirk"))
+	trip.enter_shaft(true)
+	var run := trip.run
+	for depth in 4:
+		run.depth = depth
+		var state := run.floors[depth]
+		for room in 12:
+			if room not in state.visited:
+				state.visited.append(room)
+			if room % 4 == 3:
+				state.stock(room)
+			for step in 4:
+				var slot := run.shaft_story.next_slot(depth + 1, room)
+				if slot < 0:
+					break
+				run.shaft_story.use(depth + 1, room, slot)
+		for j in 64:
+			var blade := Journey.Descent.Loot.make("hatchet")
+			blade.fit_grip("short")
+			state.items[j % 12][blade] = Vector2(0.135792 * (j % 7), -0.246813 * (j / 7.0))
+		check.call(not run.can_drop() and state.shaft_drops() == 64, "Vorrat belegt keinen Ablageplatz")
+	run._enter(10, Vector2.ZERO, run.game.hero)
+	var saved := Checkpoint.encode(trip)
+	var text := JSON.stringify(saved, "", true, true)
+	var loaded := Checkpoint.decode(JSON.parse_string(text))
+	check.call(loaded and text.to_utf8_buffer().size() <= Store.LIMIT and Checkpoint.encode(loaded) == saved,
+		"Vier volle Ebenen, sämtliche Vorräte und voller Rucksack passen samt Griffen unter 64 KiB")
+	saved.shaft.floors[0].ground.append(saved.shaft.floors[0].ground[0])
+	check.call(not Checkpoint.decode(saved), "Kein 65. abgelegtes Stück neben den Vorräten")
 
 
 func _returns(check: Callable, level: int, value: int, detour: bool) -> void:

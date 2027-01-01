@@ -5,6 +5,9 @@ const ContainerLoot = preload("res://game/container_loot.gd")
 const Dungeon = preload("res://game/dungeon.gd")
 const Loot = preload("res://game/loot.gd")
 const ALL_CORNERS := 0b1111
+const MAX_GROUND := 64
+const STOCK_POINT := Vector2(4.5, 2)
+const SHAFT_STOCK := 3  # Je ein Vorrat in AK, BK und CK.
 
 var plan: Dungeon
 var visited: Array[int] = []
@@ -33,12 +36,34 @@ func _init(seed_value: int, depth: int, generator := Dungeon.VERSION, region := 
 
 func stock(index: int) -> void:
 	# Beim ersten Betreten anlegen. Besucht und leer heißt bereits mitgenommen.
+	var supply := _supply(index)
+	if supply:
+		items[index][Loot.make(supply)] = STOCK_POINT
+
+
+func _supply(index: int) -> String:
+	if index % 4 != 3:
+		return ""
 	var number := plan.shaft_floor
 	var supply: String = ShaftBook.supply(number) if index == ShaftBook.side_room(number) else ""
 	if not supply and index != plan.shaft.bypass:
 		supply = "tonic" if (index + number) % 3 else "mana"
-	if supply:
-		items[index][Loot.make(supply)] = Vector2(4.5, 2)
+	return supply
+
+
+# Noch nicht eingesammelte Vorräte brauchen auch bei voller Ebene ihren
+# eigenen Platz. Eine zweite Flasche am selben Ort zählt als abgelegt.
+func shaft_drops() -> int:
+	var count := 0
+	for index in visited:
+		count += items[index].size()
+		var supply := _supply(index)
+		if supply:
+			for item: Loot in items[index]:
+				if item.id == supply and items[index][item] == STOCK_POINT:
+					count -= 1
+					break
+	return count
 
 
 func container_slots(index: int) -> int:

@@ -11,6 +11,7 @@ const TYPES := [
 	["lancer", "Klopfer", "cantor", "Feldkantor"],
 	["troll", "Lastträger", "troll", "Armabdruck"],
 	["skeleton_pike", "Dollenwache", "boss", "Steuermann"],
+	["skeleton_sword", "Schaber", "boss", "Zöllner"],
 ]
 
 var game: Encounter
@@ -56,8 +57,9 @@ func setup(elite_types: Array, boss: bool) -> void:
 		cover = Vector2(-2, 2)
 	elif not boss and floor_no == 2:
 		cover = Vector2(2, 2)
-	elif not boss and floor_no in [4, 9, 11, 13, 14, 15, 16, 23]:
+	elif not boss and floor_no in [4, 9, 11, 13, 14, 15, 16, 23, 25, 26, 28]:
 		cover = Vector2(-2, 2)
+	var linked := false
 	for i in game.enemies.size():
 		var foe := game.enemies[i]
 		var role: int = elite_types[i] if i < elite_types.size() else 0
@@ -76,7 +78,7 @@ func setup(elite_types: Array, boss: bool) -> void:
 		foe.fighter.damage = 15
 		foe.fighter.windup = 1.1
 		foe.fighter.reach = 3.25
-		if role in [2, 3, 5]:
+		if role in [2, 3, 5, 7]:
 			foe.line = true
 			foe.radius = 0.62
 			foe.cover = cover
@@ -85,6 +87,12 @@ func setup(elite_types: Array, boss: bool) -> void:
 			foe.radius = 0.6
 		if role == 6:
 			foe.radius = 0.72
+		if role == 7 and floor_no == 26 and not linked:
+			linked = true
+			for other in game.enemies:
+				if other.kind == "cantor":
+					foe.receive_chant(other, game.room)
+					break
 		foe.struck.connect(_counter)
 
 
@@ -115,6 +123,7 @@ func _counter(foe: Enemy) -> void:
 		6:
 			var side := foe.center.direction_to(foe.end).orthogonal() * 1.24
 			reprisals.append(Lane.new(foe.end + side, foe.center + side, 0.54, foe.center))
+		7: reprisals.append(Lane.new(foe.end, foe.end + fold(foe) * 3.2, 0.63, foe.end))
 	remaining = reprisals[0].duration
 	game.extra_attack = true
 
@@ -178,6 +187,7 @@ func hint() -> String:
 		4: return "Zweite Welle · Hinter den Pfeiler!" if reprisals.size() == 2 else "Rücklauf · Seitlich bleiben!"
 		5: return "Ansturm · Weiche gegen die Querstriche aus."
 		6: return "Ruder kehrt außen zurück · Bleib am Drehzapfen."
+		7: return "Quer zur Kreide · Bleib auf der Seite ohne Eselsohr."
 	return "Tau straff · Bleib neben der gekerbten Bahn." if game.extra_attack else ""
 
 
@@ -194,3 +204,13 @@ func _charge(lane: Lane, hit: bool) -> void:
 		game.hero_pos += side
 	if game.room.can_step(_source.pos, lane.end) and game._spaced(_source, lane.end):
 		_source.pos = lane.end
+
+
+func fold(foe: Enemy) -> Vector2:
+	var next := 1
+	for other in roles:
+		if other == foe:
+			break
+		if roles[other] == 7:
+			next *= -1
+	return foe.center.direction_to(foe.end).orthogonal() * next

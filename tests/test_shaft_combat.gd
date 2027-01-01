@@ -23,6 +23,8 @@ func run(check: Callable) -> void:
 	_play(check, 5)
 	_tiller(check)
 	_play(check, 6)
+	_coin(check)
+	_play(check, 7)
 
 
 func _room() -> Encounter:
@@ -106,7 +108,7 @@ func _cover(check: Callable) -> void:
 	game.advance(2.0)
 	check.call(direct.cover.is_finite() and direct.cover != combat.cover and game.hero.hp == game.hero.max_hp,
 		"Vor dem Seilzug deckt der Zuber die erste Schussbahn")
-	for floor_no in [4, 9, 11, 13, 14, 15, 16, 23]:
+	for floor_no in [4, 9, 11, 13, 14, 15, 16, 23, 25, 28]:
 		var kind := "mage" if floor_no == 11 else "skeleton_pike"
 		game.setup([kind], Vector2.ZERO, [Vector2(-2, 1)])
 		var walls := Combat.new(floor_no, game)
@@ -337,3 +339,37 @@ func _costumes(check: Callable) -> void:
 	view.display(null, [])
 	check.call(not view.visible, "Kein Kampfschmuck im Dorf")
 	view.free()
+
+
+func _coin(check: Callable) -> void:
+	var group := _room()
+	group.setup(["cantor", "skeleton_sword", "skeleton_sword"], Vector2.ZERO,
+		[Vector2(-2, 0), Vector2(-2, 3.8), Vector2(1, 0)])
+	var press := Combat.new(26, group)
+	press.setup([0, 7, 7], false)
+	check.call(not group.enemies[1].fighter.is_protected(), "Der Falzbock unterbricht den Gesang")
+	group.enemies[1].pos = Vector2(-4, 0)
+	check.call(group.chant_target() == group.enemies[1] and not group.enemies[2].fighter.is_protected(),
+		"Ein Kantor schützt nur den einen Schaber im freien Spalt")
+	var combat := _start(7)
+	var game := combat.game
+	var duel := combat.trial
+	combat.advance(0.1)
+	var previous := Vector2.ZERO
+	for i in 4:
+		check.call(duel.steps().size() == 3, "Loch und beide Deckungen sind anklickbar")
+		check.call(is_zero_approx(previous.dot(duel.axis)) and duel.lanes[0].inner > 0.94,
+			"Loch hält frei und Boot dreht sich um ein Viertel")
+		previous = duel.axis
+		game.hero_pos = duel.post.move_toward(duel.center, -1.2) if i % 2 else duel.goal
+		combat.advance(3.0)
+		game.hero_pos = duel.goal
+		combat.advance(3.0)
+		check.call(duel.secured == i + 1 and game.hero.hp == game.hero.max_hp,
+			"Sockel und Loch schützen vor dem Abdruck")
+	check.call(game.warden.take_damage(15) == 15, "Vierter Bogen gibt den Zöllner frei")
+	var guard := _start(7, false)
+	guard.game.advance(1.1)
+	var lane := guard.reprisals[0]
+	check.call(lane.start == guard.game.enemies[0].end and lane.start.y == lane.end.y,
+		"Schaber dreht die Klinge am Ende der Kreidelinie")

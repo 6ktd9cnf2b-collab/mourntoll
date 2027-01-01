@@ -681,6 +681,10 @@ func break_container(slot: int, point: Vector2) -> Dictionary:
 	return result
 
 
+func can_drop() -> bool:
+	return not shaft_story or floors[depth].shaft_drops() < FloorState.MAX_GROUND
+
+
 func drop(item: Loot) -> void:
 	# Das Inventar übergibt den bereits entnommenen Gegenstand.
 	_place(item, game.hero_pos)

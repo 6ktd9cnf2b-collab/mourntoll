@@ -116,6 +116,7 @@ static func build(f, hall: Hall, is_exit: bool) -> void:
 	var haze := _sheet(f, "Mist", hall.bounds.size, MIST)
 	haze.position.y = 0.19
 	haze.material_override.set_shader_parameter("soot", f._depth == 2)
+	haze.material_override.set_shader_parameter("steam", f._shaft_floor == 27)
 
 
 static func _sheet(parent: Node3D, title: String, size: Vector2, shader: Shader) -> MeshInstance3D:

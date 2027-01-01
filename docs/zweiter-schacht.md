@@ -121,3 +121,17 @@ Parade, das reguläre Raumgold und das Ausbleiben des Glockenschlags.
 Im Review fehlte auf dem direkten Weg ein Teil der Deckung. Die erste
 Schussbahn hat nun schon vor dem Seilzug einen Zuber. Der Querbalken
 im Wrack bremst den Lastträger.
+
+### 07 · Das alte Zollhaus · #125
+
+Ebenen 25–28, Knochenasche, 75 bis 72 % Streulicht. Der Zöllner dreht
+die Lochmünze nach jeder Platte. Am Brunnen öffnet **Heimkehr · Ivos
+Abzüge** vier Seiten mit jeweils zehn Plätzen. Die Zuordnung von Bank,
+Name und Zeichen bleibt auch nach dem Weiterblättern erhalten.
+
+Der Review prüfte die vier Seiten bei vollem Rucksack und in wechselnder
+Reihenfolge. Die sechs Durchläufe mit je 498 Gegnern kamen ohne Lektüre
+aus. In der Speicherprobe überschritt ein Einkauf über das Tor zusammen
+mit unberührten Vorräten das bisherige Limit. Jetzt bleibt das 65. Stück
+im Rucksack. 256 abgelegte Gegenstände auf vier Ebenen, die Vorräte und
+ein voller Rucksack ließen sich gemeinsam wieder laden.

@@ -97,6 +97,19 @@ void fragment() {
 	} else if (floor_no == 24) {
 		float grate = abs(fract(p.x * 4.0) - 0.5);
 		streak = float(abs(p.x) < 0.52 && abs(p.y) < 0.47) * (1.0 - smoothstep(0.022, 0.089, grate)) * 0.47;
+	} else if (floor_no == 25) {
+		streak = (1.0 - smoothstep(0.013, 0.042, abs(r - 0.38))) * 0.57;
+	} else if (floor_no == 26) {
+		// Kohleabrieb und vereinzelte Fasern auf der Rückseite.
+		vec2 fibre = fract(p * vec2(3.0, 28.0) + vec2(0.0, p.x)) - 0.5;
+		streak = float(abs(fibre.y) < 0.16 && abs(fibre.x) < 0.34) * smoothstep(0.43, 0.81, grainy) * 0.5;
+	} else if (floor_no == 27) {
+		streak = smoothstep(0.39, 0.73, ripple) * 0.048;
+	} else if (floor_no == 28) {
+		float stem = abs(fract(4.0 * p.x) - 0.5);
+		float serif = abs(abs(p.y) - 0.127);
+		float edge = min(stem, max(serif * 4.0, stem - 0.24));
+		streak = float(abs(p.x) < 0.51 && abs(p.y) < 0.14) * (1.0 - smoothstep(0.03, 0.082, edge)) * 0.61;
 	}
 	ALBEDO = tint * energy * streak * (0.25 + 0.58 * grainy);
 	ALPHA = 1.0 - smoothstep(0.66, 1.0, r);

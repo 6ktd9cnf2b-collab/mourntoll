@@ -30,6 +30,8 @@ func build(cleared: int) -> void:
 		_nested_bowls()
 	if cleared >= 6:
 		_quay_tablet()
+	if cleared >= 7:
+		_ledger()
 
 
 # Die Ufer liegen im Koordinatensystem der Viertel. Alle Erinnerungen
@@ -105,3 +107,19 @@ func _quay_tablet() -> void:
 			var at := Vector3((i - 4.5) * 0.126, (row - 1.5) * 0.115, 0.09)
 			tablet._box(at, Vector3(0.033, 0.081, 0.022), BONE, Basis.IDENTITY, true)
 	tablet._finish(1.05)
+
+
+func _ledger() -> void:
+	var ledger := _district("CustomsLedger", Vector3(18.23, 0, -3.25))
+	for side: int in [-1, 1]:
+		ledger._box(Vector3(side * 0.39, 0.37, 0), Vector3(0.08, 0.74, 0.23), OAK)
+	var turn := Basis(Vector3.RIGHT, -0.75)
+	var center := Vector3.UP * 0.78
+	ledger._box(center, Vector3(1.16, 0.53, 0.08), OAK, turn)
+	for i in 4:
+		var paper := center + turn * Vector3((i - 1.5) * 0.26, 0, 0.054)
+		ledger._box(paper, Vector3(0.245, 0.43, 0.017), BONE, turn)
+		for j in 10:
+			var line := paper + turn * Vector3(0, (j - 4.5) * 0.036, 0.013)
+			ledger._box(line, Vector3(0.14 + 0.02 * (j % 3), 0.013, 0.008), OAK, turn)
+	ledger._finish()

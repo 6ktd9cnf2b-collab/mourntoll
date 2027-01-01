@@ -12,7 +12,7 @@ const Skills = preload("res://game/skills.gd")
 const Spells = preload("res://game/spells.gd")
 const VERSION := 25
 const ShaftPlan = Dungeon.ShaftPlan
-const MAX_GROUND := 64
+const MAX_GROUND := FloorState.MAX_GROUND
 # Pro Halle bis zu acht Behälter und im Stollen sechs zusätzliche Wandfässer.
 const EXTRA_TONICS := Dungeon.ROOM_COUNT * (8 + ContainerLoot.WALL_SLOTS)
 const ROOMS := ["entry", "junction", "shaft", "tomb", "chamber", "arch", "secret", "gallery", "bend"]
@@ -318,7 +318,9 @@ static func _restore_shaft(trip: Journey, saved: Variant) -> bool:
 static func _restore_shaft_floor(state: FloorState, data: Variant) -> bool:
 	if not data is Dictionary or not data.get("visited") is Array or data.visited.size() > ShaftPlan.IDS.size():
 		return false
-	if not data.get("ground") is Array or data.ground.size() > MAX_GROUND or not data.get("corners") is Dictionary:
+	if not data.get("ground") is Array or data.ground.size() > MAX_GROUND + FloorState.SHAFT_STOCK:
+		return false
+	if not data.get("corners") is Dictionary:
 		return false
 	state.visited.clear()
 	for id in data.visited:
@@ -346,7 +348,7 @@ static func _restore_shaft_floor(state: FloorState, data: Variant) -> bool:
 		if not point.is_finite() or not state.plan.room(index).walkable(point):
 			return false
 		state.items[index][item] = point
-	return true
+	return state.shaft_drops() <= MAX_GROUND
 
 
 static func _restore_arena(trip: Journey, saved: Variant, grips: bool) -> bool:

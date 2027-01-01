@@ -44,6 +44,7 @@ const MATERIALS := [
 	0, 0, 0, 0,
 	0, 0, 0, 0,
 	0, 0, 0, 0,
+	0, 0, 0, 0,
 ]
 const LOOKS := [
 	MOONSTEEL, MOONSTEEL, MOONSTEEL, MOONSTEEL,
@@ -52,6 +53,7 @@ const LOOKS := [
 	MOONSTEEL, MOONSTEEL, MOONSTEEL, MOONSTEEL,
 	VIOLET, VIOLET, VIOLET, VIOLET,
 	VERDIGRIS, VERDIGRIS, VERDIGRIS, VERDIGRIS,
+	BONE_ASH, BONE_ASH, BONE_ASH, BONE_ASH,
 ]
 
 
@@ -101,6 +103,9 @@ func _init(depth: int, floor_no: int, preserve: bool) -> void:
 	guide_tint = GUIDE[site]
 	guide_energy *= [0.85, 0.72, 0.62][site] * scale
 	spread = fire_range / 4.25
+	if floor_no == 27:
+		# Die Arkadenlampen hängen an den beiden hinteren Hallenwänden.
+		lamp_power *= 0.24
 	if floor_no:
 		curve = palette(floor_no)
 		lamp_tint = curve[2]

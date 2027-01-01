@@ -54,13 +54,42 @@ func run(check: Callable) -> void:
 	scene._portal()
 	check.call(not trip.visiting and scene.descent.shaft_story.thresholds() == 1, "Tor zurück zum geöffneten Riegel")
 	check.call(scene.store.read().run.shaft_story.thresholds() == 1, "Bedienung auf Platte gesichert")
+	_full_ground(scene, check)
 	for level in [2, 3, 4]:
 		_marks(scene, check, level)
 	_supports(scene, check)
+	await _ledger(scene, check)
 	scene.free()
 	for suffix in ["", ".bak", ".tmp", ".audio"]:
 		if FileAccess.file_exists(file + suffix):
 			DirAccess.remove_absolute(file + suffix)
+
+
+func _full_ground(scene: Duel, check: Callable) -> void:
+	const Shop = preload("res://game/shop.gd")
+	var run := scene.descent
+	for i in 63:
+		run.drop(Duel.Loot.make("tonic"))
+	scene._portal()
+	var merchant := Shop.new(Shop.GROCER)
+	var bag := scene.journey.inventory
+	for i in 2:
+		check.call(merchant.buy(bag, merchant.stock[0]), "Torbesuch bei Enna")
+	scene._portal()
+	scene._toggle_bag()
+	for item in bag.bag.keys():
+		scene.panel._select(item)
+		scene.panel._drop.pressed.emit()
+	check.call("Boden voll" in scene.panel._notice and run.ground().size() == 64 and bag.bag.size() == 1,
+		"Der zweite Kauf bleibt bei voller Ebene im Rucksack")
+	scene.panel.close()
+	run.visited.append_array([4, 5])
+	run._enter(7, Vector2.ZERO, run.game.hero)
+	var saved := scene.store.read()
+	scene._restart()
+	check.call(saved and saved.run.current == 7 and scene.descent.ground().size() == 1
+		and scene.descent.floors[0].shaft_drops() == 64 and scene.journey.inventory.bag.size() == 1
+		and scene.journey.inventory.gold == bag.gold, "R behält den Vorrat und jeden Einkauf genau einmal")
 
 
 func _marks(scene: Duel, check: Callable, level: int) -> void:
@@ -176,3 +205,34 @@ func _supports(scene: Duel, check: Callable) -> void:
 	_last_wave(scene.descent)
 	check.call(scene.descent.shaft_combat.trial.secured == 0 and scene.journey.shaft_cleared == 4,
 		"Nach R beginnt der Endkampf ohne Stützen")
+
+
+func _ledger(scene: Duel, check: Callable) -> void:
+	var trip := Duel.Journey.new(1874)
+	trip.returned = true
+	trip.completed = true
+	for item in 24:
+		trip.inventory.pickup(Duel.Loot.make("tonic"))
+	for chapter in [6, 7]:
+		trip.shaft_cleared = chapter
+		scene.journey = Duel.Checkpoint.decode(Duel.Checkpoint.encode(trip))
+		scene._begin()
+		await scene.get_tree().process_frame
+		await scene.get_tree().process_frame
+		var hud := scene.get_node("HUD")
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = true
+		click.position = hud._targets["shaft_log"].get_center()
+		scene._unhandled_input(click)
+		var reader := scene.reader
+		check.call(reader.visible and reader._pages.size() == (1 if chapter == 6 else 5),
+			"Abzüge erst nach der Heimkehr aus dem Zollhaus")
+		if chapter == 7:
+			for page in [3, 0, 2, 1, 3]:
+				reader._select(page + 1)
+				check.call(reader._body.text == Book.ledger(page)
+					and reader._body.get_line_count() == 10 and reader._frame.position.y >= 0,
+					"Zehn Abzüge auf jeder Seite, auch rückwärts")
+			check.call(scene.journey.inventory.free_cells() == 0, "Kein Rucksackplatz für das Register nötig")
+		reader.close()

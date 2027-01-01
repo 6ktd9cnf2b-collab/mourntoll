@@ -45,6 +45,10 @@ func build(story: Story, floor_no: int, room: int) -> void:
 		if tool.active:
 			_notches(1, Vector3(0, 0.04, 0.88), 0.55)
 		match tool.kind:
+			"coin", "bell", "boat": _coin(tool.kind)
+			"page", "proof", "coal": _sheet(floor_no, i, tool)
+			"steam": _steam(tool.used)
+			"press": _press(tool.used)
 			"chain", "wet": _chain(tool.kind == "wet", tool.used)
 			"spoon": _spoon()
 			"bench": _bench(story.seats(floor_no, room)[i * 5], tool.used)
@@ -590,3 +594,50 @@ func _plate(marked: bool) -> void:
 	if marked:
 		for row in 4:
 			_notches(10, Vector3(0, 0.39 + 0.24 * row, 0.16), 0.18)
+
+
+func _coin(kind: String) -> void:
+	_box(Vector3(0, 0.4, 0), Vector3(0.22, 0.8, 0.22), PINE)
+	var center := Vector3.UP * 1.21
+	for i in 20:
+		var turn := Basis(Vector3.BACK, i * TAU / 20)
+		_box(center + turn.y * 0.54, Vector3(0.19, 0.17, 0.14), BRASS, turn)
+	if kind == "boat":
+		_box(center + Vector3.DOWN * 0.09, Vector3(0.64, 0.11, 0.045), CHALK, Basis.IDENTITY, true)
+		_box(center + Vector3.UP * 0.08, Vector3(0.036, 0.39, 0.045), CHALK, Basis.IDENTITY, true)
+		_box(center + Vector3(0.11, 0.13, 0), Vector3(0.22, 0.19, 0.045), CHALK, Basis.IDENTITY, true)
+	elif kind == "bell":
+		_post(center + Vector3.DOWN * 0.16, 0.26, 0.11, 0.43, CHALK, 12, true)
+		_post(center + Vector3.DOWN * 0.24, 0.05, 0.05, 0.11, CHALK, 8, true)
+
+
+func _sheet(floor_no: int, index: int, tool: Dictionary) -> void:
+	var row := index + 1 if tool.kind == "proof" else floor_no - 24
+	_box(Vector3(0, 0.79, 0), Vector3(1.37, 1.58, 0.18), PINE)
+	_box(Vector3(0, 0.88, 0.11), Vector3(1.26, 1.36, 0.04), SILVER if tool.used else Color("cda76d"))
+	for i in 10:
+		var width := 0.51 + 0.11 * ((i + row) % 4)
+		var y := 0.29 + i * 0.094
+		_box(Vector3(-0.49 + width / 2.0, y, 0.15), Vector3(width, 0.038, 0.035), DARK)
+		_box(Vector3(0.46, y, 0.15), Vector3(0.058, 0.052, 0.035), IRON)
+	_box(Vector3(0, 1.37, 0.15), Vector3(0.83, 0.24, 0.05), DARK)
+	_notches(row, Vector3(0, 1.37, 0.19), 0.17)
+
+
+func _steam(open: bool) -> void:
+	_post(Vector3.ZERO, 0.31, 0.25, 1.12, IRON)
+	_post(Vector3.UP * 1.12, 0.28, 0.28, 0.07, BRASS)
+	if open:
+		for i in 6:
+			_post(Vector3(0.09 * sin(1.1 * i), 1.24 + i * 0.11, 0), 0.18 + i * 0.04, 0.23 + i * 0.04, 0.021, SILVER)
+
+
+func _press(raised: bool) -> void:
+	for side: int in [-1, 1]:
+		_box(Vector3(side * 0.84, 0.84, 0), Vector3(0.17, 1.68, 0.57), OAK)
+	_box(Vector3(0, 1.74, 0), Vector3(2.07, 0.22, 0.66), PINE)
+	_box(Vector3(0, 0.44, 0), Vector3(1.68, 0.26, 1.15), PINE)
+	var lift := 0.56 if raised else 0.0
+	_box(Vector3(0, 0.69 + lift, 0), Vector3(1.4, 0.19, 1.04), IRON)
+	_post(Vector3.UP * (0.78 + lift), 0.091, 0.091, 1.24, BRASS)
+	_box(Vector3(0, 1.98 + lift, 0), Vector3(1.29, 0.062, 0.071), BRASS)

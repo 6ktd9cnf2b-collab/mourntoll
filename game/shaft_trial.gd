@@ -60,6 +60,9 @@ func advance(delta: float) -> void:
 		if level == 4 and _behind(post):
 			_wedge_secured()
 			return
+		if level == 7 and beat == 0 and (_behind(post) or _behind(2.0 * center - post)):
+			_turn_coin()
+			return
 		var hit := lanes.any(func(lane: Lane): return lane.contains(game.hero_pos))
 		if hit:
 			game.hero.take_damage(18)
@@ -86,6 +89,7 @@ func advance(delta: float) -> void:
 		4: _hammer()
 		5: _shadow()
 		6: _sweep()
+		7: _coin()
 
 
 func _hook() -> void:
@@ -117,6 +121,17 @@ func _resolve(clear: bool, at_goal: bool) -> void:
 				_wait(0.8, "Stimme folgt · Versuche denselben Keil noch einmal.")
 		5: _raise_support(clear, at_goal)
 		6: _link(clear and at_goal)
+		7:
+			if not clear or not at_goal:
+				_wait(0.65, "Kein Abdruck · Dieselbe Platte noch einmal.")
+			elif beat == 0:
+				_turn_coin()
+			else:
+				secured += 1
+				if secured == 4:
+					_unguard("Vier Abzüge · Jetzt den Zöllner angreifen!")
+				else:
+					_coin()
 
 
 func _resolve_hook(clear: bool, at_goal: bool) -> void:
@@ -141,6 +156,10 @@ func steps() -> Array[Vector2]:
 			if i != order[0] and i not in silent:
 				points.append(anchors[i])
 		points.append(post.move_toward(center, -1.0))
+	elif level == 7 and beat == 0:
+		var behind := post.move_toward(center, -1.0)
+		points.append(behind)
+		points.append(2.0 * center - behind)
 	return points
 
 
@@ -297,3 +316,19 @@ func _link(success: bool) -> void:
 		if beat == 2 and secured < 2:
 			beat = 3
 	_sweep()
+
+
+func _coin() -> void:
+	beat = 0
+	axis = Vector2.UP.rotated(secured * PI / 2.0).round()
+	post = center + axis.orthogonal() * 1.55
+	var hole := center + axis * 2.4
+	lanes = [Lane.new(hole, hole, 5.55, center, 1.1, 1.1)]
+	_prompt(hole, "Ins Münzloch oder hinter einen Sockel!")
+
+
+func _turn_coin() -> void:
+	beat = 1
+	lanes = [Lane.new(center + axis * 2.45, center - axis * 2.45, 0.85, center)]
+	var plate := center + axis.orthogonal() * 2.87
+	_prompt(plate, "Rückweg am Boot · Platte %d von 4 einschieben." % (secured + 1))

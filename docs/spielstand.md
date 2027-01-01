@@ -318,3 +318,9 @@ Die optionale Bitmaske `preparations` vermerkt „Form bergen“ (1) und
 Belohnung hat darauf keinen Einfluss. Fehlt der Nachweis in einem älteren
 Spielstand, stellt Hinrik die Lehmkopie oder die passende Stütze bereit.
 Beide Aufträge können weiterhin angenommen werden.
+
+Pro Schachtebene können 64 abgelegte Gegenstände liegen. Noch vorhandene
+Vorräte in den drei Seitenkammern zählen gesondert. Bei voller Ebene
+bleibt das ausgewählte Stück im Rucksack. Das Hafenbuch wird nach der
+siebten Heimkehr aus den festen Banknummern aufgebaut. Es belegt keinen
+Inventarplatz und erzeugt beim Blättern keine weiteren Einträge.

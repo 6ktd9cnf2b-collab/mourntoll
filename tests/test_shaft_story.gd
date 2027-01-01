@@ -9,6 +9,7 @@ func run(check: Callable) -> void:
 	for level in range(1, Book.TITLES.size() + 1):
 		_route(level, check)
 	_thresholds(check)
+	_ledger(check)
 	_ship(check)
 	_road(check)
 	_hammers(check)
@@ -215,3 +216,25 @@ func _ship(check: Callable) -> void:
 	var loaded := Story.new(6)
 	check.call(loaded.restore(story.save()) and loaded.tied() == 40 and loaded.next_slot(24, 10) < 0,
 		"Vierzig Wachsabdrücke bleiben gesichert")
+
+
+func _ledger(check: Callable) -> void:
+	var names := {}
+	var signs := {}
+	var story := Story.new(7)
+	var before := story.save()
+	for page in [3, 0, 1, 0, 2]:
+		var lines := Book.ledger(page).split("\n")
+		check.call(lines.size() == 10, "Zehn Personen pro Blatt")
+		for i in 10:
+			var seat: int = 1 + page * 10 + i
+			var identity := Book.person(seat)
+			var mark := Book.CREW[seat - 1][1] as String
+			check.call(lines[i].contains(identity) and lines[i].contains(mark), "Name und Werkzeug an der richtigen Bank")
+			names[identity] = true
+			signs[mark] = true
+	check.call(names.size() == 40 and signs.size() == 40 and Book.person(1) == "Runa", "Vierzig eindeutige Zuordnungen")
+	check.call(before == story.save(), "Doppelte Lektüre hat keine Wirkung auf den Abdruck")
+	for slot in [2, 1, 3, 0, 3]:
+		story.use(28, 10, slot)
+	check.call(story.next_slot(28, 10) < 0 and Book.ledger(0).contains("Löffel mit dem krummen Stiel"), "Alle Zehnerreihen übertragen")

@@ -63,6 +63,38 @@ den Rückweg, zwei Feuer markieren den Abstieg. Die Figur und der
 Die [Markierungen](../art/stairs.gdshaderinc) folgen den Stufenkanten.
 Die Beutel erkennt man am gebundenen Hals und zwei hellen Rauten.
 
+## Spuren des Verfalls
+
+Die [4K-Galerie mit Vorher-Nachher-Vergleich](galerien/Verfall/Vergleich.html)
+zeigt je zwei Stellen in den Eingangshallen von Vorkrypta, Salzstollen
+und Glutgießerei. Für jedes Bildpaar stehen Pilger und Kamera an denselben
+Positionen wie im Vergleichsstand `0b840cb`. Die Aufnahmen stammen aus
+der Spielszene mit Seed 1873, näher gesetzter Kamera und ausgeblendetem
+HUD (Godot 4.8, Metal, 3840 × 2160 Pixel, vierfaches MSAA).
+
+In der Krypta wächst Moos zwischen ausgebrochenen Platten. Unter den
+beschädigten Gesimsen liegen schwere Steine. Im Stollen hängen schiefe
+Bretter und leere Laternenkäfige zwischen den Stützen. In der Gießerei
+rosten die Bodenplatten, einzelne Öfen sind kalt und ihre Gitter gebrochen.
+Die [Risse](../art/decay.gdshaderinc) laufen über Fugen hinweg. Ihre
+[Textur](../art/fissures.png) lässt sich im Projektstamm mit
+`godot --headless --script tools/fissures.gd` neu erzeugen.
+
+An jeder der beiden hohen Wände brennt eine von zwei Feuerschalen.
+Schiefe Halter drehen sich um ihren Bolzen. Kalte Schalen behalten ihre
+Rußspur und werfen beim Treffer keine Funken. Die Feuer an Durchgängen
+und Treppen bleiben Wegzeichen. Auf Ebene 39 des zweiten Schachts
+erlöschen auch diese Feuer. Ein eigener Zufallsgenerator bestimmt aus
+dem Raum-Seed die Schäden, [Spinnweben](../art/cobweb.gd) und
+[Splitter](../art/rubble.gd). Bei der Rückkehr liegen sie wieder
+an denselben Stellen. Der Grundriss und die Laufwege bleiben erhalten.
+
+Der [Szenentest](../tests/test_decay.gd) prüft unter anderem die Lichtquellen,
+die Wiederkehr und die Höhe der Splitter unter dem Standring. Der
+[Architekturtest](../tests/test_architecture.gd) prüft die Mauerkanten und
+den Sitz der Laternen am Seil. Bei der Sichtprüfung mit HUD in 1280 × 800
+blieben die Ziele und Stufen in allen drei Eingangshallen erkennbar.
+
 ## Spuren des Kampfes
 
 Zwischen den Pfeilern stehen bis zu 16 [zerstörbare Gegenstände](../art/breakables.gd).

@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spuren des Verfalls · Mourntoll</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face { font-family: Grenze; src: url("../Gewoelbelicht/Bilder/GrenzeGotisch.ttf"); font-display: swap }
+:root { color-scheme: dark; --gold: #efc590; --muted: #becacb; --line: #39434a }
+* { box-sizing: border-box }
+body {
+    margin: auto;
+    width: min(94vw, 1820px, max(1060px, calc((100svh - 230px) * 1.7778 + 280px)));
+    background: radial-gradient(ellipse at 12% 0, #1d2730, #0b0f14 65%) fixed;
+    color: #f5efe5;
+    font: 16px/1.5 system-ui, sans-serif;
+}
+h1, h2, p, figure { margin: 0 }
+h1, h2 { font: 600 clamp(32px, 3.5vw, 52px)/1.08 Grenze, Georgia, serif }
+h2 { font-size: clamp(26px, 2.4vw, 37px); color: var(--gold) }
+header, .caption, .modes, nav a { display: flex; align-items: center }
+header, .caption { justify-content: space-between; gap: 16px }
+header { padding: clamp(18px, 3.5vh, 42px) 0 24px; flex-wrap: wrap }
+small, h3 { font: 650 12px/1.5 system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase }
+small { display: block; color: var(--gold); letter-spacing: .32em; margin-bottom: 4px }
+.modes { border: 1px solid #6f624f; padding: 3px; border-radius: 5px }
+button, a { color: var(--muted); font: inherit; font-size: 15px; cursor: pointer }
+button { padding: 10px 18px; background: transparent; border: 0; border-radius: 3px }
+button[aria-pressed=true] { color: #191712; background: var(--gold); font-weight: 650 }
+button:hover, a:hover { color: white; background: #28323b }
+:focus-visible, .stage:has(input:focus-visible) { outline: 3px solid #97ebe4; outline-offset: 3px }
+main { display: grid; grid-template-columns: minmax(0, 1fr) clamp(210px, 18vw, 252px); gap: 2.4vw }
+.stage { position: relative; aspect-ratio: 16/9; overflow: hidden; background: #06080a; outline: 1px solid #675b49 }
+.stage img, input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0 }
+#before { clip-path: inset(0 calc(100% - var(--split, 0%)) 0 0) }
+input { opacity: 0; cursor: ew-resize; touch-action: pan-y }
+#rail { position: absolute; left: var(--split); top: 0; bottom: 0; width: 2px; background: var(--gold) }
+#rail::after {
+    content: "‹  ›"; white-space: pre; position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%); background: #10161def; color: var(--gold);
+    border: 2px solid; border-radius: 50%; font: 600 26px/40px Georgia; text-align: center; width: 40px;
+}
+.caption { margin: 18px 0 5px }
+.caption a { flex-shrink: 0; color: var(--gold); text-underline-offset: .3em }
+p { color: var(--muted); max-width: 80ch }
+nav { display: grid; align-content: start; gap: clamp(16px, 3vh, 38px) }
+h3 { margin: 0 0 6px; color: var(--gold); display: flex; gap: 12px; align-items: center }
+h3::after { content: ""; height: 1px; background: var(--line); flex: 1 }
+nav a { gap: 12px; padding: 7px; text-decoration: none; border-left: 2px solid transparent }
+nav img { width: 36%; aspect-ratio: 16/9; object-fit: cover }
+nav [aria-current] { color: white; background: #efc59018; border-color: var(--gold) }
+footer { color: #9cabad; border-top: 1px solid var(--line); margin-top: 26px; padding: 15px 0 28px; font-size: 14px }
+@media (max-width: 940px) {
+    main { grid-template-columns: 1fr; gap: 24px }
+    nav { grid-template-columns: repeat(3, 1fr); gap: 12px }
+    nav a { gap: 6px; font-size: 14px }
+}
+@media (max-width: 660px) {
+    nav { grid-template-columns: 1fr }
+    section { display: grid; grid-template-columns: 1fr 1fr }
+    h3 { grid-column: 1 / -1 }
+    nav a { flex-direction: column; align-items: start; padding: 5px }
+    nav img, .modes { width: 100% }
+    button { padding: 10px 6px; flex: 1 }
+    .caption { flex-wrap: wrap; gap: 8px }
+    p { font-size: 15px }
+}
+</style>
+</head>
+<body>
+<header>
+    <div><small>Mourntoll</small><h1>Spuren des Verfalls</h1></div>
+    <div class="modes" role="group" aria-label="Ansicht">
+        <button value="100">Vorher</button>
+        <button value="50">Vergleichen</button>
+        <button value="0" aria-pressed="true">Jetzt</button>
+    </div>
+</header>
+<main>
+    <figure>
+        <div class="stage">
+            <img id="after" src="jetzt/vorkrypta-nischen.webp" alt="Vorkrypta mit erloschener Wandschale neben dem Tor">
+            <img id="before" src="vorher/vorkrypta-nischen.webp" alt="">
+            <div id="rail" hidden></div>
+            <input type="range" min="0" max="100" value="50" hidden aria-label="Bildanteil vorher links, jetzt rechts">
+        </div>
+        <figcaption aria-live="polite">
+            <div class="caption">
+                <h2>Vorkrypta · Grabnischen</h2>
+                <a id="full" href="jetzt/vorkrypta-nischen.webp">4K öffnen ↗</a>
+            </div>
+            <p></p>
+        </figcaption>
+    </figure>
+    <nav aria-label="Aufnahmen">
+        <section>
+            <h3>Vorkrypta</h3>
+            <a href="jetzt/vorkrypta-nischen.webp" data-note="Über der schiefen, kalten Schale hängen Spinnweben. Durch die feuchten Fugen wächst Moos bis an den Läufer.">Grabnischen</a>
+            <a href="jetzt/vorkrypta-treppe.webp" data-note="Rechts vom Treppentor ist eine Feuerschale umgekippt. Zwischen den gerissenen Platten liegen Steinsplitter.">Treppentor</a>
+        </section>
+        <section>
+            <h3>Salzstollen</h3>
+            <a href="jetzt/salzstollen-winde.webp" data-note="Links der Seilwinde hängen zwei Bretter schräg im Stützwerk. Die Laterne am Seil hat ihr Glas verloren.">Seilwinde</a>
+            <a href="jetzt/salzstollen-lore.webp" data-note="Von den Stufen bis zu den Schienen ziehen sich Risse und helle Salzränder durch den dunklen Boden.">Salzlore</a>
+        </section>
+        <section>
+            <h3>Glutgießerei</h3>
+            <a href="jetzt/glutgiesserei-oefen.webp" data-note="Der mittlere Ofen ist kalt. Zwei abgebrochene Gitterstäbe hängen noch am oberen Band. Daneben brennt die schiefe Wandschale.">Ofenwand</a>
+            <a href="jetzt/glutgiesserei-glocke.webp" data-note="Rost frisst sich über die Bodenplatten am Kühlbecken. Im Licht der Gussrinne liegen dunkle Bruchstücke.">Kühlbecken</a>
+        </section>
+    </nav>
+</main>
+<footer>Sechs Spielaufnahmen · 3840 × 2160 Pixel · Seed 1873 · Gleiche Kamerapositionen vor und nach dem Umbau</footer>
+<script>
+const stage = document.querySelector(".stage");
+const slider = document.querySelector("input");
+const before = document.querySelector("#before");
+const after = document.querySelector("#after");
+const full = document.querySelector("#full");
+const modes = document.querySelectorAll("button");
+const shots = document.querySelectorAll("nav a");
+
+function split(value) {
+    stage.style.setProperty("--split", value + "%");
+    slider.setAttribute("aria-valuetext", value + " Prozent vorher");
+}
+
+function mode(button) {
+    for (const other of modes) other.setAttribute("aria-pressed", other === button);
+    const compare = button.value === "50";
+    slider.hidden = document.querySelector("#rail").hidden = !compare;
+    slider.value = button.value;
+    split(button.value);
+    const old = button.value === "100";
+    full.href = old ? before.src : after.src;
+    full.textContent = compare ? "Jetzt in 4K ↗" : "4K öffnen ↗";
+    before.alt = old || compare ? "Vorher · " + document.querySelector("h2").textContent : "";
+    after.alt = old ? "" : "Jetzt · " + document.querySelector("h2").textContent;
+    document.querySelector("figcaption p").textContent = compare
+        ? "Links siehst du die frühere Fassung, rechts die neue. Ziehe die Trennlinie oder nutze die Pfeiltasten."
+        : old ? "Ursprüngliche Fassung vor dem Umbau der Gewölbe." : document.querySelector("[aria-current]").dataset.note;
+}
+
+function show(shot) {
+    for (const other of shots) other.removeAttribute("aria-current");
+    shot.setAttribute("aria-current", "true");
+    document.querySelector("h2").textContent = shot.parentElement.querySelector("h3").textContent + " · " + shot.textContent;
+    before.src = shot.getAttribute("href").replace("jetzt/", "vorher/");
+    after.src = shot.href;
+    mode(document.querySelector("button[aria-pressed=true]"));
+}
+
+for (const shot of shots) {
+    const thumbnail = new Image();
+    thumbnail.alt = "";
+    thumbnail.src = shot.href;
+    shot.prepend(thumbnail);
+    shot.addEventListener("click", event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        show(shot);
+        if (stage.getBoundingClientRect().top < 0) {
+            document.querySelector(".modes").scrollIntoView();
+        }
+    });
+}
+slider.addEventListener("input", () => split(slider.value));
+for (const button of modes) {
+    button.addEventListener("click", () => {
+        mode(button);
+        if (!slider.hidden) slider.focus({preventScroll: true});
+    });
+}
+show(shots[0]);
+</script>
+</body>
+</html>

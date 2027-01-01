@@ -5,6 +5,7 @@ const FIRST := 3.0
 const REST := 10.0
 const WARNING := 1.1
 const DIRECTIONS := 16
+const MIN_DISTANCE := 3.0
 
 var arrivals: Array[Vector2] = []
 var remaining := REST
@@ -42,7 +43,9 @@ func advance(delta: float, game: Encounter, allowed: Callable) -> Array[Vector2]
 	var ready: Array[Vector2] = []
 	for point in arrivals:
 		var distance := point.distance_to(game.hero_pos)
-		if distance >= 3.0 and distance <= 9.0 and game.room.can_step(game.hero_pos, point) and allowed.call(point):
+		if distance < MIN_DISTANCE or distance > 9.0:
+			continue
+		if game.room.can_step(game.hero_pos, point) and allowed.call(point):
 			ready.append(point)
 	arrivals.clear()
 	remaining = 1.0
@@ -66,7 +69,8 @@ func _mark(game: Encounter, allowed: Callable) -> void:
 			_try_mark(ahead + axis.orthogonal() * side, game, allowed)
 			if arrivals.size() == 2:
 				return
-	for radius: float in [6.0, 4.5]:
+	# Auf schmalen Stegen bleibt auch im inneren Kreis der Sicherheitsabstand erhalten.
+	for radius: float in [6.0, 4.5, MIN_DISTANCE + 0.25]:
 		for i in DIRECTIONS:
 			var angle := (i * 5 + 2) * TAU / DIRECTIONS
 			_try_mark(game.hero_pos + axis.rotated(angle) * radius, game, allowed)

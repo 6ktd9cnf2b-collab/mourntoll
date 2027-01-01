@@ -15,6 +15,7 @@ func run(check: Callable) -> void:
 	_actions(check)
 	_quiet(check)
 	_regions(check)
+	_narrow_paths(check)
 	await _scene(check)
 
 
@@ -187,6 +188,28 @@ func _regions(check: Callable) -> void:
 		check.call(run.fighting() and run.game.enemies.all(func(foe):
 			return foe.kind in run._ambushers() and run.game.room.can_step(run.game.hero_pos, foe.pos)),
 			"Einheimische Gegner bleiben auf trockenem Grund im Gebiet " + region)
+
+
+func _narrow_paths(check: Callable) -> void:
+	var run := Descent.new(38, Descent.Inventory.new(), Descent.Skills.new(), Dungeon.VERSION, Dungeon.Mill.ID)
+	run.plan.set_bank(Dungeon.Mill.WEST)
+	run.restore(Dungeon.EXIT, [Dungeon.ENTRY, Dungeon.HUB, Dungeon.EXIT], false, 100)
+	_narrow_site(run, Vector2(-4.93, 2.51), check)
+	run = Descent.new(263, Descent.Inventory.new(), Descent.Skills.new(), Dungeon.VERSION, "grove")
+	run.restore(Dungeon.ENTRY, [Dungeon.ENTRY], false, 100)
+	_narrow_site(run, Vector2(-7.81, -1.21), check)
+
+
+func _narrow_site(run: Descent, point: Vector2, check: Callable) -> void:
+	check.call(not run.game.room.path(run.game.hero_pos, point).is_empty(), "Engstelle erreichbar in " + run.plan.expedition)
+	run.game.hero_pos = point
+	_wait(run, 10.1)
+	var marks := run.patrol.arrivals.duplicate()
+	_wait(run, 1.1)
+	check.call(run.fighting() and run.game.enemies.all(func(foe):
+		return (foe.pos in marks and foe.pos.distance_to(point) >= 3.0
+			and run.game.room.can_step(point, foe.pos))),
+		"Freie, angekündigte Zugänge an der Engstelle in " + run.plan.expedition)
 
 
 func _scene(check: Callable) -> void:

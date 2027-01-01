@@ -127,10 +127,15 @@ func _entrance(plan: Dungeon, depth: int, check: Callable) -> void:
 
 func _camera(check: Callable) -> void:
 	var tree: SceneTree = Engine.get_main_loop()
+	# Ohne Fenster ist die Standardfläche quadratisch und verdeckt den unteren Rand nie.
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(1280, 800)
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	tree.root.add_child(viewport)
 	var scene := preload("res://game/duel.tscn").instantiate()
 	scene.store.path = "user://test-hall-%d.json" % OS.get_process_id()
 	scene.sound.levels.path = scene.store.path + ".audio"
-	tree.root.add_child(scene)
+	viewport.add_child(scene)
 	scene.set_physics_process(false)
 	scene.sound.muted = true
 	scene.journey.depart()
@@ -142,7 +147,9 @@ func _camera(check: Callable) -> void:
 	for mark: PlaneMesh in [scene.halo.mesh, scene.goal.mesh, ring]:
 		check.call(mark.subdivide_width > 0 and mark.material.get_shader_parameter("landing_height") == stairs[-1].end.y,
 			"Ziel, Lichthof und Warnung folgen dem Höhenprofil der Treppe")
-	scene.game.hero_pos = Vector2(-15, 13)
+	var area: Rect2 = scene.game.room.bounds
+	var edge := Vector2(area.position.x + 1, area.end.y - 1)
+	scene.game.hero_pos = edge
 	scene._update_view(0.0)
 	await tree.process_frame
 	await tree.process_frame
@@ -152,23 +159,18 @@ func _camera(check: Callable) -> void:
 	var near: float = scene.camera.size
 	for tick in 12:
 		_scroll(scene, MOUSE_BUTTON_WHEEL_DOWN)
-	var area: Rect2 = scene.game.room.bounds
-	for i in 4:
-		var corner := area.position + area.size * Vector2(i % 2, i >> 1)
-		var pixel: Vector2 = scene.camera.unproject_position(Vector3(corner.x, 0, corner.y))
-		check.call(tree.root.get_visible_rect().grow(-12).has_point(pixel),
-			"Die Übersicht zeigt auch Hallenecke %d" % i)
+	_overview(scene, check)
 	for tick in 12:
 		_scroll(scene, MOUSE_BUTTON_WHEEL_UP)
 	check.call(is_equal_approx(scene.camera.size, near), "Das Mausrad führt zurück zur Kampfansicht")
 	for foe in scene.game.enemies:
 		foe.fighter.take_damage(foe.fighter.hp)
-	for edge in [Vector2(15, -13), Vector2(-15, 13)]:
-		scene.game.hero_pos = edge
+	for point in [edge, -edge]:
+		scene.game.hero_pos = point
 		scene._update_view(1.0)
 		await tree.process_frame
 		await tree.process_frame
-		var field := tree.root.get_visible_rect()
+		var field := viewport.get_visible_rect()
 		check.call(field.grow(-150).has_point(scene.camera.unproject_position(scene.hero.position)),
 			"In der entfernten Hallenecke bleibt die Figur im Bild")
 		for index in scene.descent.connections():
@@ -185,9 +187,24 @@ func _camera(check: Callable) -> void:
 		"Ein neuer Raum übernimmt keine laufende Überblendung")
 	check.call(ring.material.get_shader_parameter("landing_height") == 0.0,
 		"Die Wegscheide übernimmt keine unsichtbaren Stufen")
+	scene.descent.depth = 2
+	scene.descent.restore(Dungeon.CHAMBER, known, true, 100)
+	for tick in 12:
+		_scroll(scene, MOUSE_BUTTON_WHEEL_DOWN)
+	_overview(scene, check)
 	scene.sound.stop()
-	scene.queue_free()
+	viewport.queue_free()
 	await tree.process_frame
+
+
+func _overview(scene, check: Callable) -> void:
+	var area: Rect2 = scene.game.room.bounds
+	var field: Rect2 = scene.get_viewport().get_visible_rect().grow_individual(-12, -84, -12, -108)
+	for i in 4:
+		var corner := area.position + area.size * Vector2(i % 2, i >> 1)
+		var pixel: Vector2 = scene.camera.unproject_position(Vector3(corner.x, 0, corner.y))
+		check.call(field.has_point(pixel) and not scene.camera.is_position_behind(Vector3(corner.x, 0, corner.y)),
+			"Die Übersicht zeigt Ecke %d von %s zwischen Gegneranzeige und Aktionsleiste" % [i, area.size])
 
 
 func _fade(scene, check: Callable) -> void:

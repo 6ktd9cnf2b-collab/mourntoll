@@ -394,9 +394,10 @@ func _resize() -> void:
 	var view := VIEW_SIZE
 	if descent and game.room.hall:
 		# Bei 45° Grunddrehung und 30° Neigung ist der Boden im Bild halb
-		# so hoch wie breit. Platz für Wände und Bedienleiste frei lassen.
+		# so hoch wie breit. Für Gegneranzeige und Leiste jeweils 15 % frei lassen.
 		var span := game.room.bounds.size.dot(Vector2.ONE.normalized())
-		view = HALL_VIEW.lerp(Vector2(span + 5.0, span * 0.5 + 13.0), _overview)
+		var height := maxf(span * 0.5 + 13.0, span * 0.5 / 0.7)
+		view = HALL_VIEW.lerp(Vector2(span + 5.0, height), _overview)
 	camera.size = maxf(view.y, view.x / viewport.aspect())
 	# In der Übersicht müssen auch entfernte Wege und Sockel zu sehen sein.
 	# Auf den offenen Nebenpfaden bleibt mehr Streulicht als unter Tage.

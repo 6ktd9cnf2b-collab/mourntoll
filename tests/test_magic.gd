@@ -78,6 +78,8 @@ func _books(trip: Journey, check: Callable) -> void:
 				trip = Checkpoint.decode(state)
 				run = trip.run
 				book = run.ground().keys().filter(func(item): return item.slot == "book")[0]
+				# Nur das Buch aufnehmen, auch wenn ein Trank auf dem Weg liegt.
+				run.auto_supplies = false
 				var size := run.inventory.bag.size()
 				run.collect(book)
 				for tick in 720:

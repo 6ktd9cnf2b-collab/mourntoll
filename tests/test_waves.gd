@@ -668,6 +668,8 @@ func _gate_squads(check: Callable) -> void:
 		var drops := run.ground().keys()
 		check.call(victories == [[2, 1]] and drops.size() == int(not award.is_empty()),
 			"Eine gedeckelte Raumprämie und höchstens ein Fund")
+		# Für den Vergleich beim zweiten Besuch bleibt eine gewürfelte Flasche liegen.
+		run.auto_supplies = false
 		check.call(Pilgrim.visit(run, Dungeon.HUB) and Pilgrim.visit(run, Dungeon.EXIT)
 			and not run.guarded() and victories.size() == 1 and run.ground().keys() == drops,
 			"Bei erneutem Besuch bleibt auch ein leerer Wurf leer")

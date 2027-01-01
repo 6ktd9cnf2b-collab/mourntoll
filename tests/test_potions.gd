@@ -15,6 +15,7 @@ func run(check: Callable) -> void:
 	for old in ["salve", "elixir", "nectar", "balm", "resin"]:
 		check.call(not Loot.make(old), "Nur die Migration kennt " + old)
 	_legacy(check)
+	_old_drops(check)
 	if offered != IDS:
 		return
 	_portions(check)
@@ -85,6 +86,25 @@ func _legacy(check: Callable) -> void:
 	data.version = 25
 	data.quick_bar[6] = "elixir"
 	check.call(not Checkpoint.decode(data), "Doppelte alte Belegungen bleiben ungültig")
+
+
+func _old_drops(check: Callable) -> void:
+	for shaft in [true, false]:
+		var trip := Journey.new(42)
+		if shaft:
+			trip.returned = true
+			trip.completed = true
+			trip.enter_shaft()
+		else:
+			trip.enter_arena(2, true)
+		trip.run.ground()[Loot.make("tonic_large")] = trip.run.game.hero_pos
+		var data := Checkpoint.encode(trip)
+		data.version = 25
+		var drops: Array = data.shaft.floors[0].ground if shaft else data.arena.ground
+		drops.back().id = "balm"
+		var loaded := Checkpoint.decode(data)
+		check.call(loaded and loaded.run.ground().keys().any(func(item): return item.id == "tonic_large"),
+			"Altes Heilmittel am Boden übernehmen · " + ("Schacht" if shaft else "Arena"))
 
 
 func _gather(check: Callable) -> void:

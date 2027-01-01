@@ -957,7 +957,7 @@ func _hit_container(point: Vector2) -> void:
 		# Bei voller Tasche bleibt ein Fass mit Trank bis zum nächsten Versuch intakt.
 		var reward := journey.break_barrel(props.intact[point].get_meta("slot"))
 		if reward.has("full"):
-			$HUD.notice("Tasche voll. Schaffe Platz für den Heiltrank.")
+			$HUD.notice("Tasche voll. Schaffe Platz für den kleinen Heiltrank.")
 			return
 		_container_reward(reward)
 	props.shatter(point, game.hero_pos)
@@ -979,7 +979,7 @@ func _container_reward(reward: Dictionary) -> void:
 	if reward.gold > 0:
 		lines.append("+%d Gold" % reward.gold)
 	if reward.tonic:
-		lines.append("Heiltrank erhalten" if in_village() else "Heiltrank am Boden")
+		lines.append(Loot.NAMES.tonic + (" erhalten" if in_village() else " am Boden"))
 		$HUD.refresh_quick()
 	if not lines.is_empty():
 		$HUD.notice(" · ".join(lines))

@@ -56,6 +56,8 @@ func _detour(check: Callable) -> void:
 			check.call(Pilgrim.fight(trial), "Die Wache ist auch vom zweiten Eingang aus besiegbar")
 			var prize := trial.inventory.gold
 			var dropped := trial.ground().keys()
+			# Beim Rückweg soll auch ein Trank an derselben Stelle liegen bleiben.
+			trial.auto_supplies = false
 			check.call(Pilgrim.visit(trial, Dungeon.HUB) and Pilgrim.visit(trial, Dungeon.EXIT)
 				and not trial.guarded() and trial.inventory.gold == prize and trial.ground().keys() == dropped,
 				"Beide Wege teilen sich dieselbe Wache und dieselbe Beute")
@@ -128,5 +130,6 @@ func _return_path(trial: Descent) -> bool:
 		if depth > 0 and not Pilgrim.visit(trial, Descent.UP):
 			return false
 	var armor := trial.inventory.bag.keys().filter(func(item): return item.slot == Loot.ARMOR)
+	var potions := trial.inventory.bag.keys().filter(func(item): return item.slot == Loot.CONSUMABLE)
 	return trial.inventory.gold == gold and armor.size() == 3 and (
-		trial.inventory.bag.size() == armor.size() + trial.inventory.tonics().size())
+		trial.inventory.bag.size() == armor.size() + potions.size())

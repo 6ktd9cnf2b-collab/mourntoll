@@ -46,6 +46,27 @@ def ivy(part, start, length, drift, count=9):
     part.tube(points, 0.015, "6c6433", "leather", 4)
 
 
+def calyx(spike, origin, angle, lift, tint):
+    """Fünf gerundete Lippen um einen vertieften Blütenschlund."""
+    axis = Vector((cos(angle), lift, sin(angle))).normalized()
+    u = Vector((-sin(angle), 0, cos(angle)))
+    v = u.cross(axis)
+    base = spike.vertex(origin, "853e2d", "bone")
+    core = spike.vertex(origin + axis*0.099, "ac4f23", "bone")
+    # Zwei Kränze reichen für den gewellten Rand und die bauchige Blüte.
+    inner, outer = [], []
+    for i in range(10):
+        ray = u*cos(i*tau/10) + v*sin(i*tau/10)
+        p = origin + axis*(0.12 if i%2 else 0.133)
+        inner.append(spike.vertex(origin + axis*0.076 + ray*0.052, tint, "bone"))
+        outer.append(spike.vertex(p + ray*(0.052 if i%2 else 0.064),
+                                  "f3a295" if i%2 else "fff4dc", "bone"))
+    for i in range(10):
+        j = (i+1)%10
+        spike.faces.extend([(base, inner[i], inner[j]), (inner[i], outer[i], outer[j], inner[j]),
+                            (outer[i], core, outer[j])])
+
+
 def hedgerow():
     bush = Part()
     rng = Random(4003)
@@ -58,24 +79,20 @@ def hedgerow():
         for j in range(7):
             turn = a + 2.4 * j
             tip = end * (0.32 + j * 0.108)
-            arc = Vector((cos(turn), 0.35 + j * 0.067, sin(turn))) * 0.224
-            leaf(bush, tip, tip + arc, 0.099, LEAVES[(i+j) % 5], (0, 1, 0))
+            arc = Vector((cos(turn), 0.17 + j * 0.063, sin(turn))) * 0.249
+            leaf(bush, tip, tip + arc, 0.094, LEAVES[(i+j) % 5], (0, 1, 0))
         if i % 2:
             for j in range(3):
                 p = end + Vector((0.058*cos(j*2.1), -0.024*j, 0.058*sin(j*2.1)))
                 bush.oval(p, (0.043,)*3, "d9552b", "bone", 5, 3)
     bush.build("Briar", occlusion=0.25)
     spike = Part()
-    spike.tube([(0, 0, 0), (-0.055, 0.34, 0), (0.031, 0.72, 0)],
-               [0.024, 0.015, 0.007], "809454", "bone", 4)
+    fork = Vector((-0.055, 0.34, 0))
+    top = Vector((0.031, 0.695, 0))
+    spike.tube([(0, 0, 0), fork, top], [0.024, 0.015, 0.007], "809454", "bone", 4)
     for i in range(7):
-        a = i * 2.4
-        h = 0.34 + 0.058*i
-        p = Vector(((h-0.58)*0.23, h, 0))
-        axis = Vector((cos(a), -0.6, sin(a)))
-        spike.tube([p, p + 0.064*axis, p + 0.107*axis],
-                   [0.014, 0.042, 0.059], "ffe2bc" if i % 3 else "faa672", "bone", 5)
-        spike.tube([p + 0.107*axis, p + 0.117*axis], 0.035, "a75247", "bone", 5)
+        p = fork.lerp(top, (1+i)/7)
+        calyx(spike, p, i*2.4, -0.22+0.09*i, "f79489" if i%2 else "ffe0c5")
     spike.build("Foxglove")
 
 

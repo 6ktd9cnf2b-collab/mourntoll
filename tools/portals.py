@@ -10,23 +10,24 @@ VERDIGRIS = "37736f"
 
 def rose(part, at):
     """Acht mandelförmige Scheiben mit eigenen Bleiruten vor dem Türblatt."""
-    disk(part, at, .661, .055, SLATE, "iron")
-    for radius, wire, tint in [(.65, .041, BRASS), (.586, .013, GOLD), (.15, .023, GOLD)]:
-        part.loop(at + Vector((0, 0, .021)), radius, radius, wire, tint)
+    disk(part, at, .661, .103, SLATE, "iron")
+    disk(part, at + Vector((0, 0, .006)), .569, .012, "254560", "eye")
+    for radius, wire, tint in [(.641, .023, BRASS), (.586, .011, GOLD), (.15, .017, GOLD)]:
+        part.loop(at + Vector((0, 0, wire*.8)), radius, radius, wire, tint)
     for i in range(8):
         turn = rotate(i*pi/4, "Z")
         panel = []
         for j in range(11):
             t = j/10
-            width = .009 + .094*sin(t*pi)
+            width = .009 + .108*sin(t*pi)
             panel.append([at + turn @ Vector((s*width, .132 + .437*t, z))
                           for s, z in [(-1, .011), (1, .011), (1, .031), (-1, .031)]])
-        part.grid(panel, "5bb6aa" if i%2 else "8bcbd9", "eye")
+        part.grid(panel, "54bacf" if i%2 else "90ccef", "eye")
         for edge in (2, 3):
-            part.tube([row[edge] for row in panel], .014, BRASS, "brass")
+            part.tube([row[edge] for row in panel], .012, BRASS, "brass", 4)
         stud = at + rotate((i+.5)*pi/4, "Z") @ Vector((0, .489, .028))
         part.oval(stud, (.037, .037, .028), GOLD, "brass")
-    disk(part, at + Vector((0, 0, .044)), .128, .05, "ffde91", "eye")
+    disk(part, at + Vector((0, 0, .044)), .113, .05, "ffde91", "eye")
 
 
 def winding_gear(part, at):
@@ -73,25 +74,64 @@ def leaves(part, depth):
                 part.box((i*.194, y, -.054), (.091, .091, .061), COPPER, "iron", rotate(pi/4, "Z"))
 
 
+def laurel(part, x):
+    """Getriebene Blätter auf einem schieferblauen Streifen vor dem Gewände."""
+    part.box((x, 1.37, .393), (.303, 1.675, .052), SLATE, "iron")
+    part.box((x, 1.364, .425), (.016, 1.532, .018), BRASS, "brass", bevel=.003)
+    for row in range(8):
+        y = .603 + row*.182
+        for side in SIDES:
+            # Der Mittelgrat teilt die schmale Blattspitze in Licht und Schatten.
+            spine = [(x+side*u, y+v, .438+h) for u, v, h in
+                     [(0, 0, 0), (.064, .074, .013), (.099, .121, .008), (.128, .193, 0)]]
+            part.tube(spine, [.008, .025, .02, .002],
+                      GOLD if side > 0 else "ce9653", "brass", 4)
+    part.box((x, 2.101, .444), (.091, .091, .038), GOLD, "brass", rotate(pi/4, "Z"))
+
+
+def tracery(part):
+    """Spitzbögen im Oberlicht und ein schmales Band entlang der Archivolte."""
+    # Das Oberlicht sitzt vorn auf dem Sturz, damit die tiefe Laibung
+    # aus Sicht der Spielkamera die Spitzen der Bögen frei lässt.
+    part.arc((0, 2.39, -.1), .498, .99, .184, 0, pi, "192938", "iron",
+             frame=rotate(-pi/2, "X"))
+    for column in (-1, 0, 1):
+        x = column*.454
+        for side in SIDES:
+            rib = [(x+side*u, y, 0) for u, y in
+                   [(.189, 2.421), (.189, 2.54), (.16, 2.607),
+                    (.092, 2.656), (0, 2.713)]]
+            part.tube(rib, .015, BRASS, "brass", 4)
+        part.box((x, 2.525, .002), (.085, .085, .042), GOLD, "brass", rotate(pi/4, "Z"), 0)
+        part.box((x, 2.525, .024), (.046, .046, .018), SLATE, "iron", rotate(pi/4, "Z"), 0)
+    part.arc((0, 2.39, .464), 1.003, .195, .056, 0, pi, SLATE, "iron",
+             frame=rotate(-pi/2, "X"))
+    for r, width in [(.917, .024), (1.003, .014), (1.086, .024)]:
+        part.arc((0, 2.39, .488), r, width, .032, 0, pi, BRASS, "brass",
+                 frame=rotate(-pi/2, "X"))
+    for i in range(-6, 7):
+        angle = i*pi/14
+        pos = Vector((sin(angle)*1.003, 2.39+cos(angle)*1.003, .504))
+        turn = rotate(pi/4-angle, "Z")
+        part.box(pos, (.083, .083, .03), GOLD, "brass", turn, 0)
+        part.box(pos + Vector((0, 0, .016)), (.042, .042, .016), SLATE, "iron", turn, 0)
+
+
 def jambs(part, depth):
     for side in SIDES:
+        if depth == 0:
+            laurel(part, side*1.245)
         for edge in SIDES:
             x = side*1.245 + edge*.195
             part.profile((x, 0, .391), [(.47,.072), (.56,.083), (.61,.049), (2.12,.049),
-                         (2.17,.085), (2.225,.083)], [PALE, OAK, STEEL][depth])
+                         (2.17,.085), (2.225,.083)], ["877866", OAK, STEEL][depth])
             for y in (.619, 2.121):
                 part.profile((x, y, .391), [(-.024,.065), (.024,.065)], GOLD, "brass")
         for y in (.286, 2.292):
             part.box((side*1.245, y, .479), (.166, .166, .051), COPPER, "brass", rotate(pi/4, "Z"))
             disk(part, (side*1.245, y, .528), .053, .031, GOLD)
     if depth == 0:
-        for r in (.909, 1.093):
-            part.arc((0, 2.39, .475), r, .041, .039, 0, pi, BRASS, "brass",
-                     rotate(-pi/2, "X"), .005)
-        for i in range(-6, 7):
-            angle = i*pi/14
-            pos = Vector((sin(angle)*1.003, 2.39+cos(angle)*1.003, .483))
-            part.box(pos, (.079, .079, .034), GOLD, "brass", rotate(pi/4-angle, "Z"), .004)
+        tracery(part)
     else:
         for side in SIDES:
             for n in range(4):
@@ -101,6 +141,8 @@ def jambs(part, depth):
     at = Vector((0, (3.594, 3.058, 3.306)[depth], .473))
     part.box(at, (.424, .424, .148), BRASS, "brass", rotate(pi/4, "Z"), .021)
     disk(part, at + Vector((0, 0, .101)), .169, .052, SLATE)
+    if depth == 0:
+        disk(part, at + Vector((0, 0, .107)), .124, .019, GOLD)
     disk(part, at + Vector((0, 0, .112)), .099, .019, ("7dd2dc", "9cebe1", "f7a256")[depth], "eye")
 
 
@@ -108,7 +150,7 @@ def carpets():
     # Ein Abschnitt pro Stufe. Die Länge passt sich in Godot der tatsächlichen Tiefe an.
     for depth, name in enumerate(("Procession", "Cleats", "Firewalk")):
         m = Module()
-        tint = ("892339", "433934", "29252b")[depth]
+        tint = ("691b31", "433934", "29252b")[depth]
         m.box((0, .003, 0), (1.516, .006, .338), tint, "cloth", bevel=0)
         m.box((0, -.052, .179), (1.516, .116, .012), tint, "cloth", bevel=0)
         for side in SIDES:

@@ -14,7 +14,12 @@ def anvil(sign, center):
                (-0.204, 0.151), (-0.204, 0.117), (-0.357, 0.117), (-0.25, 0.035),
                (-0.18, 0.024), (-0.11, -0.039), (-0.111, -0.085), (-0.18, -0.107)]
     sign.grid([[center + Vector((x, y, z)) for x, y in profile] for z in (0.062, 0.101)],
-              "ffdc97", "bone", flip=True)
+              "d29c5c", "brass", flip=True)
+    sign.box(center + Vector((0.031, 0.145, 0.105)), (0.471, 0.027, 0.018),
+             "ffe9ac", "brass", bevel=0)
+    for side in SIDES:
+        sign.box(center + Vector((0.012, 0.018, 0.108+side*0.0015)), (0.021, 0.133, 0.019),
+                 BRASS, "brass", rotate(side*pi/4, "Z"), bevel=0)
     for i in (-1, 0, 1):
         x = i * 0.119
         sign.tube([center + Vector((x, 0.201, 0.083)), center + Vector((x*1.41, 0.289, 0.083))],
@@ -26,36 +31,46 @@ def flask(sign, center):
     outline = [(-0.074, 0.252), (-0.074, 0.102), (-0.186, -0.056), (-0.186, -0.156),
                (-0.111, -0.228), (0.111, -0.228), (0.186, -0.156), (0.186, -0.056),
                (0.074, 0.102), (0.074, 0.252), (-0.074, 0.252)]
-    sign.tube([p + Vector((x, y, 0)) for x, y in outline], 0.028, "ffde9a", "bone", 6)
+    sign.tube([p + Vector((x, y, 0)) for x, y in outline], 0.022, "ffde9a", "brass", 6)
     sign.box(p + Vector((0, 0.203, 0)), (0.244, 0.054, 0.059), GOLD, "brass")
-    sign.oval(p + Vector((0, -0.104, 0)), (0.152, 0.103, 0.038), "82dfbf", "eye", 10, 5)
+    sign.oval(p + Vector((0, -0.104, 0)), (0.152, 0.103, 0.038), "d9a54c", "brass", 10, 5)
     for s in SIDES:
         leaf(sign, p + Vector((s*0.153, 0.075, 0)), p + Vector((s*0.268, 0.219, 0)), 0.061, GOLD)
 
 
 def signboards():
-    for side, name, tint, relief in [(1, "SmithSign", "672c2c", anvil), (-1, "HerbSign", "1a514d", flask)]:
+    for side, name, tint, relief in [(1, "SmithSign", "261e1d", anvil), (-1, "HerbSign", "16242a", flask)]:
         sign = Module()
         sign.profile((0, 0, 0), [(0, 0.161), (0.23, 0.159), (0.37, 0.098), (2.76, 0.081)],
                      OAK, "leather", 8)
         for y in (0.12, 0.37, 2.13, 2.62):
             sign.profile((0, y, 0), [(0, 0.17 if y < 0.3 else 0.117),
                                      (0.069, 0.17 if y < 0.3 else 0.117)], BRASS, "brass", 8)
-        sign.profile((0, 2.7, 0), [(0, 0.104), (0.108, 0.142), (0.287, 0.012)], GOLD, "brass", 6)
+        sign.profile((0, 2.7, 0), [(0, 0.104), (0.108, 0.142), (0.287, 0.012)], IRON, "iron", 6)
+        sign.profile((0, 2.797, 0), [(0, 0.144), (0.021, 0.143)], GOLD, "brass", 6)
         sign.box((side*0.63, 2.518, 0), (1.42, 0.103, 0.107), IRON, "iron")
         curl = [(0.064, 2.13), (0.26, 2.41), (0.39, 2.528), (0.84, 2.719),
-                (1.05, 2.795), (1.183, 2.735), (1.197, 2.63), (1.132, 2.599)]
-        sign.tube([(side*x, y, 0) for x, y in curl], 0.033, BRASS, "brass", 6)
+                (0.97, 2.766), (1.081, 2.767), (1.154, 2.719), (1.16, 2.653),
+                (1.119, 2.621), (1.068, 2.635), (1.073, 2.679)]
+        sign.tube([(side*x, y, 0) for x, y in curl], 0.019, GOLD, "brass", 6)
+        sign.box((side*0.68, 2.56, 0.054), (1.335, 0.019, 0.019), BRASS, "brass", bevel=0)
         sign.oval((side*1.341, 2.518, 0), (0.077,)*3, GOLD, "brass", 6, 4)
         center = Vector((0.746*side, 1.73, 0))
         for s in SIDES:
             x = center.x + s*0.232
             for i in range(4):
-                sign.loop((x, 2.456-i*0.115, 0), 0.041, 0.071, 0.016, IRON, rotate(i*pi/2), 8)
+                sign.loop((x, 2.456-i*0.115, 0), 0.041, 0.071, 0.013, BRASS, rotate(i*pi/2), 8)
         sign.profile(center, [(-0.068, 0.444), (0.026, 0.474), (0.072, 0.43)],
                      tint, "bone", 12, rotate(pi/2, "X"))
-        sign.loop(center + Vector((0, 0, 0.066)), 0.447, 0.447, 0.032, BRASS, sides=12)
-        sign.loop(center + Vector((0, 0, 0.077)), 0.39, 0.39, 0.012, GOLD, sides=24)
+        # Gedrücktes Messingblech statt zweier Vollringe. Der Facettenschliff
+        # lässt die schmale Fassung auch aus der Spielkamera aufblitzen.
+        sign.profile(center, [(0.029, 0.477), (0.076, 0.47), (0.091, 0.459),
+                              (0.077, 0.448), (0.066, 0.437)], "dca85c", "brass",
+                     frame=rotate(pi/2, "X"), caps=False)
+        for i in range(8):
+            turn = rotate(i*pi/4, "Z")
+            spot = center + turn @ Vector((0, 0.455, 0.094))
+            sign.box(spot, (0.061, 0.061, 0.034), GOLD, "brass", rotate(pi/4, "Z"))
         sign.profile((center.x, 1.291, 0), [(-0.162, 0.004), (-0.059, 0.063), (0.05, 0.034)],
                      BRASS, "brass", 6)
         relief(sign, center)
@@ -101,8 +116,9 @@ def baskets(stall):
                        0.019, "d6974e", "leather", 4)
         for i in range(4):
             r = 0.319 + 0.028*i
-            stall.loop(p + Vector((0, 0.076+0.091*i, 0)), r, r, 0.026, "c28f50",
-                       rotate(pi/2, "X"), 14)
+            stall.profile(p + Vector((0, 0.076+0.091*i, 0)),
+                          [(-0.027, r-0.016), (-0.014, r+0.018), (0.014, r+0.022), (0.027, r)],
+                          "8c5e32" if i%2 else "b78045", "leather", caps=False)
         for i in range(13):
             a = i * 2.39996
             r = 0.077 * i**0.5

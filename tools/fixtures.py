@@ -14,7 +14,8 @@ from vault import Module, rotate, PALE, BRASS, IRON, STEEL, SIDES, GOLD
 def forge():
     p = Module()
     p.profile((0,0,0),[(-0.49,0.15),(-0.44,0.15),(-0.4,0.093),(-0.26,0.072),(-0.2,0.12),
-                       (-0.17,0.116)],BRASS,"brass",10)
+                       (-0.17,0.116)],IRON,"iron",10)
+    p.profile((0,0,0),[(-0.447,0.153),(-0.431,0.146)],BRASS,"brass",10,caps=False)
     p.profile((0,0,0),[(-0.19,0.098),(-0.14,0.166),(-0.014,0.251),(-0.014,0.236),
                        (-0.12,0.161),(-0.16,0.085)],IRON,"iron")
     p.profile((0,0,0),[(-0.034,0.275),(0.023,0.28),(0.023,0.251),(-0.034,0.246)],
@@ -38,11 +39,15 @@ def lamps():
     p = Module()
     p.profile((0,0,0),[(-0.31,0.13),(-0.28,0.191),(-0.22,0.19),(-0.203,0.151)],IRON,"iron",8)
     p.profile((0,0,0),[(0.18,0.176),(0.2,0.242),(0.235,0.236),(0.343,0.067),
-                       (0.4,0.058),(0.41,0.031)],BRASS,"brass",8)
+                       (0.4,0.058),(0.41,0.031)],"4c3a34","iron",8)
+    for y, r in [(0.221,0.241),(-0.252,0.193),(0.348,0.069)]:
+        p.profile((0,y,0),[(-0.009,r),(0.009,r)],GOLD,"brass",8,caps=False)
     p.loop((0,0.427,0),0.057,0.062,0.012,IRON,sides=10)
     for i in range(8):
         turn = rotate(tau*i/8)
-        p.tube([turn @ Vector((0,-0.217,0.158)),turn @ Vector((0,0.197,0.18))],0.017,BRASS,"brass",6)
+        p.tube([turn @ Vector((0,-0.217,0.158)),turn @ Vector((0,0.197,0.18))],0.019,IRON,"iron",6)
+        p.tube([turn @ Vector((0,h,r)) for h,r in [(0.232,0.239),(0.343,0.068)]],
+               [0.011,0.005],BRASS,"brass",4)
     p.build("Cage")
     glass = Module()
     glass.tube([(0,-0.212,0),(0,0.194,0)],[0.148,0.168],"ffffff","eye")

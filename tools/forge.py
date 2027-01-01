@@ -1,5 +1,6 @@
 """Blender 5.3 · Dorfschmiede und Werkzeuge der Glutgießerei."""
 
+from math import sin
 from pathlib import Path
 import sys
 
@@ -33,6 +34,10 @@ def hearth():
                 frame.box((0.64*side, y, z), (0.18, 0.097, 0.19), COPPER, "brass")
     plinth(frame, [(1.26, 0.84, 0.71), (1.43, 0.84, 0.71), (2.27, 0.37, 0.31)], "595565", "iron")
     frame.box((0, 1.35, 0), (1.72, 0.118, 1.46), SOOT, "iron")
+    for h in (1.29, 1.412):
+        frame.box((0, h, 0), (1.733, 0.019, 1.469), COPPER, "brass", bevel=0.004)
+    frame.box((0, 2.26, 0), (0.778, 0.076, 0.663), IRON, "iron")
+    frame.box((0, 2.293, 0), (0.794, 0.024, 0.681), COPPER, "brass", bevel=0.006)
     for x in range(-3, 4):
         frame.tube([(0.24*x, 1.35, 0.714), (0.24*x, 1.35, 0.752)], 0.033, COPPER, "brass")
     for x in (-0.68, 0, 0.68):
@@ -43,12 +48,15 @@ def hearth():
                       ("916c5b", "7c6664", "777078")[(i+j)%3], "bone", bevel=0.026)
     frame.box((0, 4.49, 0), (0.86, 0.15, 0.73), IRON, "bone")
     frame.box((0, 4.57, 0), (0.62, 0.021, 0.53), SOOT, bevel=0)
-    frame.build("Hearth")
+    frame.build("Hearth", occlusion=0.38)
     coals = Part()
-    for i in range(-3, 4):
-        for j in range(4):
-            coals.oval((i*0.147, 0.532, j*0.195-0.18), (0.11, 0.082, 0.13),
-                       ("df471e", "fa7c23", "942113")[(i*2+j)%3], "bone", 6, 4)
+    # Schwarze Schlacke zwischen den glühenden Stücken bleibt durch die Flammen sichtbar.
+    for i in range(-5, 6):
+        for j in range(7):
+            h = 0.561 + 0.036*sin(i*3.4+j*4.3) - 0.004*abs(i)
+            at = (i*0.094+0.013*sin(j*3), h, j*0.121-0.28+0.027*sin(i*7.4))
+            tint = ("be3d15", "482827", "fa7c23", "862419", "ffb331")[(i*3+j*j)%5]
+            coals.oval(at, (0.074, 0.046, 0.081), tint, "bone", 5, 3)
     coals.build("Coals")
 
 

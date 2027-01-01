@@ -40,33 +40,47 @@ def jewel(part, angle, r, length, width, tint):
 
 def bell_seal():
     seal = Part()
-    band(seal, 1.94, 1.99, BRONZE, y=0.009)
-    band(seal, 2.36, 2.405, BRONZE, y=0.009)
-    band(seal, 1.11, 1.16, JADE, 36)
+    band(seal, 1.961, 1.99, GILT, y=0.009)
+    band(seal, 2.376, 2.405, GILT, y=0.009)
+    band(seal, 1.122, 1.152, GILT, 36)
     for i in range(16):
         a = i * tau / 16
-        jewel(seal, a, 2.18, 0.164, 0.056, GILT)
-        jewel(seal, a, 1.52, 0.374 if not i % 2 else 0.238, 0.071, JADE)
-        for side in (-1, 1):
-            tile(seal, [radial(1.38, a + side * 0.093), radial(1.74, a + side * 0.101),
-                        radial(1.88, a + side * 0.17)], BRONZE)
+        jewel(seal, a, 2.18, 0.151, 0.067, GILT)
+        # Auf der Sonnenseite jedes Strahls sitzt ein schmaler Goldgrat.
+        for side, tint in [(-1, GILT), (1, "5fa2a3")]:
+            tile(seal, [radial(1.205, a), radial(1.568, a + side*0.063), radial(1.899, a)], tint)
+            b = a + tau/32
+            tile(seal, [radial(1.397, b), radial(1.641, b + side*0.029), radial(1.808, b)], BRONZE)
+    bell(seal)
+    seal.build("BellSeal")
+
+
+def bell(seal):
+    def contour(row, side):
+        z, width, split = row
+        return [(split+side*0.037, z), (side*(width-0.03), z), (side*width, z)]
+
     # Die Fuge läuft zackig durch die Glocke und bleibt am Schlagring offen.
-    levels = [(-0.74, 0.15, 0.0), (-0.63, 0.39, 0.0), (-0.44, 0.51, 0.14),
-              (-0.02, 0.565, -0.086), (0.03, 0.58, 0.064), (0.31, 0.69, -0.11),
-              (0.46, 0.806, -0.04), (0.54, 0.818, -0.08)]
-    for i, (start, end) in enumerate(zip(levels, levels[1:])):
+    levels = [(-0.74, 0.15, 0.0), (-0.71, 0.274, 0.0), (-0.635, 0.394, 0.05),
+              (-0.54, 0.474, 0.123), (-0.43, 0.508, 0.14), (-0.13, 0.551, -0.068),
+              (-0.024, 0.572, 0.065), (0.146, 0.621, -0.059), (0.31, 0.7, -0.16),
+              (0.344, 0.742, -0.13), (0.39, 0.787, -0.09), (0.44, 0.814, -0.028),
+              (0.505, 0.816, -0.061), (0.54, 0.818, -0.08)]
+    for start, end in zip(levels, levels[1:]):
         for side in (-1, 1):
-            points = []
-            for z, width, split in (start, end):
-                points.extend([(side * width, z), (split + side * 0.037, z)])
-            color = GILT if i in (0, 5) else ("cc9759" if side < 0 else "a97245")
-            tile(seal, points[:2] + points[2:][::-1], color, kind="bone")
+            a, b = contour(start, side), contour(end, side)
+            color = "b58652" if side < 0 else "9d693a"
+            if start[0] in (0.31, 0.505):
+                color = GILT
+            elif start[0] > 0.31:
+                color = "cf9f63"
+            tile(seal, [a[0], a[1], b[1], b[0]], color)
+            tile(seal, [a[1], a[2], b[2], b[1]], "ffdd94")
     # Öse und Klöppel überlappen die Glocke und brauchen eine eigene Höhe.
     for z, r in [(-0.82, 0.115), (0.693, 0.154)]:
         n = segments(r)
         rim = [radial(r, i * tau / n) for i in range(n)]
         tile(seal, [(x, v + z) for x, v in rim], GILT, y=0.004)
-    seal.build("BellSeal")
 
 
 def mill_wheel():

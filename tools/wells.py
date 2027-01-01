@@ -12,6 +12,7 @@ from vault import Module, disk, rotate, STONE, PALE, DARK, BRASS, IRON, STEEL, O
 
 
 SALT, TEAL, EMBER = "cbefea", "669a9d", "ff802b"
+SLATE, BASALT = "877f76", "403d3a"
 
 
 def masonry():
@@ -22,13 +23,15 @@ def masonry():
         course(shaft,0.37+i*0.19,1.14,0.27,0.184,0.5*(i%2),STONE)
     for i in range(8):
         frame = rotate(i*pi/4)
-        shaft.arc((0, .56, 0), 1.283, .056, .569, i*pi/4, .124, TEAL, "iron", bevel=.009)
+        shaft.arc((0, .56, 0), 1.283, .056, .569, i*pi/4, .124, BRASS, "brass", bevel=.009)
+        shaft.box(frame @ Vector((0, .56, 1.309)), (.112, .493, .014), BASALT,
+                  "iron", frame, bevel=0)
         for y in (.364, .748):
             shaft.box(frame @ Vector((0, y, 1.309)), (.091, .091, .032), GOLD,
                       "brass", frame @ rotate(pi/4, "Z"))
     shaft.build("Shaft", occlusion=.21)
     rim = Module()
-    rim.profile((0,0,0),[(0.812,1.37),(0.87,1.37),(0.87,1.01),(0.812,1.01)],TEAL,"brass",32,caps=False)
+    rim.profile((0,0,0),[(0.812,1.37),(0.87,1.37),(0.87,1.01),(0.812,1.01)],BRASS,"brass",32,caps=False)
     course(rim,0.96,1.18,0.46,0.18,0.5,PALE)
     for i in range(20):
         angle = tau*(i+.5)/20
@@ -60,56 +63,86 @@ def course(part, y, radius, width, height, offset, tint):
                  tau*0.988/20, tint if i%4 else STONE, bevel=0.014)
 
 
+def bell_relief(part, x):
+    # Der Guss ist auf der Rückseite abgeflacht und steckt in der Tafel.
+    # Kante, Bauch und Schulter teilen sich die elf Facetten des Halbprofils.
+    levels = [(1.794, .178), (1.829, .178), (1.875, .138), (2.088, .111),
+              (2.117, .096), (2.137, .055), (2.151, .022)]
+    angles = [i*pi/11 for i in range(12)]
+    part.grid([[(x+r*cos(a), y, -.678+(.026+r*.33)*sin(a)) for a in angles]
+               for y, r in levels], BRASS, "brass")
+    for y, r in [(1.807, .184), (1.879, .142), (2.085, .117)]:
+        part.tube([(x+r*cos(a), y, -.678+(.028+r*.33)*sin(a)) for a in angles],
+                  .012, GOLD, "brass", 4)
+    part.loop((x, 2.199, -.652), .044, .058, .012, GOLD)
+    disk(part, (x, 1.785, -.615), .044, .063, GOLD)
+    part.box((x, 1.982, -.611), (.053, .053, .024), GOLD, "brass", rotate(pi/4, "Z"), 0)
+
+
 def memorial():
     m = Module()
     for side in SIDES:
         x = 0.69*side
-        m.box((x,1.17,-0.83),(1.05,0.24,0.4),PALE,bevel=0.024)
-        h = 1.73 if side < 0 else 1.16
+        m.box((x,1.17,-0.83),(1.05,0.24,0.4),SLATE,bevel=0.024)
+        h = 1.35 if side < 0 else 1.32
         y = 1.29+h/2
-        m.box((x,y,-0.83),(0.73,h,0.26),STONE,bevel=0.036)
-        m.box((x,y,-0.69),(0.56,h-0.2,0.04),DARK)
-        for i in range(4):
-            m.box((x,y-0.21+i*0.104,-0.657),(0.34+0.12*sin(i*2),0.036,0.026),PALE)
+        m.box((x,y,-0.83),(0.73,h,0.26),SLATE,bevel=0.036)
+        m.box((x,y,-0.69),(0.56,h-0.2,0.04),"26242a")
         for edge in SIDES:
-            m.box((x+edge*.281, y, -.669), (.023, h-.16, .037), BRASS, "brass")
-        disk(m, (x, y+.302, -.647), .077, .035, BRASS)
-        disk(m, (x, y+.302, -.628), .047, .026, TEAL, "eye")
-        m.box((x,y+h/2,-0.83),(0.73,0.24,0.3),PALE,rotation=rotate(side*0.28,"Z"))
+            m.box((x+edge*.281, y, -.669), (.023, h-.16, .037), GOLD, "brass")
+            m.box((x, y+edge*(h/2-.095), -.663), (.54, .026, .035), GOLD, "brass")
+            for i in range(2):
+                m.box((x+edge*.161, 1.55+i*.055, -.668), (.096+i*.045, .014, .016), SLATE, bevel=0)
+        bell_relief(m, x)
+        lozenge(m, (x, 1.58, -.662))
+        m.box((x,y+h/2,-0.83),(0.73,0.24,0.3),SLATE,rotation=rotate(side*0.12,"Z"))
     for i in range(3):
-        m.box((0,1.145+i*0.19,-0.838),(1.05-i*0.17,0.18,0.63),PALE,bevel=0.019)
-    m.loop((0,3.26,-0.81),0.88,0.88,0.063,BRASS,sides=32)
-    m.loop((0,3.26,-0.80),0.765,0.765,0.021,GOLD,sides=32)
+        m.box((0,1.145+i*0.19,-0.838),(1.05-i*0.17,0.18,0.63),SLATE,bevel=0.019)
+    m.loop((0,3.26,-0.81),0.88,0.88,0.041,BRASS,sides=32)
+    m.loop((0,3.26,-0.80),0.789,0.789,0.018,GOLD,sides=32)
     for i in range(32):
         turn = rotate(i*pi/16, "Z")
         at = Vector((0, 3.26, -.8)) + turn @ Vector((0, .933, 0))
         m.box(at, (.044, .344 if i%4 == 0 else .19, .053), GOLD, "brass", turn)
         if i%4 == 2:
-            m.box(at + .079*turn.col[1], (.105, .105, .077), "7dbbae", "eye",
+            m.box(at + .079*turn.col[1], (.105, .105, .077), GOLD, "brass",
                   turn @ rotate(pi/4, "Z"))
     m.build("Memorial", occlusion=.28)
     post = Module()
-    post.box((0,-0.31,0),(0.36,2.92,0.31),"e6d9bb",bevel=0.024)
-    post.box((0,1.09,0),(0.49,0.17,0.37),PALE)
+    post.box((0,-0.31,0),(0.36,2.92,0.31),SLATE,bevel=0.024)
+    post.box((0,1.09,0),(0.49,0.17,0.37),"9d9285",bevel=.028)
     for y, h in [(-.871, 1.268), (.654, .755)]:
-        post.box((0, y, .156), (.09, h, .024), BRASS, "brass")
-        post.box((0, y, .17), (.036, h-.039, .01), "495e58", "iron", bevel=0)
+        for side in SIDES:
+            post.box((side*.136, y, .154), (.019, h, .021), BRASS, "brass", bevel=0)
+        post.box((0, y, .156), (.032, h, .024), GOLD, "brass", bevel=0)
+        lozenge(post, (0, y, .166))
+    for y in (-1.213, -.531, .416):
+        post.box((0, y, .169), (.068, .068, .021), BRASS, "brass", rotate(pi/4, "Z"), 0)
     post.build("Cross")
     arms = Module()
-    arms.box((0,0,0),(2.46,0.34,0.3),"e6d9bb",bevel=0.023)
+    # Der Balken endet im Beschlag. Außen liegt nur dessen Stirnfläche.
+    arms.box((0,0,0),(2.26,0.34,0.3),SLATE,bevel=0.023)
     for side in SIDES:
-        arms.box((side*1.14,0,0),(0.18,0.48,0.35),PALE)
-        arms.box((side*.667, 0, .155), (.798, .093, .032), BRASS, "brass")
-        arms.box((side*.667, 0, .17), (.798, .034, .012), "495e58", "iron", bevel=0)
+        arms.box((side*1.14,0,0),(0.18,0.48,0.35),"9d9285",bevel=.018)
+        arms.box((side*.667, 0, .155), (.798, .032, .032), GOLD, "brass")
+        lozenge(arms, (side*.818, 0, .168))
         for edge in SIDES:
             y = .123*edge
-            arms.box((side*.68, y, .152), (.73, .022, .021), COPPER, "brass")
-        disk(arms, (side*1.142, 0, .206), .067, .055, BRASS)
+            arms.box((side*.68, y, .152), (.73, .022, .021), BRASS, "brass")
+        lozenge(arms, (side*1.14, 0, .179))
     for z,w,tint in [(0.17,0.41,BRASS),(0.23,0.24,IRON)]:
-        arms.box((0,0,z),(w,w,0.09),tint,rotation=rotate(pi/4,"Z"))
-    disk(arms, (0, 0, .299), .115, .054, GOLD)
-    arms.oval((0, 0, .297), (.083, .083, .052), "528f8c", "eye")
+        arms.box((0,0,z),(w,w,0.09),tint,"brass" if tint == BRASS else "iron",rotate(pi/4,"Z"))
+    # Die vier Facetten des blauen Steins bleiben auch von schräg oben sichtbar.
+    arms.box((0, 0, .282), (.187, .187, .044), GOLD, "brass", rotate(pi/4, "Z"))
+    arms.grid([[(r, 0, z), (0, -r, z), (-r, 0, z), (0, r, z)]
+               for z, r in [(.292, .104), (.313, .104), (.349, .065)]], "449ebd", "eye")
     arms.build("Arms")
+
+
+def lozenge(part, center):
+    turn = rotate(pi/4, "Z")
+    part.box(center, (.119, .119, .032), GOLD, "brass", turn, .004)
+    part.box(Vector(center) + Vector((0, 0, .01)), (.072, .072, .018), BASALT, "iron", turn, 0)
 
 
 def hoist():

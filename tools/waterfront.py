@@ -47,7 +47,13 @@ def bollard(part, x, z, lamp):
     coils = [(x+0.146*cos(i*pi/5), 0.211+0.0048*i, z+0.146*sin(i*pi/5)) for i in range(34)]
     part.tube(coils, 0.026, "c4985f", "leather", 5)
     cap = [(0.673, 0.142), (0.724, 0.176), (0.789, 0.169), (0.794 if lamp else 0.924, 0.044)]
-    part.profile((x, 0, z), cap, COPPER, "brass", 8)
+    part.profile((x, 0, z), cap, "473833", "iron", 8)
+    part.profile((x, 0, z), [(0.771, 0.174), (0.792, 0.172)], GOLD, "brass", 8, caps=False)
+    if not lamp:
+        for i in range(8):
+            dx, dz = cos(i*pi/4), sin(i*pi/4)
+            part.tube([(x+dx*0.17, 0.791, z+dz*0.17), (x+dx*0.044, 0.925, z+dz*0.044)],
+                      [0.012, 0.005], GOLD, "brass", 4)
 
 
 def parapet(part, x, z, side):
@@ -58,7 +64,7 @@ def parapet(part, x, z, side):
         part.tube(path, r, color, kind, 6)
     center = Vector((x+0.655, 0.356, z))
     part.loop(center, 0.164, 0.183, 0.023, COPPER, sides=12)
-    part.box(center, (0.164, 0.164, 0.07), "407267", "iron", rotate(pi/4, "Z"))
+    part.box(center, (0.164, 0.164, 0.07), "463830", "iron", rotate(pi/4, "Z"))
     part.box(center+Vector((0, 0, 0.047)), (0.068, 0.068, 0.043), GOLD, "brass", rotate(pi/4, "Z"))
     for hand in SIDES:
         part.beam((x+0.655+hand*0.572, 0.006, z), (x+0.655+hand*0.211, -0.31, z),
@@ -73,7 +79,7 @@ def bridge():
     for side in SIDES:
         z = side*1.35
         part.box((0, -0.137, z), (7.39, 0.334, 0.23), OAK)
-        part.box((0, 0.034, z), (7.43, 0.062, 0.25), "46645d", "iron")
+        part.box((0, 0.034, z), (7.43, 0.062, 0.25), "464047", "iron")
         for i in range(-2, 3):
             x = i*1.31
             bollard(part, x, z, side == -1 and abs(i) == 1)

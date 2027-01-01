@@ -37,11 +37,15 @@ def gate(depth, name):
         x = i * 0.12
         h = 2.39 + [(1.08-x*x)**0.5, 0.33, min(0.81,1.26-abs(x))][depth]
         g.box((x,h/2,-0.27),(0.12,h,0.19),"080b11",bevel=0)
-        if i%2 == 0:
+        if depth != 0 and i%2 == 0:
             length = h - 2.44 + 0.07*cos(i*1.4)
             g.box((x,h-length/2,-0.046),(0.069,length,0.09),IRON,"iron")
             g.profile((x,h-length,-0.046),[(-0.15,0.009),(0,0.068),(0.064,0.048)],BRASS,"brass",6)
-    g.box((0,2.38,-0.006),(2.14,0.094,0.062),STEEL,"iron")
+    if depth == 0:
+        g.box((0,2.38,-.095),(2.14,.094,.216),IRON,"iron")
+        g.box((0,2.38,.014),(1.96,.027,.018),BRASS,"brass",bevel=0)
+    else:
+        g.box((0,2.38,-0.006),(2.14,0.094,0.062),STEEL,"iron")
     if depth == 1:
         for i in range(3):
             g.box((0,2.83+i*0.238,0),(3.28-0.19*i,0.231,0.8),[OAK,"70492c","66402a"][i],bevel=0.023)
@@ -51,7 +55,7 @@ def gate(depth, name):
         x = s*1.245
         if depth == 0:
             for i in range(6):
-                g.box((x,0.2+i*0.4,0),(0.53,0.39,0.8),STONE if i%2 else PALE,bevel=0.027)
+                g.box((x,0.2+i*0.4,0),(0.53,0.39,0.8),"65646b" if i%2 else "787576",bevel=0.027)
         else:
             g.box((x,1.35,0),(0.53,2.7,0.8),OAK if depth==1 else IRON,bevel=0.026)
         if depth == 1:
@@ -69,9 +73,16 @@ def gate(depth, name):
             for i in range(7):
                 g.box((x+s*0.27,0.74+i*0.18,0),(0.04,0.06,0.57),"ff802b")
         for y in (0.12,0.41,2.29):
-            g.box((x,y,0),(0.67,0.14,0.94),BRASS,"brass")
-        for i in range(11):
-            g.loop((x,2.24-i*0.143,0.48),0.052,0.095,0.015,BRASS,rotate(i*pi/2),8)
+            if depth == 0:
+                # Nur die Kanten der dunklen Kapitelle sind vergoldet.
+                g.box((x,y,0),(0.66,0.14,0.93),IRON,"iron")
+                for edge in SIDES:
+                    g.box((x,y+edge*.056,0),(.67,.021,.94),BRASS,"brass",bevel=0)
+            else:
+                g.box((x,y,0),(0.67,0.14,0.94),BRASS,"brass")
+        if depth != 0:
+            for i in range(11):
+                g.loop((x,2.24-i*0.143,0.48),0.052,0.095,0.015,BRASS,rotate(i*pi/2),8)
     g.build(name)
 
 

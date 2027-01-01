@@ -9,12 +9,12 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from workshop import Part, export
 from inlays import bell_seal
-from vault import Module, rotate
+from vault import GOLD, Module, rotate
 from greenery import LEAVES, flower, ivy, leaf
 from guilds import baskets, blades, herbs, signboards
 
-OAK, WOOD, STONE = "653827", "a46b44", "92878a"
-IRON, TRIM, DARK = "575567", "d89b54", "2e1d1b"
+OAK, WOOD, STONE = "583b30", "906143", "827d77"
+IRON, TRIM, DARK = "37363e", "d89b54", "281d1b"
 
 
 def beam(part, a, b, width, tint=OAK):
@@ -29,7 +29,7 @@ def panes(wall, glass, x, y, z):
     for sx in (-0.21, 0.21):
         for sy in (-0.24, 0.24):
             glass.box((x+sx, y+sy, z+0.07), (0.36, 0.43, 0.02),
-                      "c24b11" if sy > 0 else "ff9330", bevel=0)
+                      "ea7713" if sy > 0 else "ffb437", bevel=0)
             for sign in (-1, 1):
                 wall.box((x+sx, y+sy, z+0.089), (0.021, 0.55, 0.018), DARK, "iron",
                          Matrix.Rotation(sign*0.68, 3, 'Z'), bevel=0)
@@ -59,8 +59,8 @@ def casement(wall, glass, anchor, angle=0.0):
             tip = p + Vector((0.155*cos(i+j*3), 0.167*sin(i*1.3+j), 0.106+0.073*j))
             leaf(wall, p, tip, 0.068, LEAVES[(i+j) % len(LEAVES)])
         if i % 2:
-            flower(wall, p + Vector((0, 0.099+0.03*cos(i), 0.129)), 0.079,
-                   "e48e38" if i < 0 else "bb4240")
+            flower(wall, p + Vector((0, 0.099+0.03*cos(i), 0.129)), 0.087,
+                   "ffdec1" if i < 0 else "d03727")
     ivy(wall, (-0.34, -0.384, 0.412), 0.49, -0.13, 5)
     for part, index in zip((wall, glass), start):
         turn = rotate(angle)
@@ -68,20 +68,26 @@ def casement(wall, glass, anchor, angle=0.0):
 
 
 def slate_roof(wall, side):
-    # Schiefer im Bogenschnitt. Die helle Bruchkante liegt über der nächsten Reihe.
-    frame = rotate(0 if side > 0 else pi) @ rotate(-0.664, "Z")
-    rim = [(-0.258, -0.216), (0.156, -0.216), (0.234, -0.159), (0.267, -0.05),
-           (0.267, 0.049), (0.229, 0.158), (0.156, 0.216), (-0.258, 0.216)]
-    colors = ("75777e", "524f5e", "616674", "6e6771", "5e5e68")
+    # Flacher als die Sparren geneigt, damit jede Bruchkante die nächste
+    # Reihe von oben überlappt. Kalt polierte Oberseite und dunkle Fugen.
+    frame = rotate(0 if side > 0 else pi) @ rotate(-0.45, "Z")
+    rim = [(-0.23, -0.213), (0.197, -0.213), (0.25, -0.172),
+           (0.25, 0.169), (0.215, 0.213), (-0.23, 0.213)]
+    colors = ("50647a", "28394c", "3e5264", "334857", "405269")
     for i in range(8):
         x = (i+0.5)*0.35
         for j in range(10):
-            p = Vector((side*x, 3.98-0.578*x, -3.76+j*0.439-(i%2)*0.206))
-            levels = [(-0.063, 1.0), (0.021, 1.0), (0.047, 0.94)]
-            rows = [[p + frame @ Vector((u*k, y, z*k)) for u, z in rim] for y, k in levels]
-            start = wall.grid(rows, colors[(i*3+j*2+i*j) % len(colors)], "cloth")
-            for v in range(8):
-                wall.tone(start+v, "303041")
+            p = Vector((side*x, 4.00-0.578*x, -3.76+j*0.439-(i%2)*0.206))
+            tilt = frame @ rotate(0.035*sin(6.9*i+3.1*j), "X")
+            levels = [(-0.044, 1.0), (0.028, 1.0), (0.04, 0.95)]
+            rows = [[p + tilt @ Vector((u*k, y, z*k)) for u, z in rim] for y, k in levels]
+            start = wall.grid(rows, colors[(i*3+j*2+i*j) % len(colors)], "iron")
+            for v in range(len(rim)):
+                wall.tone(start+v, "121924")
+            for v in (2, 3):
+                wall.tone(start+len(rim)+v, "82939d")
+            for v in (0, 5):
+                wall.tone(start+2*len(rim)+v, "1e2b3a")
     wall.box((2.8*side, 2.306, -1.827), (0.177, 0.149, 4.65), DARK)
     for j in range(7):
         wall.box((2.8*side, 2.338, 0.35-j*0.716), (0.213, 0.171, 0.067),
@@ -91,7 +97,7 @@ def slate_roof(wall, side):
 def cottage():
     wall, glass = Part(), Part()
     wall.grid([[(x, y, z) for x, y in [(-2.61, 0), (-2.61, 2.45), (0, 3.96),
-                                      (2.61, 2.45), (2.61, 0)]] for z in (-3.7, 0)], "d6af87", "bone")
+                                      (2.61, 2.45), (2.61, 0)]] for z in (-3.7, 0)], "a3876c", "bone")
     # Die Wasserseite des Hauses steht bis unter die Wasserlinie auf Quadern.
     for row in (-1, 0, 1):
         for i in range(8):
@@ -108,13 +114,15 @@ def cottage():
         for end in (-1, 1):
             beam(wall, (s*2.6, 0.54, -1.85+1.76*end), (s*2.6, 2.41, -1.85+0.87*end), 0.14)
         casement(wall, glass, (s*2.68, 1.39, -1.85), s*pi/2)
-        beam(wall, (0, 3.98, 0.36), (2.85*s, 2.34, 0.36), 0.2)
+        beam(wall, (0, 3.98, 0.36), (2.85*s, 2.34, 0.36), 0.2, DARK)
+        wall.box((2.79*s, 2.37, 0.47), (0.175, 0.175, 0.043), TRIM, "brass", rotate(pi/4, "Z"))
+        wall.box((2.79*s, 2.37, 0.495), (0.115, 0.115, 0.027), IRON, "iron", rotate(pi/4, "Z"))
         beam(wall, (0, 2.52, 0.12), (1.22*s, 3.22, 0.12), 0.14)
         casement(wall, glass, (1.76*s, 1.36, 0.079))
         slate_roof(wall, s)
         ivy(wall, (2.56*s, 2.36, 0.278), 1.52 if s > 0 else 0.96, -0.18*s, 13)
         ivy(wall, (2.34*s, 2.43, 0.245), 0.69, -0.26*s, 6)
-    wall.tube([(0, 4, -4.17), (0, 4, 0.44)], 0.122, WOOD, "leather")
+    wall.tube([(0, 4, -4.17), (0, 4, 0.44)], 0.122, IRON, "iron")
     wall.box((0, 0.99, 0.09), (1.36, 2, 0.18), DARK)
     for i in range(-2, 3):
         wall.box((i*0.233, 0.95, 0.19), (0.23, 1.87, 0.074), OAK if i%2 else WOOD)
@@ -135,18 +143,23 @@ def market():
         for j in range(7):
             x = (i+j/6-0.5)*0.51
             sag = sin(j*pi/6)
-            profile = [(2.785, 0.22), (2.531-0.083*sag, 0.79), (2.463-0.036*sag, 1.26),
+            profile = [(2.785, 0.22), (2.531-0.091*sag, 0.79), (2.463-0.062*sag, 1.26),
                        (2.4, 1.68), (2.27-0.157*sag, 1.705)]
             rows.append([(x, y, z) for y, z in profile] +
                         [(x, y-0.03, z-0.029) for y, z in reversed(profile)])
-        stall.grid(rows, "d9ba84" if i%2 else "27776d", "cloth", flip=True)
+        tone = "d8c6a9" if i%2 else "115462"
+        start = stall.grid(rows, tone, "cloth", flip=True)
+        # Verschattete Falten, schmale goldene Keder an den Nähten.
+        for row in (0, 6):
+            for v in range(5):
+                stall.tone(start+10*row+v, "958168" if i%2 else "0e3441")
+        for row in ([0, 6] if i == 4 else [0]):
+            stall.tube(rows[row][:4], 0.008, TRIM, "brass", 3)
         fringe = [(row[4][0], row[4][1], 1.714) for row in rows]
-        stall.tube(fringe, 0.019, TRIM, "brass", 5)
-        stall.box((i*0.51, 2.296, 1.722), (0.115, 0.115, 0.023),
-                  "478f84" if i % 2 else "f5cb79", "cloth", rotate(pi/4, "Z"), bevel=0)
-        for z, h in [(1.26, 2.458), (1.43, 2.432)]:
-            stall.tube([(row[0][0], h-0.031*sin(j*pi/6), z) for j, row in enumerate(rows)],
-                       0.016, TRIM, "brass", 5)
+        stall.tube(fringe, 0.016, GOLD, "brass", 4)
+        stall.box((i*0.51, 2.278, 1.722), (0.086, 0.086, 0.022), TRIM, "brass", rotate(pi/4, "Z"), bevel=0)
+        stall.box((i*0.51, 2.278, 1.737), (0.044, 0.044, 0.011),
+                  "416767" if i % 2 else "243741", "iron", rotate(pi/4, "Z"), bevel=0)
     rail = 2.33
     stall.tube([(-2.27, rail, 1.59), (2.27, rail, 1.59)], 0.063, OAK, "leather")
     stall.tube([(-1.7, rail, 1.59), (-1.7, rail, 1.77), (-1.7, 1.916, 1.77)], 0.021, IRON, "iron")
@@ -164,7 +177,7 @@ def market():
             x, z = s*(0.88+0.46*j), 1.29
             levels = [0.84, 0.91, 1.01, 1.14, 1.19, 1.27+j*0.047]
             stall.tube([(x, h, z) for h in levels], [0.106, 0.152, 0.17, 0.14, 0.06, 0.053],
-                       tint, "bone", 12)
+                       tint, "eye", 12)
             stall.tube([(x, levels[-1]-0.02, z), (x, levels[-1]+0.024, z)], 0.071, TRIM, "brass")
             stall.tube([(x, levels[-1]+0.023, z), (x, levels[-1]+0.065, z)], 0.042, OAK, "leather")
             stall.box((x, 1.036, z+0.16), (0.132, 0.113, 0.017), "eac88c", "cloth",
@@ -183,20 +196,42 @@ def plaza():
                  [(-0.5, 1), (0.34, 1), (0.5, 0.91)]], "c2b9ba", "bone")
     paving.build("Cobble")
     ring = Part()
-    ring.box((0, 0, 0), (0.256, 0.012, 0.39), IRON, "iron")
+    ring.box((0, 0, 0), (0.256, 0.012, 0.39), "1c2733", "iron", bevel=0)
     ring.build("Inlay")
     bell_seal()
     fence = Part()
     for i in range(-4, 5):
         x = 1.35*i
         fence.box((x, 0.36, 0), (0.24, 1.1, 0.24), OAK, bevel=0.026)
-        fence.box((x, 0.85, 0), (0.28, 0.1, 0.28), IRON, "iron")
+        fence.box((x, 0.85, 0), (0.28, 0.1, 0.28), IRON, "iron", bevel=0)
+        if abs(i) != 2:
+            fence.grid([[(x+dx*r, y, dz*r) for dx, dz in ((1,1), (-1,1), (-1,-1), (1,-1))]
+                        for y, r in [(0.888, 0.14), (0.908, 0.14), (0.98, 0.018)]], IRON, "iron")
+            for dx in (-0.14, 0.14):
+                fence.tube([(x+dx, 0.911, -0.14), (x, 0.988, 0), (x-dx, 0.911, 0.14)],
+                           0.012, TRIM, "brass", 4)
         if i < 4:
             for y in (0.24, 0.63):
-                fence.box((x+0.675, y, 0), (1.35, 0.14, 0.14), WOOD)
+                fence.box((x+0.675, y, 0), (1.35, 0.14, 0.14), "704a36")
         for y in (0.24, 0.63):
-            fence.tube([(x, y, 0.11), (x, y, 0.136)], 0.04, TRIM, "brass")
+            fence.box((x, y, 0.124), (0.082, 0.082, 0.021), GOLD, "brass", rotate(pi/4, "Z"), bevel=0)
+            fence.box((x, y, 0.139), (0.043, 0.043, 0.015), IRON, "iron", rotate(pi/4, "Z"), bevel=0)
     fence.build("Fence")
+
+
+def masonry(part, y, radius, width, height, angle, span, tint):
+    """Die Stirnseiten und die untere Fase der Keilsteine liegen im Schatten."""
+    first = len(part.vertices)
+    part.arc((0, y+height/2, 0), radius, width, height, angle, span, tint,
+             bevel=min(0.026, height*0.14))
+    for i in range(first, len(part.vertices)):
+        x, h, z = part.vertices[i]
+        tangent = x*cos(angle) - z*sin(angle)
+        edge = abs(tangent) > (x*x + z*z)**0.5*sin(span/2) - 0.006
+        shade = 0.64 if edge else 1.0
+        if h < y + 0.008:
+            shade *= 0.52
+        part.tone(i, tuple(c*shade for c in part.colors[i]))
 
 
 def well():
@@ -206,10 +241,9 @@ def well():
             angle = tau/16*(i+(0.31 if j == 1 else 0))
             top = j == 3
             # Innen- und Außenseite jedes Keilsteins folgen demselben Bogen.
-            height = 0.163 if top else 0.24
-            tint = "bca488" if top else (STONE, "93817a", "877b7a")[(i+j)%3]
-            body.arc((0, height/2+j*0.25, 0), 1.18, 0.52 if top else 0.42,
-                     height, angle, 0.38, tint, bevel=0.018)
+            height = 0.163 if top else 0.238
+            tint = ("b1a99e", "a3978a", "c4b8a4")[i%3] if top else (STONE, "918780", "706d6a")[(i+j)%3]
+            masonry(body, j*0.25, 1.18, 0.52 if top else 0.42, height, angle, 0.374, tint)
     for i in range(7):
         y, z = -0.058-0.045*i, 1.31-0.23*i
         body.box((0, y, z), (1.28, 0.12, 0.22), tuple(c*(1-0.12*i) for c in (0.54, 0.5, 0.5)))
@@ -218,7 +252,8 @@ def well():
     for s in (-1, 1):
         body.box((s*1.15, 1.73, 0), (0.22, 1.7, 0.22), OAK)
         for y in (1.03, 2.33):
-            body.box((s*1.15, y, 0), (0.255, 0.13, 0.255), TRIM, "brass")
+            body.box((s*1.15, y, 0), (0.255, 0.13, 0.255), IRON, "iron")
+            body.box((s*1.15, y+0.052, 0), (0.261, 0.023, 0.261), TRIM, "brass", bevel=0)
         beam(body, (1.15*s, 1.88, 0), (0.55*s, 2.47, 0), 0.13, WOOD)
         for i, x in enumerate((0.89, 1.19, 0.97, 1.38)):
             body.box((s*x, 0.081, 0.95+i*0.19), (0.35, 0.23, 0.22), STONE, "bone",
@@ -240,10 +275,29 @@ def well():
     plaque.build("Plaque")
 
 
+def gilt_sprig(roof, side):
+    """Der Trieb neben dem Glasstern rollt sich an der Traufe ein."""
+    def stroke(points, radii, tint=GOLD):
+        roof.tube([(side*x, y, 0.626) for x, y in points], radii, tint, "brass", 4)
+
+    stem = [(0.357, 2.691), (0.507, 2.772), (0.643, 2.809), (0.788, 2.807),
+            (0.854, 2.753), (0.961, 2.698), (1.052, 2.719), (1.061, 2.783),
+            (1.015, 2.819), (0.969, 2.801), (0.978, 2.773)]
+    stroke(stem, 0.013)
+    stroke([(0.466, 2.747), (0.57, 2.876), (0.609, 3.024), (0.564, 3.147)],
+           [0.016, 0.014, 0.01, 0.004])
+    for x, y, dx, dy in [(0.474, 2.788, -0.06, 0.139), (0.536, 2.85, 0.145, 0.122),
+                         (0.571, 2.935, -0.091, 0.106), (0.601, 3.002, 0.107, 0.121),
+                         (0.648, 2.807, 0.126, 0.121), (0.727, 2.809, 0.199, 0.063),
+                         (0.56, 2.789, 0.159, -0.059), (0.824, 2.777, -0.018, -0.096)]:
+        stroke([(x, y), (x+dx*0.49, y+dy*0.61), (x+dx, y+dy)], [0.006, 0.035, 0.003])
+    stroke([(1.128, 2.708), (1.18, 2.735), (1.232, 2.684)], 0.012, TRIM)
+
+
 def well_roof():
-    """Das Joch bleibt leer. Über der Winde sitzt ein Auge aus grünem Glas."""
+    """Das Joch bleibt leer. Über der Winde sitzt der Stern aus Glas."""
     roof = Module()
-    copper = ("386762", "4b8075", "376060", "477372")
+    copper = ("32656b", "467a7f", "315967", "3b7379")
     for s in (-1, 1):
         beam(roof, (0, 3.66, 0), (1.72*s, 2.48, 0), 0.145)
         # Überlappende Kupfertafeln und ein geknickter Traufrand.
@@ -251,47 +305,58 @@ def well_roof():
             x = 0.16 + 0.301*i
             for j in range(4):
                 roof.box((s*x, 3.81-0.7*x, (j-1.5)*0.286+0.12),
-                         (0.418, 0.086, 0.28), copper[(i+3*j)%4], "iron",
-                         rotate(-s*0.68, "Z"), bevel=0.012)
+                         (0.411, 0.086, 0.274), copper[(i+3*j)%4], "iron",
+                         rotate(-s*0.545, "Z"), bevel=0.012)
+            roof.tube([(s*(x+0.15), 3.77-0.7*x, z) for z in (-0.42, 0.69)],
+                      0.011, "172e38", "iron", 4)
         for z in (-0.42, 0.69):
             beam(roof, (0, 3.79, z), (1.83*s, 2.49, z), 0.13, DARK)
             roof.tube([(0, 3.83, z+0.07), (1.67*s, 2.65, z+0.07),
                        (1.86*s, 2.58, z+0.07), (1.92*s, 2.71, z+0.07)],
-                      [0.045, 0.045, 0.06, 0.017], TRIM, "brass", 6)
+                      [0.02, 0.02, 0.052, 0.015], GOLD, "brass", 6)
         roof.box((s*1.72, 2.49, 0.12), (0.176, 0.158, 1.24), WOOD)
         beam(roof, (1.13*s, 2.4, 0), (1.76*s, 2.4, 0), 0.16)
         for i in range(3):
             roof.loop((1.66*s, 2.33-0.106*i, 0), 0.041, 0.073,
                       0.015, TRIM, rotate(i * pi / 2), 8)
-    roof.profile((0, 3.8, 0), [(-0.48, 0.115), (0.75, 0.115), (0.788, 0.055)],
-                 TRIM, "brass", 8, rotate(pi/2, "X"))
+        gilt_sprig(roof, s)
+    roof.profile((0, 3.8, 0), [(-0.48, 0.095), (0.75, 0.095), (0.788, 0.055)],
+                 IRON, "iron", 8, rotate(pi/2, "X"))
+    for z in (-0.47, 0.1, 0.72):
+        roof.profile((0, 3.8, z), [(0, 0.102), (0.055, 0.102)], GOLD, "brass", frame=rotate(pi/2, "X"))
+    roof.box((0, 3.8, 0.79), (0.15, 0.15, 0.048), GOLD, "brass", rotate(pi/4, "Z"))
+    roof.box((0, 3.8, 0.82), (0.096, 0.096, 0.031), IRON, "iron", rotate(pi/4, "Z"))
     roof.grid([[(-1.53, 2.59, z), (0, 3.73, z), (1.53, 2.59, z)]
                for z in (0.4, 0.565)], "492d24", "leather")
     for i in range(-4, 5):
         h = 1.01 - abs(i)*0.198
-        roof.box((i*0.27, 2.58+h/2, 0.57), (0.256, h, 0.092), OAK if i % 2 else WOOD)
+        roof.box((i*0.27, 2.58+h/2, 0.57), (0.256, h, 0.092), "192329" if i % 2 else "1f2c30")
     roof.box((0, 2.584, 0.62), (3.17, 0.13, 0.157), DARK)
     roof.box((0, 2.61, 0.7), (3.13, 0.033, 0.034), TRIM, "brass")
     center = Vector((0, 3.024, 0.687))
-    roof.tube([center, center+Vector((0, 0, 0.04))], 0.349, "253035", "iron", 16)
-    roof.loop(center, 0.376, 0.376, 0.046, TRIM)
+    roof.tube([center, center+Vector((0, 0, 0.04))], 0.36, "102933", "iron", 16)
+    roof.loop(center, 0.372, 0.372, 0.018, GOLD)
+    eye = Part()
     for i in range(8):
         a = i*tau/8
-        roof.tube([center+Vector((r*cos(a), r*sin(a), 0.06)) for r in (0.125, 0.322)],
-                  [0.057, 0.009], "efbd74", "brass", 4)
+        reach = 0.32 if i%2 == 0 else 0.227
+        roof.tube([center+Vector((r*cos(a), r*sin(a), 0.056)) for r in (0.056, reach)],
+                  [0.071, 0.007], "ffcf75", "brass", 4)
+        eye.tube([center+Vector((r*cos(a), r*sin(a), 0.089)) for r in (0.05, reach*0.93)],
+                 [0.044, 0.003], "ffe799", "eye", 4)
     roof.build("WellRoof", occlusion=0.42)
-    eye = Part()
     eye.tube([(0, 3.024, 0.72), (0, 3.024, 0.78), (0, 3.024, 0.841)],
-             [0.158, 0.14, 0.027], "37edcb", "eye", 8)
+             [0.098, 0.085, 0.027], "fff5c3", "eye", 8)
     eye.build("WellGlass")
 
 
 def planter():
     pot = Module()
-    pot.profile((0, 0, 0), [(0, 0.314), (0.057, 0.334), (0.119, 0.286),
-                            (0.375, 0.431), (0.428, 0.424), (0.433, 0.352)],
-                "907264", "bone", 10)
-    pot.profile((0, 0, 0), [(0.261, 0.384), (0.312, 0.412)], TRIM, "brass", 10)
+    for j in range(3):
+        for i in range(8):
+            angle = tau/8*(i+0.5*(j%2))
+            tint = ("997d64", "9e9288", "837267")[(i+j)%3]
+            masonry(pot, j*0.146, 0.268+0.046*j, 0.142, 0.141, angle, 0.764, tint)
     pot.profile((0, 0, 0), [(0.432, 0.352), (0.447, 0.336)], DARK, "leather", 10)
     pot.build("Planter")
 

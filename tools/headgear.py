@@ -1,10 +1,25 @@
 """Kopfbedeckungen und Faltenwurf in den lokalen Koordinaten der Gelenke."""
 
-from math import cos, sin, tau, pi, exp
+from math import cos, sin, tau, pi, exp, sqrt
 
 IRON = "40434a"
 BRASS = "a5804c"
 EDGE = "c1aa78"
+
+
+def _collar(mesh, width, lift, profile):
+    """Der Kragen hängt in der Mitte durch und läuft zu den Schultern hin aus."""
+    rows = []
+    for y, z, _ in profile:
+        row = []
+        for i in range(-16, 17):
+            u = i / 16
+            row.append((width * u, y + lift * u*u + 0.005 * sin(6*u), z * (1 - 0.87 * u*u)))
+        rows.append(row)
+    first = mesh.grid(rows, profile[0][2], "cloth", closed=False)
+    for j, row in enumerate(rows):
+        for i in range(len(row)):
+            mesh.tone(first + j * len(row) + i, profile[j][2])
 
 
 def hood(mesh):
@@ -12,10 +27,10 @@ def hood(mesh):
     def fold(a, t, lining=0):
         c, s = cos(a), sin(a)
         swell = 1.0 - 0.044 * sin(7 * a + 3 * t) + 0.025 * sin(14 * a - 2 * t)
-        radius = (1 - 0.97 * max(0, (t - 0.51) / 0.49) ** 2.4) * swell - lining
+        radius = sqrt(1 - 0.999 * max(0, t) ** 3) * swell - lining
         x = (0.117 + 0.019 * sin(t * pi) + 0.034 * max(0, -c)) * s * radius
         y = 0.135 + c * 0.175 * radius + 0.018 * t
-        z = -0.084 + 0.30 * t - (0.069 * c + 0.018 * sin(5 * a)) * (1 - t)
+        z = -0.084 + 0.275 * t - (0.069 * c + 0.018 * sin(5 * a)) * (1 - t)
         return x, y, z
 
     n = 64
@@ -26,8 +41,8 @@ def hood(mesh):
     for row in range(len(rows)):
         for i in range(n):
             angle = tau * i / n
-            f = 0.89 + 0.14 * cos(7 * angle + row * 0.15) - 0.26 * max(0, -cos(angle))
-            dye = (0.744 * f, 0.695 * f, 0.596 * f)
+            f = 0.93 + 0.10 * cos(7 * angle + row * 0.15) - 0.20 * max(0, -cos(angle))
+            dye = (0.986 * f, 0.916 * f, 0.796 * f)
             mesh.tone(first + row * n + i, "382c23" if row <= 2 else dye)
     last = first + (len(rows) - 1) * n
     mesh.faces.append(tuple(reversed(range(last, last + n))))
@@ -36,6 +51,12 @@ def hood(mesh):
     for i in range(54):
         mesh.tube([fold(tau * (i + t) / 54, 0.03, -0.009) for t in (0, 0.54)],
                   0.0013, "d7c38e", "cloth", 4)
+    # Zwei umgeschlagene Falten am Nacken. Beim Helmwechsel weichen sie mit der Kapuze.
+    _collar(mesh, 0.148, 0.044, [
+        (0.047, 0.069, "967758"), (0.004, 0.203, "f8eaca"), (-0.008, 0.208, "fff4dd"),
+        (-0.026, 0.157, "81694e"), (-0.064, 0.225, "f3e5c7"),
+        (-0.079, 0.222, "d5bc9a"), (-0.093, 0.101, "7a6148"),
+    ])
 
 
 def cap(mesh):
@@ -161,14 +182,42 @@ def coronet(mesh):
                   "83221c", "eye", 6, 5)
 
 
+def _embroidery(mesh, cloth, half_steps):
+    """Glockenzüge und Borte folgen denselben Falten wie der petrolblaue Wollstoff."""
+    def braid(points, radius=0.0075, color="f2bf69"):
+        thread = [(x, y, z + 0.004) for x, y, z in (cloth(u, t) for u, t in points)]
+        mesh.tube(thread, radius, color, "brass", 5)
+
+    # Bügel, Krone, Flanken und ausgestellter Schlagring.
+    braid([(0, 0.38), (-0.102, 0.43), (0, 0.46), (0.102, 0.43), (0, 0.38)])
+    for side in (-1, 1):
+        braid([(side*u, t) for u, t in [(0.26, 0.472), (0.24, 0.503), (0.245, 0.55),
+                                         (0.27, 0.59), (0.324, 0.634), (0.405, 0.676),
+                                         (0.47, 0.708)]])
+    for span, depth, arc in [(0.26, 0.46, 0.012), (0.24, 0.493, 0.01),
+                             (0.405, 0.676, 0.0), (0.47, 0.726, -0.018)]:
+        braid([(span*i/12, depth + arc*(i/12)**2) for i in range(-12, 13)])
+    braid([(0, 0.721), (0, 0.768)])
+    mesh.oval(cloth(0, 0.772), (0.019, 0.019, 0.016), "f6c973", "brass", 8, 5)
+    # Die Saumbänder mit derselben Schrittweite wie das Tuch abtasten.
+    for t, thickness in [(23/26, 0.004), (0.946, 0.011)]:
+        braid([(i/half_steps, t) for i in range(1-half_steps, half_steps)], thickness, "dca653")
+    for side in (-1, 1):
+        braid([(side*0.945, j/26) for j in range(1, 26)], 0.004, "c8934e")
+
+
 def mantle(mesh, role):
     # Enge Falten an der Schulter, tiefere Schatten zum ausgefransten Saum hin.
-    base = {"Pilgrim": (0.13, 0.302, 0.31), "Warden": (0.385, 0.147, 0.095),
+    base = {"Pilgrim": (0.105, 0.297, 0.35), "Warden": (0.385, 0.147, 0.095),
             "Sovereign": (0.305, 0.07, 0.078)}[role]
     def cloth(u, t):
         wave = sin(15 * u + 1.3 * t + sin(t * 6 + u)) + 0.287 * sin(32 * u + 4 * t)
         wear = abs(sin(68 * u) * sin(13 * u)) - 1.8 * exp(-((u - 0.62) * 28) ** 2)
-        x = u * (0.211 + (0.137 if role == "Pilgrim" else 0.185) * t ** 0.65)
+        if role == "Pilgrim":
+            # Unter dem Wappen spannt die Stickerei den Stoff. Am Rand liegen tiefe Falten.
+            wave *= 1 - 0.88 * exp(-((u / 0.61) ** 4))
+            wear *= 0.25
+        x = u * (0.211 + (0.159 if role == "Pilgrim" else 0.185) * t ** 0.65)
         y = 0.015 - t * (1.125 - u * u * 0.13 + t ** 7 * (0.055 * wear - 0.041 * wave))
         z = 0.074 + 0.247 * t - (0.122 + 0.076 * t) * u ** 2 + wave * (0.017 + t * 0.026)
         return x, y, z
@@ -192,6 +241,13 @@ def mantle(mesh, role):
         for offset in (0, 0.018):
             line = [cloth(side * (0.03 + j / 60), 0.42 - j / 142 - offset) for j in range(30)]
             mesh.tube([(x, y, z + 0.002) for x, y, z in line], 0.003, BRASS, "cloth", 5)
+    if role == "Pilgrim":
+        _collar(mesh, 0.202, 0.083, [
+            (0.007, 0.04, "143441"), (-0.018, 0.099, "2c6372"),
+            (-0.05, 0.088, "0c2332"), (-0.116, 0.149, "205564"),
+            (-0.123, 0.15, "497879"), (-0.136, 0.086, "0a2732"),
+        ])
+        _embroidery(mesh, cloth, n // 2)
     # Beim Antritt hebt sich zuerst der lose Saum. Die Stickerei verformt
     # sich mit dem Stoff und die Aufhängung bleibt an der Schulter.
     billow = mesh.shapes["Billow"] = {}

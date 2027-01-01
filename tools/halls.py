@@ -47,14 +47,14 @@ def ashlar():
     obj.data.normals_split_custom_set_from_vertices(normals)
 
 
-def voussoirs(part, foot, radius, thick, depth, count):
+def voussoirs(part, foot, radius, thick, depth, count, face=STONE, edge=PALE):
     # Die Keilsteine tragen auf der Vorderseite eine zweite, hellere Archivolte.
     for i in range(count):
         step = pi / count
         key = i == count // 2
         for r, size, z, width, tint in [
-            (radius, thick * (1.36 if key else 1), 0, depth, PALE if key else STONE),
-            (radius - thick * 0.43, thick * 0.21, depth / 2, 0.065, PALE),
+            (radius, thick * (1.36 if key else 1), 0, depth, edge if key else face),
+            (radius - thick * 0.43, thick * 0.21, depth / 2, 0.065, edge),
         ]:
             part.arc(Vector(foot) + Vector((0, 0, z)), r, size, width,
                      pi/2 - step*(i+0.5), 0.978*step, tint,
@@ -67,7 +67,12 @@ def colonnade():
                                        ("GateArch", 1.24, 0.43, 0.76),
                                        ("PortalArch", 1.22, 0.34, 0.48)]:
         arch = Module()
-        voussoirs(arch, (0,0,0), radius, thick, depth, 17)
+        if name == "GateArch":
+            voussoirs(arch, (0,0,0), radius, thick, depth, 17, "666771", "8f877e")
+            arch.arc((0, 0, .38), 1.386, .023, .034, 0, pi-.01, BRASS, "brass",
+                     frame=rotate(-pi/2, "X"), bevel=.004)
+        else:
+            voussoirs(arch, (0,0,0), radius, thick, depth, 17)
         if name == "HighArch":
             # Gefasste Innenkante und vergoldete Schlusssteine auf beiden Schauseiten.
             for s in SIDES:
@@ -100,7 +105,8 @@ def colonnade():
         y = 0.86 + i * 0.56
         pier.box((0,y,0), (0.98,0.55,0.98), "796b5e" if i%2 else "675d52", bevel=0.028)
         if i % 3 == 0:
-            pier.box((0,y-0.22,0), (1.26,0.085,1.26), BRASS if i else PALE)
+            pier.box((0,y-0.22,0), (1.26,0.085,1.26), BRASS if i else PALE,
+                     "brass" if i else "bone")
     for i in range(4):
         turn = rotate(i*pi/2)
         p = turn @ Vector((0.45,0,0.45))
@@ -195,6 +201,29 @@ def beams():
     post.build("PitPost")
 
 
+def plinth():
+    # Der Sockel bleibt sichtbar, auch wenn der Sarkophag die Sicht freigibt.
+    # Einheitsmaß in X und Z, Nullpunkt an der Oberkante des Sockelsteins.
+    lid = Module()
+    lid.box((0, -.003, 0), (1, .018, 1), "8d8986", "bone", bevel=.005)
+    for i in range(4):
+        frame = rotate(i*pi/2)
+        for y in (-.059, -.014):
+            lid.box(frame @ Vector((0, y, .496)), (.998, .013, .014), BRASS,
+                    "brass", frame, 0)
+        lid.box(frame @ Vector((0, .007, .447)), (.882, .004, .011), BRASS, "brass", frame, 0)
+        # Rauten an den Ecken und eine schmale Kompassnadel in der Mitte.
+        lid.box(frame @ Vector((.447, .009, .447)), (.038, .006, .038), GOLD,
+                "brass", frame @ rotate(pi/4), 0)
+        lid.box(frame @ Vector((0, .007, .115)), (.224, .005, .012), GOLD, "brass", frame, 0)
+    for side in SIDES:
+        for edge in SIDES:
+            lid.box((side*.108, .009, edge*.033), (.228, .005, .01), BRASS, "brass",
+                    rotate(side*edge*.297), 0)
+    lid.box((0, .009, 0), (.061, .009, .061), GOLD, "brass", rotate(pi/4), .002)
+    lid.build("Plinth")
+
+
 def floor():
     rug = Module()
     rug.box((0,0,0),(1.34,0.006,2.66),"621f2b",bevel=0)
@@ -244,5 +273,6 @@ if __name__ == "__main__":
     colonnade()
     niches()
     beams()
+    plinth()
     floor()
     export("halls")

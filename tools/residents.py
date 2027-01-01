@@ -14,7 +14,7 @@ from vesture import profile, BRASS, DARK
 LEATHER = "6a3926"
 SKIN = "ca885f"
 WOOL = "e0cba6"
-ROLE = {"Smith": "8c4533", "Merchant": "a93649", "Elder": "495873", "Miller": "537c69", "Sexton": "705057"}
+ROLE = {"Smith": "514642", "Merchant": "a93649", "Elder": "495873", "Miller": "537c69", "Sexton": "705057"}
 STAFF = Vector((0.39, 0, 0.439))
 
 
@@ -27,8 +27,13 @@ def sleeve(m, role, s, width, tint):
         palm = STAFF + Vector((0, 1.08, 0))
     if role == "Smith":
         palm = Vector((-0.385, 1.21, 0.295) if s < 0 else (0.246, 0.794, 0.124))
+    if role == "Smith":
+        tint = "918176"
     m.oval(shoulder, (0.092, 0.096, 0.089), tint, "cloth")
     m.tube([shoulder, shoulder.lerp(elbow, 0.45), elbow], [0.09, 0.096, 0.077], tint, "cloth", 12)
+    if role == "Smith":
+        rolled = [shoulder.lerp(elbow, t) for t in (0.56, 0.62, 0.76, 0.79)]
+        m.tube(rolled, [0.092, 0.105, 0.103, 0.092], "b5a590", "cloth", 12)
     m.oval(elbow, (0.081, 0.077, 0.081), tint, "cloth")
     m.tube(
         [elbow, elbow.lerp(palm, 0.42), palm],
@@ -174,7 +179,7 @@ for role in ROLE:
         m.tube([STAFF, STAFF + Vector((0, 1.348, 0))], [0.038, 0.029], DARK, "leather")
         for y in [0.012, 0.134, 1.234, 1.293]:
             m.tube([STAFF + Vector((0, y, 0)), STAFF + Vector((0, y + 0.024, 0))], 0.044, BRASS, "brass")
-    m.build(role + "Body")
+    m.build(role + "Body", occlusion=0.34 if role in ("Smith", "Merchant", "Elder") else 0)
 
 hat = Part()
 profile(

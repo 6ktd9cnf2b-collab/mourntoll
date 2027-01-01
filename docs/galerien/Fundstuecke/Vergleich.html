@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fundstücke · Mourntoll</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face {
+  font-family: Grenze;
+  src: url("../../../art/fonts/GrenzeGotisch.ttf");
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  --gold: #f0c482;
+  --muted: #b7c8c8;
+  --edge: #4c5050;
+  accent-color: var(--gold);
+}
+* { box-sizing: border-box }
+body {
+  margin: 0 auto;
+  width: min(94%, 1800px, max(1040px, calc(150svh - 40px)));
+  background: #090e13 radial-gradient(ellipse at 30% 0, #1e2b30, transparent 72%) fixed;
+  color: #f8efdf;
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+header, footer, figcaption, label span { display: flex; align-items: center; gap: 12px }
+header, footer { flex-wrap: wrap; padding: 18px 0 }
+header::after { content: ""; height: 1px; background: var(--edge); flex: 1 }
+small { color: var(--muted); font-size: .72rem; letter-spacing: .24em; text-transform: uppercase }
+h1 { margin: 0; color: var(--gold); font: 600 clamp(2.4rem,4vw,3.8rem)/1 Grenze, Georgia, serif }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 228px; gap: clamp(18px, 2.3vw, 36px) }
+fieldset { grid-area: 1 / 2; border: 0; margin: 0; padding: 0; min-width: 0 }
+legend { position: absolute; clip-path: inset(50%) }
+label { display: block; cursor: pointer; color: var(--muted) }
+label span { min-height: 44px; gap: 7px; font-size: .92rem; font-weight: 600 }
+input { margin: 0; width: 1rem; height: 1rem; flex-shrink: 0 }
+label:hover, label:has(:checked), a:hover { color: var(--gold) }
+label:has(:checked) img { outline: 2px solid currentColor }
+label:has(:focus-visible), a:focus-visible { outline: 3px solid #9de7ee; outline-offset: 4px }
+img { display: block; width: 100%; aspect-ratio: 3/2; outline: 1px solid var(--edge) }
+figure { margin: 0; grid-area: 1 / 1; display: none }
+main:has(#rust:checked) #iron,
+main:has(#ink:checked) #paint,
+main:has(#base:checked) #game { display: block }
+a { color: inherit; text-underline-offset: .25em }
+figure a { display: block; cursor: zoom-in }
+figcaption { margin-top: 16px; align-items: baseline; color: #d3dddb }
+strong { font: 600 1.45rem/1.15 Georgia, serif; color: var(--gold); white-space: nowrap }
+footer { margin-top: 18px; border-top: 1px solid var(--edge); color: var(--muted); font-size: .85rem; justify-content: space-between }
+@media (max-width: 990px) {
+  main { display: block }
+  fieldset { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px }
+  label span { font-size: .82rem }
+  figcaption { display: block }
+  strong { display: block; margin-bottom: 8px; white-space: normal }
+}
+@media (max-width: 570px) {
+  header { gap: 8px }
+  fieldset { gap: 8px }
+  label span { flex-direction: column; padding: 7px 0; text-align: center; gap: 4px; line-height: 1.2 }
+}
+</style>
+</head>
+<body>
+<header><small>Mourntoll</small><h1>Fundstücke</h1></header>
+<main>
+  <fieldset>
+    <legend>Ansicht wählen</legend>
+    <label>
+      <img src="Eisen-und-Rost.png" alt="">
+      <span><input id="rust" type="radio" name="view" checked>Eisen und Rost</span>
+    </label>
+    <label>
+      <img src="Feder-und-Farbe.png" alt="">
+      <span><input id="ink" type="radio" name="view">Feder und Farbe</span>
+    </label>
+    <label>
+      <img src="Spielmodelle.png" alt="">
+      <span><input id="base" type="radio" name="view">Spielmodelle</span>
+    </label>
+  </fieldset>
+  <figure id="iron">
+    <a href="Eisen-und-Rost.png">
+      <img src="Eisen-und-Rost.png" alt="Schwarzes Schwert mit Kerben, verbeulter Brustpanzer und angeschlagene Diamantaxt. Darunter Heiltrank, geflickter Trauerflor und Manatrank.">
+    </a>
+    <figcaption><strong>Eisen und Rost</strong>Streiflicht hebt die Beule über dem Herzen hervor. Rost sitzt unter den Nieten, am Axtstiel hält eine Wicklung das gesplitterte Holz zusammen.</figcaption>
+  </figure>
+  <figure id="paint">
+    <a href="Feder-und-Farbe.png">
+      <img src="Feder-und-Farbe.png" alt="Schwarzes Schwert mit heller Schneide, ausgebesserter Brustpanzer und Diamantaxt mit roter Wicklung. Darunter Heiltrank, vernähter Trauerflor und Manatrank.">
+    </a>
+    <figcaption><strong>Feder und Farbe</strong>Helle Pinselstriche zeichnen die nachgeschliffene Klinge und die groben Stiche am Trauerflor nach. Die rote Wicklung hebt den Axtstiel vom dunklen Grund ab.</figcaption>
+  </figure>
+  <figure id="game">
+    <a href="Spielmodelle.png">
+      <img src="Spielmodelle.png" alt="Oben Schwarzes Schwert, Brustpanzer und Diamantaxt. Unten roter Heiltrank mit Kreuz, Trauerflor und blauer Manatrank mit Raute.">
+    </a>
+    <figcaption><strong>Spielmodelle</strong>Für die Vorlage stehen die sechs Inventarmodelle aus Godot einzeln im Licht. Die Waffen liegen wie auf der Schnellleiste schräg. Jedes Stück ist für sich vergrößert.</figcaption>
+  </figure>
+</main>
+<footer>
+  <span>Die beiden Konzepte entstanden mit OpenAI ImageGen auf Basis der Spielmodelle.</span>
+  <span>Ein Klick auf die große Tafel öffnet das PNG mit 1.536 × 1.024 Pixeln.</span>
+</footer>
+</body>
+</html>

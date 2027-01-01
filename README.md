@@ -388,6 +388,7 @@ Seite. Die drei bearbeitbaren Szenen wurden mit Blender 5.3.1 geprüft.
 
 | Galerie | Inhalt | Blender-Szene |
 | --- | --- | --- |
+| [Fundstücke](docs/galerien/Fundstuecke/Vergleich.html) | Sechs Inventargegenstände im Vergleich mit zwei Entwürfen für abgenutzte Ausrüstung | – |
 | [Eisen und Gold](docs/galerien/Eisen-und-Gold/Vergleich.html) | Dorfplatz und Vorkrypta im Spiel, im KI-Entwurf und in der früheren Fassung | – |
 | [Waffenkammer](docs/galerien/Waffenkammer/index.html) | Sechs Bildtafeln und die 36 Waffen in Bewegung | [Waffenkammer.blend](docs/galerien/Waffenkammer/Waffenkammer.blend) |
 | [Dorflichter](docs/galerien/Dorflichter/Vergleich.html) | Dorfplatz, Fähren und Werkstätten | [Dorflichter.blend](docs/galerien/Dorflichter/Dorflichter.blend) |

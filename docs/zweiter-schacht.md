@@ -78,3 +78,17 @@ Nachweis für die Vorarbeit lieferte. Ein eigener Eintrag hält jetzt beide
 Aufträge unabhängig voneinander fest. Alle vier Kombinationen wurden vor
 und nach dem Laden geprüft, ebenso die Kühlzeit mit und ohne Seitenkammer.
 In sechs Durchläufen standen jeweils 306 feste Gegner auf dem Weg.
+
+### 04 · Der stille Sonntag · #122
+
+Ebenen 13–16, Mondstahl, 87 bis 84 % Streulicht. Setze die Keile, wenn
+die Köpfe an der oberen Kerbe stehen. Die runden Ringe in der gesprungenen
+Schale und der gerippte Rücklauf zeigen den Takt auch ohne Ton.
+
+Alle sechs Folgen der drei Keile beim Feldkantor und beide Reihenfolgen
+der Sperren am Oberhammer wurden geprüft. Der Review fand einen mehrfach
+nutzbaren Sandsack und einen ungeschützten Gnom. Jetzt dämpft der Sack
+nur einen Rücklauf am Unterhammer. Der Kantor kann auch einen Gnom in
+der zweiten Reihe schützen. Hahn und Keil stehen in beiden Zoomstufen
+lesbar unter den übrigen Anzeigen. Alle drei Klassen kamen mit und ohne
+Abstecher zurück, jede Begegnungsfolge umfasste 354 feste Gegner.

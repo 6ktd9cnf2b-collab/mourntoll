@@ -258,7 +258,7 @@ func _setup_wave(formation: Array = []) -> void:
 		if group.boss:
 			# Die vereinzelte Wache nutzt exakt den angekündigten Platz.
 			game.warden_pos = points[0]
-		shaft_combat.side_used = shaft_story.side_used(shaft_floor())
+		shaft_combat.side_used = shaft_story.side_used(shaft_floor()) and (shaft_floor() != 14 or current == ShaftPlan.LAST)
 		shaft_combat.setup(group.elites, group.boss)
 		shaft_waves.arrivals.clear()
 		if _wave > 0:

@@ -7,6 +7,7 @@ const EXPECTED := [
 	Light.MOONSTEEL, Light.MOONSTEEL, Light.MOONSTEEL, Light.MOONSTEEL,
 	Light.BONE_ASH, Light.BONE_ASH, Light.BONE_ASH, Light.BONE_ASH,
 	Light.SLATE, Light.SALT, Light.IRON, Light.IRON,
+	Light.MOONSTEEL, Light.MOONSTEEL, Light.MOONSTEEL, Light.MOONSTEEL,
 ]
 
 
@@ -72,7 +73,7 @@ func _lamps(scene: Duel, depth: int, check: Callable) -> void:
 func _shaft(scene: Duel, check: Callable) -> void:
 	var crypt := scene.get_node("Crypt")
 	var room := Dungeon.new(1873).room(Dungeon.ENTRY)
-	for number in range(1, 13):
+	for number in range(1, 17):
 		for zoom in [0.0, 1.0]:
 			var base := Light.world(2, 0, zoom)
 			var expected: Vector2 = base * (100 - number) * 0.01

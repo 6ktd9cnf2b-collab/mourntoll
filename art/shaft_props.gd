@@ -13,6 +13,9 @@ const WATER := Color("6297a7")
 var _time := 0.0
 var _ripples: Node3D
 var _spindle: Node3D
+var _hammers: Array[Node3D] = []
+var _rings: Array[Node3D] = []
+var _story: Story
 
 
 func build(story: Story, floor_no: int, room: int) -> void:
@@ -20,6 +23,9 @@ func build(story: Story, floor_no: int, room: int) -> void:
 		child.free()
 	_ripples = null
 	_spindle = null
+	_story = story
+	_hammers.clear()
+	_rings.clear()
 	var tools := story.controls(floor_no, room)
 	for i in tools.size():
 		var tool := tools[i]
@@ -30,6 +36,11 @@ func build(story: Story, floor_no: int, room: int) -> void:
 		if tool.active:
 			_notches(1, Vector3(0, 0.04, 0.88), 0.55)
 		match tool.kind:
+			"seal", "fish": _seal(i, tool.kind == "seal")
+			"wedge": _wedge(tool.used)
+			"hammer": _hammer(story, i, tool.used)
+			"bowl", "crack": _bowl(tool.kind == "crack")
+			"helmet": _helmet()
 			"beam", "notch", "template": _beam_end(tool.kind, tool.used)
 			"bird": _bird(0.0)
 			"blank": _blank(i)
@@ -55,6 +66,12 @@ func build(story: Story, floor_no: int, room: int) -> void:
 
 func advance(delta: float) -> void:
 	_time += delta
+	for head in _hammers:
+		var slot: int = head.get_meta("slot")
+		head.position.y = 1.25 * _story.hammer_lift(slot)
+	for ring in _rings:
+		var radius := 0.1 + 0.38 * fposmod(_time, 1.0)
+		ring.scale = Vector3(radius, 1, radius)
 	if _spindle:
 		_spindle.rotation.z = -_time * 1.7
 	if _ripples:
@@ -285,10 +302,78 @@ func _drive(kind: String, used: bool, spinning: bool) -> void:
 	if spinning:
 		_finish(1.45)
 		# Nach Abziehen des Riemens dreht sich nur sein Abdruck weiter.
-		_spindle = Node3D.new()
-		_spindle.transform = _frame.translated_local(Vector3.UP)
-		var pieces := get_children().slice(start)
-		add_child(_spindle)
-		for piece: Node3D in pieces:
-			piece.reparent(_spindle, false)
-			piece.transform = _spindle.transform.affine_inverse() * piece.transform
+		_spindle = _group(start, Vector3.UP)
+
+
+func _group(start: int, center: Vector3) -> Node3D:
+	var pivot := Node3D.new()
+	pivot.transform = _frame.translated_local(center)
+	var pieces := get_children().slice(start)
+	add_child(pivot)
+	for piece: Node3D in pieces:
+		piece.reparent(pivot, false)
+		piece.transform = pivot.transform.affine_inverse() * piece.transform
+	return pivot
+
+
+func _seal(index: int, bear: bool) -> void:
+	_box(Vector3(0, 0.83, 0), Vector3(1.72, 1.66, 0.35), DARK)
+	if bear:
+		for side: int in [-1, 1]:
+			_box(Vector3(side * 0.44, 1.41, 0.2), Vector3(0.28, 0.28, 0.12), BRASS)
+			_box(Vector3(side * 0.23, 1.12, 0.2), Vector3(0.08, 0.08, 0.12), CHALK, Basis.IDENTITY, true)
+	var facing := 1 if bear or index == 1 else -1
+	_box(Vector3(0, 0.69, 0.22), Vector3(0.92, 0.31, 0.12), SILVER)
+	_box(Vector3(-0.49 * facing, 0.69, 0.23), Vector3(0.29, 0.29, 0.1), BRASS, Basis(Vector3.BACK, PI / 4))
+	_box(Vector3(0.32 * facing, 0.72, 0.29), Vector3.ONE * 0.08, DARK)
+
+
+func _wedge(used: bool) -> void:
+	for i in 6:
+		var x := 0.1 * i
+		var height := 0.14 + 0.1 * i
+		_box(Vector3(x, height / 2.0, 0.08), Vector3(0.1, height, 0.5), IRON if used else OAK)
+
+
+func _hammer(story: Story, slot: int, secured: bool) -> void:
+	_box(Vector3(0, 0.19, 0), Vector3(1.74, 0.38, 0.95), IRON)
+	_box(Vector3(0, 1.28, -0.37), Vector3(0.18, 2.56, 0.18), OAK)
+	_box(Vector3(0, 2.12, -0.34), Vector3(0.86, 0.085, 0.21), CHALK, Basis.IDENTITY, true)
+	if secured:
+		_wedge(true)
+	_finish()
+	var start := get_child_count()
+	_box(Vector3(0, 0.63, 0), Vector3(1.25, 0.5, 0.7), IRON)
+	_box(Vector3(0, 0.87, 0), Vector3(1.33, 0.05, 0.74), SILVER, Basis.IDENTITY, true)
+	_notches(slot + 1, Vector3(0, 0.64, 0.37), 0.26)
+	_finish()
+	var head := _group(start, Vector3.ZERO)
+	head.position.y = 1.25 * (1.0 if secured else story.hammer_lift(slot))
+	if not secured:
+		head.set_meta("slot", slot)
+		_hammers.append(head)
+		_bowl(true)
+
+
+func _bowl(running: bool) -> void:
+	var center := Vector3(0, 0, 0.91)
+	_post(center, 0.38, 0.59, 0.38, BRASS, 24)
+	_post(center + Vector3.UP * 0.38, 0.54, 0.54, 0.02, WATER, 24)
+	if running:
+		_box(center + Vector3.BACK * 0.5 + Vector3.UP * 0.21, Vector3(0.065, 0.4, 0.1),
+			DARK, Basis(Vector3.BACK, -0.4))
+		_finish()
+		var start := get_child_count()
+		for i in 20:
+			var turn := Basis(Vector3.UP, i * TAU / 20)
+			_box(center + turn.x + Vector3.UP * 0.42, Vector3(0.08, 0.025, 0.32), CHALK, turn, true)
+		_finish(1.2)
+		var ring := _group(start, center)
+		ring.scale = Vector3(0.3, 1.0, 0.3)
+		_rings.append(ring)
+
+
+func _helmet() -> void:
+	_post(Vector3.ZERO, 0.68, 0.57, 1.21, IRON, 12)
+	_box(Vector3(0, 0.87, 0.6), Vector3(0.6, 0.07, 0.04), DARK)
+	_box(Vector3(0.51, 0.65, 0.34), Vector3(0.3, 0.29, 0.09), DARK, Basis(Vector3.UP, 0.86))

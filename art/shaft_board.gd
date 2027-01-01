@@ -24,6 +24,8 @@ func build(cleared: int) -> void:
 		_winter_grain()
 	if cleared >= 3:
 		_tooth()
+	if cleared >= 4:
+		_bowl()
 
 
 # Die Ufer liegen im Koordinatensystem der Viertel. Alle Erinnerungen
@@ -67,3 +69,12 @@ func _tooth() -> void:
 		tooth._box(edge, Vector3(0.105, 0.23, 0.17), BRASS)
 		tooth._box(edge + Vector3.UP * 0.115, Vector3(0.107, 0.025, 0.17), BONE, Basis.IDENTITY, true)
 	tooth._finish(1.4)
+
+
+func _bowl() -> void:
+	var bowl := _district("ListeningBowl", Vector3(2.5, 0, -3.48))
+	bowl._post(Vector3.ZERO, 0.27, 0.22, 0.51, OAK)
+	bowl._post(Vector3.UP * 0.51, 0.17, 0.32, 0.23, BRASS, 24)
+	bowl._post(Vector3.UP * 0.74, 0.29, 0.29, 0.007, Color("98b9be"), 24, true)
+	bowl._box(Vector3(0, 0.61, 0.26), Vector3(0.022, 0.27, 0.06), Color("452e28"), Basis(Vector3.BACK, -0.39))
+	bowl._finish(1.0)

@@ -58,6 +58,7 @@ var launched_from := Vector2.INF
 var waiting := false
 var from_corner := false
 var stationary := false
+var wall_wave := false
 var cover := Vector2.INF
 var emergence := 0.0
 var waypoint := Vector2.INF
@@ -137,10 +138,10 @@ func _in_chant(room: Room) -> bool:
 
 
 static func chant_target(group: Array[Enemy]) -> Enemy:
-	# Die Verstärkung ändert den Schutz des ursprünglichen Paars nicht.
-	for i in mini(2, group.size()):
-		if group[i].fighter.is_protected():
-			return group[i]
+	# In einer Schachtwelle kann der geschützte Gnom hinter den Klopfern stehen.
+	for foe in group:
+		if foe.fighter.is_protected():
+			return foe
 	return null
 
 
@@ -196,6 +197,8 @@ func begin_attack(target: Vector2, goal: Vector2, room: Room) -> void:
 		if kind in ["skeleton_pike", "skeleton_axe", "stag"]:
 			# Die runde Kappe endet genau an der Waffenreichweite.
 			length -= radius
+		if wall_wave:
+			length = room.bounds.size.length()
 		end = _line_end(room, length)
 	elif kind == "stalker":
 		center = target.move_toward(goal, 3.25)

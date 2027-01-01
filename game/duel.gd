@@ -1728,14 +1728,14 @@ func _update_view(delta: float) -> void:
 			points.append(_world(descent.mold) + Vector3.UP * 0.45)
 		if goal.visible:
 			points.append(goal.position)
-		# Aufbauten dürfen weder die freie Waagschale noch den Weg dorthin
-		# verdecken. Die Markierungen selbst werfen keine Figurenschatten.
+		# Die Markierungen brauchen freie Sicht, werfen aber keine Figurenschatten.
 		if descent.shaft_combat and descent.shaft_combat.trial:
 			var trial := descent.shaft_combat.trial
 			for anchor in trial.anchors:
 				points.append(_world(anchor))
-			if trial.goal.is_finite():
-				points.append(_world(trial.goal))
+			for mark in [trial.goal, trial.tap, trial.post]:
+				if mark.is_finite():
+					points.append(_world(mark))
 		for device in descent.shaft_controls():
 			points.append(_world(device.point) + Vector3.UP)
 		if trace and descent.current == Dungeon.CACHE:

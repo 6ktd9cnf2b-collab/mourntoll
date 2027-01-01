@@ -9,6 +9,7 @@ func run(check: Callable) -> void:
 	for level in range(1, Book.TITLES.size() + 1):
 		_route(level, check)
 	_thresholds(check)
+	_hammers(check)
 	_bird(check)
 	_baskets(check)
 
@@ -29,6 +30,7 @@ func _route(level: int, check: Callable) -> void:
 			var attempts := 0
 			while story.next_slot(floor_no, room) >= 0 and attempts < 12:
 				attempts += 1
+				story.advance(story.waiting())
 				var slot := story.next_slot(floor_no, room)
 				check.call(not story.objective(floor_no, room).is_empty(), "Nächste Arbeit erkennbar")
 				var controls := story.controls(floor_no, room)
@@ -150,3 +152,23 @@ func _bird(check: Callable) -> void:
 		quick.use(11, 3, 0)
 		quick.use(11, 10, 0)
 		check.call(quick.waiting() < story.waiting(), "Nebenrinne beschleunigt Kühlung")
+
+
+func _hammers(check: Callable) -> void:
+	for order in [[0, 1], [1, 0]]:
+		var story := Story.new(4)
+		story.use(14, 6, 0)
+		check.call(story.next_slot(14, 6) == 0, "Verpasster Schlag ist sofort wiederholbar")
+		story.advance(story.waiting())
+		check.call(story.hammer_ready(order[0]), "Sperre unter angehobenen Kopf")
+		story.use(14, 6, order[0])
+		var loaded := Story.new(4)
+		check.call(loaded.restore(story.save()) and loaded.hammer_ready(order[1]), "Hammerstellung über Laden")
+		loaded.use(14, 6, order[1])
+		check.call(loaded.next_slot(14, 6) < 0, "Beide Reihenfolgen stumm")
+		loaded.advance(320.0)
+		loaded.use(15, 10, 0)
+		check.call(loaded.next_slot(15, 10) < 0, "Dritter Keil ohne Kalender")
+		var bad := loaded.save()
+		bad[-1] = -1
+		check.call(not loaded.restore(bad), "Negativen Takt abweisen")

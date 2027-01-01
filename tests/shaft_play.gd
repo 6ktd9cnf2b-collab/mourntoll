@@ -27,7 +27,7 @@ func _play() -> void:
 	for calling: String in Journey.Calling.PROFILES:
 		for alternate in [false, true]:
 			side_path = alternate
-			var value := 1873 if not alternate else (2828 if calling == "ranger" else 1874)
+			var value: int = [1873, 1874, 2828][Journey.Calling.PROFILES.keys().find(calling)]
 			trip = Journey.new(value)
 			trip.choose_calling(calling)
 			trip.completed = true

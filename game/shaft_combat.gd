@@ -8,6 +8,7 @@ const TYPES := [
 	["skeleton_pike", "Pfahlwache", "boss", "Pfahlzieher"],
 	["skeleton_sword", "Zehntknecht", "boss", "Zehntner"],
 	["gnome", "Formknecht", "boss", "Former"],
+	["lancer", "Klopfer", "cantor", "Feldkantor"],
 ]
 
 var game: Encounter
@@ -18,6 +19,7 @@ var reprisals: Array[Lane] = []
 var remaining := 0.0
 var side_used := false
 var cover := Vector2.INF
+var muffled := false
 var _source: Enemy
 
 
@@ -55,6 +57,11 @@ func setup(elite_types: Array, boss: bool) -> void:
 		var role: int = elite_types[i] if i < elite_types.size() else 0
 		if foe.kind in Enemy.BOWS:
 			foe.cover = cover
+		if floor_no == 15 and foe.kind == "gnome" and not game.chant_target():
+			for singer in game.enemies:
+				if singer.kind == "cantor" and singer.pos.distance_to(foe.pos) <= Enemy.CHANT_REACH:
+					foe.receive_chant(singer, game.room)
+					break
 		if role == 0 or boss:
 			continue
 		roles[foe] = role
@@ -67,6 +74,9 @@ func setup(elite_types: Array, boss: bool) -> void:
 			foe.line = true
 			foe.radius = 0.62
 			foe.cover = cover
+		if role == 4:
+			foe.wall_wave = true
+			foe.radius = 0.6
 		foe.struck.connect(_counter)
 
 
@@ -84,6 +94,9 @@ func _counter(foe: Enemy) -> void:
 					break
 			reprisals.append(Lane.new(foe.aim - side, foe.aim + side, 0.62, _source.pos))
 		3: reprisals.append(Lane.new(foe.center, foe.end, foe.radius, foe.center))
+		4:
+			reprisals.append(Lane.new(foe.center, foe.end, foe.radius, foe.center))
+			reprisals.append(Lane.new(foe.end, foe.center, foe.radius, foe.end))
 	remaining = reprisals[0].duration
 	game.extra_attack = true
 
@@ -106,6 +119,9 @@ func advance(delta: float) -> void:
 	var lane: Lane = reprisals.pop_front()
 	if lane.contains(game.hero_pos) and game.room.clear(lane.origin, game.hero_pos) and not _sheltered(lane):
 		game.hero.take_damage(11)
+	if attacker_role() == 4 and floor_no == 14 and side_used and not muffled and not reprisals.is_empty():
+		muffled = true
+		reprisals.clear()
 	if reprisals.is_empty():
 		_clear()
 	else:
@@ -138,4 +154,5 @@ func hint() -> String:
 	match attacker_role():
 		2: return "Staub von der Seite · Hinter die Schütte!"
 		3: return "Abdruck · Bleib draußen, bis die Rippen schließen."
+		4: return "Zweite Welle · Hinter den Pfeiler!" if reprisals.size() == 2 else "Rücklauf · Seitlich bleiben!"
 	return "Tau straff · Bleib neben der gekerbten Bahn." if game.extra_attack else ""

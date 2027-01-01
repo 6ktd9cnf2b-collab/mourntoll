@@ -5,10 +5,12 @@ const Task = Book.Task
 const HALLS := [2, 6, 10]
 const RIGHT := Vector2(0.707107, -0.707107)
 const SIDE := 3
+const CYCLE := 3.2
 
 var level: int
 var contracts := 0
 var _cooldown := 0.0
+var _beat := 0.0
 var _tasks: Array[Task] = []
 # Vier Bitmasken pro Ebene. Jedes Werkstück kann nur einmal einrasten.
 var _used: Array[int] = []
@@ -82,6 +84,8 @@ func objective(floor_no: int, room: int) -> String:
 	var slot := _next(_tasks[i], _used[i])
 	if slot < 0:
 		return ""
+	if _tasks[i].tools[slot][0] == "hammer":
+		return "Kopf oben · " + _tasks[i].tools[slot][1] if hammer_ready(slot) else "Warte, bis die Kerbe oben steht"
 	if room == 2 and floor_no == 11:
 		return "Präge die geborgene Gussform" if contracts & 1 else "Präge Hinriks Lehmkopie"
 	if room == 2 and floor_no == 12:
@@ -123,6 +127,8 @@ func use(floor_no: int, room: int, slot: int) -> String:
 		return ""
 	if floor_no == 11 and room == 10 and _cooldown > 0.0:
 		return objective(floor_no, room)
+	if task.tools[slot][0] == "hammer" and not hammer_ready(slot):
+		return "Der Hammer läuft noch einmal. Keil setzen, wenn die Kerbe oben steht."
 	if slot not in task.choices[_used[i]]:
 		if floor_no == 11 and room == 6:
 			_used[i] = 0
@@ -152,23 +158,38 @@ func thresholds() -> int:
 	return count
 
 
+func hammer_lift(slot: int) -> float:
+	var phase := fposmod(_beat + 0.6 * slot, CYCLE)
+	return smoothstep(0.0, 0.7, phase) * (1.0 - smoothstep(2.35, 2.7, phase))
+
+
+func hammer_ready(slot: int) -> bool:
+	return hammer_lift(slot) >= 0.98
+
+
 func waiting() -> float:
+	if level == 4 and not (hammer_ready(0) and hammer_ready(1)):
+		return fposmod(1.2 - _beat, CYCLE)
 	return _cooldown
 
 
 func advance(delta: float) -> void:
 	_cooldown = move_toward(_cooldown, 0.0, delta)
+	if level == 4:
+		_beat = fposmod(_beat + delta, CYCLE)
 
 
 func save() -> Array:
 	var result := _used.duplicate()
 	if level == 3:
 		result.append(roundi(_cooldown * 1000))
+	elif level == 4:
+		result.append(roundi(_beat * 1000) % roundi(CYCLE * 1000))
 	return result
 
 
 func restore(data: Variant) -> bool:
-	if not data is Array or data.size() != _tasks.size() + int(level == 3):
+	if not data is Array or data.size() != _tasks.size() + int(level in [3, 4]):
 		return false
 	var read: Array[int] = []
 	for i in _tasks.size():
@@ -180,13 +201,17 @@ func restore(data: Variant) -> bool:
 		if not _tasks[i].choices.has(int(value)):
 			return false
 		read.append(int(value))
-	if level == 3:
+	if level in [3, 4]:
 		var ms: Variant = data.back()
-		if not (ms is int or ms is float) or not is_finite(ms) or ms < 0 or ms > 1800 or int(ms) != ms:
+		var limit := 1800 if level == 3 else roundi(CYCLE * 1000) - 1
+		if not (ms is int or ms is float) or not is_finite(ms) or ms < 0 or ms > limit or int(ms) != ms:
 			return false
-		if ms > 0 and read[_index(11, 10)] != 1:
-			return false
-		_cooldown = float(ms) / 1000.0
+		if level == 3:
+			if ms > 0 and read[_index(11, 10)] != 1:
+				return false
+			_cooldown = float(ms) / 1000.0
+		else:
+			_beat = float(ms) / 1000.0
 	_used = read
 	return true
 

@@ -61,9 +61,9 @@ func display(combat: Combat, figures: Array) -> void:
 			var lane := combat.reprisals[0]
 			var progress := 1.0 - combat.remaining / lane.duration
 			_warn(lane, progress, true)
-			if combat.attacker_role() == 3:
+			if combat.attacker_role() in [3, 4]:
 				_ribs(lane, progress)
-			else:
+			if combat.attacker_role() != 3:
 				_tip(lane, progress)
 	for i in range(_count, _marks.size()):
 		_marks[i].hide()
@@ -95,6 +95,8 @@ func _dress(figure, combat: Combat, i: int) -> void:
 			var sleeve := _badge(figure._chest, _round, Vector3(side * 0.34, 0.21, 0.18),
 				Vector3(0.17, 0.34, 0.18), IRON)
 			sleeve.rotation.z = side * 0.24
+	elif combat.roles.get(foe, 0) == 4:
+		_badge(figure._chest, _box, Vector3(0, 0.7, -0.164), Vector3(0.26, 0.08, 0.08), CHALK)
 
 
 func _ribs(lane: Combat.Lane, progress: float) -> void:
@@ -144,6 +146,7 @@ func _boss(trial: Trial) -> void:
 		1: _posts(trial)
 		2: _scales(trial)
 		3: _molds(trial)
+		4: _hammers(trial)
 	if trial.goal.is_finite():
 		# Eine vollständige Doppellinie markiert den Tritt, Kerben die Gefahr.
 		_circle(trial.goal, Trial.REACH, LIGHT)
@@ -295,4 +298,22 @@ func _molds(trial: Trial) -> void:
 		_piece(_round, _point(at, 0.5), Vector3(0.2, 0.5, 0.2), IRON)
 		_beam(_point(at, 1.0), _point(at + Vector2.RIGHT * 0.46, 1.0), 0.15, CHALK)
 		_piece(_round, _point(at + Vector2.RIGHT * 0.46, 0.51), Vector3(0.08, 0.47, 0.08), LIGHT)
-		_label(at, "Hahn", 1.38)
+		_label(at, "Hahn", 0.6)
+
+
+func _hammers(trial: Trial) -> void:
+	for i in trial.anchors.size():
+		var p := trial.anchors[i]
+		var active := trial.stage == Trial.Stage.WINDUP and i == trial.order[0]
+		var height := 1.14 + 0.09 * sin(trial.remaining * 27.0) if active else 0.24
+		_piece(_box, _point(p, height), Vector3(1.48, 0.42, 0.61), IRON)
+		if active:
+			_label(p, "Keil " + NUMBERS[i], 1.08)
+			var pulse := fmod(trial.remaining * 1.35, 1.0)
+			for ring in 3:
+				_circle(p, 0.17 + 0.18 * (ring + pulse), CHALK)
+		elif i in trial.silent:
+			_piece(_box, _point(p, 0.37), Vector3(0.28, 0.32, 1.0), WOOD)
+	if trial.stage == Trial.Stage.WINDUP:
+		_piece(_round, _point(trial.post, 1.0), Vector3(1.26, 1.0, 1.26), IRON)
+		_circle(trial.post, 0.69, ROPE)

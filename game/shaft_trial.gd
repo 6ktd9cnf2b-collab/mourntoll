@@ -18,6 +18,9 @@ var beat := 0
 var turns := 0
 var feint := false
 var tap := Vector2.INF
+var post := Vector2.INF
+var silent: Array[int] = []
+var secured := 0
 var remaining := 0.0
 var duration := 0.0
 
@@ -38,6 +41,12 @@ func _init(number: int, encounter: Encounter) -> void:
 
 
 func advance(delta: float) -> void:
+	if level == 4 and stage == Stage.WINDUP:
+		# Ein noch freier Kopf kann die Stimme vor dem Schlag umleiten.
+		for i in anchors.size():
+			if i != order[0] and i not in silent and game.hero_pos.distance_to(anchors[i]) <= REACH:
+				_hammer(i)
+				return
 	remaining = move_toward(remaining, 0.0, delta)
 	if stage == Stage.OPEN and game.warden.hp == game.warden.health_floor:
 		remaining = 0.0
@@ -46,6 +55,9 @@ func advance(delta: float) -> void:
 	if stage == Stage.WINDUP:
 		if level == 3 and game.hero_pos.distance_to(tap) <= REACH:
 			_open("Abdruck fortgespült · Der Zapfen liegt frei!", 6.5)
+			return
+		if level == 4 and _behind(post):
+			_wedge_secured()
 			return
 		var hit := lanes.any(func(lane: Lane): return lane.contains(game.hero_pos))
 		if hit:
@@ -70,30 +82,39 @@ func advance(delta: float) -> void:
 			if game.warden.hp * 2 <= game.warden.max_hp:
 				order.reverse()
 			_cast()
+		4: _hammer()
 
 
 func _hook() -> void:
-	var post := anchors[order[beat]]
-	var side := center.direction_to(post).orthogonal()
-	lanes = [Lane.new(center, post, 0.62, center)]
-	_prompt(post + 1.24 * side, "Quer zum Zug · Lege das Tau um den markierten Pfosten.")
+	var hook := anchors[order[beat]]
+	var side := center.direction_to(hook).orthogonal()
+	lanes = [Lane.new(center, hook, 0.62, center)]
+	_prompt(hook + 1.24 * side, "Quer zum Zug · Lege das Tau um den markierten Pfosten.")
 
 
 func _resolve(clear: bool, at_goal: bool) -> void:
-	if level == 3:
-		if beat == 0:
-			beat += 1
-			_cast()
-		else:
-			_open("Sand leer · Greif den Former an!")
-		return
-	if level == 2:
-		if at_goal and clear:
-			feint = true
-			_open("Stempel fest · Jetzt angreifen!")
-		else:
-			_wait(0.8, "Außen um die Waage · Achte auf den nächsten Abdruck.")
-		return
+	match level:
+		1: _resolve_hook(clear, at_goal)
+		2:
+			if at_goal and clear:
+				feint = true
+				_open("Stempel fest · Jetzt angreifen!")
+			else:
+				_wait(0.8, "Außen um die Waage · Achte auf den nächsten Abdruck.")
+		3:
+			if beat == 0:
+				beat += 1
+				_cast()
+			else:
+				_open("Sand leer · Greif den Former an!")
+		4:
+			if clear and at_goal:
+				_wedge_secured()
+			else:
+				_wait(0.8, "Stimme folgt · Versuche denselben Keil noch einmal.")
+
+
+func _resolve_hook(clear: bool, at_goal: bool) -> void:
 	if not clear or not at_goal:
 		_wait(0.8, "Der Haken ist frei · Versuch es am nächsten Pfosten.")
 	elif beat + 1 < order.size():
@@ -142,3 +163,41 @@ func _cast() -> void:
 	lanes = [Lane.new(point - axis * 2.45, point + axis * 2.45, 0.79, center)]
 	tap = point + axis * 2.45
 	_prompt(center + axis * 1.94, "Über den Rücken oder zum offenen Hahn.", 2.3)
+
+
+func _behind(pillar: Vector2) -> bool:
+	var closest := Geometry2D.get_closest_point_to_segment(pillar, center, game.hero_pos)
+	return closest.distance_to(pillar) < 0.63 and game.hero_pos.distance_to(center) > center.distance_to(pillar)
+
+
+func _hammer(index := -1) -> void:
+	if index == -1:
+		index = 0
+		while index in silent:
+			index += 1
+	order = [index]
+	var wedge := anchors[index]
+	var side := center.direction_to(wedge).orthogonal()
+	post = center + side * 1.77
+	if secured == 2:
+		lanes = [Lane.new(wedge, wedge, 3.8, center, 1.1, 1.06),
+			Lane.new(center - side * 3.0, center + side * 3.0, 0.55, center)]
+		_prompt(wedge, "Zwei Stimmen · Letzter Keil in der Ringmitte.")
+	else:
+		lanes = [Lane.new(center - side * 3.0, center + side * 3.0, 0.8, center)]
+		_prompt(wedge, "Keil frei wählen · Beim Schlag dort oder hinter dem Pfeiler stehen.")
+
+
+func _wedge_secured() -> void:
+	silent.append(order[0])
+	secured += 1
+	if secured == 3:
+		_unguard("Alle drei Köpfe stumm · Greif den Feldkantor an!")
+	else:
+		_hammer()
+
+
+func _unguard(text: String) -> void:
+	_wait(INF, text)
+	stage = Stage.OPEN
+	game.warden.health_floor = 0

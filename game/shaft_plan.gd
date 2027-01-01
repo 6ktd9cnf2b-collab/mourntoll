@@ -20,6 +20,10 @@ const MAPS := [
 	["03 13 23 12 33 43 42 32 41 31 21 30", 7],  # 10 · Die Vogelprobe
 	["02 12 11 01 21 31 32 30 33 43 53 42", 3],  # 11 · Verlorene Form
 	["03 13 14 12 24 23 33 34 32 31 30 41", 7],  # 12 · Der leere Antrieb
+	["03 13 12 02 22 21 31 20 41 42 32 52", 3],  # 13 · Das Bärensiegel
+	["01 11 10 12 20 30 31 21 41 51 52 50", 7],  # 14 · Die stehenden Hämmer
+	["03 13 12 14 22 21 31 20 41 51 50 40", 11],  # 15 · Die Hörwand
+	["02 12 13 03 23 22 32 21 42 41 51 40", 3],  # 16 · Die Messe unter Tage
 ]
 
 var cells: Array[Vector2i] = []

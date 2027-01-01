@@ -5,6 +5,7 @@ const TITLES := [
 	"Die zwölf Schwellen",
 	"Das Winterkorn",
 	"Ilses Vogel",
+	"Der stille Sonntag",
 ]
 const CHAPTERS := [
 	{
@@ -34,6 +35,15 @@ const CHAPTERS := [
 			+ "hinter der Wand. Raban zieht den Treibriemen ab. Es schlägt wieder. Ein Grubengnom schiebt ein "
 			+ "Täfelchen mit dem Siegel eines Bären durch den Spalt.",
 	},
+	{
+		"boss": "Der Feldkantor",
+		"intro": "Der Kleine wickelte den Hammer in meinen Schal. Ich klopfte einmal. Er nahm mir den Hammer samt "
+			+ "dem Schal wieder ab. Er hatte gemeint, wir sollten bis morgen warten.\nLege die drei "
+			+ "Hammerwerke still. Dann hören die Grubengnome die alte See.",
+		"home": "In der Stille legt der Gnom drei Finger unter die Schale. Das Wasser steigt, obwohl kein "
+			+ "Tropfen von oben fällt. Er zieht auf Jaras Plan eine Linie unter dem zweiten Schacht entlang. "
+			+ "Dort verläuft die Straße, über die sein Volk die Kinder hinausgetragen hat.",
+	},
 ]
 # Jeweils Name, Abschnitt A/B/C, Nebenraum, dessen Vorrat.
 const FLOORS := [
@@ -49,6 +59,10 @@ const FLOORS := [
 	["Die Vogelprobe", "Kohlenkorb", "Messbank", "Zahnlade", 7, ""],
 	["Verlorene Form", "Lehmgrube", "Darrkammer", "Kühlgang", 3, ""],
 	["Der leere Antrieb", "Riemengang", "Gussbett", "Unteres Lager", 7, ""],
+	["Das Bärensiegel", "Wachtstube", "Knöchelsteg", "Zechenpforte", 3, ""],
+	["Die stehenden Hämmer", "Keilstube", "Oberhammer", "Unterhammer", 7, ""],
+	["Die Hörwand", "Salzohr", "Tropfbank", "Dritter Hammer", 11, ""],
+	["Die Messe unter Tage", "Orgelgang", "Jochstube", "Horchsaal", 3, ""],
 ]
 
 
@@ -133,6 +147,7 @@ static func tasks(floor_no: int) -> Array[Task]:
 		0: return _thresholds(floor_no)
 		1: return _winter(floor_no)
 		2: return _bird(floor_no)
+		3: return _sunday(floor_no)
 	return []
 
 
@@ -253,5 +268,46 @@ static func _bird(floor_no: int) -> Array[Task]:
 				Task.new("Zahn einpassen und die Welle anlassen", [["cog", "Einpassen"], ["wheel", "Anlassen"], ["belt", "Abziehen"]],
 					"Der Riemen liegt still. Hinter der Wand schlägt es weiter.", [0, 1, 2], "Erst Zahn, dann Welle, dann Riemen."),
 				_aside("drawing", "Holztafel", "In zwei Handschriften steht da »Sag ihm« und »Sag ihr«."),
+			]
+	return []
+
+
+static func _sunday(floor_no: int) -> Array[Task]:
+	match floor_no:
+		13:
+			return [
+				Task.new("Hälfte mit dem Bären aufnehmen", [["seal", "Bär"]], "Ein Fisch zwischen den Zähnen."),
+				Task.new("Die Fische müssen beide nach rechts weisen", [["fish", "Links"], ["fish", "Rechts"]],
+					"Die beiden Hälften greifen ineinander.", [1], "Die Köpfe zeigen auseinander."),
+				Task.new("Siegel in die Zechenpforte drücken", [["seal", "Siegel"]], "Hinter der Pforte öffnet sich die kleine Treppe."),
+				_aside("drawing", "Abschrift", "Zwischen zwei Zeilen sind sieben Sommer nachgetragen."),
+			]
+		14:
+			return [
+				Task.new("Sperren aus dem Gestell lösen", [["wedge", "Oberhammer"], ["wedge", "Unterhammer"]],
+					"Die Sperren passen unter die Köpfe.").any_order(),
+				Task.new("Kerbe oben · schiebe den Keil darunter", [["hammer", "Keil I"], ["hammer", "Keil II"]],
+					"Zwei Köpfe stehen still. Die dritte Spur bebt.").any_order(),
+				Task.new("Rücklauf prüfen", [["bowl", "Wasserprobe"]], "Die Ringe kommen jetzt aus der Tiefe."),
+				_aside("basket", "Sandsack", "Der Sandsack dämpft einmal den Rücklauf am Unterhammer."),
+			]
+		15:
+			return [
+				Task.new("Drei Schalen unter die Kerben stellen",
+					[["bowl", "I"], ["bowl", "II"], ["crack", "III"]], "Nur die gesprungene Schale zittert.").any_order(),
+				Task.new("Welche Schale zittert?", [["bowl", "I"], ["crack", "II"], ["bowl", "III"]],
+					"Ein schräger Sprung zeigt zum dritten Hammer.", [1], "Diese Schale ist ruhig."),
+				Task.new("Drittes Werk verkeilen", [["hammer", "Keil III"]],
+					"Der letzte Kopf steht. Unter der Hörwand beginnt der Sonntag."),
+				_aside("bowl", "Prüfzeichen", "Drei kleine Hände bilden das Prüfzeichen der kleinen Leute."),
+			]
+		16:
+			return [
+				Task.new("Folge der schwingenden Schale", [["crack", "Sprung"], ["bowl", "Glatt"]],
+					"Die Spur führt zur Orgel.", [0], "Das Wasser hier steht still."),
+				Task.new("Sperren gegen die Stimme vorbereiten", [["wedge", "Festziehen"]], "Die drei Keile liegen bereit."),
+				Task.new("Lass den Gnom die Wand abhorchen", [["crack", "Horchen"]],
+					"Drei Finger unter der Schale. Das Wasser steigt."),
+				_aside("helmet", "Topfhelm", "Das Ohrloch im Helm ist viel größer als der Sehschlitz."),
 			]
 	return []

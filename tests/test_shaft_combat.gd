@@ -16,6 +16,8 @@ func run(check: Callable) -> void:
 	_play(check, 2)
 	_cast(check)
 	_play(check, 3)
+	_wedges(check)
+	_play(check, 4)
 
 
 func _room() -> Encounter:
@@ -167,3 +169,69 @@ func _cast(check: Callable) -> void:
 	var lane := guard.reprisals[0]
 	check.call(lane.start == guard.game.enemies[0].center and lane.end == guard.game.enemies[0].end,
 		"Abdruck des Formknechts bleibt am selben Ort")
+
+
+func _hammer_rooms(check: Callable) -> void:
+	const Descent = preload("res://game/descent.gd")
+	var run := Descent.new(1873, Descent.Inventory.new(), Descent.Skills.new(), Descent.Dungeon.VERSION, "", null, 4)
+	run.depth = 1
+	run.shaft_story.use(14, 7, 0)
+	for room in [6, 8, 10]:
+		run._enter(room, Descent.Dungeon.START, run.game.hero)
+		check.call(run.shaft_combat.side_used == (room == 10), "Sandsack nur am Unterhammer")
+	var guard := run.shaft_combat
+	for i in 2:
+		var foe := guard.roles.keys()[0] as Encounter.Enemy
+		foe.center = foe.pos
+		foe.end = foe.pos + Vector2.UP
+		foe.struck.emit(foe)
+		guard.advance(1.11)
+		check.call(guard.muffled and guard.reprisals.size() == i, "Sandsack wirkt über alle Wellen genau einmal")
+		if i == 0:
+			run._wave += 1
+			run.shaft_waves.mark(run._wave, run.game.room, run.game.hero_pos)
+			run._setup_wave()
+	var game := _room()
+	game.setup(["lancer", "cantor", "gnome"], Vector2.ZERO, [Vector2.LEFT, Vector2.ZERO, Vector2.RIGHT])
+	var choir := Combat.new(15, game)
+	choir.setup([4, 0, 0], false)
+	check.call(game.chant_target() == game.enemies[2], "Kantor schützt den Gnom in der Gruppe")
+	game.enemies[1].fighter.hp = 0
+	check.call(game.chant_target() == null, "Ohne Sänger erlischt der Schutz")
+
+
+func _wedges(check: Callable) -> void:
+	_hammer_rooms(check)
+	var combat := _start(4)
+	var duel := combat.trial
+	combat.advance(0.1)
+	combat.game.hero_pos = duel.post.move_toward(duel.center, -1.2)
+	combat.advance(3.0)
+	check.call(duel.secured == 1, "Auch hinter dem Pfeiler verstummt der Hammer")
+	combat.game.hero_pos = duel.goal
+	combat.advance(3.0)
+	check.call(duel.secured == 2 and duel.lanes.size() == 2, "Gesang in zwei Richtungen")
+	combat.game.hero_pos = duel.goal
+	combat.advance(3.0)
+	check.call(duel.secured == 3 and duel.lanes.is_empty(), "Letzter Keil bleibt im Ring frei")
+	for first in 3:
+		for direction: int in [1, -1]:
+			var choice := _start(4)
+			choice.advance(0.1)
+			for i in 3:
+				var chosen := posmod(first + direction * i, 3)
+				choice.game.hero_pos = choice.trial.anchors[chosen]
+				choice.advance(0.1)
+				choice.advance(3.0)
+				check.call(choice.trial.silent[i] == chosen, "Köpfe in jeder Reihenfolge sichern")
+	for damped in [true, false]:
+		var game := _room()
+		var guard := Combat.new(14, game)
+		guard.side_used = damped
+		game.setup(["lancer"], Vector2.ZERO, [Vector2.ZERO])
+		guard.setup([4], false)
+		game.advance(1.1)
+		check.call(guard.reprisals.size() == 2 and guard.reprisals[0].end == guard.reprisals[1].start,
+			"Zweite Welle läuft von der Wand zurück")
+		guard.advance(1.5)
+		check.call(guard.reprisals.is_empty() == damped, "Sandsack dämpft genau einen Rücklauf")

@@ -48,6 +48,19 @@ void fragment() {
 		// Der kalte Grat an der abgezogenen Welle.
 		float line = p.y + sin(p.x * 13.0 + TIME * 1.5) * 0.036;
 		streak = float(abs(p.x) < 0.83) * (1.0 - smoothstep(0.006, 0.025, abs(line))) * 0.72;
+	} else if (floor_no == 13) {
+		// Fischritzung im Bärensiegel, silbern auf dem Rücken.
+		float back = abs(abs(p.y) - 0.21 * cos(4.0 * p.x));
+		streak = float(abs(p.x) < 0.6) * (1.0 - smoothstep(0.01, 0.025, back)) * (0.25 - p.y);
+	} else if (floor_no == 14) {
+		vec2 hammer = abs(vec2(abs(p.x) - 0.34, p.y));
+		streak = float(hammer.x < 0.12 && hammer.y < 0.33) * grainy * 0.053;
+	} else if (floor_no == 15) {
+		// Glatte Halbmonde auf der Hörwand, ohne Pfeil oder Schraffur.
+		float wave = fract(r * 3.3 - TIME * 0.36);
+		streak = smoothstep(0.08, 0.26, p.y) * smoothstep(0.7, 0.94, wave) * 0.54;
+	} else if (floor_no == 16) {
+		streak = 0.025 * grainy * grainy;
 	}
 	ALBEDO = tint * energy * streak * (0.25 + 0.58 * grainy);
 	ALPHA = 1.0 - smoothstep(0.66, 1.0, r);

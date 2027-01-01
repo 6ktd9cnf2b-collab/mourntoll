@@ -62,9 +62,9 @@ func _test_catalog(check: Callable) -> void:
 		check.call((item.damage > 0) == (item.slot == Loot.WEAPON)
 			and (item.life > 0) == (item.slot == Loot.ARMOR)
 			and (item.healing > 0 or item.mana > 0) == (item.slot == Loot.CONSUMABLE)
-			and (item.mana > 0) == (item.id == "mana") and item.mana * item.healing == 0,
+			and (item.mana > 0) == (item.id in ["mana", "mana_large"]) and item.mana * item.healing == 0,
 			"Wirkung passt zu %s" % key)
-	check.call(ids.size() == 54, "35 Waffen, zwölf Rüstungen, sechs Heilmittel und ein Manatrank")
+	check.call(ids.size() == 51, "35 Waffen, zwölf Rüstungen und vier Tränke")
 	check.call(Loot.make("tonic", "sharp", 3) == null, "Heilmittel erhalten keine Waffenzusätze")
 	check.call(Loot.make("bronze", "sharp", 3).affix == "sharp", "Zusatz behält seine ID")
 

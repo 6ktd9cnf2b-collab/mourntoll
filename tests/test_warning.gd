@@ -91,7 +91,7 @@ func _toll_scene(check: Callable) -> void:
 	var run: Descent = scene.descent
 	run.depth = 2
 	run.restore(run.Dungeon.CHAMBER, [], true, 100)
-	var item := Descent.Loot.make("elixir")
+	var item := Descent.Loot.make("tonic_large")
 	run.drop(item)
 	scene._begin()
 	var rings := []

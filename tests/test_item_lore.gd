@@ -136,7 +136,7 @@ func _shop(root: Window, check: Callable) -> void:
 	shop.read_requested.connect(_read)
 	shop.open(trip.inventory, Shop.SMITH, true)
 	var origin := shop.get_node("Origin") as Button
-	for name in ["Waffen und Rüstung", "Tränke und Heilmittel", "Dein Rucksack", "Waffengriff ändern"]:
+	for name in ["Waffen und Rüstung", "Heil- und Manatränke", "Dein Rucksack", "Waffengriff ändern"]:
 		var width: float = shop._heading.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
 		check.call(width + 8.0 <= shop._positions[origin].x - 578.0, "Platz für die Herkunft im Handel · " + name)
 	_key(root, KEY_TAB)
@@ -164,12 +164,11 @@ func _shop(root: Window, check: Callable) -> void:
 	shop.close()
 	shop.open(trip.inventory, Shop.GROCER)
 	_click(shop.get_node("Conversation"))
-	_click(shop.get_node("Next"))
-	check.call(not origin.visible, "Beim Blättern verschwindet die letzte Auswahl")
-	_click(shop.get_node("Offer0"))
+	check.call(not shop.get_node("Next").visible, "Alle vier Flaschen stehen auf einer Seite")
+	_click(shop.get_node("Offer3"))
 	_click(origin)
-	check.call(_title == "Mondharz" and speakers == [Shop.SMITH, Shop.GROCER]
-		and Checkpoint.encode(trip) == before, "Gespräch und Blättern ohne Kauf, Verkauf oder Griffwechsel")
+	check.call(_title == "Großer Manatrank" and speakers == [Shop.SMITH, Shop.GROCER]
+		and Checkpoint.encode(trip) == before, "Gespräch und Auswahl ohne Kauf, Verkauf oder Griffwechsel")
 	shop.free()
 
 

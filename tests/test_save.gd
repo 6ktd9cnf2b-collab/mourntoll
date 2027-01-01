@@ -551,7 +551,7 @@ func _return_trip(trip: Journey, check: Callable) -> void:
 	trip = Checkpoint.decode(Checkpoint.encode(trip))
 	run = trip.run
 	check.call(run.depth == 2 and run.guarded() and Pilgrim.fight(run), "Neustart am dritten Eingang")
-	run.drop(Loot.make("elixir"))
+	run.drop(Loot.make("tonic_large"))
 	var before := Checkpoint.encode(trip)
 	check.call(Pilgrim.visit(run, run.UP) and Pilgrim.visit(run, Dungeon.HUB) and Pilgrim.visit(run, Dungeon.ENTRY)
 		and Pilgrim.visit(run, run.UP), "Rückweg durch die geräumte zweite Ebene")
@@ -619,7 +619,7 @@ func _finale(check: Callable) -> void:
 	trip.run.game.warden_pos = trip.run.game.hero_pos + Vector2.UP
 	trip.run.game.warden.hp = 1
 	check.call(trip.run.cast().is_empty() and not trip.run.guarded(), "Der letzte Schlag befreit die Kammer")
-	trip.run.drop(Loot.make("elixir"))
+	trip.run.drop(Loot.make("tonic_large"))
 	var won := Checkpoint.encode(trip)
 	trip = Checkpoint.decode(JSON.parse_string(JSON.stringify(won, "", true, true)))
 	check.call(won.completed and won.gold == gate.gold + 32 and not trip.run.guarded() and Checkpoint.encode(trip) == won,

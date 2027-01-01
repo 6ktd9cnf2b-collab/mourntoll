@@ -7,6 +7,11 @@ Mourntoll ist ein eigenständiges, isometrisches Dark-Fantasy-Action-Rollenspiel
 Im Mittelpunkt stehen die Erkundung unterirdischer Gewölbe, Kämpfe in Echtzeit
 und die Entwicklung der Spielfigur durch Ausrüstung und Fähigkeiten.
 
+Warum hängt auf der Westbrücke ein Licht neben der Laterne?
+In [Die Namen im Erz](docs/die-namen-im-erz.md) muss Laternenwart Odo
+vor der offenen Mühlentür darüber Auskunft geben. Die Erzählung in
+17 Kapiteln verrät das Ende des ersten Abstiegs.
+
 ## Den ersten Abstieg spielen
 
 Wähle **Neues Spiel**. Auf dem Dorfplatz hörst du den ersten Glockenschlag.
@@ -346,6 +351,7 @@ Abnahme, den isolierten Export und die Offline-Prüfung mit zwei Seeds.
 ## Spielinhalte und Prüfergebnisse
 
 - [Spielkonzept und Umfang der geplanten Demo](docs/spielkonzept.md)
+- [Erzählspuren für Dorf, Gewölbe und Gegenstände mit Quellen zur Sage](docs/erzaehlspuren.md) (Entwurf mit Spoilern)
 - [Dorfplatz](docs/dorf.md) und [Raumteile im Gewölbe](docs/raumteile.md)
 - [Pilger und Fähigkeiten](docs/faehigkeiten.md) und [Wachen im Gewölbe](docs/gegner.md)
 - [Skelett mit 206 Einzelknochen und drei Waffen](docs/skelett.md)

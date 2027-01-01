@@ -29,11 +29,11 @@ die [Begleitung der zweiten Wache](gegner.md#die-zweite-gruppe-am-glockentor).
 In älteren Abstiegen begleitet sie weiterhin der Vampir.
 
 Am Eingang und am Ausgang jeder Ebene erscheint nach dem Kampf
-**Spuren [L]**. Im ersten Glockenschacht findest du eine geschabte
+**Lesen [L]**. Im ersten Glockenschacht findest du eine geschabte
 Zeichnung. Im zweiten steht eine Schüssel mit Eiern. Am Eingang
 der Gießerei liegt ein Kaufbrief. Die Beobachtungen sind auch ohne
 Buchfund oder besondere Beute lesbar. Liegt dort ein Buch, öffnet
-**Spuren und Buch [L]** auch seine Randnotiz.
+**L** zuerst dessen Randnotiz. Blättere zur Beobachtung weiter.
 
 Die [Wachen](gegner.md) reagieren auf Annäherung und Angriffe. Im
 Salzstollen kannst du den Gratspieß einzeln anlocken. Auf alten Karten
@@ -62,16 +62,15 @@ Raumprämie einmal, auch wenn du später auf dem anderen Weg zurückgehst.
 | Seed 12 | Du kannst die Schleife über die Galerie nehmen oder abkürzen. |
 
 Ein Lichtspalt im Boden der Grabkammer verrät einen weiteren Zugang.
-Klicke auf den Spalt oder auf **Lichtspalt untersuchen**. Unterbrichst
+Klicke direkt auf den Spalt. Unterbrichst
 du den Anlauf, bleibt die Wand geschlossen. Erst beim Betreten erscheint
 die Lichtkammer auf der Karte. Im Stern liegt ein großer Heiltrank für
 bis zu 72 Leben. Den Weg zurück zur Grabkammer zeigen die Glockenwellen.
 
 Die Karte wächst mit jedem besuchten Raum. Eine leere Raute zeigt
 den nächsten noch offenen Abzweig, eine gefüllte einen bekannten Raum.
-Ein Punkt zeigt den Ausgang, sobald du einen Weg dorthin kennst.
-Beim Betreten ersetzen Treppenstufen den Punkt. Auch die Treppe am
-Eingang ist markiert. Du stehst im hellen Ring. Durchgezogene Linien
+Treppen erscheinen erst, wenn du den zugehörigen Raum betreten hast.
+Du stehst im hellen Ring. Durchgezogene Linien
 zeigen begehbare Türen von hier aus. Die Wellen bleiben bis zum Sieg
 auch bei stummem Ton sichtbar.
 
@@ -87,7 +86,7 @@ Weg von der Wegscheide zum Schacht bleibt offen.
 | **Die versiegte Rinne** bei geradem Seed | Folge den nassen Kerben zum Keil. Löse ihn und beobachte, wie das Wasser die Rinne entlang bis in die Steinschale fließt. | Ein gefülltes Handbecken steht bei Jara. |
 | **Die blinde Nische** bei ungeradem Seed | Drehe die beiden Spiegel, bis der Strahl die Kerbe über der Tafel trifft und die Inschrift erscheint. Ein weiterer Dreh macht einen Fehlversuch rückgängig. | Ivo zeigt einen Abdruck der Inschrift. |
 
-Klicke auf den Keil, den Spiegel oder die jeweilige Beschriftung.
+Klicke auf den Keil oder den Spiegel.
 **E** wählt das nächstgelegene Ziel mit diesem Zeichen. Die Figur läuft
 hin und bedient es. Ein neuer Laufbefehl bricht den Anlauf ab. Das Spiel
 speichert jeden Dreh und das Lösen des Keils. Sobald **Rinne gelöst**
@@ -151,7 +150,7 @@ Pulverfässer enthalten keine Beute und verschwinden mit dem Ende des Kampfs.
 
 Am Eingang der Glutgießerei liegt ein breiter Rost zwischen den Öfen.
 Wenn nach dem Magier der Vampir erscheint, richtet sich der Zughebel auf.
-Klicke auf den Hebel oder seine Beschriftung. Du kannst auch **E** drücken.
+Klicke auf den Hebel. Du kannst auch **E** drücken.
 Deine Figur läuft zum Hebel und zieht ihn aus höchstens 1,1 m Entfernung.
 Ein neuer Laufbefehl auf dem Weg dorthin bricht den Versuch ab.
 
@@ -169,7 +168,7 @@ kalt, auch wenn du durch das Tor ins Dorf gehst oder die Reise lädst.
 
 Ab Generator 10 findest du nach dem ersten Kampf im Eingang der Vorkrypta
 eine eingeritzte Kerze. An den drei Wegscheiden folgen Kelle, Zange und
-Kette. Klicke auf die Platte oder ihren Wegweiser. Mit **E** liest du sie
+Kette. Klicke auf die Platte. Mit **E** liest du sie
 ebenfalls. Neben dem Satz im Stein steht jeweils eine Erinnerung
 des siebenjährigen Arnt. **Esc** schließt die Seite. Danach steht
 der Name neben dem Zeichen. Die vier Spuren
@@ -224,8 +223,8 @@ läutete und woran die Person die sichere Stelle erkannt hat.
 
 Hirsch und Uhu im [Dorf](dorf.md) weisen dir den Weg in die Wildnis. Sobald beide
 Hüter im Dorf angekommen sind, öffnet Odo den dritten Pfad. Nach dem
-ersten Kampf kannst du am Eingang umkehren oder den goldenen Wegweiser
-zur Weggabelung wählen. Von dort führen zwei Wege weiter.
+ersten Kampf kannst du am Eingang umkehren oder den Durchgang
+zur Weggabelung nehmen. Von dort führen zwei Wege weiter.
 
 | Gebiet | Eingang | Weggabelung | Freiwilliger Schrein | Ziel und Ausrüstung |
 | --- | --- | --- | --- | --- |
@@ -289,8 +288,8 @@ damit die Ziele am Spielfeldrand lesbar bleiben.
 
 Nach der Rückkehr mit dem Moorhirsch öffnet Jara den Zugang unter der
 Mühle. Sprich sie ohne offenes Tor an und wähle **Zum Schöpfwerk**.
-Du erreichst das Wehr vom trockenen Einstieg aus. Klicke auf **Wehr
-stellen** oder drücke **E**. Das Modell zeigt beide möglichen Wasserstände.
+Du erreichst das Wehr vom trockenen Einstieg aus. Klicke auf das
+Wehr oder drücke **E**. Das Modell zeigt beide möglichen Wasserstände.
 Der Pfeil markiert den Zugang, die Speichen das Rad. Wellen stehen für
 Wasser, die dunklen Quadrate für Pfeiler. Mit **Esc** kannst du umkehren.
 
@@ -302,7 +301,7 @@ Wasser, die dunklen Quadrate für Pfeiler. Mit **Esc** kannst du umkehren.
 
 Nach dem Bestätigen bleibt das andere Ufer überflutet. Mit dem Mausrad
 kannst du beide Seiten überblicken. Besiege die Wache und klicke auf
-**Radsperre lösen** oder drücke **E**. Das Rad dreht sich und eine Waffe
+die Sperre am Rad oder drücke **E**. Das Rad dreht sich und eine Waffe
 liegt auf dem Stein daneben. Der Seed bestimmt sie unabhängig vom Ufer.
 Über den Rücksteg kommst du direkt zum Einstieg und von dort ins Dorf.
 Beim nächsten Besuch kannst du das Wehr neu stellen.

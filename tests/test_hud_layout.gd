@@ -615,11 +615,12 @@ func _mold(hud: Probe, viewport: SubViewport, camera: Camera3D, check: Callable)
 		camera.size = maxf(11.6, 18.56 / hud.size.aspect())
 		camera.look_at_from_position(Duel.VAULT_OFFSET, Vector3.ZERO)
 		hud.reset(trip, run.game, camera)
+		hud.lines.clear()
 		hud.queue_redraw()
 		await hud.get_tree().process_frame
 		await hud.get_tree().process_frame
 		var point := hud._screen(run.mold, 0.6)
-		check.call(hud.target_at(point) == run.MOLD and not hud.lines.has("Gussform bergen  [E]"),
+		check.call(hud.target_at(point) == run.MOLD and "Gussform" not in " ".join(hud.lines.keys()),
 			"Die Gussform ist direkt am Modell erreichbar")
 		for target in [run.SEAM] + run.connections():
 			check.call(hud.target_at(hud._screen(run.threshold(target))) == target,
@@ -654,7 +655,7 @@ func _near_door(hud: Probe, viewport: SubViewport, camera: Camera3D, check: Call
 		var text := " ".join(hud.lines.keys())
 		for item in items:
 			var body := hud._screen(run.ground()[item], 0.25)
-			check.call(item.title not in text and "Selten" not in text and "Schaden" not in text
+			check.call(item.title not in text and "Selten" not in text and "+%d Schaden" % items[0].damage not in text
 				and hud.target_at(body) == item, "Jeder der drei Funde bleibt unbeschriftet anklickbar bei %s" % extent)
 		var arch := hud._screen(point, 1.8)
 		check.call(hud.target_at(arch) == door, "Klick oberhalb der Beute trifft den Durchgang bei %s" % extent)

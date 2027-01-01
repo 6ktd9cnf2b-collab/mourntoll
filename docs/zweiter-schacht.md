@@ -7,10 +7,10 @@ Aufträge zugänglich. Die Wahl des Ufers
 im Schöpfwerk und die Rettung des Moorhirschs sind davon unabhängig.
 
 Jede Schicht führt über vier Ebenen. Auf jeder Ebene öffnest du die Torhallen
-der Abschnitte A, B und C. Auf der Karte bedeutet E Eingang, H Wegscheide,
-T Torhalle und K Seitenkammer. Eine Seitenkammer verbindet Eingang und
-Torhalle direkt. Die anderen beiden halten Vorräte bereit. Folge den goldenen
-Schildern oder erkunde die Nebenräume.
+der Abschnitte A, B und C. Eine Seitenkammer verbindet Eingang und
+Torhalle direkt. Die anderen beiden halten Vorräte bereit. Die Karte
+zeigt entdeckte Verbindungen und offene Abzweige. Klicke auf die
+Durchgänge, um herauszufinden, wohin sie führen.
 
 Auf den ungeraden Ebenen 1 bis 39 hinterlässt die letzte Welle am
 Eingang A jeweils eine [Sagenwaffe](waffen.md). Nach der Heimkehr
@@ -20,9 +20,11 @@ Raban nachkaufen.
 * Besiege die Wachen am Eingang und an der Torhalle. Wachsende Ringe mit
   Ausrufezeichen kündigen Nachschub an. Stehst du darauf, verschiebt sich
   die Ankunft und die Warnung beginnt erneut.
-* Klicke nach dem Kampf auf das Schild eines Werkstücks. **E** wählt den
+* Klicke nach dem Kampf direkt auf ein Werkstück. **E** wählt den
   nächsten erreichbaren Griff. Oben steht der aktuelle Hinweis. **L** zeigt
   den Hintergrund der Schicht. Die Lektüre ist freiwillig.
+* Öffnet ein Werkstück eine Abkürzung, klicke es erneut an, um den
+  kürzeren Rückweg zu nehmen.
 * Beim Endgegner helfen die markierten Tritte. Klicke in den doppelten Ring,
   weiche der schraffierten Fläche aus und nutze die Öffnung zum Angriff.
 * Das Zaubertor erlaubt einen Besuch im Dorf. **R** nach der Niederlage

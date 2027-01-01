@@ -3,6 +3,7 @@ extends "res://art/village_parts.gd"
 const Figure = preload("res://art/figure.gd")
 const Resident = preload("res://art/resident.gd")
 const Story = preload("res://game/shaft_story.gd")
+const MODEL_OFFSET := Vector2(-Story.RIGHT.y, Story.RIGHT.x) * 1.65
 const OAK := Color("b88653")
 const PINE := Color("855840")
 const IRON := Color("535965")
@@ -40,7 +41,7 @@ func build(story: Story, floor_no: int, room: int) -> void:
 		var tool := tools[i]
 		# Der Griff liegt vor dem Werkstück. So verdeckt die Figur beim
 		# Ankommen weder das nächste Werkzeug noch die Spur am Boden.
-		_place(tool.point - Story.RIGHT.orthogonal() * 1.65, PI / 4)
+		_place(tool.point + MODEL_OFFSET, PI / 4)
 		_contact(_frame.origin, 2.45, 1.8)
 		if tool.active:
 			_notches(1, Vector3(0, 0.04, 0.88), 0.55)

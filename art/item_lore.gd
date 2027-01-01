@@ -108,19 +108,39 @@ const ADDITIONS := {
 }
 
 const NOTES := {
-	"fireball": "„Bei nassem Holz zuerst das Gesicht am Schornstein anwärmen.“\n\n" +
-		"Unter der Zeile ist ein Ofen gezeichnet. Der Schornstein hat eine Zahnlücke.",
-	"ring": "„Pass auf den Saum auf. Der Kreis kommt mit.“\n\n" +
-		"Neben dem Kreis steht noch der Eimer. Wo der Lehrling ihn hielt, ist das Blatt rau.",
-	"wall": "„Stell dich quer zur Rinne. Jemand muss den Lehrling noch sehen können.“\n\n" +
-		"Vom Lehrling hat das Messer nur die Füße übrig gelassen. Die Zehen zeigen zur Rinne.",
-	"frost": "„Unter der Ofentür bleibt das Erz länger flüssig. Schick das Eis am Boden entlang.“\n\n" +
-		"An der Ofentür ist der Lehrling weggeschabt. Mit frischer Tinte hat einer einen kleinen Mann " +
-		"ins Feuer gezeichnet.",
-	"lure": "„Der Hirsch ist weit weg. Was du hier hörst, ist seine Schelle im Wasser.“\n\nJara am Mühlweg",
-	"anchor": "„Ich brauch bloß die Spur von einem Absatz. Dann find ich dich wieder.“\n\nIvo am Schlehdorn",
-	"heal": "„Die Knoten an den Handgelenken zuerst. Dann kann er selber helfen.“",
-	"portal": "„Denk an das kalte Wasser. Den Eimer kannst du dir sparen.“",
+	"fireball": """„Meister, Ihr wolltet wissen, wie ich meine Augenbrauen verloren habe.
+
+Nach dem Hochwasser war das ganze Holz im Ofen nass. Nur hinten lag noch trockenes Reisig. Ich wollte es mit einem Feuerball anzünden. Der platzte schon am ersten Scheit. Die Flammen schlugen mir aus der Ofentür entgegen.“
+
+Darunter hat der Lehrling den Ofen gezeichnet. Der Schornstein hat ein Gesicht. Ihm fehlen die Brauen.""",
+	"ring": """„Heute durfte ich zum ersten Mal den Flammenring ziehen. Drei Sekunden, hat der Meister gesagt. Ich wollte rasch aus dem Kreis treten. Beim ersten Schritt fing sein Besen Feuer, beim zweiten die Fußmatte.
+
+Der Ring folgt mir, wohin ich auch gehe. Das hab ich jetzt zweimal aufgeschrieben. Einmal hier und einmal auf die Rechnung für den Besen und die Matte.“""",
+	"wall": """„Wenn die Gussrinne kalt ist, wird uns die Bronze auf halbem Weg fest. Stell dich an die lange Seite und schau genau auf die Mitte der Rinne. Dann reicht die Flammenwand von einem Ende bis zum anderen. Vier Sekunden Feuer genügen.
+
+Warte mit dem Zauber, bis der Lehrling die Rinne überquert hat.“
+
+Jemand hat den letzten Satz durchgestrichen. Auf der Zeichnung steht der Junge mitten im Feuer.""",
+	"frost": """„Als der Tiegel sprang, floss die Bronze auf meinen Lehrling zu. Ich legte die Hand auf die Steinplatten und löste den Frostschuss aus. Eisblitze liefen in alle Richtungen über den Boden. Die Bronze erstarrte eine Handbreit vor seinen Zehen.“
+
+Am Rand steht eine zweite Notiz in der Handschrift des Magiers.
+„Der Wachmann hatte die Axt schon über dem Kopf. Als ihn das Eis traf, war es mit dem Hieb vorbei.“""",
+	"lure": """„Als der Hirsch über den Bach sprang, klang seine Schelle im Wasser weiter. Die Hunde stürzten sich auf die Stelle, wo er abgesprungen war. Da war er schon im Wald.
+
+So geht das Lockgeläut. Lass den Klang hinter dir und lauf, solange deine Verfolger noch danach suchen.“
+
+Jara am Mühlweg""",
+	"anchor": """„Drück den Absatz in den Reif. Merk dir den Abdruck. Jetzt geh ein paar Schritte und ruf den Zauber noch einmal, bevor der Reif schmilzt. Siehst du? Dein Fuß steht wieder in der eigenen Spur.
+
+Drei Sekunden hast du dafür. Und lass dir den Rückweg frei.“
+
+Ivo am Schlehdorn""",
+	"heal": """„Nach dem Einsturz lag ich mit gebrochener Hand unter dem Förderkorb. Meine Flasche war zerschellt. Ich legte die gesunde Hand auf die andere und sprach den Heilzauber, den ich schon als Kind gelernt hatte.
+
+Es tat noch weh. Aber ich konnte das Seil wieder greifen.“""",
+	"portal": """„Ich stand bis zu den Knien im Grubenwasser, als ich zum ersten Mal das Tor öffnete. Einen Schritt später stand ich am Dorfbrunnen. Mutter schimpfte, weil ich mit den nassen Stiefeln in die Küche kam.
+
+Auf dem Rückweg brauchte ich keinen zweiten Spruch. Das Tor stand noch offen. Drüben wartete mein Eimer, genau da, wo ich ihn abgestellt hatte.“""",
 }
 
 

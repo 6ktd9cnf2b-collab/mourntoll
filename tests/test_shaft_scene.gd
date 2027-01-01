@@ -57,6 +57,7 @@ func run(check: Callable) -> void:
 	check.call(not trip.visiting and scene.descent.shaft_story.thresholds() == 1, "Tor zurück zum geöffneten Riegel")
 	check.call(scene.store.read().run.shaft_story.thresholds() == 1, "Bedienung auf Platte gesichert")
 	_full_ground(scene, check)
+	await _shortcut(scene, check)
 	for level in [2, 3, 4]:
 		_marks(scene, check, level)
 	_supports(scene, check)
@@ -97,6 +98,25 @@ func _full_ground(scene: Duel, check: Callable) -> void:
 	check.call(saved and saved.run.current == 7 and scene.descent.ground().size() == 1
 		and scene.descent.floors[0].shaft_drops() == 64 and scene.journey.inventory.bag.size() == 1
 		and scene.journey.inventory.gold == bag.gold, "R behält den Vorrat und jeden Einkauf genau einmal")
+
+
+func _shortcut(scene: Duel, check: Callable) -> void:
+	var run := scene.descent
+	run._enter(Book.side_room(1), Vector2(-1, -1), run.game.hero)
+	var hud := scene.get_node("HUD")
+	for expected in [run.SHAFT_CONTROL, run.SHORTCUT]:
+		scene._update_view(0.0)
+		await scene.get_tree().process_frame
+		await scene.get_tree().process_frame
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = true
+		click.position = hud._screen(Duel.Village.Paths.FRONT * 1.65, 0.6)
+		check.call(hud.target_at(click.position) == expected, "Der Korb öffnet nach dem Keil den Rückweg")
+		scene._unhandled_input(click)
+		for step in 30:
+			run.advance(0.1)
+	check.call(run.current == 0, "Ein zweiter Klick auf den Korb führt zur Fährstufe")
 
 
 func _marks(scene: Duel, check: Callable, level: int) -> void:

@@ -9,10 +9,10 @@ const Inscription = preload("res://art/inscription.gd")
 const ItemLore = preload("res://art/item_lore.gd")
 
 const MEMORIES := {
-	"candle": "Sie zählte uns bei jeder Runde. Einmal kam sie auf einen zu wenig. Oben rief einer, alle wären da. Da schrie sie meinen Namen.",
-	"ladle": "Der Splitter sah aus wie brauner Zucker. Ich schnitt mir gerade Brot ab, da nahm Veit mir das Messer weg. Hör mal, sagte er. Unter den Eimern pfiff einer. Veit hat noch mitgepfiffen, bis der Boden aufging.",
-	"tongs": "Den Beschlag bekam sie los. Das Holz saß fest. Da kam schon das Meer die Stufen herauf.",
-	"chain": "Mein Fuß steckte zwischen zwei Bohlen. Jon band sich die Kette um den Bauch und kroch zu mir. Er fand die Schnalle unter Wasser. Den Schuh ließ er da.",
+	"candle": "Als das Wasser kam, zeigte Mara den Männern mit meiner Kerze den Weg zur Treppe. Oben las einer die Namen von der Schichtliste ab. Alle hatten geantwortet. Nur Mara zählte weiter. Dann rief sie meinen Namen. Ich war sieben. Auf der Liste stand ich ja gar nicht.",
+	"ladle": "Veit zeigte mir in seiner Kelle einen Splitter aus dem Riss in der Glocke. Er sah aus wie brauner Zucker. Da hörten wir unter den Eimern ein Pfeifen. Veit pfiff das Bäckerlied dazu. Dann schoss Wasser aus den Fugen. Jetzt wusste ich, was da gepfiffen hatte. Das Wasser hatte die Luft durch die Ritzen gepresst.",
+	"tongs": "Ein Balken war vom Glockengerüst gefallen und klemmte im Schieber. Ilse und Veit rissen mit der Zange den eisernen Beschlag herunter. Das Holz saß immer noch fest. Sie konnten den Zufluss aus der Bucht nicht mehr schließen. Da liefen die beiden zur Winde, um das Wasser herauszuschöpfen.",
+	"chain": "Mein Fuß steckte zwischen zwei Bohlen. Das Wasser stand mir bis zum Kinn. Jon band sich die Kette vom Kran um den Bauch und kroch zu mir. Unter Wasser fand er die Schnalle an meinem Schuh. Als sie aufging, war ich frei. Ich hab den ganzen Weg hinauf nach dem Schuh geschrien. Mutter hatte ihn mir erst am Montag gekauft.",
 }
 
 const BRIDGE := """Jara legt eine Leiter an den Pfosten. Im Wasser brennen zwei Lichter.
@@ -53,33 +53,33 @@ Im Blauen Dom breitet sein Schatten die Flügel aus. Der Reif zieht dieselbe Spu
 In der Purpurkrone schlägt der Schatten des Falters weiter mit den Flügeln. Auf der Hellebarde unter dem Baum liegt ein Fingerbreit Staub.""",
 }
 
-# Die Schachtbücher und die Spuren ihrer Verfasser liegen auf denselben Ebenen.
+# Die Beobachtungen bleiben auch nach dem Einsammeln der Bücher lesbar.
 const TRACES := [
 	{
-		Dungeon.ENTRY: {"Am Salzdamm": """Die Knochenwache trägt einen Lederriemen unterm Kinn. Als die Schnalle aufgeht, fällt ihr der Kiefer auf die Brust.
+		Dungeon.ENTRY: {"Am Salzdamm": """Ein Lederriemen hält den Unterkiefer der Knochenwache am Helm. Die Schnalle ist neu. Jemand hat diesen Toten für den Dienst hergerichtet.
 
-In der Ritze zwischen den Steinen stecken zwei Pfeile. Beide haben eine lange und eine kurze Feder. So haben die Hornschützen am Damm ihre Pfeile gekennzeichnet."""},
-		Dungeon.EXIT: {"Das Ofenbuch": """Die alten Gießer haben an den Rand geschrieben, wo der Lehrling mit dem Löscheimer warten muss. Aus dem Schornstein schaut ein rundes, vergnügtes Gesicht.
+In der Wand stecken zwei Pfeile. Eine kurze weiße Feder, eine lange braune. So kennzeichneten die Hornschützen vom Salzdamm ihre Pfeile. Der Krieg ist seit Generationen vorbei."""},
+		Dungeon.EXIT: {"Das Ofenbuch": """Zwischen den Steinen liegt ein Blatt aus dem Lehrbuch der Gießer. Vor der offenen Ofentür steht ein Junge in den Flammen. Hinter einer Mauer sind ein Eimer und zwei herrenlose Schuhe zu sehen.
 
-Der Magier hat die Seite so dünn geschabt, dass das Licht durchscheint. Zwei kleine Füße sind noch am Rand zu sehen. Den Jungen hat er mitten ins Feuer gezeichnet."""},
+Gegen das Licht erkennst du, wo der Lehrling ursprünglich stand. Jemand hat ihn hinter der Mauer weggeschabt und mitten ins Feuer gezeichnet."""},
 	},
 	{
-		Dungeon.ENTRY: {"Die Straße im Fels": """Dort unten hat ein Steintroll mit beiden Händen die Decke gehalten. Zwischen seinen Beinen schoben die Grubengnome ihre Karren ins Freie.
+		Dungeon.ENTRY: {"Die Straße im Fels": """Durch einen Spalt im Boden siehst du eine Straße tief unter dem Stollen. Die Decke ist eingebrochen. Ein Steintroll stemmt die größte Platte mit beiden Händen hoch.
 
-An seinen Handballen fehlt die Haut, zwei lange Streifen. Sie passen genau auf die Kanten der Platte über dem Weg."""},
-		Dungeon.EXIT: {"Siebzehn Eier": """Eine Schüssel voll Eier, mitten auf dem Weg. Der Grubengnom hatte sie abgestellt, als der Kantor zu singen anfing.
+Zwischen seinen Beinen schieben Grubengnome ihre Karren hindurch. Am letzten Rad schleift eine Wolldecke. Der Troll hebt einen Fuß, um sie vorbeizulassen."""},
+		Dungeon.EXIT: {"Siebzehn Eier": """Als der Kantor zu singen anfing, stellte ein Grubengnom seine Schüssel ab und zog ein Messer. Ein heller Faden verband ihn mit dem Sänger. Solange der Ton hielt, prallte jeder Hieb an dem Kleinen ab.
 
-Ein heller Faden spannte sich zwischen den beiden. Der Gesang hielt jeden Hieb von dem Kleinen ab. Er griff nach seinem Messer.
-
-Alle siebzehn sind heil geblieben."""},
+Jetzt ist es still. In der Schüssel liegen siebzehn Eier, jedes einzeln in Stroh gewickelt. Er hatte noch Zeit gefunden, die Schüssel aus dem Weg zu schieben."""},
 	},
 	{
-		Dungeon.ENTRY: {"Der Kaufbrief": """Beim ersten Schluck Blut kam wieder Farbe in die Wangen des Vampirs. Jetzt ist von ihm ein feuchter Fleck geblieben.
+		Dungeon.ENTRY: {"Der Kaufbrief": """Unter dem Ofenrost liegt eine Abschrift des Kaufbriefs für die Grube. Neben der ältesten Unterschrift hat Ivo zwei Daten vermerkt.
 
-Unter dem Kaufbrief für die Grube steht fein säuberlich sein Name. Ivo fand ihn auf einem Stein im Totengarten wieder. Der Mann lag schon vor dem Krieg um den Sonntag unter der Erde."""},
-		Dungeon.EXIT: {"Am Glockentor": """Am Halsband des Hetzers hängt ein Fetzen von der Plane des Knochenkarrens. Oben auf dem Wagen liegt ein Spieß, so lang, dass man damit aus der zweiten Reihe zustechen kann.
+Das erste steht auf dem Grabstein des Käufers. Das zweite ist der Tag, an dem er hier unterschrieb. Da lag er schon seit Jahren auf dem Friedhof.
 
-Der Ruß vom Gießerhaus klebt noch an den Pfeilen des Ascheschützen."""},
+Der Vampir vor dem Ofen trug denselben Namen auf seinem Siegelring."""},
+		Dungeon.EXIT: {"Am Glockentor": """Ein Fetzen Segeltuch hängt am Halsband des Hetzers. Er passt genau in den Riss in der Plane des Karrens.
+
+Darunter liegen die langen Spieße vom Salzdamm und ein Bündel Pfeile für die Ascheschützen. Als du einen Spieß anhebst, kommt eine Hand mit hoch. Die Knochen sind mit frischem Draht um den Schaft gebunden."""},
 	},
 ]
 
@@ -92,18 +92,12 @@ static func inscription(id: String) -> Dictionary:
 static func well(journey: Journey) -> Dictionary:
 	if not journey.completed:
 		return {
-			"Auf den Stufen": """Der Glockenstuhl über dem Dorf ist leer. Unten im Brunnen hängt noch der Ton vom ersten Schlag.
+			"Auf den Stufen": """Seit hundert Jahren hängt im Dorf keine Glocke mehr. Trotzdem hat es letzte Nacht geläutet. Beim ersten Schlag brach der Rand des Brunnens ein. Darunter kam eine Treppe zum Vorschein.
 
-Auf den neuen Stufen liegt Bronzestaub. Eine Spur davon führt bis zur Treppe ins Gewölbe.
+Auf den Stufen liegt feiner Bronzestaub. Odo reibt sich die Hände am Mantel ab. Derselbe Staub glitzert in seinen Handflächen.""",
+			"Der Totenzoll": """Starb einer auf See, ruderten seine Hände im Salzwasser weiter, bis ein Lebender seinen Platz einnahm. Dafür legten die Schiffe hier an. Der Glöckner rief den Toten beim Namen und schlug die Glocke. Wer das Ruder übernahm, antwortete mit einem Hammerschlag auf eine Bronzeplatte.
 
-Odo reibt sich mit dem Daumen über die Handfläche. In den Falten glitzert es.""",
-			"Der Totenzoll": """Einmal für den, der unten blieb. Ein Schlag zurück für den, der seine Arbeit übernimmt.
-
-Eine Münze für einen Toten. Für einen Lebenden samt Gepäck die Hälfte.
-
-Mourntoll hieß die Abgabe im Hafenbuch der Westfahrer. Auf der Seekarte stand das Wort dicht an der Einfahrt. Beim Abzeichnen rückte es einem Schreiber ein Stück zu weit ins Land.
-
-Heute steht es auf unseren Briefen.""",
+Für jede Ablösung zahlte der Schiffer eine Münze. Im Hafenbuch hieß diese Abgabe „Mourntoll“. Ein Kartenzeichner hielt das für den Namen des Dorfs.""",
 		}
 	var names := PackedStringArray()
 	for id: String in Descent.INSCRIPTIONS:
@@ -294,8 +288,9 @@ static func room(run: Descent) -> Dictionary:
 %s
 
 In der Rille steckt noch ein Nagel aus seinem Absatz.""" % ketil}
-	var pages: Dictionary = TRACES[run.depth][run.current].duplicate()
+	var pages := {}
 	var book := _book(run)
 	if book:
 		pages[Descent.Spells.NAMES[book]] = ItemLore.NOTES[book]
+	pages.merge(TRACES[run.depth][run.current])
 	return pages

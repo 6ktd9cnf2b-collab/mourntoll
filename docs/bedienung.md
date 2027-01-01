@@ -38,7 +38,7 @@ Unter Metal wurden Dorf, Inventar und Kampf bei 1280 × 800, 960 × 540,
 720 × 1080 und 1728 × 800 mit simulierten Eingaben verglichen. Die
 [Anzeigeprüfung](../tests/test_hud_layout.gd) deckte im Breitbild eine
 Überlagerung mit Glockenzorn auf. Lange Hinweise
-lassen jetzt Glockenzorn und Fundnamen frei. Alle 19.089 Prüfungen
+lassen Glockenzorn frei. Alle 19.089 Prüfungen
 mit Godot 4.8 bestanden.
 
 Beim [Offline-Test](../tests/release_check.gd) traf ein Ausweichklick einen
@@ -47,11 +47,23 @@ ob der Mauszeiger auf einem Ziel liegt. Bei Seed 13 blieben nach Sieg,
 Neuladen und Heimkehr 500 EP und 162 Gold erhalten, davon 28 Gold aus
 Kisten und Fässern. Seed 42 erreichte im zweiten Profil den ersten Sieg.
 
+## Erkunden
+
+Klicke direkt auf Türen, Treppen, Werkstücke und Funde. Mit dem Mausrad
+kannst du dir einen Überblick verschaffen. Die Hand am Mauszeiger zeigt,
+was sich anklicken lässt. Liegt etwas in einem Durchgang, erreichst du das
+Tor mit einem Klick über dem Gegenstand.
+
+Bei der Sichtprobe mit Godot 4.8 und Metal in 1280 × 800 blieben die Ziele
+an der Wegscheide unbeschriftet. Nach zwei Kämpfen mit Seed 1873 und
+erneutem Laden zeigte die Leseansicht zuerst das Feuerballbuch. Die
+Spur im Raum stand als zweite Seite zur Auswahl.
+
 ## Lesen und nachfragen
 
 Klicke auf die Laterne am Mühlweg. Sobald deine Figur am Pfosten steht,
 öffnet sich die Beobachtung. Bei Jara und am Pfosten erreichst du sie auch
-über **Westlaterne [L]** oben links. Bei Ivo öffnet **L** die Seite
+über **Lesen [L]** oben links. Bei Ivo öffnet **L** die Seite
 **Bei den Gräbern**, sonst im Dorf die Seite zum Brunnen. In einem Gespräch mit Odo, Jara oder Ivo
 öffnet sie **Erzählungen**.
 
@@ -61,8 +73,8 @@ Klicke auf die Laterne am Mühlweg. Sobald deine Figur am Pfosten steht,
 | Inventar, Fundvergleich, Kauf, Verkauf und Griffe | Stück auswählen und **Herkunft** öffnen. **Esc** führt zur Auswahl zurück. |
 | Gelernte Magie | **K → Kampfzauber → Randnotizen**. Auch Heilung, Tor und Zauber ohne Platz auf der Leiste sind dabei. |
 | Steinplatten im Gewölbe | Nach dem Kampf das Zeichen anklicken oder **E** drücken. Die Figur geht zur Platte. |
-| Geräumte Eingänge und Ausgänge | Über **Spuren [L]** den Ort untersuchen. Für die Platte bleibt **E** frei. |
-| Buch am Boden | Nach dem Kampf mit **Spuren und Buch [L]** die Randnotiz lesen. Klicke auf das Buch, um den Zauber zu lernen. |
+| Geräumte Eingänge und Ausgänge | Über **Lesen [L]** den Ort untersuchen. Für die Platte bleibt **E** frei. |
+| Buch am Boden | Mit **Lesen [L]** nach dem Kampf zuerst die Buchseite öffnen. Klicke auf das Buch, um den Zauber zu lernen. |
 | Nach der Heimkehr mit der Tafel | Die Namen auf der Bronze anklicken oder **L** am Dorfplatz drücken. Die Stufen führen weiterhin zum Abstieg. |
 
 Die [Leseansicht](../art/reading_panel.gd) hält den Kampf an. Klicke
@@ -123,8 +135,8 @@ in der Klassenwahl frei. Geprüft wurden außerdem die Waffenansicht bei
 
 Betritt das Gewölbe. Wähle vor dem ersten Angriff das Tor (anfangs **4**)
 und klicke mit der rechten Maustaste auf den Boden. Kaufe bei
-Enna einen kleinen Manatrank und lade die Reise neu. Klicke am Brunnen auf
-**Tor · Rückkehr**. Am Ausgangspunkt im Gewölbe hast du 20 Gold und
+Enna einen kleinen Manatrank und lade die Reise neu. Klicke auf die Treppe
+am Brunnen. Am Ausgangspunkt im Gewölbe hast du 20 Gold und
 85 Mana. **6** füllt den Vorrat auf 100 Mana und verbraucht einen Trank.
 
 Der [Szenentest](../tests/test_magic_scene.gd) prüft den Rückweg auch

@@ -3,11 +3,10 @@
 Am Boden siehst du die Form der jeweiligen Waffe oder Rüstung.
 Kleine Portionen stecken in schmalen Phiolen, große in runden Flaschen
 mit Messingfuß. Das Kreuz steht für Heilung, die Raute für Mana.
-Über seltenen Funden und
-Einzelstücken schwebt eine Krone. Du findest sie beim Namen am Boden
-und im Inventar wieder.
+Über seltenen Funden und Einzelstücken schwebt eine Krone. Du findest
+sie im Inventar neben dem Namen wieder.
 
-Klicke auf den Fund oder seinen Namen. Nach der Aufnahme öffnet sich die
+Klicke direkt auf die Ausrüstung am Boden. Dann öffnet sich die
 Vorschau. Die Dreiecke zeigen nach oben für einen Vorteil und nach unten
 für einen Nachteil. Ein kürzerer Schlagabstand ist zum Beispiel ein
 Vorteil. Unter dem Vergleich steht in Worten, wie sich Schaden,
@@ -111,8 +110,8 @@ zeichnet Rost, blank gescheuerte Stellen und abgenutztes Leder.
 ## Zauberbücher
 
 Die teuflischen Magier hinterlassen beim Tod ein aufgeschlagenes Buch,
-solange du den jeweiligen Zauber noch nicht beherrschst. Laufe am Buch vorbei oder klicke auf
-**Lesen** oder auf das Buch. Deine Figur läuft dorthin und lernt den Zauber
+solange du den jeweiligen Zauber noch nicht beherrschst. Laufe über das
+Buch oder klicke es an. Beim Aufheben lernt deine Figur den Zauber
 sofort, auch bei vollem Rucksack. Ein Schloss auf der Leiste kennzeichnet
 noch fehlende Bücher.
 
@@ -128,13 +127,14 @@ in der Reihenfolge **7, 8, 9, 0, 1, 2, 3, 4, 5, 6**. Bei voller Leiste bleibt de
 gelernt. Wechsle unter **Fähigkeiten [K] → Kampfzauber**.
 
 Du kannst das Buch gleich nach dem Tod des Magiers oder nach dem
-Raumkampf lesen. Bei einer Niederlage gilt der Stand vor dem Kampf.
-Ungelesene Bücher bleiben bis zum Ende des Abstiegs liegen. Versäumte
-Bücher kannst du beim nächsten Abstieg finden. Bereits gelernte Zauber
+Raumkampf aufheben. Bei einer Niederlage gilt der Stand vor dem Kampf.
+Bis zum Ende des Abstiegs kannst du zum Buch zurückkehren. Verpasst du
+es, findest du es beim nächsten Abstieg wieder. Bereits gelernte Zauber
 behältst du auch nach einem Klassenwechsel.
 
-Liegt das Buch nach dem Kampf noch am Boden, kannst du unter **Spuren und Buch [L]**
-die Randnotiz lesen, bevor du den Zauber lernst.
+Liegt das Buch nach dem Kampf noch am Boden, öffnet **Lesen [L]** zuerst
+die Randnotiz. Auf der nächsten Seite findest du die Beobachtung zum Raum.
+Beim Lesen bleibt das Buch liegen.
 Unter **K → Kampfzauber → Randnotizen** kannst du das Gelesene im
 Dorf und unterwegs wiederfinden. Die Auswahl zeigt nur gelernte
 Zauber, auch wenn gerade alle zehn Plätze belegt sind. Heilung und

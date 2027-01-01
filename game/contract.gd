@@ -38,5 +38,5 @@ func hint() -> String:
 	if done:
 		return "Auftrag erfüllt · Zurück ins Dorf"
 	if id == RECOVER:
-		return "Gussform · Umweg in der Gießerei"
-	return "Drei Wellen am Glockentor" + (" · Risiko" if risk else "")
+		return "Auftrag für Raban"
+	return "Drei Wellen überstehen" + (" · Risiko" if risk else "")

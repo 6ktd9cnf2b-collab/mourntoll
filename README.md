@@ -86,7 +86,8 @@ Der helle Doppelrahmen mit Spitzen zeigt deine aktuelle Auswahl.
 | --- | --- |
 | **1 2 3 4 5 6 7 8 9 0** oder Klick auf einen Platz | Einen Trank aus dem Vorrat nehmen, die Ausrüstung wechseln oder einen Zauber auswählen |
 | **Rechtsklick** | Den ausgewählten Zauber wirken. Er bleibt für den nächsten Rechtsklick ausgewählt. |
-| **Linksklick** | Zum angeklickten Boden gehen oder den angeklickten Gegner angreifen |
+| **Linksklick** | Zum Ziel laufen, durch ein Tor gehen, einen Fund aufheben oder einen Gegner angreifen |
+| **L** | Vor Ort lesen oder eine Beobachtung aufrufen |
 | **Leertaste** | Für 18 Mana bis zu 40 Leben heilen. Die Auswahl und der Trankvorrat bleiben erhalten. |
 | **F** | Parieren und kontern |
 | **E** | In der Grabkammer den Keil lösen oder den nächsten Spiegel drehen, in der Glutgießerei beim Vampirangriff den Zughebel ziehen, im Schöpfwerk das Wehr stellen oder die Radsperre lösen. |
@@ -110,6 +111,10 @@ schon belegt, nutzt der Feuerball den ersten freien Platz. Ist die Leiste
 voll, bleibt der Zauber gelernt und du kannst ihn später belegen. Die weiteren
 [Zauberbücher](docs/beute.md#zauberbücher) findest du im Salzstollen und
 in der Glutgießerei.
+
+Liegt nach dem Kampf noch ein Buch am Boden, öffnet **L** zuerst seine
+Randnotiz. Blättere weiter, um den Raum zu untersuchen. Nach dem Aufheben
+kannst du die Seite unter **K → Kampfzauber → Randnotizen** nachlesen.
 
 Öffne **Fähigkeiten [K] → Kampfzauber**. Wähle einen gelernten
 Zauber und klicke auf seinen neuen Platz oder drücke die Ziffer. Zwei
@@ -149,7 +154,7 @@ Feuerball schaffst du Platz. Die [Regeln für Folgeangriffe](docs/faehigkeiten.m
 erklären die gebrochene Raute über den Gegnern.
 
 Beim Besuch durch das Tor kannst du einkaufen und Ausrüstung wechseln.
-Wirke das Tor erneut per Rechtsklick oder klicke auf **Tor · Rückkehr** am Brunnen.
+Wirke das Tor erneut per Rechtsklick oder klicke auf die Treppe am Brunnen.
 Der [Rückweg](docs/spielstand.md) bleibt auch nach dem Laden offen.
 Die Klasse und den nächsten Abstieg kannst du nach der regulären
 Heimkehr wählen.
@@ -183,9 +188,10 @@ Der Unterricht bei Jara bleibt freiwillig.
 
 Im Gewölbe folgt die Kamera deiner Figur durch die Hallen. **Drehe das
 Mausrad nach unten**, um die ganze Halle zu sehen, und nach oben für
-den Nahkampf. Pfeile zeigen die Richtung zu Zielen außerhalb des Bildes.
-Klicke zum Laufen auf den Wegweiser oder zum Angreifen auf den mit einem
-Pfeil markierten Lebensbalken. Brunnen und Pfeiler bieten Deckung.
+den Nahkampf. Orte, Wege und Funde tragen keine Schilder. Achte auf den
+Mauszeiger. Über einem anklickbaren Ziel wird er zur Hand. Bei Gegnern
+außerhalb des Bildes kannst du den mit einem Pfeil markierten Lebensbalken
+anklicken. Brunnen und Pfeiler bieten Deckung.
 Am Treppentor erkennst du die Ebene an der Fensterrose der Vorkrypta,
 dem Förderrad des Salzstollens oder dem Glutgitter der Gießerei.
 Bei einem älteren Spielstand erreichst du die neuen Hallen beim nächsten
@@ -233,7 +239,8 @@ Ist bereits ein Menü offen, schließt **Esc** zuerst dieses Menü.
    **W**. Beide Fähigkeiten kannst du auch anklicken. Mit **K** belegst du die
    Plätze neu. Im Dorf findest du dort ab Stufe 5 freiwillige
    [Spezialisierungen](docs/faehigkeiten.md#spezialisierungen).
-4. **Klicke auf den Namen eines Durchgangs.** An der Wegscheide kannst du
+4. **Klicke auf den Torbogen.** Liegt ein Fund auf der Schwelle, klicke
+   oberhalb des Fundes, um hindurchzugehen. An der Wegscheide kannst du
    in der Grabkammer eine Rüstung holen oder direkt zum Glockenschacht gehen.
    In der Vorkrypta führen nasse Kerben oder Lichtzeichen zu einer
    [Spur aus dem Dorf](docs/ebenen.md#spuren-in-der-grabkammer).
@@ -241,7 +248,7 @@ Ist bereits ein Menü offen, schließt **Esc** zuerst dieses Menü.
    du die Aufgabe überspringen.
    Auf der Karte umkreist ein heller Ring deinen Standort. Gefüllte Rauten
    zeigen besuchte Räume, leere Rauten die nächsten Abzweige.
-   Der Punkt kennzeichnet den Ausgang, Stufen markieren bekannte Treppen.
+   Stufen markieren bereits entdeckte Treppen.
    Durchgezogene Linien zeigen, wohin du jetzt gehen kannst.
    Ab dem Salzstollen führen glühende Fußspuren direkt zu den Wachen.
    Über die Grabkammer erreichst du das Tor [von der Seite](docs/ebenen.md#zwei-wege-zum-tor).
@@ -260,7 +267,6 @@ Ist bereits ein Menü offen, schließt **Esc** zuerst dieses Menü.
    Die Treppe führt in den Salzstollen zu Grubengnomen und einem Steintroll.
    In großen Hallen beim Grubengnom und beim Vampir rücken jeweils
    30 Begleiter nach. Achte bei Pfeilsalven auf beide Schützen.
-   Die Wegweiser nennen das Ziel. Die Karte zeigt die aktuelle Ebene und den Raum.
    In der Glutgießerei entziehen dir Vampire Leben. Beim Ansturm am
    Eingang kannst du die [Gussrinne](docs/ebenen.md#die-gussrinne)
    einmal mit dem Zughebel oder **E** auslösen. Locke die Verfolger auf
@@ -278,7 +284,7 @@ Ist bereits ein Menü offen, schließt **Esc** zuerst dieses Menü.
    den Erzgießer. Nach dem Sieg erhältst du die Namenstafel. Die
    Treppe in der Kammer führt direkt ins Dorf.
 7. **Kehre über die Ebenen zurück.** Gehe über die Wegscheide zum Eingang jeder
-   Ebene. Die Treppe mit dem Pfeil nach oben führt zurück. Erst im Dorf
+   Ebene. Die Treppe am Eingang führt zurück. Erst im Dorf
    endet der Abstieg. Mitgebrachte Ausrüstung bleibt dir erhalten.
 
 ## Die Reise fortsetzen

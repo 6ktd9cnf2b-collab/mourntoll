@@ -40,7 +40,7 @@ zeigt sich am Brunnen.
 
 | Ort | Was ins Auge fällt | Was auf dem direkten Weg zu lesen ist |
 | --- | --- | --- |
-| Aufbruch | Bronzestaub, leerer Glockenstuhl, Brunnen | „Die Treppe führt ins Gewölbe. Bronzestaub liegt auf den Stufen.“ |
+| Aufbruch | Bronzestaub, leerer Glockenstuhl, Brunnen | „Der Glockenstuhl ist leer. Der Klang kommt von unten.“ |
 | Sieg in der Kammer | Namenstafel mit allen vier Zeichen | „Ketil, Erzgießer und letzter Glöckner. Er starb, als er zur Ablösung der vier an der Winde läutete.“ |
 | Zurück im Dorf | Wasser über den Stufen, zwei reglose Eimer | „Die vier Toten ruhen. Die Eimer stehen. Die Äcker laufen voll. Wir schöpfen jetzt.“ |
 
@@ -61,10 +61,10 @@ Jede funktioniert auch allein. Die Positionen bestimmt der
 
 | Fundort | Zeichen | Arnts Erinnerung | Wer antwortet am Brunnen |
 | --- | --- | --- | --- |
-| Vorkrypta, Eingang nach dem Kampf | `candle` · Mara · Kerze | „Sie zählte uns bei jeder Runde. Einmal kam sie auf einen zu wenig. Oben rief einer, alle wären da. Da schrie sie meinen Namen.“ | Jara |
-| Vorkrypta, Wegscheide | `ladle` · Veit · Kelle | „Der Splitter sah aus wie brauner Zucker. Ich schnitt mir gerade Brot ab, da nahm Veit mir das Messer weg. Hör mal, sagte er. Unter den Eimern pfiff einer. Veit hat noch mitgepfiffen, bis der Boden aufging.“ | Enna |
-| Salzstollen, Wegscheide | `tongs` · Ilse · Zange | „Den Beschlag bekam sie los. Das Holz saß fest. Da kam schon das Meer die Stufen herauf.“ | Raban |
-| Glutgießerei, Wegscheide | `chain` · Jon · Kette | „Mein Fuß steckte zwischen zwei Bohlen. Jon band sich die Kette um den Bauch und kroch zu mir. Er fand die Schnalle unter Wasser. Den Schuh ließ er da.“ | Odo |
+| Vorkrypta, Eingang nach dem Kampf | `candle` · Mara · Kerze | Mara merkt, dass der siebenjährige Arnt fehlt, obwohl alle auf der Schichtliste geantwortet haben. | Jara |
+| Vorkrypta, Wegscheide | `ladle` · Veit · Kelle | Veit zeigt Arnt einen Splitter aus der Glocke. Dann hören sie das Wasser unter dem Boden pfeifen. | Enna |
+| Salzstollen, Wegscheide | `tongs` · Ilse · Zange | Ein Balken blockiert den Schieber. Ilse und Veit müssen an die Winde, um das Wasser zu schöpfen. | Raban |
+| Glutgießerei, Wegscheide | `chain` · Jon · Kette | Jon löst Arnts Fuß aus dem eingeklemmten Schuh. Auf der Treppe weint der Junge um den neuen Schuh. | Odo |
 
 Eine fehlende Spur bleibt ungelesen. Das Finale zeigt trotzdem alle
 Namen. Wer erst danach zurückkehrt, kann die vier Erinnerungen noch
@@ -218,24 +218,21 @@ Spielwirkung bleibt [Loot](../game/loot.gd) maßgeblich.
 | `verdict` | Unerbittlich | Vor Sölvas Tür musste jeder seinen eigenen Spruch anhören. |
 
 **Randnotizen am Fundort und unter K → Kampfzauber.** Solange das Buch
-am Boden liegt, öffnet **Spuren und Buch [L]** seine Seite neben der
-Beobachtung aus dem Raum. Im ersten Buch steht am Rand ein
-Ofen mit Gesicht. In den folgenden drei hat jemand die Lehrlinge aus
-den Zeichnungen gekratzt. Die Zeilen gehören zum gelernten Zauber, damit
-sie bei automatischem Aufheben, voller Leiste und nach dem Laden lesbar
-bleiben. Die Titel und die Reihenfolge der [Bücher](beute.md#zauberbücher)
-bleiben erhalten.
+am Boden liegt, öffnet **Lesen [L]** zuerst seine Seite. Die Beobachtung
+aus dem Raum folgt beim Weiterblättern. Die [Buchseiten](../art/item_lore.gd)
+bleiben mit dem gelernten Zauber verknüpft. So kannst du sie auch bei
+automatischem Aufheben, voller Leiste und nach dem Laden lesen.
 
 | ID | Zauber | Fund oder Unterricht | Randnotiz |
 | --- | --- | --- | --- |
-| `fireball` | Feuerball | Vorkrypta, Glockenschacht | „Bei nassem Holz zuerst das Gesicht am Schornstein anwärmen.“ |
-| `ring` | Flammenring | Salzstollen, Eingang | „Pass auf den Saum auf. Der Kreis kommt mit.“ |
-| `wall` | Flammenwand | Salzstollen, Glockenschacht | „Stell dich quer zur Rinne. Jemand muss den Lehrling noch sehen können.“ |
-| `frost` | Frostschuss | Glutgießerei, Eingang | „Unter der Ofentür bleibt das Erz länger flüssig. Schick das Eis am Boden entlang.“ |
-| `lure` | Lockgeläut | Jara am Mühlweg | „Der Hirsch ist weit weg. Was du hier hörst, ist seine Schelle im Wasser.“ |
-| `anchor` | Reifanker | Ivo am Schlehdorn | „Ich brauch bloß die Spur von einem Absatz. Dann find ich dich wieder.“ |
-| `heal` | Heilung | Von Anfang an | „Die Knoten an den Handgelenken zuerst. Dann kann er selber helfen.“ |
-| `portal` | Tor ins Dorf | Von Anfang an | „Denk an das kalte Wasser. Den Eimer kannst du dir sparen.“ |
+| `fireball` | Feuerball | Vorkrypta, Glockenschacht | Warum der Lehrling beim Anfeuern des Ofens seine Augenbrauen verlor. |
+| `ring` | Flammenring | Salzstollen, Eingang | Der Ring folgt dem Lehrling. Er muss dem Meister Besen und Fußmatte ersetzen. |
+| `wall` | Flammenwand | Salzstollen, Glockenschacht | Die Gießer heizen die Rinne vor. Jemand hat die Warnung für den Lehrling gestrichen. |
+| `frost` | Frostschuss | Glutgießerei, Eingang | Der Gießer rettet seinen Lehrling vor der flüssigen Bronze. Der Magier hält mit demselben Zauber einen Axthieb auf. |
+| `lure` | Lockgeläut | Jara am Mühlweg | Die Hunde folgen dem Klang der Schelle im Wasser. Der Hirsch entkommt. |
+| `anchor` | Reifanker | Ivo am Schlehdorn | Ein zweiter Ruf bringt den Schüler in seinen eigenen Fußabdruck zurück. |
+| `heal` | Heilung | Von Anfang an | Ein Verschütteter heilt seine Hand, um nach dem Seil greifen zu können. |
+| `portal` | Tor ins Dorf | Von Anfang an | Nach einem Besuch bei der Mutter führt dasselbe Tor zurück zum Eimer in der Grube. |
 
 ## Wer im Berg bleibt
 
@@ -247,14 +244,14 @@ dem Sieg.
 
 | Begegnung | Was die Spielfigur beobachten kann |
 | --- | --- |
-| Knochenwache, Hornschütze, Speerwache | Der Lederriemen am Kiefer hält die Knochen zusammen. Die Pfeile vom Damm tragen zwei verschieden lange Federn. |
-| Gratspieß | Auf dem Knochenkarren liegt ein Spieß, mit dem sich aus der zweiten Reihe zustechen lässt. |
-| Ascheschütze | Auf dem Pfeilschaft klebt der Ruß vom Gießerhaus. |
+| Knochenwache, Hornschütze, Speerwache | Die Schnalle am Kieferriemen ist neu. Zwei ungleiche Federn kennzeichnen die Pfeile vom Damm. |
+| Gratspieß | Eine knöcherne Hand ist mit frischem Draht an einen langen Spieß gebunden. |
+| Ascheschütze | Unter der Plane des Karrens liegen auch die Pfeile der Ascheschützen. |
 | Hetzer | Am Halsband hängt noch ein Fetzen von der Plane des Knochenkarrens. |
-| Teuflischer Magier | Unter einer Zeichnung sind noch die Füße des Lehrlings zu erkennen. |
+| Teuflischer Magier | Im Ofenbuch hat jemand den Lehrling hinter der Mauer weggeschabt und ins Feuer gezeichnet. |
 | Kantor und Grubengnom | Der Schutzgesang bindet den Gnom an den Sänger. Wo er vor dem Kampf stand, bleibt seine Schüssel zurück. |
-| Steintroll | Alte Druckstellen an den Händen verraten, wo er den Flüchtenden die Decke hielt. |
-| Vampir | Beim Entzug kehrt die Farbe ins Gesicht zurück. Unter dem Kaufbrief stehen Namen vom Friedhof. |
+| Steintroll | Der Troll hält die Decke hoch, während Grubengnome ihre Karren unter ihm hindurchschieben. |
+| Vampir | Der Name auf dem Siegelring steht unter dem Kaufbrief. Der Käufer war am Tag der Unterschrift schon seit Jahren tot. |
 | Erzgießer | Kreis, gerader Hieb, horchende Pause. Im Stein steckt ein Nagel aus seinem Absatz. Bei alten Kammern vor Generator 10 fehlt die Rille. |
 
 ### Drei Schatten und zwei Ufer

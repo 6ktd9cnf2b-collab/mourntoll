@@ -5,8 +5,8 @@ Kirche. Durch beide Spitzbögen sieht man die kahlen Bäume. Vor der Ruine
 führt die offene Treppe in die Krypta. Nach der Rückkehr stehst du näher
 an der Treppe und kannst direkt wieder absteigen.
 
-Klicke direkt auf die Person, die du ansprechen möchtest. Wenn du mit
-der Maus über ein Ziel fährst, steht sein Name unten rechts. An der
+Klicke direkt auf die Person, die du ansprechen möchtest. Fährst du mit
+der Maus über eine Person, erscheint ihr Name unten rechts. An der
 Weggabelung wartet Odo. Links hinter der offenen Hütte steht Jara am
 Mühlgraben. Rechts von der Kirche findest du Ivo bei den schiefen
 Grabsteinen.

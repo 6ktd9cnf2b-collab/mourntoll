@@ -90,7 +90,6 @@ func display(combat: Combat, figures: Array) -> void:
 				_piece(_box, _point(combat.cover, 0.34), Vector3(1.86, 0.68, 0.65), IRON)
 			elif combat.floor_no == 23:
 				_piece(_box, _point(combat.cover, 0.42), Vector3(1.89, 0.43, 0.43), WOOD)
-				_label(combat.cover, "Querbalken", 0.91)
 			elif combat.floor_no in [25, 26, 28]:
 				_piece(_box, _point(combat.cover, 0.39), Vector3(1.43, 0.78, 0.59), IRON)
 				var ledge := _piece(_box, _point(combat.cover, 0.84), Vector3(1.92, 0.13, 0.77), WOOD)
@@ -103,7 +102,6 @@ func display(combat: Combat, figures: Array) -> void:
 			elif 5 in combat.roles.values():
 				var wedge := _piece(_box, _point(combat.cover, 0.22), Vector3(1.7, 0.47, 0.64), WOOD)
 				wedge.rotation.x = 0.36
-				_label(combat.cover, "Keil", 0.7)
 			elif combat.floor_no == 10:
 				for side: int in [-1, 1]:
 					var post := combat.cover + Vector2.RIGHT * side * 0.96
@@ -270,7 +268,6 @@ func _boss(trial: Trial) -> void:
 		var height := 0.17 if trial.level >= 9 else 0.063
 		_circle(trial.goal, Trial.REACH, LIGHT, height)
 		_circle(trial.goal, Trial.REACH - 0.16, LIGHT, height)
-		_label(trial.goal, "Hier", 0.42)
 
 
 func _posts(trial: Trial) -> void:
@@ -422,7 +419,6 @@ func _molds(trial: Trial) -> void:
 		_piece(_round, _point(at, 0.5), Vector3(0.2, 0.5, 0.2), IRON)
 		_beam(_point(at, 1.0), _point(at + Vector2.RIGHT * 0.46, 1.0), 0.15, CHALK)
 		_piece(_round, _point(at + Vector2.RIGHT * 0.46, 0.51), Vector3(0.08, 0.47, 0.08), LIGHT)
-		_label(at, "Hahn", 0.6)
 
 
 # Eine gesetzte Stütze darf weder den nächsten Tritt noch die Figur
@@ -442,7 +438,7 @@ func _hammers(trial: Trial) -> void:
 		var height := 1.14 + 0.09 * sin(trial.remaining * 27.0) if active else 0.24
 		_piece(_box, _point(p, height), Vector3(1.48, 0.42, 0.61), IRON)
 		if active:
-			_label(p, "Keil " + NUMBERS[i], 1.08)
+			_label(p, NUMBERS[i], 1.08)
 			var pulse := fmod(trial.remaining * 1.35, 1.0)
 			for ring in 3:
 				_circle(p, 0.17 + 0.18 * (ring + pulse), CHALK)
@@ -535,7 +531,6 @@ func _coin(trial: Trial) -> void:
 	for side: int in [-1, 1]:
 		var stern := bow + direction * 0.42 + direction.orthogonal() * side * 0.21
 		_beam(_point(bow, 0.14), _point(stern, 0.14), 0.1, CHALK)
-	_label(bow, "Boot", 0.55)
 
 
 func _thread(a: Vector3, b: Vector3) -> void:
@@ -610,8 +605,6 @@ func _tide(trial: Trial) -> void:
 		_piece(_box, _point(latch, 0.39), Vector3(0.33, 0.78, 0.36), WOOD)
 		var bar := _piece(_box, _point(latch, 0.76), Vector3(1.16, 0.16, 0.22), CHALK if free else IRON)
 		bar.rotation.z = 0.0 if i < trial.secured else PI / 3.0
-		if free:
-			_label(latch, "Riegel", 1.37)
 	if trial.stage != Trial.Stage.WINDUP:
 		return
 	if trial.beat == 1:

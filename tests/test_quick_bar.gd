@@ -9,11 +9,54 @@ const Shop = preload("res://game/shop.gd")
 
 
 func run(check: Callable) -> void:
+	await _eleven_flasks(check)
 	_spells(check)
 	_save(check)
 	await _item_views(check)
 	await _play(check)
 	await _grip_switch(check)
+
+
+func _eleven_flasks(check: Callable) -> void:
+	var tree: SceneTree = Engine.get_main_loop()
+	var scene := preload("res://game/duel.tscn").instantiate()
+	var path := "user://test-flasks-%d.json" % Time.get_ticks_usec()
+	scene.store.path = path
+	scene.sound.levels.path = path + ".audio"
+	tree.root.add_child(scene)
+	scene.set_physics_process(false)
+	scene._new_game()
+	var pack: Inventory = scene.journey.inventory
+	for i in 9:
+		pack.pickup(Loot.make("tonic"))
+	pack.pickup(Loot.make("mana"))
+	_key(tree.root, KEY_I)
+	scene.panel._select(pack.tonics()[0])
+	_key(tree.root, KEY_3)
+	_key(tree.root, KEY_I)
+	scene.journey.depart()
+	scene._start()
+	var slot: Button = scene.get_node("HUD/Quick3")
+	_key(tree.root, KEY_3)
+	check.call(pack.tonics().size() == 11 and "× 11" in slot.accessibility_name,
+		"Platz 3 zählt bei vollem Leben alle elf Flaschen")
+	for remaining in range(10, -1, -1):
+		scene.game.hero.hp = 50
+		_key(tree.root, KEY_3)
+		check.call(scene.game.hero.hp == 74 and pack.tonics().size() == remaining
+			and ("× %d" % remaining) in slot.accessibility_name, "Genau ein Heiltrank, Rest %d" % remaining)
+	_key(tree.root, KEY_3)
+	check.call(scene.game.hero.hp == 74 and pack.tonics("mana").size() == 1,
+		"Zwölfter Tastendruck heilt nicht und verbraucht keinen Manatrank")
+	pack.pickup(Loot.make("tonic"))
+	_key(tree.root, KEY_3)
+	check.call(scene.game.hero.hp == 98 and pack.tonics().is_empty(), "Nachschub ohne erneutes Belegen")
+	scene.sound.stop()
+	scene.free()
+	await tree.process_frame
+	for suffix in ["", ".bak", ".audio"]:
+		if FileAccess.file_exists(path + suffix):
+			DirAccess.remove_absolute(path + suffix)
 
 
 func _spells(check: Callable) -> void:

@@ -54,9 +54,12 @@ func run(check: Callable) -> void:
 	check.call(secondary.has_focus(), "Auch das Inventar gibt den Fokus an die zweite Aktion zurück")
 	var requests := []
 	secondary.pressed.connect(func(): requests.append(true))
+	scene.game.hero.hp = 60
+	var origin: Vector2 = scene.game.hero_pos
 	_key(tree.root, KEY_SPACE)
-	check.call(requests.is_empty() and scene.game.dash.active(), "Mit Fokus auf W löst die Leertaste nur den Spurt aus")
-	scene.game.dash.stop()
+	check.call(requests.is_empty() and scene.game.hero.hp == 100 and scene.journey.skills.mana == 82
+		and scene.game.hero_pos == origin and scene.journey.inventory.tonics().size() == 2,
+		"Mit Fokus auf W löst die Leertaste nur die Heilung aus")
 	_key(tree.root, KEY_ENTER)
 	check.call(requests.size() == 1, "Eingabe aktiviert die fokussierte Aktion genau einmal")
 	scene.descent.attack()

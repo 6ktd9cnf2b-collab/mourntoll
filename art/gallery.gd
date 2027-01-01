@@ -63,7 +63,7 @@ static func _aisles(f, area: Rect2) -> void:
 					continue
 				var center: Vector3 = axis * (i + 0.5) + across * edge * 1.63
 				var width: Vector3 = axis * 0.984
-				f._box(center, width + across.abs() * 0.21 + Vector3.UP * 0.009, SHALE)
+				f._box(center, width + across.abs() * 0.103 + Vector3.UP * 0.009, SHALE)
 				f._box(center + Vector3.UP * 0.005, width + across.abs() * 0.029 + Vector3.UP * 0.005, BRONZE)
 				if i % 2 == 0:
 					f._box(center + Vector3.UP * 0.008, Vector3(0.14, 0.006, 0.14), BRONZE, PI / 4)
@@ -97,7 +97,9 @@ static func _step(f, step: AABB) -> void:
 			var p := at + frame.x * ((j + 0.5) / count - 0.5) * (span - 0.31)
 			var width := (span - 0.31) / count
 			var tint := STONE.lightened(f._rng.randf_range(0.0, 0.14))
-			f._model(f.GATES, "Tread", p, frame * Basis.from_scale(Vector3(width, 1, 1)), tint)
+			# Parts speichert linear, der Shader erwartet bei den Blender-Netzen sRGB.
+			f._model(f.GATES, "Tread", p, frame * Basis.from_scale(Vector3(width, 1, 1)),
+				tint.darkened(0.31).linear_to_srgb() if f._slate else tint)
 
 
 static func build(f, hall: Hall, is_exit: bool) -> void:
@@ -113,6 +115,12 @@ static func build(f, hall: Hall, is_exit: bool) -> void:
 		_well(f, well)
 	if hall.gate.has_area():
 		_gate(f, hall, is_exit)
+	if f._slate:
+		var opening: Vector2 = hall.gate.get_center() if hall.gate.has_area() else Vector2.ZERO
+		opening = (opening + Vector2(-4.3, -3.1)).clamp(hall.bounds.position + Vector2.ONE, hall.bounds.end - Vector2.ONE)
+		f._slate.set_shader_parameter("skylight", opening)
+		var spot := Vector3(opening.x, 0, opening.y)
+		_shaft(f, spot + Vector3(-3.2, 6, 2.1), spot, 5.2, Color("9bcaffcc"), "Skylight")
 	var haze := _sheet(f, "Mist", hall.bounds.size, MIST)
 	haze.position.y = 0.19
 	haze.material_override.set_shader_parameter("soot", f._depth == 2)
@@ -178,7 +186,7 @@ static func _arcades(f, supports: Dictionary[Vector2, MultiMeshInstance3D]) -> v
 				arch.add_child(light)
 				light.position = lamp
 				light.rotation.x = -PI / 2
-				light.light_color = f.lighting.lamp_tint
+				light.light_color = Color("ff9845") if f._slate else f.lighting.lamp_tint
 				light.light_energy = f.VaultLight.LAMP_ENERGY * f.lighting.lamp_power
 				light.spot_range = 7.0
 				light.spot_angle = 52 * f.lighting.spread
@@ -186,7 +194,8 @@ static func _arcades(f, supports: Dictionary[Vector2, MultiMeshInstance3D]) -> v
 					3.4 * f.lighting.spread, Color(light.light_color, f.lighting.lamp_power))
 
 
-static func _shaft(parent: Node3D, source: Vector3, foot: Vector3, width: float, tint: Color) -> void:
+static func _shaft(parent: Node3D, source: Vector3, foot: Vector3, width: float,
+		tint: Color, title := "LightShaft") -> void:
 	# Die Fläche steht zwischen Lichtquelle und Auftreffpunkt quer zur Hallenkamera.
 	if not _beam_material:
 		_beam_material = ShaderMaterial.new()
@@ -196,7 +205,7 @@ static func _shaft(parent: Node3D, source: Vector3, foot: Vector3, width: float,
 	var side := Vector3(1, 0, -1).normalized()
 	sheet.size = Vector2(width, axis.length() * 1.1)
 	var beam := MeshInstance3D.new()
-	beam.name = "LightShaft"
+	beam.name = title
 	beam.mesh = sheet
 	beam.material_override = _beam_material
 	beam.set_instance_shader_parameter("beam", tint)
@@ -296,9 +305,10 @@ static func _gate(f, hall: Hall, is_exit: bool) -> void:
 		flame.reparent(gate, false)
 	var light: OmniLight3D = f._light(foot + Vector3(0, 1.51, 1.2), gate, 1.25)
 	if not is_exit:
-		light.light_color = Color("9da8f4")
+		light.light_color = Color("ffbe77") if f._slate else Color("9da8f4")
 	if hall.expedition.is_empty():
+		var energy: float = (0.25 if f._slate else 0.76) * f.lighting.fire_power
 		_shaft(gate, foot + Vector3(0, 2.78, 0.36),
-			foot + Vector3(0, -0.25, 2.81), 3.85 * f.lighting.spread, Color(light.light_color, 0.76 * f.lighting.fire_power))
+			foot + Vector3(0, -0.25, 2.81), 3.85 * f.lighting.spread, Color(light.light_color, energy))
 	if bell_gate:
 		f._bell(spring + Vector3.BACK * 0.4, gate)

@@ -18,7 +18,14 @@ func run(check: Callable) -> void:
 			"Goldranken im Giebel neben dem Glasauge")
 		check.call(_gold(plaque, Vector3(0.69 * side, 1.84, -0.57), Vector3(0.19, 0.19, 0.07)),
 			"Goldene Einlagen in beiden Tafeln am Gedenkbrunnen")
+	_square(check)
 	_floor(check)
+	var hatch := preload("res://art/hatches.gd").new()
+	for child: MultiMeshInstance3D in hatch.get_children():
+		check.call(child.material_override.get_shader_parameter("fill") != null
+			and child.material_override.get_shader_parameter("fill") > 0.0,
+			"Klappen und Scharniere erhalten auch außerhalb der beleuchteten Mitte Streulicht")
+	hatch.free()
 
 
 # Die Modelle kodieren Rauheit und Metallanteil in den beiden UV-Komponenten.
@@ -33,11 +40,33 @@ func _gold(mesh: Mesh, center: Vector3, radius: Vector3) -> bool:
 	return false
 
 
+func _square(check: Callable) -> void:
+	var tree: SceneTree = Engine.get_main_loop()
+	var village := Village.new()
+	tree.root.add_child(village)
+	var reflections := village.get_node_or_null("Lamplight") as MultiMeshInstance3D
+	check.call(reflections and reflections.multimesh.instance_count == 2
+		and reflections.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
+		"Die beiden Zaunlaternen spiegeln sich in einem gemeinsamen Durchlauf auf dem Boden")
+	village.free()
+
+
 func _floor(check: Callable) -> void:
 	var vault := Crypt.new()
 	var plan := Descent.new(1873).floors[0].plan
 	var room := plan.room(Descent.Dungeon.ENTRY)
 	vault.build(room, plan.seed_value, plan.stairs(Descent.Dungeon.ENTRY), false)
+	_profile(check, vault, true)
+	var gate := vault.get_node("Gate") as MultiMeshInstance3D
+	var reflections := gate.get_node_or_null("Lamplight") as MultiMeshInstance3D
+	vault._fade(gate, 0.6)
+	check.call(reflections and is_equal_approx(reflections.get_instance_shader_parameter("fade_out"), 0.6)
+		and reflections.multimesh.instance_count == gate.get_node("Candlelight").multimesh.instance_count,
+		"Die Reflexe am Tor verschwinden zusammen mit den Kerzen")
+	var top: AABB = room.hall.treads[-1]
+	check.call(reflections and reflections.position.y > top.end.y
+		and reflections.position.y < top.end.y + 0.02,
+		"Die Kerzen spiegeln sich direkt über dem Torpodest")
 	var floor_group := vault.get_node_or_null("Flagstones") as Node3D
 	check.call(floor_group and floor_group.get_child_count() > 1, "Lokale Lichtbereiche auf dem Hallenboden")
 	if floor_group:
@@ -57,4 +86,16 @@ func _floor(check: Callable) -> void:
 				"Kontakt und Fugen bleiben am Boden erhalten für " + key)
 	vault.build(Crypt.Room.new(1), 1874, Vector2.INF, false, 1)
 	check.call(not vault.has_node("Flagstones"), "Der Salzstollen behält seinen eigenen Boden")
+	_profile(check, vault, false)
+	vault.build(room, plan.seed_value, Vector2.INF, false, 0, false, 0, true)
+	_profile(check, vault, false)
+	vault.build(room, plan.seed_value, Vector2.INF, false, 0, false, 1)
+	_profile(check, vault, false)
 	vault.free()
+
+
+func _profile(check: Callable, vault: Crypt, enabled: bool) -> void:
+	check.call(vault.has_node("Flagstones") == enabled
+		and vault._masonry.get_shader_parameter("wet_vault") == enabled
+		and vault._cover.get_shader_parameter("wet_vault") == enabled,
+		"Nur die Vorkrypta hat das feuchte Schieferprofil auf Boden, Mauern und Sichtblockern")

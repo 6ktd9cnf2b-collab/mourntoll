@@ -35,6 +35,11 @@ func _rooms(props: Props, crypt: Crypt, effects: Props.Effects, check: Callable)
 	var room := plan.room(Dungeon.HUB)
 	crypt.build(room, 1874, Vector2.INF, false, 1)
 	props.build(crypt, effects, room, 1874, room.arrival(room.doors[0]), Vector2.INF)
+	check.call(props.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		and props.material_override.shader == preload("res://art/contact.gdshader")
+		and props.multimesh.mesh is PlaneMesh
+		and props.multimesh.visible_instance_count == props.intact.size(),
+		"Alle intakten Requisiten teilen sich einen Zeichenaufruf für ihre Bodenschatten")
 	var ids := _containers(props)
 	var slots := ids.values()
 	check.call(slots.size() > 8 and slots.all(func(slot: int):
@@ -55,6 +60,8 @@ func _rooms(props: Props, crypt: Crypt, effects: Props.Effects, check: Callable)
 	var barrel := props.intact[edge]
 	props.shatter(edge, edge.move_toward(Vector2.ZERO, 0.92))
 	props.shatter(edge, edge)
+	check.call(props.multimesh.visible_instance_count == props.intact.size(),
+		"Der Bodenschatten verschwindet beim ersten Treffer mit dem Fass")
 	check.call(shots == [16] and props.flying.size() == 1, "Das Stollenfass bricht nur einmal")
 	props.advance(1.0)
 	var scattered := false
@@ -72,6 +79,8 @@ func _rooms(props: Props, crypt: Crypt, effects: Props.Effects, check: Callable)
 	props.reset()
 	props.build(crypt, effects, room, 1874, Dungeon.START, Vector2.INF)
 	props.restore(mask)
+	check.call(props.multimesh.visible_instance_count == props.intact.size(),
+		"Beim Wiederaufbau bleiben keine Schatten geleerter Behälter zurück")
 	ids.erase(edge)
 	ids.erase(ids.find_key(0))
 	check.call(_containers(props) == ids and shots == [16], "Wiederaufbau ersetzt keine geleerten Behälter")
@@ -86,6 +95,8 @@ func _rooms(props: Props, crypt: Crypt, effects: Props.Effects, check: Callable)
 			expected += 1
 			check.call(shots.count(ids[point]) == 1, "Die Welle meldet jeden Behälter genau einmal")
 	check.call(shots.size() == expected, "Grabsteine und Knochen bringen keine Behälterbeute")
+	check.call(props.multimesh.visible_instance_count == props.intact.size(),
+		"Die Schallwelle entfernt auch die Schatten von Grabsteinen und Knochen")
 	props.broken.disconnect(record)
 	props.reset()
 
@@ -109,6 +120,7 @@ func _town(props: Props, village: Village, effects: Props.Effects, check: Callab
 		# Das Ablegen von Beute kann benachbarte Requisiten ausblenden.
 		props.clear_loot(PackedVector2Array(before.keys())))
 	props.strike(Vector2.ZERO, 12.0)
+	check.call(props.multimesh.visible_instance_count == 0, "Kein Schatten unter fliegenden Dauben")
 	check.call(signals == [0, 1, 2, 3] and props.flying.size() == 4,
 		"Ein Treffer mit mehreren Fässern meldet alle vor dem Aufräumen erfassten Ziele")
 	props.advance(1.0)
@@ -116,8 +128,12 @@ func _town(props: Props, village: Village, effects: Props.Effects, check: Callab
 	props.reset()
 	props.town(village, effects)
 	props.restore(5)
+	check.call(props.multimesh.visible_instance_count == 2, "Nur volle Fässer werfen Schatten")
 	check.call(_containers(props).values() == [1, 3], "Nur volle Fässer kehren ins Dorf zurück")
+	props.clear_loot(PackedVector2Array([before.find_key(1)]))
+	check.call(props.multimesh.visible_instance_count == 1, "Beute räumt auch den Bodenschatten weg")
 	props.reset()
+	check.call(props.multimesh.visible_instance_count == 0, "Keine Bodenschatten nach dem Raumwechsel")
 	props.town(village, effects)
 	check.call(_containers(props) == before and props.get_child_count() == 4,
 		"Eine neue Reise beginnt im selben Dorf ohne doppelte oder fehlende Fässer")

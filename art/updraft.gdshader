@@ -3,6 +3,7 @@ render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabl
 #include "res://art/cover.gdshaderinc"
 
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
+uniform bool chimney = false;
 varying float phase;
 
 void vertex() {
@@ -31,5 +32,8 @@ void fragment() {
 	float twinkle = 0.58 + 0.42 * cos(t * 5.0 + id.x + id.y);
 	vec3 heat = mix(vec3(1.0, 0.24, 0.052), vec3(0.5, 0.39, 0.33), smoothstep(0.0, 0.51, h));
 	ALBEDO = heat * (cloud * 0.18 + 0.76 * exp(-7.3 * h)) + vec3(3.2, 1.03, 0.18) * fire * twinkle;
+	if (chimney) {
+		ALBEDO = vec3(0.17, 0.21, 0.28) * cloud;
+	}
 	ALPHA = (1.0 - fade_out) * falloff * edge;
 }

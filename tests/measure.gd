@@ -43,14 +43,23 @@ func _measure(place: String) -> void:
 	await RenderingServer.frame_post_draw
 	var viewport := get_viewport().get_viewport_rid()
 	var gpu_ms := 0.0
-	var frames := 0
+	var intervals := PackedInt32Array()
+	var late := 0
 	# stderr liefert die Zeitmarken auch im Release ohne gepufferte Ausgabe.
 	printerr("BEGIN ", place)
 	var start := Time.get_ticks_usec()
 	var elapsed := 0
 	while elapsed < SAMPLE_US:
 		await RenderingServer.frame_post_draw
+		var previous := elapsed
 		elapsed = Time.get_ticks_usec() - start
+		intervals.append(elapsed - previous)
+		if elapsed - previous > 20_000:
+			late += 1
 		gpu_ms += RenderingServer.viewport_get_measured_render_time_gpu(viewport)
-		frames += 1
-	printerr("END %s  %.1f FPS  %.2f GPU-ms/Bild" % [place, frames * 1e6 / elapsed, gpu_ms / frames])
+	# Lange Einzelbilder bleiben im Mittelwert fast unsichtbar.
+	intervals.sort()
+	var frames := intervals.size()
+	var p95 := intervals[ceili(0.95 * frames) - 1] / 1000.0
+	printerr("END %s  %.1f FPS  %.2f GPU-ms/Bild  p95 %.2f ms  >20 ms %d/%d" % [
+		place, frames * 1e6 / elapsed, gpu_ms / frames, p95, late, frames])

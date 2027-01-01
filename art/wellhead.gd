@@ -43,7 +43,7 @@ func memorial() -> void:
 	_place("Memorial")
 	_cross(Vector3(0, 3.26, -0.61), 1.0)
 	for side: int in [-1, 1]:
-		# Die vier eingemeißelten Zeilen sind jetzt Teil der Platte.
+		# Das Glockenrelief ersetzt vier Schriftzeilen. Die Kerzen behalten ihre Seed-Folge.
 		for i in 4:
 			_room._rng.randf()
 		var ledge := _frame.translated_local(Vector3(side * 0.97, 1.05, 0.65))

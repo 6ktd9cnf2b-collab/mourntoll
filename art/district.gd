@@ -96,7 +96,7 @@ func _boat_light(mill: bool) -> Color:
 
 func _river(side: int) -> void:
 	var river := Vector3(20 * side, -0.24, 4)
-	var water := _water(river, Vector2(26, 22), -side * 0.9)
+	var water := _water(river, Vector2(29, 22), -side * 0.9)
 	var middle := FERRY_X * side - river.x
 	var near := PIER.x * side - river.x
 	var far := PIER.y * side - river.x
@@ -124,7 +124,8 @@ func _water(at: Vector3, size: Vector2, speed: float) -> ShaderMaterial:
 
 
 func _walkway(side: int) -> void:
-	Models.place(self, WATERFRONT, "Bridge", Vector3(8.6 * side, 0, 1.06))
+	var bridge := Models.place(self, WATERFRONT, "Bridge", Vector3(8.6 * side, 0, 1.06), Basis.IDENTITY, _joinery)
+	bridge.set_instance_shader_parameter("bridge_side", float(side))
 	for x in [7.29, 9.91]:
 		if side > 0:
 			_lamp(Vector3(x, 1.05, -0.29), AMBER)
@@ -191,7 +192,7 @@ func _shore(side: int) -> void:
 		if i % 3 == 0:
 			_thicket(at + Vector3.UP * height * 0.78, 0.63, i * side)
 	for i in 36:
-		var at := Vector3(_rng.randf_range(7.84, 9.02) * side, -0.39, _rng.randf_range(2.67, 8.44))
+		var at := Vector3(_rng.randf_range(7.63, 8.87) * side, -0.39, _rng.randf_range(2.67, 8.44))
 		if side < 0:
 			# Vor den beiden Spiegelbildern eine Handbreit Wasser frei lassen.
 			at.x += 0.38
@@ -283,7 +284,7 @@ func _mill() -> void:
 	leaves.set_shader_parameter("fill", 0.38)
 	Models.place(self, FLORA, "Rowan", Vector3(-23.54, -0.08, -1.26), Basis.IDENTITY, leaves)
 	var facade := Vector3(-18.05, 0, -4.32)
-	Models.place(self, MECHANISM, "MillHouse", facade)
+	Models.place(self, MECHANISM, "MillHouse", facade, Basis.IDENTITY, _joinery)
 	Models.place(self, STORY_PROPS, "CarvedBench", Vector3(-15.76, 0, -3.09))
 	Models.place(self, MECHANISM, "MillGlass", facade, Basis.IDENTITY, StainedGlass.panes())
 	var cart := Models.place(self, MECHANISM, "GrainCart", Vector3(-20.69, 0, -3.448))
@@ -333,7 +334,7 @@ static func waterwheel() -> Node3D:
 
 func _chapel() -> void:
 	var front := Vector3(17.3, 0, -4.12)
-	Models.place(self, CHAPEL, "Chapel", front)
+	Models.place(self, CHAPEL, "Chapel", front, Basis.IDENTITY, _joinery)
 	Models.place(self, STORY_PROPS, "Shell", Vector3(16.33, 0, -3.17))
 	var candles := Models.place(self, CHAPEL, "VotiveLights", front, Basis.IDENTITY, _luminous(3.2))
 	candles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

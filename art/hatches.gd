@@ -20,11 +20,13 @@ func _init() -> void:
 	var surface := Ashlar.material()
 	surface.set_shader_parameter("depth", -1)
 	_setup(self, Models.mesh(preload("res://art/halls.glb"), "Rubble"), PARTS, surface)
+	# Die Luken öffnen sich auch außerhalb der Lichtgrenzen des Mauerwerks.
+	var fittings := Models.Sculpture.raiment()
+	fittings.set_shader_parameter("fill", 0.19)
 	for part in ["Trap", "StoneLeaf", "OakLeaf", "IronLeaf"]:
 		var group := MultiMeshInstance3D.new()
 		add_child(group)
-		_setup(group, Models.mesh(GATES, part), 1 if part == "Trap" else 2, surface)
-		group.set_instance_shader_parameter("carved", true)
+		_setup(group, Models.mesh(GATES, part), 1 if part == "Trap" else 2, fittings)
 		if part == "Trap":
 			_frames = group.multimesh
 		else:

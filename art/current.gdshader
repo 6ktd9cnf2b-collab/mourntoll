@@ -48,7 +48,12 @@ void fragment() {
 	if (reflections.w > 0.0) {
 		// Nur die beiden Dorfflüsse tragen die Kaileuchten. Ihre Ränder liegen im Dunkeln.
 		vec2 edge = smoothstep(vec2(0.73, 0.41), vec2(0.98), abs(UV * 2.0 - 1.0));
-		ALBEDO *= (1.0 - edge.x) * (1.0 - edge.y);
+		// Unter dem Steg spiegeln sich nur die höchsten Wellenkämme.
+		float bank = smoothstep(10.0, 13.2, abs(p.x));
+		float crest = smoothstep(0.59, 0.81, light + 0.21 * (swell - 0.5));
+		vec3 moon = vec3(0.29, 0.56, 0.92) * crest * (0.28 + swell);
+		ALBEDO = mix(ALBEDO, ALBEDO * 0.37 + moon, bank);
+		ALBEDO *= (1.0 - edge.x * edge.x) * (1.0 - edge.y);
 	}
 	if (millrace) {
 		vec2 foot = vec2(abs(p.x) - 0.65, p.y - 0.37);

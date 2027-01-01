@@ -31,8 +31,14 @@ static func create(parent: Node3D, kind: String, variant: int) -> MeshInstance3D
 	return null
 
 
+static var _patina: ShaderMaterial
+
+
 static func _model(parent: Node3D, library: PackedScene, id: String) -> MeshInstance3D:
-	var group := Models.place(parent, library, id, Vector3.ZERO)
+	if not _patina:
+		_patina = Models.Sculpture.raiment()
+		_patina.set_shader_parameter("fill", 0.16)
+	var group := Models.place(parent, library, id, Vector3.ZERO, Basis.IDENTITY, _patina)
 	group.set_meta("library", library)
 	group.set_meta("model", id)
 	return group

@@ -1,3 +1,4 @@
+#include "res://art/gilding.gdshaderinc"
 // Der Atlas wird als relatives Farb- und Höhenmuster gelesen. Die Grundfarbe
 // jedes Bauteils kommt in linearem Farbraum aus dem Netz.
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
@@ -6,6 +7,7 @@ uniform sampler2D surfaces : repeat_disable, filter_linear_mipmap;
 // Im Dorf stehen Tiefe, Material und Lichtgrenzen beim Kompilieren fest.
 const int depth = -1;
 const bool ashlar = false;
+const bool wet_vault = false;
 const bool carved = false;
 const bool wellhead = false;
 const vec2 half_room = vec2(8.0, 7.0);
@@ -17,6 +19,7 @@ uniform int depth;
 uniform vec3 bounce_tint;
 uniform float polish_energy;
 uniform bool graded;
+uniform bool wet_vault;
 uniform bool cooled;
 uniform vec3 tones[3];
 uniform vec2 half_room = vec2(8.0, 7.0);
@@ -143,7 +146,7 @@ void fragment() {
 		}
 		shade = 1.0 - 0.58 * smoothstep(0.0, 0.19, d) - 0.42 * smoothstep(0.0, 1.0, d);
 	}
-	if (depth >= 0 && world.y < 0.35) {
+	if (depth >= 0 && world.y < 0.35 && !(carved && wet_vault)) {
 		float nearest = min(footing_distance_squared(blocks[0]),
 			min(footing_distance_squared(blocks[1]), footing_distance_squared(blocks[2])));
 		float occlusion = 1.0 - smoothstep(0.0, 0.51, sqrt(nearest));
@@ -189,6 +192,15 @@ void fragment() {
 	SPECULAR = light * (0.38 + 0.3 * damp) * (1.0 - shade * 0.75);
 	vec3 emission = tint * (hot * 2.65 + salt * 0.06);
 #ifndef VILLAGE
+	if (wet_vault && ashlar) {
+		// In der Halle sind die flachen Bänder und Rauten aus Messing.
+		if (dimensions.y < 0.008) {
+			emission += tint * (0.096 + 0.19 * grit);
+		} else {
+			float crest = smoothstep(0.28, 0.69, grit + 0.27 * (relief.g - 1.0));
+			emission += (surface * 0.056 + bevel * (0.021 + 0.22 * crest)) * vec3(0.72, 0.81, 1.0);
+		}
+	}
 	// Indirektes Licht der Seitenschiffe. Der obere Teil eines Bogens hebt
 	// sich gegen die Tiefe ab, unter den Simsen bleibt der Schlagschatten.
 	float sky = clamp((mat3(INV_VIEW_MATRIX) * NORMAL).y * 0.46 + 0.54, 0.0, 1.0);
@@ -225,6 +237,16 @@ void fragment() {
 		METALLIC = max(METALLIC, 0.65 * polish);
 		ROUGHNESS = mix(ROUGHNESS, UV.x, polish);
 		emission += polish * (tint * (0.14 + 0.19 * sky) * polish_energy + ambient * grazing * 0.58);
+		if (wet_vault) {
+			emission += gilding(tint, metal, sky, grit - 0.5);
+			emission += hot * vec3(3.2, 1.42, 0.4);
+			// Licht an Steinflanken, Stufen und Sockeln, auch außerhalb der Fackelkegel.
+			float flecks = smoothstep(0.35, 0.81, grit + 0.43 * (relief.g - 1.0));
+			vec3 silver = vec3(0.59, 0.76, 1.0);
+			emission += surface * silver * (0.075 + 0.098 * sky) * (1.0 - metal);
+			float slope_light = 1.0 - smoothstep(0.01, 0.09, abs(sky - 0.85));
+			emission += silver * (0.016 + 0.24 * flecks * flecks) * (grazing + 0.18 * sky + slope_light * 0.79);
+		}
 		// Lichtdurchlässige Einsätze tragen in Blender die Rauheit von Glas.
 		float glass = 1.0 - smoothstep(0.004, 0.014, abs(UV.x - 0.29));
 		emission += glass * tint * (1.15 + 0.39 * strata);

@@ -15,6 +15,7 @@ const SMALL_GROUP := 128
 # Eine Baugruppe arbeitet in ihrem eigenen Koordinatensystem, +Z ist die
 # Fassade. Gleiche Blender-Teile teilen sich einen Zeichenaufruf je Baugruppe.
 static var _cube := BoxMesh.new()
+var _joinery := Ashlar.material(preload("res://art/joinery.gdshader"))
 var _frame := Transform3D.IDENTITY
 var _boxes := Architecture.Parts.new()
 var _bright := Architecture.Parts.new()
@@ -112,6 +113,8 @@ func _finish(gain := 2.4) -> void:
 		_soft_light(self, _halos, "Halos", QuadMesh.new(), HALO)
 	for kit in _scattered:
 		var finish := Models.Sculpture.raiment()
+		if kit == FLORA:
+			finish.set_shader_parameter("foliage", true)
 		for key in _scattered[kit]:
 			var parts: Architecture.Parts = _scattered[kit][key]
 			parts.build(self, Models.mesh(kit, key), finish).name = key

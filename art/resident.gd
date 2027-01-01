@@ -28,6 +28,7 @@ class Neck extends Node3D:
 func model(role: Role, cloth := Color.TRANSPARENT) -> MeshInstance3D:
 	if not _fabric:
 		_fabric = raiment()
+		_fabric.set_shader_parameter("fill", 0.14)
 	var figure := MeshInstance3D.new()
 	figure.name = Role.keys()[role]
 	figure.mesh = Models.mesh(RESIDENTS, String(figure.name).capitalize() + "Body")

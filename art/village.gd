@@ -52,7 +52,7 @@ static func landmark(target: Vector2) -> Vector2:
 		WEST_LAMP: return District.WEST_LAMP.x * Paths.EAST + District.WEST_LAMP.z * Paths.FRONT
 		MILLER, SEXTON: return target - Paths.FRONT * 1.16
 		SMITH: return target + Vector2.LEFT
-		MERCHANT: return target + Vector2.UP
+		MERCHANT: return target + Vector2(0.18, -0.54)
 		RESIDENT: return target + Vector2(1.0, -0.62)
 		STAIRS: return target - Vector2.ONE * 1.07
 	return target
@@ -62,15 +62,15 @@ func _ready() -> void:
 	_rng.seed = 1817
 	_square()
 	_forest()
-	_house(Vector2(-6.9, 2.4), PI / 2, Color("65353b"))
+	_house(Vector2(-6.9, 2.4), PI / 2)
 	_forge()
-	_house(Vector2(2.4, -6.9), 0.0, Color("395366"))
+	_house(Vector2(2.4, -6.9), 0.0)
 	_market()
-	_house(Vector2(-6.9, -3.2), PI / 2, IRON)
-	_house(Vector2(-3.2, -6.9), 0.0, IRON)
+	_house(Vector2(-6.9, -3.2), PI / 2)
+	_house(Vector2(-3.2, -6.9), 0.0)
 	_well()
 	_person(SMITH, PI / 2)
-	_person(MERCHANT, 0)
+	_person(MERCHANT, -0.30)
 	_person(RESIDENT, -0.8)
 	_finish(1.29)
 	for side in [-1, 1]:
@@ -159,7 +159,8 @@ func _square() -> void:
 		for x in range(-12, 12):
 			var p := Vector2(x, z) + Vector2.ONE * 0.5
 			# Unter den Brücken bleibt das Bachbett frei.
-			if absf(p.dot(Paths.EAST)) > 8.5 or p.distance_to(landmark(STAIRS)) < 1.2:
+			var bank := 6.1 if p.dot(Paths.FRONT) > 2.45 else 8.5
+			if absf(p.dot(Paths.EAST)) > bank or p.distance_to(landmark(STAIRS)) < 1.2:
 				continue
 			var grass := absf(p.x) > 6 or absf(p.y) > 6 or p.x + p.y > 7.5
 			var color := STONE if walkable(p) else STONE.darkened(0.27)
@@ -189,14 +190,11 @@ func _inlay() -> void:
 		band.add(Transform3D(turn, turn.z * 2.19), Color(tone, tone, tone))
 	band.build(self, Models.mesh(SQUARE, "Inlay"), Models.Sculpture.raiment())
 	_mosaic(SQUARE, "BellSeal", Vector3.ZERO, Basis(Vector3.UP, PI / 4))
-	# Der Bronzestaub verdichtet sich zum aufgebrochenen Brunnenrand hin.
+	# Die letzten Splitter liegen zwischen Siegel und Brunnenstufen.
 	_place(Vector2.ZERO, PI / 4)
-	for i in 76:
-		var t := _rng.randf()
-		var spread := 0.08 + 0.45 * (1.0 - t)
-		var x := sin(t * TAU) * 0.62 + _rng.randf_range(-spread, spread)
-		var fleck := Vector3(x, 0.011, 2.8 - t * 5.5)
-		_box(fleck, Vector3(0.045, 0.008, 0.075), BRONZE, Basis(Vector3.UP, i), i % 4 == 0)
+	for i in 7:
+		var fleck := Vector3(0.37 * sin(2.4 * i), 0.011, -2.51 - 0.029 * i)
+		_box(fleck, Vector3(0.034, 0.007, 0.048), BRONZE, Basis(Vector3.UP, i), i % 4 == 0)
 
 
 func _forest() -> void:
@@ -231,6 +229,8 @@ func _verge() -> void:
 		var ground := Vector2(p.x, p.z)
 		if ground.distance_to(landmark(RESIDENT)) < 0.86 or ground.dot(Paths.FRONT) < 2.85:
 			continue
+		if absf(ground.dot(Paths.EAST)) > 5.94:
+			continue
 		var scale_factor := _rng.randf_range(0.13, 0.46)
 		var spread := Basis.from_scale(Vector3.ONE * scale_factor)
 		_scatter(FLORA, "Bedding", p, spread, MOSS.lightened(i % 3 * 0.08))
@@ -238,16 +238,28 @@ func _verge() -> void:
 			var blade := p + Vector3(_rng.randf_range(-0.2, 0.2), 0, _rng.randf_range(-0.2, 0.2))
 			var height := _rng.randf_range(0.22, 0.57)
 			_scatter(FLORA, "Grass", blade, Basis.from_scale(Vector3(1, height, 1)))
+	# Auch vor dem Zaun stehen feuchte Büschel zwischen den Laternenreflexen.
+	for i in 48:
+		var x := 4.23 * sin(1.71 * i)
+		var point := Paths.FRONT * (6.2 + 1.51 * absf(sin(i * 3.66))) + Paths.EAST * x
+		var clump := Vector3(point.x, -0.045, point.y)
+		var frame := Basis(Vector3.UP, 1.4 * i) * Basis.from_scale(Vector3(0.94, 0.43, 0.94))
+		_scatter(FLORA, "Grass", clump, frame)
+		if i % 4 == 0:
+			_scatter(FLORA, "Fern", clump, frame.scaled(Vector3.ONE * 0.49))
 	_place(Vector2(-0.8, 5.08), PI / 4)
 	_barrel(Vector3(-0.55, 0, 0), 1)
 	_barrel(Vector3(0.31, 0, -0.1), 1)
 	_barrel(Vector3(-0.1, 0, 0.61), 0)
 	_place(Vector2(4.2, 4.2), PI / 4)
-	Models.place(self, SQUARE, "Fence", _frame.origin, _frame.basis)
+	Models.place(self, SQUARE, "Fence", _frame.origin, _frame.basis, _joinery)
+	var reflections := preload("res://art/lamplight.gd").new(-0.013)
 	for side: int in [-1, 1]:
-		var point := Vector3(side * 2.7, 0, 0)
-		_lantern(point + Vector3.UP * 1.18)
-		_light(point + Vector3.UP * 1.55, FIRE, 2.7, 4.5)
+		var lamp := Vector3(side * 2.7, 1.18, 0)
+		_lantern(lamp)
+		_light(lamp + Vector3.UP * 0.37, FIRE, 2.7, 4.5)
+		reflections.add(_frame * lamp, 1.15, 3.18, 0.76)
+	reflections.mount(self)
 
 
 func _pine(point: Vector3, height: float) -> void:
@@ -255,31 +267,48 @@ func _pine(point: Vector3, height: float) -> void:
 	_scatter(FLORA, "Pine", point, turn.scaled(Vector3.ONE * height))
 
 
-func _house(front: Vector2, angle: float, roof: Color) -> void:
+func _house(front: Vector2, angle: float) -> void:
 	_place(front, angle)
-	var tiles := Models.Sculpture.raiment()
-	tiles.set_shader_parameter("livery", roof)
-	Models.place(self, SQUARE, "Cottage", _frame.origin, _frame.basis, tiles)
+	Models.place(self, SQUARE, "Cottage", _frame.origin, _frame.basis, _joinery)
 	Models.place(self, SQUARE, "CottageGlass", _frame.origin, _frame.basis, StainedGlass.panes())
 
 
 func _forge() -> void:
 	const FORGE = preload("res://art/forge.glb")
 	var stove := _frame * Vector3(1.67, 0, 0.75)
-	Models.place(self, FORGE, "Hearth", stove, _frame.basis)
-	Models.place(self, FORGE, "Coals", stove, _frame.basis, _luminous())
-	Models.place(self, SQUARE, "SwordRack", _frame.origin, _frame.basis)
+	Models.place(self, FORGE, "Hearth", stove, _frame.basis, _joinery)
+	var coals := Models.place(self, FORGE, "Coals", stove, _frame.basis, _joinery)
+	coals.set_instance_shader_parameter("coals", true)
+	Models.place(self, SQUARE, "SwordRack", _frame.origin, _frame.basis, _joinery)
 	_contact(_frame * Vector3(1.7, 0, 2.04), 2.15, 1.04, _frame.basis)
 	_contact(stove, 3.53, 2.85, _frame.basis)
 	_halo(stove + Vector3.UP, 2.98, Color("ff722c"), 0.45)
-	Models.place(self, SQUARE, "HotSteel", _frame.origin, _frame.basis, _luminous(2.4))
+	Models.place(self, SQUARE, "HotSteel", _frame.origin, _frame.basis, _luminous(1.65))
 	_sign("SmithSign", 1)
 	_forge_fire()
-	_light(Vector3(1.4, 1.32, 1.67), Color("ff7122"), 5.2, 5.1)
-	_light(Vector3(-0.54, 2.02, 2.3), FIRE, 2.25, 3.5)
+	_chimney(stove)
+	_light(Vector3(1.4, 1.32, 1.67), Color("ffac51"), 2.89, 5.1)
+	_light(Vector3(-0.54, 2.02, 2.3), Color("ffbc7b"), 1.48, 3.5)
 	Models.place(self, FORGE, "Anvil", _frame * Vector3(-1.12, 0, 1.18), _frame.basis)
 	_barrel(Vector3(-2.05, 0, 1.44), 2)
 	Models.place(self, STORY_PROPS, "BirdScale", _frame * Vector3(-2.49, 0, 0.81), Basis(Vector3.UP, PI / 4))
+
+
+func _chimney(stove: Vector3) -> void:
+	var plume := MeshInstance3D.new()
+	var sheet := QuadMesh.new()
+	sheet.size = Vector2(1.43, 2.45)
+	var smoke := ShaderMaterial.new()
+	smoke.shader = preload("res://art/updraft.gdshader")
+	smoke.set_shader_parameter("grain", Ashlar.grain())
+	smoke.set_shader_parameter("chimney", true)
+	sheet.material = smoke
+	plume.mesh = sheet
+	plume.name = "Chimney"
+	plume.position = stove + Vector3.UP * 5.57
+	plume.rotation.y = PI / 4
+	plume.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(plume)
 
 
 func _forge_fire() -> void:
@@ -288,8 +317,8 @@ func _forge_fire() -> void:
 	fire.set_shader_parameter("grain", Ashlar.grain())
 	var tongues := Architecture.Parts.new()
 	for i in 5:
-		var foot := _frame * Vector3(1.28 + i * 0.194, 0.74, 1.07 + (i % 2) * 0.184)
-		var face := Basis(Vector3.UP, PI / 4).scaled(Vector3(1.27, 1.56 - 0.21 * (i % 2), 1.27))
+		var foot := _frame * Vector3(1.28 + i * 0.194, 0.69, 1.03 + (i % 2) * 0.126)
+		var face := Basis(Vector3.UP, PI / 4).scaled(Vector3(0.89, 1.14 - 0.31 * (i % 2), 1.0))
 		tongues.add(Transform3D(face, foot), Color.WHITE)
 	var flame := tongues.build(self, QuadMesh.new(), fire)
 	flame.name = "ForgeFire"
@@ -298,21 +327,21 @@ func _forge_fire() -> void:
 
 func _sign(part: StringName, side: int) -> void:
 	var enamel := Models.Sculpture.raiment()
-	enamel.set_shader_parameter("fill", 0.47)
+	enamel.set_shader_parameter("fill", 0.23)
 	var post := _frame * Vector3(2.52 * side, 0, 1.54)
 	_contact(post, 0.84, 0.84)
 	Models.place(self, SQUARE, part, post, Basis(Vector3.UP, PI / 4), enamel)
 
 
 func _market() -> void:
-	Models.place(self, SQUARE, "Market", _frame.origin, _frame.basis)
+	Models.place(self, SQUARE, "Market", _frame.origin, _frame.basis, _joinery)
 	for x: float in [-1.406, 0.773]:
 		_contact(_frame * Vector3(x, 0, 2.013), 1.5, 1.37)
 	_contact(_frame * Vector3(0, 0, 1.02), 6.4, 2.82, _frame.basis)
 	_sign("HerbSign", -1)
-	Models.place(self, STORY_PROPS, "TornCoat", _frame * Vector3(1.76, 0, 1.96), Basis(Vector3.UP, 0.39))
+	Models.place(self, STORY_PROPS, "TornCoat", _frame * Vector3(2.08, 0, 1.96), Basis(Vector3.UP, 0.27))
 	_lantern(Vector3(-1.7, 1.63, 1.77))
-	_light(Vector3(-0.62, 1.92, 2.12), FIRE, 4.4, 4.5)
+	_light(Vector3(-0.62, 1.92, 2.12), FIRE, 3.3, 4.5)
 
 
 func _barrel(point: Vector3, variant: int) -> void:
@@ -320,16 +349,14 @@ func _barrel(point: Vector3, variant: int) -> void:
 
 
 func _lantern(point: Vector3) -> void:
-	_fixture(_frame * point, LIGHT, _frame.basis.scaled(Vector3.ONE * 0.87))
-	_halo(_frame * point, 2.12, FIRE, 0.58)
+	_fixture(_frame * point, LIGHT, _frame.basis.scaled(Vector3.ONE * 0.95))
+	_halo(_frame * point, 1.71, FIRE, 0.44)
 
 
 func _well() -> void:
 	_place(landmark(STAIRS), PI / 4)
-	Models.place(self, SQUARE, "BrokenWell", _frame.origin, _frame.basis)
-	var copper := Models.Sculpture.raiment()
-	copper.set_shader_parameter("fill", 0.41)
-	Models.place(self, SQUARE, "WellRoof", _frame.origin, _frame.basis, copper)
+	Models.place(self, SQUARE, "BrokenWell", _frame.origin, _frame.basis, _joinery)
+	Models.place(self, SQUARE, "WellRoof", _frame.origin, _frame.basis, _joinery)
 	Models.place(self, SQUARE, "WellGlass", _frame.origin, _frame.basis, _luminous())
 	_halo(_frame * Vector3(0, 2.996, 0.761), 1.96, Color("92fbe4"), 0.4)
 	_halo(_frame * Vector3(0, 0.52, 0.59), 3.6, Color("30eddb"), 0.19)
@@ -341,7 +368,7 @@ func _well() -> void:
 		_scatter(SQUARE, "Planter", pot)
 		_thicket(pot + Vector3.UP * 0.38, 0.78, 0.72 * side, true)
 	Models.place(self, SQUARE, "Treads", _frame.origin, _frame.basis, _luminous())
-	_light(Vector3(0, 1.08, 0.55), Color("57f1dc"), 2.7, 3.6)
+	_light(Vector3(0, 1.08, 0.55), Color("50d7cf"), 1.78, 3.6)
 	_bronze_dust()
 	_plaque()
 

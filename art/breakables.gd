@@ -1,4 +1,4 @@
-extends Node3D
+extends MultiMeshInstance3D
 
 const Powder = preload("res://game/powder.gd")
 const Channel = preload("res://game/channel.gd")
@@ -25,12 +25,26 @@ var _pillars: Array[Rect2] = []
 var _cooldown: Dictionary[Vector2, float] = {}
 
 
+func _init() -> void:
+	var patch := PlaneMesh.new()
+	patch.size = Vector2.ONE
+	var shade := ShaderMaterial.new()
+	shade.shader = preload("res://art/contact.gdshader")
+	material_override = shade
+	cast_shadow = SHADOW_CASTING_SETTING_OFF
+	multimesh = MultiMesh.new()
+	multimesh.mesh = patch
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.visible_instance_count = 0
+
+
 func reset() -> void:
 	_channel = null
 	_room = null
 	_crypt = null
 	_effects = null
 	intact.clear()
+	multimesh.visible_instance_count = 0
 	flying.clear()
 	_pillars.clear()
 	_cooldown.clear()
@@ -82,6 +96,7 @@ func build(crypt: Crypt, effects: Effects, room: Room, seed_value: int, _entry: 
 		if intact.size() == limit:
 			break
 	_barrels(crypt.barrels, WALL_FIRST)
+	_contacts()
 
 
 func _near(arrivals: PackedVector2Array, point: Vector2) -> bool:
@@ -94,12 +109,32 @@ func _near(arrivals: PackedVector2Array, point: Vector2) -> bool:
 func town(village: Village, effects: Effects) -> void:
 	_effects = effects
 	_barrels(village.barrels, 0)
+	_contacts()
 
 
 func _barrels(sites: Array[Shapes.Cask], first: int) -> void:
 	for i in sites.size():
 		var cask := sites[i]
 		_place("barrel", cask.variant, cask.frame, first + i)
+
+
+# Die Standorte bleiben bis zum Raumwechsel fest. Nach einem Treffer
+# genügt ein gemeinsamer Durchlauf für alle noch intakten Requisiten.
+func _contacts() -> void:
+	if multimesh.visible_instance_count == intact.size():
+		return
+	if multimesh.instance_count < intact.size():
+		multimesh.instance_count = intact.size()
+	var i := 0
+	for point in intact:
+		var model := intact[point]
+		var size := model.get_aabb().size
+		# Der weiche Rand reicht über den Sockel und liegt über den Messingeinlagen.
+		var span := Basis.from_scale(Vector3(2.62 * size.x, 1, 2.62 * size.z))
+		var patch := Transform3D(span, Vector3.UP * 0.016)
+		multimesh.set_instance_transform(i, model.transform * patch)
+		i += 1
+	multimesh.visible_instance_count = i
 
 
 func _place(kind: String, variant: int, frame: Transform3D, slot: int) -> void:
@@ -118,6 +153,7 @@ func restore(mask: int) -> void:
 		if group.has_meta("slot") and mask & (1 << int(group.get_meta("slot"))):
 			group.free()
 			intact.erase(point)
+	_contacts()
 
 
 func container_at(camera: Camera3D, cursor: Vector2) -> Vector2:
@@ -152,6 +188,7 @@ func clear_loot(points: PackedVector2Array) -> void:
 				intact[point].free()
 				intact.erase(point)
 				break
+	_contacts()
 
 
 func resonate(wave: Wrath, previous: float) -> void:
@@ -164,6 +201,7 @@ func shatter(point: Vector2, attacker: Vector2) -> void:
 	if not intact.has(point) or (_room and not _room.clear(attacker, point)):
 		return
 	var slot := _break(point, attacker)
+	_contacts()
 	if slot >= 0:
 		broken.emit(slot, point)
 
@@ -186,6 +224,7 @@ func strike(at: Vector2, radius: float, inner := -1.0) -> void:
 		var slot := _break(point, at)
 		if slot >= 0:
 			hits[slot] = point
+	_contacts()
 	for pillar in _pillars:
 		var edge := at.clamp(pillar.position, pillar.end)
 		var contact := Vector3(edge.x, _crypt.floor_height(edge) + 0.86, edge.y)

@@ -1,3 +1,4 @@
+#include "res://art/gilding.gdshaderinc"
 uniform sampler2D weave : repeat_enable, filter_linear_mipmap;
 uniform vec3 glow : source_color = vec3(1., 0.675, 0.45);
 uniform float radiance = 0.0;
@@ -6,6 +7,7 @@ uniform float fill = 0.0;
 uniform float flash = 0.0;
 instance uniform float black_salt = 0.0;
 uniform bool weathered = false;
+uniform bool foliage = false;
 uniform vec4 livery : source_color = vec4(0.0);
 
 varying vec3 local;
@@ -74,7 +76,19 @@ void fragment() {
 	float enamel = 1.0 - smoothstep(0.004, 0.012, abs(UV.x - 0.22));
 	float ember = 1.0 - smoothstep(0.004, 0.012, abs(UV.x - 0.15));
 	EMISSION += dye * (enamel * 0.16 + ember * 1.53);
+	// Im blanken Stahl spiegelt sich der Himmel heller als in den Stofffalten.
+	float steel = metal * smoothstep(0.16, 0.47, dye.b) * smoothstep(-0.06, 0.045, dye.b - dye.r);
+	float blade = smoothstep(0.47, 0.69, dye.b);
+	float highlight = 1.0 - smoothstep(0.0, 0.19, abs(NORMAL.x - 0.29 + brushed * 0.4));
+	vec3 silver = vec3(0.44, 0.62, 0.88) * steel * (0.07 + 0.38 * sky + highlight * 0.61 + blade);
+	EMISSION += (gilding(dye, metal, sky, wear) + silver) * (1.0 - crust);
+	EMISSION += (skin + cloth * smoothstep(0.35, 0.81, dye.g)) * dye * vec3(0.081, 0.12, 0.16) * sky;
 	EMISSION += fill * reflected * vec3(0.73, 0.86, 1.0);
+	if (foliage) {
+		// Feuchte Spitzen und Blattkanten fangen das Licht über der dunklen Uferböschung.
+		float sheen = smoothstep(0.084, 0.32, grain + 0.46 * stain + 0.16 * sky);
+		EMISSION += vec3(0.84, 0.99, 1.08) * dye * (sheen * 0.61 + grazing * 0.46);
+	}
 #ifdef FADE_OUT
 	if (faded_pixel(FRAGCOORD.xy)) {
 		discard;

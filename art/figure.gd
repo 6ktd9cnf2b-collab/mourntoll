@@ -324,6 +324,9 @@ func light_silhouette(distance: float, attacking: bool) -> void:
 	# Die Vorderseite der Rüstung erhält Streulicht. Ziel und Ausholen bleiben
 	# auch dann erkennbar, wenn das zusätzliche Kampflicht abgeschaltet ist.
 	var value := 0.14 if kind == "hero" else 0.10 if attacking else 0.031
+	if anatomy:
+		# Dünne Rippen und Arme bleiben vor dunklem Stein lesbar.
+		value += 0.25
 	if _shaft_guard:
 		value += 0.075
 	value += 0.07 * (1.0 - smoothstep(2.5, 6.5, distance))

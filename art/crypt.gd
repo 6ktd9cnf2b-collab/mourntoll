@@ -79,6 +79,7 @@ var _stair_center := Vector2.INF
 var _treads: Array[AABB] = []
 var _time := 0.0
 var _masonry := Ashlar.material()
+var _slate: ShaderMaterial
 var _cover := Ashlar.material(preload("res://art/obstacle.gdshader"))
 var _flame := ShaderMaterial.new()
 var _lantern: SpotLight3D
@@ -126,8 +127,11 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 	_hall = room.hall
 	_land = null
 	lighting = VaultLight.new(depth, floor_no, arena or (_hall and not _hall.expedition.is_empty()))
+	var wet_vault := depth == 0 and not floor_no and not lighting.original
+	_slate = Ashlar.material(preload("res://art/slate.gdshader")) if wet_vault else null
 	for surface in [_masonry, _cover]:
 		lighting.dress(surface)
+		surface.set_shader_parameter("wet_vault", wet_vault)
 		surface.set_shader_parameter("cooled", floor_no >= 37)
 		surface.set_shader_parameter("half_room", _area.size * 0.5)
 		surface.set_shader_parameter("depth", depth)
@@ -253,6 +257,8 @@ func _foundations(room: Room) -> void:
 		rubble.build(self, Models.mesh(Mine.MINING, "Rock"), _masonry)
 	while blocks.size() < 3:
 		blocks.append(Vector4(30, 30, 0, 0))
+	if _slate:
+		_slate.set_shader_parameter("blocks", blocks)
 	_masonry.set_shader_parameter("blocks", blocks)
 	_cover.set_shader_parameter("blocks", blocks)
 
@@ -424,6 +430,8 @@ func _contacts(points: Array[Vector3], actors: int) -> void:
 			$Glint.visible = _lantern.visible
 		if _land:
 			_land.soil.set_shader_parameter("actors", mini(actors, 3))
+		if _slate:
+			_slate.set_shader_parameter("actor_count", mini(actors, 13))
 		_masonry.set_shader_parameter("actor_count", mini(actors, 13))
 		_cover.set_shader_parameter("actor_count", mini(actors, 13))
 	if actors and (_actor_count <= 0 or points[0] != _view_points[0]):
@@ -441,6 +449,8 @@ func _contacts(points: Array[Vector3], actors: int) -> void:
 	feet.resize(13)
 	if _land:
 		_land.soil.set_shader_parameter("feet", feet.slice(0, 3))
+	if _slate:
+		_slate.set_shader_parameter("feet", feet)
 	_masonry.set_shader_parameter("feet", feet)
 	_cover.set_shader_parameter("feet", feet)
 
@@ -506,7 +516,14 @@ func _floor(room: Room) -> void:
 		_mine_track(room)
 		_scree(room)
 		return
-	_box(Vector3(0, -0.38, 0), Vector3(bounds.size.x, 0.55, bounds.size.y), Color("101825"))
+	# Die flachen Platten schließen aneinander an. Unter den Gussrosten
+	# und im zweiten Schacht bleibt das massive Fundament erhalten.
+	var sections: Dictionary[Vector2i, Architecture.Parts] = {}
+	if _slate:
+		_slate.set_shader_parameter("shift", _masonry.get_shader_parameter("shift"))
+		_slate.set_shader_parameter("half_room", bounds.size * 0.5)
+	else:
+		_box(Vector3(0, -0.38, 0), Vector3(bounds.size.x, 0.55, bounds.size.y), Color("101825"))
 	var rows := int(bounds.size.y) if _depth == FOUNDRY else roundi(bounds.size.y / 0.38)
 	var breadth := bounds.size.y / rows
 	var unit := bounds.size.x / roundi(bounds.size.x / 0.47)
@@ -524,15 +541,41 @@ func _floor(room: Room) -> void:
 				if absf(z + 0.5) > 4.5 or absf(x + 1) > 5.0:
 					_grate(Vector3(x + 1, 0, z + 0.5))
 			var tone := _rng.randf_range(0.76, 1.11)
-			_box(Vector3(x + width * 0.5, -0.083, z + breadth * 0.5), Vector3(width - 0.009, 0.16, breadth - 0.01),
-				tile * tone)
+			var at := Vector3(x + width * 0.5, -0.083, z + breadth * 0.5)
+			if _slate:
+				var key := Vector2i((Vector2(at.x, at.z) / (SECTION_SIZE * 2.0)).floor())
+				if not sections.has(key):
+					sections[key] = Architecture.Parts.new()
+				var span := Basis.from_scale(Vector3(width, 1, breadth))
+				at.y = -0.003
+				sections[key].add(Transform3D(span, at), tile * tone)
+			else:
+				_box(at, Vector3(width - 0.009, 0.16, breadth - 0.01), tile * tone)
 			x += width
+	if _slate:
+		_flagstones(sections)
+		var base := _landmark(room)
+		if base.has_area():
+			var p := base.get_center()
+			var scale_xz := Vector3(base.size.x + 0.08, 1, base.size.y + 0.08)
+			_model(HALLS, "Plinth", Vector3(p.x, 0.34, p.y), Basis.from_scale(scale_xz))
 	if _depth == 0:
 		if not room.pillars.is_empty():
 			_inlay(room.pillars[0].get_center())
 		for door in room.doors:
 			_runner(Vector2(door))
 	_scree(room)
+
+
+func _flagstones(sections: Dictionary[Vector2i, Architecture.Parts]) -> void:
+	var floor_group := Node3D.new()
+	floor_group.name = "Flagstones"
+	add_child(floor_group)
+	var top := PlaneMesh.new()
+	top.size = Vector2.ONE
+	for section: Architecture.Parts in sections.values():
+		var tiles := section.build(floor_group, top, _slate)
+		tiles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _scree(room: Room) -> void:
@@ -979,24 +1022,35 @@ func _mount(parent: Node3D, material: ShaderMaterial) -> void:
 	_models.clear()
 
 
-static func _candle_halos(wicks: Architecture.Parts) -> Architecture.Parts:
+static func _candle_halos(wicks: Architecture.Parts, wet_vault := false) -> Architecture.Parts:
 	var halos := Architecture.Parts.new()
 	for wick in wicks.transforms:
 		var center := wick * (Vector3.UP * 0.033)
-		var diameter := wick.basis.x.length() * 0.59
-		halos.add(Transform3D(Basis.from_scale(Vector3.ONE * diameter), center), Color("ff9f3bb0"))
+		var diameter := wick.basis.x.length() * (0.62 if wet_vault else 0.59)
+		var hue := Color("ffab36ed") if wet_vault else Color("ff9f3bb0")
+		halos.add(Transform3D(Basis.from_scale(Vector3.ONE * diameter), center), hue)
 	return halos
 
 
 func _candlelight(parent: Node3D, wicks: Architecture.Parts) -> void:
 	# Ein gemeinsamer Lichtsaum pro Aufbau verbraucht kein weiteres Punktlicht.
-	var halos := _candle_halos(wicks)
+	var halos := _candle_halos(wicks, _slate != null)
 	for i in halos.colors.size():
 		halos.colors[i].a *= lighting.fire_power
+	if _slate:
+		var reflections := preload("res://art/lamplight.gd").new()
+		# Das Tor und seine Dochte werden als eine Baugruppe montiert.
+		var landing := _hall != null and _models.has(Models.mesh(GATES, "Vestibule"))
+		if landing:
+			reflections.on_landing(_hall.treads[-1])
+		for wick in wicks.transforms:
+			reflections.add(wick.origin, 0.73, 1.48 if landing else 2.36, 0.31 * lighting.fire_power)
+		reflections.mount(parent)
 	var surface := ShaderMaterial.new()
 	surface.shader = preload("res://art/lamp_halo.gdshader")
 	var group := halos.build(parent, QuadMesh.new(), surface)
 	group.name = "Candlelight"
+	group.set_instance_shader_parameter("candle", _slate != null)
 	group.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 

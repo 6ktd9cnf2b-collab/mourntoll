@@ -147,9 +147,11 @@ auch nach dem ersten Abstieg dort. Niemand muss etwas im Gepäck haben.
 
 ## Was an den Gegenständen zu lesen ist
 
-Die folgenden Zeilen stehen unter **Herkunft** bei den 31
-[vorhandenen Vorlagen](../game/loot.gd). Namen, Werte, Griff, Preis und
-Wirkung bleiben am gewohnten Ort. Ein Fund kann mehrfach auftauchen.
+Die folgenden Zeilen stehen unter **Herkunft** bei den 31 ursprünglichen
+[Vorlagen](../game/loot.gd). Die Geschichten der [23 festen Waffen](waffen.md)
+stehen auch in der [Waffenkammer](galerien/Waffenkammer/index.html).
+Namen, Werte, Griff, Preis und Wirkung bleiben am gewohnten Ort.
+Ein Fund kann mehrfach auftauchen.
 Gebrauchsspuren dürfen auf eine Werkstatt oder einen Brauch hindeuten,
 auch wenn niemand mehr sagen kann, wem gerade dieses Stück gehörte.
 

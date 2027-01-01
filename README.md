@@ -66,6 +66,12 @@ Wähle im Inventar einen Trank oder eine Waffe und drücke die gewünschte
 Ziffer. Zauber legst du unter **K → Kampfzauber** auf dieselben Plätze.
 Zum Entfernen wählst du im Inventar **Leeren** und dann den Platz.
 
+An den drei Wegscheiden findest du das **Schwarze Schwert**, die
+**Diamantaxt** und die **Feuerpeitsche**. Im zweiten Schacht warten alle
+zwei Ebenen weitere [Waffen aus Sagen und Epen](docs/waffen.md).
+Halte beim Angriff die linke Maustaste gedrückt, um den Rückhieb und
+den Abschluss der Schlagfolge zu sehen.
+
 Zu Beginn liegen die Grundwaffe auf **1**, das Tor auf **4**, Heiltränke
 auf **5** und Manatränke auf **6**. Du kannst alle zehn Plätze ändern.
 Der helle Doppelrahmen mit Spitzen zeigt deine aktuelle Auswahl.
@@ -377,10 +383,11 @@ Abnahme, den isolierten Export und die Offline-Prüfung mit zwei Seeds.
 
 Öffne die HTML-Dateien im lokalen Klon mit dem Browser. Die Galerien
 funktionieren offline. Bilder, Filme und Schriften liegen neben der jeweiligen
-Seite. Die beiden bearbeitbaren Szenen wurden mit Blender 5.3.1 geprüft.
+Seite. Die drei bearbeitbaren Szenen wurden mit Blender 5.3.1 geprüft.
 
 | Galerie | Inhalt | Blender-Szene |
 | --- | --- | --- |
+| [Waffenkammer](docs/galerien/Waffenkammer/index.html) | Sechs Bildtafeln und die 36 Waffen in Bewegung | [Waffenkammer.blend](docs/galerien/Waffenkammer/Waffenkammer.blend) |
 | [Dorflichter](docs/galerien/Dorflichter/Vergleich.html) | Dorfplatz, Fähren und Werkstätten | [Dorflichter.blend](docs/galerien/Dorflichter/Dorflichter.blend) |
 | [Gewölbelicht](docs/galerien/Gewoelbelicht/Vergleich.html) | Krypta, Salzstollen und Glockenguss | [Gewoelbelicht.blend](docs/galerien/Gewoelbelicht/Gewoelbelicht.blend) |
 | [Licht und Glocken](docs/galerien/Licht-und-Glocken/Vergleich.html) | Elf Vorher-Nachher-Vergleiche | – |
@@ -400,6 +407,7 @@ gelten auch für die Galerien. Godot überspringt den Galerieordner beim Import.
 - [Pilger und Fähigkeiten](docs/faehigkeiten.md) und [Wachen im Gewölbe](docs/gegner.md)
 - [Skelett mit 206 Einzelknochen und drei Waffen](docs/skelett.md)
 - [Beute, Handel und Inventar](docs/beute.md)
+- [Waffen, Fundorte und Bildquellen](docs/waffen.md) (mit Spoilern)
 - [Drei Ebenen, Glockenkammer und drei Nebenpfade](docs/ebenen.md)
 - [Bedienung und Spieltest ohne Anleitung](docs/bedienung.md)
 - [Klänge und Richtungsprüfung](docs/klang.md)

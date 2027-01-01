@@ -1,7 +1,7 @@
 # Funde und Handel
 
-Am Boden erkennst du Waffen an Klinge, Axt, Hammer oder Spieß,
-Rüstungen am Brustschutz und Heilmittel an der Flasche mit Kreuz.
+Am Boden siehst du die Form der jeweiligen Waffe. Rüstungen erkennst
+du am Brustschutz und Heilmittel an der Flasche mit Kreuz.
 Eine Raute auf der Flasche steht für Mana. Über seltenen Funden und
 Einzelstücken schwebt eine Krone. Du findest sie beim Namen am Boden
 und im Inventar wieder.
@@ -89,7 +89,7 @@ beide Plätze. Über **I → Leeren** und die gewünschte Ziffer entfernst du
 nur die Zuordnung. Die Belegung folgt denselben
 [Speicherpunkten](spielstand.md) wie die Ausrüstung.
 
-Das Inventar zeigt die Startklinge und alle zwölf Waffen aus dem Katalog
+Das Inventar zeigt die Startklinge und alle 35 Waffen aus dem Katalog
 mit ihren 3D-Modellen. Für jede Kombination aus Waffe und Griff entsteht eine
 [Aufnahme](../art/portrait.gd) mit 1.152 Pixeln Höhe. Raster, Waffenplatz
 und Großansicht teilen sie. Ohne Auswahl siehst du die aktuelle Waffe.
@@ -148,22 +148,22 @@ linke Maustaste gedrückt, um nach einem tödlichen Treffer gleich zum
 nächsten Gegner weiterzudrehen. Die Zeigerrichtung beeinflusst die
 Zielwahl. Ein Klick auf freien Boden bricht die Schlagfolge ab.
 
-Bronzeklinge und Äxte ziehen Flammen und Funken hinter sich her.
-Grabdolch und Stangenwaffen hinterlassen Frostsplitter. Bei Zweihänder
-und Schlagwaffen springen Blitze zwischen den getroffenen Gegnern über.
+Bronzeklinge und Feuerpeitsche ziehen Funken hinter sich her.
+Grabdolch und Diamantaxt hinterlassen Frostsplitter. Beim Zweihänder
+und bei Mjölnir springen Blitze zwischen getroffenen Gegnern über.
 Diese Effekte zeigen den Angriff ohne zusätzlichen Elementarschaden.
 Seltene Funde erzeugen dichtere, längere Spuren. Konter leuchten golden.
 Unter **Pause** lässt sich das Kampflicht dämpfen.
 
-Die drei Schilde sitzen am freien Arm. Bei Doppelaxt, Glockenbrecher,
-Zweihänder, Eisenpike, Gruftgabel und Hellebarde wandert der Schild auf
-den Rücken. Sein Lebensbonus bleibt dabei erhalten. Kappe, Helm und Maske
-ersetzen die Spitze der Kapuze. Tücher und Mäntel bewegen sich beim Laufen
-mit. Wams, Ringhemd und Panzer bedecken den Oberkörper.
+Die drei Schilde sitzen am freien Arm. Bei allen Zweihandwaffen
+wandert der Schild auf den Rücken. Sein Lebensbonus bleibt dabei erhalten.
+Kappe, Helm und Maske ersetzen die Spitze der Kapuze. Tücher und Mäntel
+bewegen sich beim Laufen mit. Wams, Ringhemd und Panzer bedecken den Oberkörper.
 
 Die [Figur](../art/figure.gd) erhält die Gegenstands-IDs aus dem Inventar.
-Die [Waffen](../art/weapon.gd), [Schilde und Umhänge](../art/armor.gd) und
-[Griffpositionen](../art/stance.gd) entstehen aus eigenem GDScript.
+Die [Waffenmodelle aus Blender](waffen.md) sitzen an den
+[Griffpunkten](../art/stance.gd) der Hände. GDScript steuert die Bewegungen
+und erzeugt [Schilde und Umhänge](../art/armor.gd).
 Kopfbedeckungen und Brustpanzer kommen aus dem
 [Blender-Modell](gegner.md#herkunft-und-prüfung).
 Zusätze ändern die Werte und lassen die Form der jeweiligen Vorlage bestehen.
@@ -213,8 +213,10 @@ Bei 9.999 Gold ist der Beutel voll. Der Verkauf bringt den halben Grundpreis
 zuzüglich 1 Gold pro Zusatzpunkt. Fehlt Gold oder zusammenhängender
 Platz, findet kein Tausch statt.
 
-Raban verkauft drei Waffen und drei Rüstungsteile für den Einstieg. Stärkere
-Ausrüstung und seltene Varianten gibt es nur in der Tiefe. Enna verkauft
+Raban verkauft drei Waffen und drei Rüstungsteile für den Einstieg.
+Nach der Rückkehr mit der Namenstafel verkauft er auch die drei Waffen
+der Wegscheiden. Mit jeder abgeschlossenen Schicht kommen die zwei
+zugehörigen [Sagenwaffen](waffen.md) ins Angebot. Enna verkauft
 sechs Heilmittel und Manatränke. Ein Manatrank kostet 10 Gold. Zwei
 Heiltränke hast du von Anfang an, jeder weitere kostet bei Enna 8 Gold.
 Bei einer Verwundung wählst du im Inventar ein Heilmittel und klickst
@@ -266,19 +268,19 @@ Bei 1.280 × 800 Pixeln gelang die Rücksetzung mit **Tab** und **Eingabe**.
 
 | Waffe | Abschluss der gehaltenen Schlagfolge |
 | --- | --- |
-| Startklinge und Bronzeklinge | Der Wirbel trifft alle Gegner in Reichweite. |
-| Zweihänder | Die Druckwelle reicht 0,75 m über die Klinge hinaus. |
-| Handbeil, Doppelaxt und Spalter | Der Hieb schleudert leichte Gegner wie beim [Knochenkegeln](faehigkeiten.md#knochenkegeln) fort. |
-| Schlägel, Glockenbrecher und Streitkolben | Der Einschlag betäubt leichte Gegner für 0,4 s. |
-| Grabdolch und Stollenecho | Sechs Stiche teilen sich den doppelten Schaden am selben Ziel. |
-| Eisenpike, Gruftgabel und Hellebarde | Der Stoß trifft eine schmale Reihe nach vorn. |
+| Startklinge und einhändige Schwerter | Der Wirbel trifft alle Gegner in Reichweite. |
+| Zweihändige Schwerter | Die Druckwelle reicht 0,75 m über die Klinge hinaus. |
+| Äxte, Spalter und Feuerpeitsche | Der Hieb schleudert leichte Gegner wie beim [Knochenkegeln](faehigkeiten.md#knochenkegeln) fort. |
+| Hämmer, Schlägel und Keulen | Der Einschlag betäubt leichte Gegner für 0,4 s. |
+| Dolche einschließlich Stollenecho | Sechs Stiche teilen sich den doppelten Schaden am selben Ziel. |
+| Stangenwaffen einschließlich Stab und Dreizack | Der Stoß trifft eine schmale Reihe nach vorn. |
 
 Deckung schützt. Fällt das Ziel des Dolchs früh, verfallen die übrigen Stiche.
 Der erste Hieb der nächsten Folge hat wieder den normalen Schaden.
 
 ## Katalog und Würfe
 
-Der [Katalog](../game/loot.gd) umfasst zwölf Waffen, zwölf Rüstungsteile,
+Der [Katalog](../game/loot.gd) umfasst 35 Waffen, zwölf Rüstungsteile,
 sechs Heilmittel und einen Manatrank. Jede Vorlage hat eine feste ID und ein [eigenes Symbol](../art/item_icon.gd).
 Alle Rüstungsteile teilen sich einen Ausrüstungsplatz. Einige Beispiele
 zeigen den Zusammenhang zwischen Platzbedarf und Wirkung.
@@ -293,9 +295,13 @@ zeigen den Zusammenhang zwischen Platzbedarf und Wirkung.
 | `mana` | Manatrank | 1 | füllt bis zu 45 Mana auf | – |
 | `resin` | Mondharz | 2 × 1 | heilt 72 Leben | – |
 
-Der erste Raumkampf jeder Ebene bringt eine Waffe. In der Grabkammer
-liegt eine Rüstung. Am jeweiligen Ausgang bleibt der Wurf mit 25 % Wahrscheinlichkeit
-leer. Der Manatrank ist nur bei Enna erhältlich. Zauberbücher sind
+Die [23 festen Waffen](waffen.md) liegen unabhängig von den Würfen
+auf dem Hauptweg und im zweiten Schacht. Sie behalten ihren Griff und
+bekommen keine zufälligen Zusätze.
+
+Der erste Raumkampf jeder Ebene im Hauptabstieg bringt eine Waffe. In der
+Grabkammer liegt eine Rüstung. Am jeweiligen Ausgang bleibt der Wurf mit
+25 % Wahrscheinlichkeit leer. Der Manatrank ist nur bei Enna erhältlich. Zauberbücher sind
 unabhängig vom Wurf. Beim Ausgang entfallen also je 30 % auf Waffen und
 Rüstung und 15 % auf Heilmittel. Die 30 Grundvorlagen sind gleich wahrscheinlich.
 Bei Rüstungen und Waffen ohne besondere Wirkung gilt die bisherige Chance

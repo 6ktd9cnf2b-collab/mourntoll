@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Die Waffenkammer · Mourntoll</title>
+  <link rel="stylesheet" href="kammer.css">
+  <script defer src="katalog.js"></script>
+  <script defer src="kammer.js"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="#anfang">
+      <svg viewBox="0 0 42 48" width="36" height="42" aria-hidden="true">
+        <path d="M21 2 39 15v20L21 46 3 35V15Z M21 7 35 17v16L21 41 7 33V17Z"/>
+        <path d="M21 11v4m-9 15h18q-3-2-3-9a6 6 0 0 0-12 0q0 7-3 9Zm6 2q3 6 6 0"/>
+      </svg>Mourntoll
+    </a>
+    <nav aria-label="Waffenkammer">
+      <a href="#funde">Alle Waffen</a>
+      <a href="#tafeln">Bildtafeln</a>
+      <a href="Waffenkammer.blend" download>Blender-Szene ↓</a>
+    </nav>
+  </header>
+  <main>
+    <section class="intro" id="anfang">
+      <div>
+        <p class="label">Aus Rabans Schmiede</p>
+        <h1>Waffenkammer</h1>
+        <p>Aus der Vorkrypta kommt der schwarze Stahl. Im Salz fand Raban zwei klare Schneiden. Die Gießer flochten einen Funken in eine Peitsche.</p>
+        <p>Jenseits der drei Wegscheiden warten im zweiten Schacht zwanzig Waffen aus alten Geschichten.</p>
+        <a class="gold" href="#blacksword"><span aria-hidden="true">▷</span> Schlagfolge ansehen</a>
+      </div>
+      <a class="cover" href="esse.jpg" aria-label="Titelbild in voller Größe öffnen">
+        <img src="esse.jpg" width="2880" height="2477" fetchpriority="high" decoding="sync" alt="Feuerpeitsche mit Pferdekopf, Schwarzes Schwert mit roter Einlage und Diamantaxt im Licht der Esse">
+      </a>
+    </section>
+    <section id="funde" aria-labelledby="heading">
+      <p class="label">Modelle und Bewegungen</p>
+      <h2 id="heading">Wähle eine Waffe</h2>
+      <div id="filter" role="group" aria-label="Nach Fundort filtern">
+        <button data-filter="all" aria-pressed="true">Alle 36</button>
+        <button data-filter="base" aria-pressed="false">Grundausstattung</button>
+        <button data-filter="road" aria-pressed="false">Wegscheiden</button>
+        <button data-filter="shaft" aria-pressed="false">Zweiter Schacht</button>
+      </div>
+      <div id="weapons"></div>
+      <noscript>Die Auswahl benötigt JavaScript. Alle sechs Bildtafeln stehen weiter unten.</noscript>
+    </section>
+    <section id="tafeln" aria-labelledby="plates">
+      <p class="label">Aus der Werkstatt</p>
+      <h2 id="plates">Die sechs Bildtafeln</h2>
+      <p>Die Nischen zeigen jedes Stück vergrößert. Die Aufnahmen mit dem Pilger zeigen die Größenverhältnisse im Spiel.</p>
+      <div class="plates">
+        <a href="tafel-1.jpg">I · Startklinge bis Doppelaxt</a>
+        <a href="tafel-2.jpg">II · Spalter bis Gruftgabel</a>
+        <a href="tafel-3.jpg">III · Hellebarde bis Grüne Axt</a>
+        <a href="tafel-4.jpg">IV · Carnwennan bis Gáe Bolga</a>
+        <a href="tafel-5.jpg">V · Parashu bis Gram</a>
+        <a href="tafel-6.jpg">VI · Achills Speer bis Excalibur</a>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span>Mourntoll · Waffenkammer</span>
+    <a href="../../waffen.md">Fundorte und Bildquellen</a>
+    <a href="../../../art/fonts/OFL.txt">Schriftlizenz</a>
+    <a href="#anfang">Nach oben ↑</a>
+  </footer>
+
+  <dialog aria-labelledby="name">
+    <div class="bar">
+      <button id="prev" aria-label="Vorige Waffe">←</button>
+      <span id="counter"></span>
+      <button id="next" aria-label="Nächste Waffe">→</button>
+      <button id="close" autofocus>Schließen ×</button>
+    </div>
+    <div class="detail">
+      <a id="portrait" class="niche" aria-label="Bildtafel in voller Größe öffnen"></a>
+      <div>
+        <p id="place" class="label"></p>
+        <h2 id="name" aria-live="polite"></h2>
+        <p id="story"></p>
+        <video playsinline controls muted preload="metadata" width="960" height="540" aria-label="Vier Angriffe des Pilgers in Spielzeit"></video>
+        <dl>
+          <div><dt>Schaden</dt><dd id="power"></dd></div>
+          <div><dt>Reichweite</dt><dd id="range"></dd></div>
+          <div><dt>Schlagabstand</dt><dd id="time"></dd></div>
+        </dl>
+        <p class="note">Werte des Pilgers mit Originalgriff und ohne Zusätze. Die Eisenwacht verursacht drei Punkte mehr Schaden.</p>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>

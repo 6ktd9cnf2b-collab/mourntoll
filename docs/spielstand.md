@@ -320,7 +320,10 @@ Spielstand, stellt Hinrik die Lehmkopie oder die passende Stütze bereit.
 Beide Aufträge können weiterhin angenommen werden.
 
 Pro Schachtebene können 64 abgelegte Gegenstände liegen. Noch vorhandene
-Vorräte in den drei Seitenkammern zählen gesondert. Bei voller Ebene
-bleibt das ausgewählte Stück im Rucksack. Das Hafenbuch wird nach der
+Vorräte in den drei Seitenkammern zählen gesondert. Auf ungeraden Ebenen
+gilt das auch für ein Exemplar der [Sagenwaffe](waffen.md) im Eingangsraum.
+Die festen Waffen verwenden das bisherige Gegenstandsformat mit Originalgriff
+und ohne Zusatz. Bei voller Ebene bleibt das ausgewählte Stück im Rucksack.
+Das Hafenbuch wird nach der
 siebten Heimkehr aus den festen Banknummern aufgebaut. Es belegt keinen
 Inventarplatz und erzeugt beim Blättern keine weiteren Einträge.

@@ -10,6 +10,11 @@ T Torhalle und K Seitenkammer. Eine Seitenkammer verbindet Eingang und
 Torhalle direkt. Die anderen beiden halten Vorräte bereit. Folge den goldenen
 Schildern oder erkunde die Nebenräume.
 
+Auf den ungeraden Ebenen 1 bis 39 hinterlässt die letzte Welle am
+Eingang A jeweils eine [Sagenwaffe](waffen.md). Nach der Heimkehr
+über die vierte Torhalle C kannst du beide Waffen dieser Schicht bei
+Raban nachkaufen.
+
 * Besiege die Wachen am Eingang und an der Torhalle. Wachsende Ringe mit
   Ausrufezeichen kündigen Nachschub an. Stehst du darauf, verschiebt sich
   die Ankunft und die Warnung beginnt erneut.
@@ -27,15 +32,21 @@ Schildern oder erkunde die Nebenräume.
 [Die Lichtprobe](lichtprobe-119.md) beschreibt den Vergleich der alten Gewölbe
 und die erste Schicht. Die automatisierten Durchläufe verwenden Godot 4.8
 mit getrenntem Testprofil. Die Spielprobe steuert Bewegung, Dauerangriff und
-die Handgriffe über die Spielregeln. Sie nutzt die Grundwaffe, die
-Startfähigkeit der Klasse und die Parade. Seltene Funde und Zauber
-aus Nebenpfaden bleiben ungenutzt. Ein eigener Szenentest prüft
+die Handgriffe über die Spielregeln. Ohne Zusatz nutzt sie die Grundwaffe,
+die Startfähigkeit der Klasse und die Parade. Seltene Funde und Zauber
+aus Nebenpfaden bleiben dann ungenutzt. Ein eigener Szenentest prüft
 Klickziele, Neustart und Zaubertor.
 
 ```sh
 "$GODOT" --headless --path . --script tests/run.gd
 "$GODOT" --headless --path . --script tests/shaft_play.gd
 ```
+
+Mit `-- waffen` am zweiten Aufruf hebt die Figur alle 20 Sagenwaffen auf,
+legt jede sofort an und die vorige ab. Nach jedem Wechsel prüft die
+Spielprobe die Ausrüstung durch erneutes Laden. Alle drei Klassen kamen
+auf beiden Wegen durch alle zehn Schichten. Die Probe umfasste 1.440
+Kämpfe, 120 Waffenwechsel und 2.106 Ladevorgänge.
 
 Hänge für eine einzelne Schicht etwa `-- 1` an den zweiten Aufruf an.
 Mit `-- matrix 1873`, `-- matrix 1874` oder `-- matrix 2828` beginnt

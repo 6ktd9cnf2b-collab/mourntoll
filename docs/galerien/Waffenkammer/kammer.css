@@ -1,0 +1,142 @@
+@font-face {
+  font-family: Grenze;
+  src: url("../../../art/fonts/GrenzeGotisch.ttf") format("truetype");
+  font-display: swap;
+}
+:root {
+  --ink: #0c0f13;
+  --gold: #e2bd82;
+  --cream: #fff1d9;
+  --line: #604d35;
+  --muted: #c3bbad;
+}
+* { box-sizing: border-box }
+body {
+  margin: 0 auto;
+  padding-inline: clamp(18px, 5vw, 82px);
+  max-width: 1540px;
+  color: var(--cream);
+  background: radial-gradient(ellipse at 63% 0, #26303a 0, transparent 680px), var(--ink);
+  font: 17px/1.53 Georgia, serif;
+}
+a { text-underline-offset: .26em; color: var(--gold) }
+a:hover { color: white }
+a:focus-visible, button:focus-visible, video:focus-visible { outline: 3px solid #fff3cc; outline-offset: 4px }
+header, footer, nav, .brand, .bar, #filter { display: flex; align-items: center; flex-wrap: wrap }
+header, footer { padding-block: 22px; gap: 20px; justify-content: space-between }
+header { border-bottom: 1px solid var(--line) }
+.brand {
+  gap: 12px;
+  font: 550 35px/1 Grenze, Georgia, serif;
+  color: var(--cream);
+  text-decoration: none;
+}
+svg { stroke: var(--gold); stroke-width: 1.5; fill: none }
+nav { column-gap: clamp(15px, 3vw, 48px) }
+nav, footer, .bar, button, .gold, .note, #weapons small, dl { font: 500 15px/1.5 system-ui, sans-serif }
+nav a, footer a { text-decoration: none; padding-block: 10px }
+section { padding-block: clamp(38px, 4vw, 66px); border-bottom: 1px solid var(--line) }
+.intro { display: grid; grid-template-columns: 41fr 59fr; gap: 4%; align-items: center }
+.intro > div { max-width: 29rem }
+.intro p:not(.label), #tafeln p:not(.label) { color: #e0d7c8; font-size: clamp(17px, 1.4vw, 21px) }
+.label { color: var(--gold); text-transform: uppercase; letter-spacing: .18em; font: 600 13px/1.5 system-ui, sans-serif; margin: 0 }
+.label::before { content: "◇"; margin-right: .55em }
+h1, h2 { margin: 10px 0 20px; text-wrap: balance; font: 500 clamp(42px, 4.2vw, 62px)/1.04 Grenze, Georgia, serif }
+h1 { font-size: clamp(42px, 5.7vw, 88px); letter-spacing: -.025em }
+.cover { display: block; position: relative; box-shadow: 0 24px 70px #0006 }
+.cover img { display: block; width: 100%; height: auto }
+.cover::after { content: ""; position: absolute; inset: 0; border: 1px solid #b492654d }
+button, .gold {
+  color: var(--cream);
+  background: #17191c;
+  border: 1px solid var(--line);
+  padding: 10px 17px;
+  cursor: pointer;
+  border-radius: 2px;
+}
+.gold, button[aria-pressed=true] {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #1b1712;
+  font-weight: 650;
+}
+.gold { display: inline-flex; gap: 12px; text-decoration: none; margin-top: 12px; padding: 13px 22px }
+.gold:hover, button[aria-pressed=true]:hover { color: #1b1712; background: var(--cream) }
+button:hover { border-color: var(--gold); color: var(--gold) }
+#filter { gap: 9px; margin: 28px 0 38px }
+#weapons { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 34px 14px }
+#weapons a { color: var(--cream); text-decoration: none; text-align: center; font-size: 19px }
+.niche {
+  display: block;
+  background-repeat: no-repeat;
+  background-size: 600% 100%;
+  aspect-ratio: 480 / 1239;
+  outline: 1px solid #9577555e;
+  outline-offset: -1px;
+}
+#weapons .niche { margin-bottom: 14px; position: relative }
+#weapons .niche::after {
+  content: "▷";
+  font: 18px/30px system-ui, sans-serif;
+  color: var(--gold);
+  width: 30px;
+  height: 30px;
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: #111317dc;
+}
+#weapons a:hover .niche { outline: 1px solid var(--gold) }
+#weapons small { display: block }
+#weapons small, footer, .note { color: var(--muted); font-size: 14px }
+.plates { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 26px }
+.plates a { padding-block: 9px }
+dialog {
+  position: fixed;
+  width: min(94vw, 1050px);
+  max-height: 94dvh;
+  background: #11161b;
+  color: var(--cream);
+  border: 1px solid #99805f;
+  padding: clamp(16px, 2.2vw, 34px);
+}
+dialog::backdrop { background: #040506e8 }
+body:has(dialog[open]) { overflow: hidden }
+.bar { gap: 14px; margin-bottom: 19px; color: var(--gold) }
+.bar button { min-width: 46px; padding: 10px 12px }
+#close { margin-left: auto }
+.detail { display: grid; grid-template-columns: 27fr 73fr; align-items: center; gap: 4% }
+.detail h2 { margin: 5px 0; font-size: clamp(36px, 3.6vw, 52px) }
+#story { margin: 10px 0 18px; color: #e0d7c8 }
+video { width: 100%; height: auto; display: block; background: #050608 }
+dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 0 }
+dt { color: var(--gold) }
+dd { margin: 0; font: 26px/1.4 Georgia, serif; font-variant-numeric: tabular-nums }
+.note { margin: 7px 0 0 }
+@media (max-width: 1050px) {
+  #weapons { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+  .intro { grid-template-columns: 46fr 54fr }
+  .plates { grid-template-columns: 1fr 1fr }
+}
+@media (max-width: 760px) {
+  header { gap: 12px }
+  nav { font-size: 14px }
+  .intro { display: flex; flex-direction: column-reverse; gap: 28px }
+  .intro > div { max-width: none }
+  h1 { font-size: clamp(38px, 9.5vw, 63px) }
+  #weapons { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  .detail { grid-template-columns: 1fr }
+  #portrait { display: none }
+  .bar { gap: 7px }
+  dl { font-size: 12px }
+  dd { font-size: 21px }
+}
+@media (max-width: 525px) {
+  #weapons, #filter { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  #weapons a { font-size: 17px }
+  #filter button { padding: 10px 3px; font-size: 14px }
+  .plates { grid-template-columns: 1fr }
+  footer { gap: 12px }
+}

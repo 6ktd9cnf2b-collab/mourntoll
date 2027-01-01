@@ -21,8 +21,14 @@ def coffin():
         m.box((0, .68, s*.28), (1.34, .42, .11), STONE)
         m.box((0, .875, s*.28), (1.38, .07, .15), PALE)
         m.box((0, .52, s*.28), (1.39, .07, .15), "a49178")
-        for i in range(-2, 3):
-            m.loop((i*.148, .695, s*.334), .087, .108, .016, PALE)
+        m.box((0,.692,s*.338),(.792,.274,.021),"405351",bevel=.004)
+        for i in range(-2,3):
+            m.loop((i*.148,.695,s*.355),.083,.112,.014,BRASS)
+            m.box((i*.148,.695,s*.364),(.061,.101,.027),PALE,"bone",rotate(pi/4,"Z"),.006)
+        for y in (.531,.876):
+            m.box((0,y,s*.357),(1.376,.021,.022),GOLD,"brass")
+        m.loop((s*.703,.665,0),.132,.112,.019,GOLD,rotate(pi/2))
+        m.tube([(s*.64,.759,0),(s*.738,.759,0)],.046,COPPER,"brass")
         for end in SIDES:
             m.box((end*.45, .685, s*.343), (.085, .40, .044), COPPER, "brass")
             m.box((end*.45, .674, s*.373), (.108, .108, .034), GOLD,
@@ -34,7 +40,7 @@ def coffin():
     m.box(lid+Vector((0, .12, 0)), (1.22, .10, .36), PALE, rotation=turn)
     for s in SIDES:
         m.box(lid+turn @ Vector((s*.45, .055, 0)), (.084, .25, .48), BRASS, "brass", turn)
-    m.build("Coffin")
+    m.build("Coffin", .1)
 
 
 def urn():
@@ -49,7 +55,9 @@ def urn():
     for s in SIDES:
         m.tube([(s*r, y, 0) for r, y in [(.058, .424), (.121, .453), (.152, .427),
                  (.15, .375), (.106, .322)]], .016, GOLD, "brass")
-    m.build("Urn")
+    for y,r in ((.113,.095),(.325,.116),(.41,.069)):
+        m.profile(origin,[(y-.009,r),(y,r+.006),(y+.009,r)],BRASS,"brass")
+    m.build("Urn", .051)
 
 
 def lectern():

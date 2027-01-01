@@ -56,7 +56,7 @@ func build(length: int) -> void:
 		2: _smelter(length)
 	if not _profiles.transforms.is_empty():
 		var shaft := CylinderMesh.new()
-		shaft.radial_segments = 16
+		shaft.radial_segments = 32
 		shaft.rings = 0
 		shaft.height = 1.0
 		_profiles.build(_room, shaft, _room._masonry)

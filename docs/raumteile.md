@@ -158,6 +158,66 @@ Mit gedämpftem Kampflicht bleibt dieses Licht konstant und die Zauber
 beleuchten den Boden schwächer. Die [Szenenprüfung](../tests/test_atmosphere.gd)
 prüft auch den Wechsel zurück ins Dorf.
 
+## Blender-Modelle der Gewölbe
+
+Der [Raumplan](../game/hall.gd) bestimmt die Laufwege. Die Modelle sitzen
+auf den vorhandenen Sockeln und Stufen. Die folgende Übersicht nennt
+zehn Stellen, an denen sich die Gestaltung im Spiel prüfen lässt.
+
+| Motiv | Sichtbare Details |
+| --- | --- |
+| [Treppentore](../tools/portals.py) | Fensterrose, Förderrad oder Glutgitter und dazu passende Beläge auf den sieben Stufen |
+| [Arkaden](../tools/halls.py) | Bogensteine mit Messingkante, gefaltete Wappen und [Lichtkegel](../art/light_shaft.gdshader) unter den Laternen |
+| [Grabmal](../tools/burial.py) | Zweifarbige Strahlen im Boden, gefasster Sarg und ein Lichtsaum an jedem Docht |
+| [Gedenkbrunnen](../tools/wells.py) | Kreuz im Strahlenkranz, eingelassene Steine und [Wasserringe](../art/blackwater.gdshader) |
+| [Salzförderung](../art/wellhead.gd) | Seilführung, Rad und Mulde über der Sole |
+| [Salzbruch](../tools/mining.py) | Helle Kristallkanten, Grubenlampe am Wagen und beschlagene Schwellen |
+| [Kühlbecken](../tools/wells.py) | Gesprungene Gussform, Manometer und zwei gerippte Abzüge |
+| [Schmelzofen](../tools/casting.py) | Glut hinter gekrümmten Streben und [Funken über dem Rost](../art/updraft.gdshader) |
+| [Kippvorrichtung](../art/foundry.gd) | Zahnkranz, Handkurbel, gefasste Pfanne und Gussstrahl |
+| [Glockenkammer](../tools/bells.py) | Bronzeanker am Joch und ein Relief, das den Sprung im Glockenmantel frei lässt |
+
+[Die Galerie](../art/gallery.gd) nutzt die vorhandenen Lampenpositionen.
+Staub, Kerzenschein und Funken verbrauchen keine weiteren Punktlichter.
+Verdeckt ein Aufbau die Figur, blenden auch seine Lichteffekte aus.
+Die Brunnen spiegeln die Farben ihrer Aufbauten über ein animiertes
+Muster. Die [Szenentests](../tests/test_vault_art.gd) prüfen unter anderem
+die Höhe der Stufenbeläge, die Lage der Lichtquellen und das Ausblenden.
+
+### Runde Gegenstände
+
+Die [Blender-Bauteile](../tools/vault.py) bestimmen die Segmentzahl aus dem
+Radius. Für einen Kreis mit Radius `r` und `n` Seiten beträgt der größte
+Abstand zwischen Sehne und Kreisbogen `r × (1 − cos(π/n))`. Beim Modellieren
+gilt ein Zielwert von höchstens 0,7 mm. Die [Konturtests](../tests/test_rounds.gd)
+messen an ausgewählten Querschnitten der importierten Spielmodelle mit
+0,85 mm Toleranz. Gemessen wird in den lokalen Koordinaten des Netzes.
+
+Die Rundung steckt in der Geometrie. Die [Werkstatt](../tools/workshop.py)
+glättet zusätzlich den Mantel und lässt die Deckflächen eben. Die
+[Dauben](../tools/barrels.py) behalten ihre Wölbung als einzelne Bruchstücke.
+Schilde, Flaschen, Räder und die runden Einlagen im Dorf verwenden dieselbe
+Berechnung. Die [Lore](../art/mine.gd) gleicht die Streckung ihres Sockels
+für Räder und Grubenlampe aus. Dasselbe gilt für die Kippvorrichtung.
+
+Im Projektordner lassen sich die 19 betroffenen Bibliotheken mit Blender
+5.3.1 neu erzeugen. Das Skript für die Knochen verwendet dazu das bereits
+vorhandene [Skelett](../art/skeleton.glb).
+
+```sh
+for kit in barrels bells burial casting fixtures gates halls mining riddles wells \
+           square chapel mill waterfront vesture guard_gear drops ossuary shrines
+do
+  blender -b --factory-startup --threads 4 --python-exit-code 1 \
+    --python "tools/$kit.py" || exit 1
+done
+```
+
+Danach [Godot-Import und Tests](../README.md#lokal-starten-und-testen)
+wiederholen. Für den Sichtvergleich zeigt Seed 1873 in den Eingangshallen
+die drei Brunnen und Treppentore. Mit dem Mausrad zwischen Nahansicht und
+Hallenübersicht wechseln und die Figur hinter eine Säule führen.
+
 ## Quellen und Prüfung
 
 Der [Projektimport](../README.md) genügt zum Spielen und Testen.

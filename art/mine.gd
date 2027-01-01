@@ -26,11 +26,13 @@ static func rubble(parts, rng: RandomNumberGenerator, rect: Rect2) -> void:
 
 
 # Die Lore steht mit den Schwellen auf dem 34 cm hohen Hindernissockel.
-static func cart(f, base: Vector3, stretch: float) -> void:
+static func cart(f, base: Vector3, size: Vector2) -> void:
 	f._model(MINING, "Cart", base)
 	f._model(MINING, "Pickaxe", base)
+	var lamp := Basis.from_scale(Vector3(1.5 / size.x, 1, 1.5 / size.y))
+	f._model(MINING, "PitLamp", base + Vector3(0.407, 1.21, 0.553), lamp)
 	# Die Gruppe streckt Wagen und Radstand, die Räder behalten ihren Durchmesser.
-	var round_wheel := Basis.from_scale(Vector3(1.0 / stretch, 1, 1))
+	var round_wheel := Basis.from_scale(Vector3(1.5 / size.x, 1, 1))
 	for side: int in [-1, 1]:
 		var outward := Basis(Vector3.UP, PI if side < 0 else 0.0)
 		for axle: int in [-1, 1]:

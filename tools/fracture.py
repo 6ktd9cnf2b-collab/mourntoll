@@ -15,6 +15,8 @@ def fracture(name, pieces, force=1.0):
     whole = Part()
     for i, piece in enumerate(pieces):
         offset = len(whole.vertices)
+        first = len(whole.faces)
+        whole.curves.extend((a + first, b + first) for a, b in piece.curves)
         whole.vertices.extend(piece.vertices)
         whole.faces.extend(tuple(j + offset for j in face) for face in piece.faces)
         whole.colors.extend(piece.colors)

@@ -1,12 +1,13 @@
 """Küferarbeit aus Einzeldauben, eisernen Reifen und eingesetzten Böden."""
 
-from math import cos, sin, tau
+from math import ceil, cos, sin, tau
 from pathlib import Path
 import sys
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from workshop import Part, export
+from workshop import export
+from vault import Module, segments
 from fracture import fracture
 
 FORMS = [
@@ -22,30 +23,40 @@ def barrel(form):
     height, belly, taper, n, hoops = FORMS[form]
     parts = []
 
+    def width(t):
+        return belly * (1 - (1 - taper) * (2 * t - 1) ** 2)
+
     def point(a, t, offset=0):
-        radius = belly * (1 - (1 - taper) * (2 * t - 1) ** 2) + offset
+        radius = width(t) + offset
         return (radius * sin(a), t * height, radius * cos(a))
 
+    # Dieselbe Zahl von Bruchstücken. Jede einzelne Daube folgt der Fasswölbung.
+    steps = ceil(segments(belly) / n)
+    levels = [j / 12 for j in range(13)]
     for i in range(n):
-        stave = Part()
+        stave = Module()
         left, right = tau * (i - 0.485) / n, tau * (i + 0.485) / n
-        rows = [[point(left, t, -0.035), point(right, t, -0.035),
-                 point(right, t), point(left, t)] for t in (j / 8 for j in range(9))]
+        rows = []
+        for j in range(steps + 1):
+            angle = left + (right-left)*j/steps
+            rows.append([point(angle, t) for t in levels] +
+                        [point(angle, t, -0.035) for t in reversed(levels)])
         stave.grid(rows, WOOD[(i + form) % 5], "leather")
+        stave.smooth_mantle(0)
         parts.append(stave)
     for i, t in enumerate(hoops):
-        hoop = Part()
+        hoop = Module()
         half = 0.027 / height
-        rows = [[point(a, t - half, -0.009), point(a, t - half, 0.014),
-                 point(a, t + half, 0.014), point(a, t + half, -0.009)]
-                for a in (j * tau / 32 for j in range(33))]
-        hoop.grid(rows, "494449", "iron", caps=False)
+        lower, upper = width(t-half), width(t+half)
+        hoop.profile((0, height*t, 0), [(-0.027, lower-0.009), (-0.027, lower+0.009),
+                     (-0.022, lower+0.014), (0.022, upper+0.014), (0.027, upper+0.009),
+                     (0.027, upper-0.009), (-0.027, lower-0.009)], "494449", "iron", caps=False)
         for j in range(4):
             angle = j * tau / 4 + 0.23 * i
             hoop.tube([point(angle, t, 0.01), point(angle, t, 0.024)], 0.013, "b39974", "brass", 7)
         parts.append(hoop)
     for t in (0.058, 0.942):
-        lid = Part()
+        lid = Module()
         y = t * height
         radius = belly * taper - 0.012
         lid.tube([(0, y - 0.014, 0), (0, y + 0.014, 0)], radius, "b9834a", "leather", n)

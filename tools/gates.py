@@ -1,6 +1,6 @@
 """Treppen, Tore und Wegzeichen. blender -b -t 4 -P tools/gates.py -- --preview"""
 
-from math import cos, sin, pi, tau
+from math import cos, sin, pi
 from pathlib import Path
 import sys
 from mathutils import Vector
@@ -8,7 +8,8 @@ from mathutils import Vector
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from workshop import export
-from vault import Module, rotate, STONE, PALE, DARK, BRASS, IRON, STEEL, OAK, SIDES, COPPER, GOLD
+from portals import carpets, jambs, leaves
+from vault import Module, rotate, STONE, PALE, BRASS, IRON, STEEL, OAK, SIDES, COPPER, GOLD
 
 
 def stairs():
@@ -30,12 +31,14 @@ def stairs():
 
 def gate(depth, name):
     g = Module()
+    leaves(g, depth)
+    jambs(g, depth)
     for i in range(-8,9):
         x = i * 0.12
         h = 2.39 + [(1.08-x*x)**0.5, 0.33, min(0.81,1.26-abs(x))][depth]
         g.box((x,h/2,-0.27),(0.12,h,0.19),"080b11",bevel=0)
         if i%2 == 0:
-            length = 0.68+0.14*cos(i*1.4)
+            length = h - 2.44 + 0.07*cos(i*1.4)
             g.box((x,h-length/2,-0.046),(0.069,length,0.09),IRON,"iron")
             g.profile((x,h-length,-0.046),[(-0.15,0.009),(0,0.068),(0.064,0.048)],BRASS,"brass",6)
     g.box((0,2.38,-0.006),(2.14,0.094,0.062),STEEL,"iron")
@@ -140,6 +143,7 @@ def markings():
 
 if __name__ == "__main__":
     stairs()
+    carpets()
     for i, name in enumerate(("Vestibule","PitGate","BlastGate")):
         gate(i,name)
     hatch()

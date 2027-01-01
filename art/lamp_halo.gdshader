@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, shadows_disabled, blend_add, depth_draw_never, cull_disabled;
 
 varying float strength;
+instance uniform float fade_out = 0.0;
 
 void vertex() {
 	// Nur der Lichtsaum liegt vor dem Lampenglas. Mauern und Dächer verdecken ihn.
@@ -17,5 +18,5 @@ void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
 	float r2 = dot(p, p);
 	ALBEDO = COLOR.rgb;
-	ALPHA = COLOR.a * strength * (0.27 * exp(-5.3 * r2) + 0.52 * exp(-28.0 * r2));
+	ALPHA = COLOR.a * strength * (1.0 - fade_out) * (0.27 * exp(-5.3 * r2) + 0.52 * exp(-28.0 * r2));
 }

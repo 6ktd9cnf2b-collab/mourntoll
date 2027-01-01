@@ -8,7 +8,7 @@ from mathutils import Vector
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from workshop import export
-from vault import Module, rotate, STONE, PALE, DARK, BRASS, IRON, STEEL, OAK, SIDES, COPPER, GOLD
+from vault import Module, rotate, PALE, BRASS, IRON, STEEL, SIDES, GOLD
 
 
 def forge():
@@ -53,6 +53,18 @@ def lamps():
     for i in range(8):
         turn = rotate(tau*i/8)
         p.tube([turn @ Vector((0,h,0.201)) for h in (-0.22,0.22)],0.018,IRON,"iron",6)
+    # Kleine Spitzbögen umfassen das Glas und laufen in der unteren Zwinge aus.
+    for i in range(8):
+        turn = rotate(tau*i/8)
+        for s in SIDES:
+            path = [(0,0.064,0.201),(s*0.026,0.134,0.199),
+                    (s*0.079,0.182,0.184)]
+            p.tube([turn @ Vector(v) for v in path],0.012,GOLD,"brass")
+        p.box(turn @ Vector((0,-0.16,0.209)),(0.067,0.067,0.02),GOLD,
+              "brass",turn @ rotate(pi/4,"Z"))
+    p.profile((0,0,0),[(-0.386,0.022),(-0.357,0.057),(-0.334,0.058),
+                       (-0.3,0.087)],GOLD,"brass")
+    p.profile((0,0,0),[(-0.26,0.23),(-0.248,0.251),(-0.223,0.24)],GOLD,"brass")
     p.build("Pendant")
     link = Module()
     link.loop((0,0,0),0.047,0.091,0.014,"558680",sides=10)
@@ -80,21 +92,68 @@ def standard(name,tint):
     p.tube([(-0.79,0,0),(0.79,0,0)],0.048,BRASS,"brass")
     for s in SIDES:
         p.oval((0.79*s,0,0),(0.076,0.072,0.072),GOLD,"brass",8,5)
-    for i in range(-6,7):
-        x = i*0.081
-        length = 2.71-abs(i)*0.12+0.071*sin(i*2.7)
-        z = 0.036*sin(i*1.71)
-        p.box((x,-length/2,z),(0.083,length,0.067),GOLD if abs(i)==5 else tint,"cloth",bevel=0.005)
-        for j in range(3):
-            p.tube([(x+(j-1)*0.025,-length,z),(x+(j-1)*0.03,-length-0.068-0.07*sin(i+j)**2,z)],
-                   [0.012,0.004],tint,"cloth",4)
-    # Der Riss trennt die goldenen Hälften auch am unteren Rand.
+    def hem(x):
+        return 2.67 - abs(x)*1.31 + 0.045*sin(22*x)
+
+    def cloth(x, down, relief=0):
+        wave = 0.042*sin(17*x+down) + 0.022*sin(30*x-0.8*down)
+        return (x,-down,0.019 + wave*min(1,down*1.6) + relief)
+
+    # Durchgehende Falten. Die Borte und die Stickerei folgen derselben Oberfläche.
+    def ribbon(rows, color, lift=0.012):
+        start = len(p.faces)
+        patch = []
+        for y,left,right in rows:
+            patch.append([cloth(left+(right-left)*i/16,y,lift) for i in range(17)])
+        p.grid(patch,color,"cloth",closed=False,caps=False)
+        p.smooth_mantle(start, caps=False)
+
+    xs = [i*0.023 for i in range(-24,25)]
+    folds = []
+    for row in range(29):
+        top = row/28
+        face = [cloth(x,top*hem(x)) for x in xs]
+        back = [cloth(x,top*hem(x),-0.021) for x in reversed(xs)]
+        folds.append(face+back)
+    start = len(p.faces)
+    p.grid(folds,tint,"cloth",caps=False)
+    p.smooth_mantle(start,caps=False)
     for s in SIDES:
-        for i in range(7):
-            size = 0.121+i*i*0.006
-            p.box((s*size/2+0.028*sin(2.5*i),-0.64-0.085*i,0.086),
-                  (size-0.028,0.086,0.028),GOLD,"cloth",bevel=0)
-    p.oval((0,-1.277,0.088),(0.063,0.061,0.019),PALE,"cloth",7,4)
+        for x,w in [(0.502,0.019),(0.449,0.008)]:
+            axis = s*x
+            ribbon([(j*hem(axis)*0.98/24,axis-w,axis+w) for j in range(25)],GOLD)
+    for i in range(-6,7):
+        x = i*0.084
+        tip = cloth(x,hem(x)-0.02)
+        p.tube([tip,(x,-hem(x)-0.109-0.047*sin(i*7),tip[2])],[0.021,0.004],
+               GOLD if i%2==0 else tint,"cloth",6)
+    for i in range(-2,3):
+        x = i*0.224
+        p.loop((x,-0.062,0),0.073,0.112,0.017,BRASS,rotate(pi/2))
+
+    # Wappen der drei Ebenen mit gebrochener Glocke, Salzdruse und Flamme.
+    if name == "RedBanner":
+        for s in SIDES:
+            rows = []
+            for j,r in enumerate((0.07,0.157,0.203,0.218,0.22,0.232,0.256,0.309,0.351)):
+                crack = 0.036*sin(j*2.35)
+                lo,hi = sorted((s*0.021+crack,s*r))
+                rows.append((0.57+0.085*j,lo,hi))
+            ribbon(rows,GOLD)
+        ribbon([(1.29,-0.078,0.078),(1.344,-0.062,0.062),(1.384,-0.015,0.015)],PALE)
+    elif name == "BlueBanner":
+        ribbon([(0.51,0,0.014),(0.74,-0.13,0.13),(1.36,-0.006,0.006)],GOLD)
+        for s in SIDES:
+            ribbon([(0.764,s*0.353-0.004,s*0.353+0.004),(1.026,s*0.25-0.08,s*0.25+0.08),
+                    (1.35,s*0.06-0.004,s*0.06+0.004)],PALE)
+    else:
+        ribbon([(0.5,-0.106,-0.092),(0.729,-0.053,0.108),(0.879,-0.124,0.153),
+                (1.143,-0.176,0.135),(1.341,-0.012,0.018)],GOLD)
+        for s in SIDES:
+            ribbon([(0.81,s*0.289-0.008,s*0.289+0.008),(1.13,s*0.271-0.063,s*0.271+0.063),
+                    (1.361,s*0.071-0.017,s*0.071+0.017)],PALE)
+    for y,r in [(0.338,0.092),(1.731,0.159),(2.097,0.056)]:
+        ribbon([(y-r,-0.006,0.006),(y,-r,r),(y+r,-0.006,0.006)],GOLD)
     p.build(name)
 
 

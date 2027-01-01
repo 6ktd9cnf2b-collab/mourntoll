@@ -15,6 +15,14 @@ bpy.ops.object.select_all(action="DESELECT")
 class Part(Mesh):
     """Harte Kanten und kleine Fasen mit dem Farb- und Materialformat der Figuren."""
 
+    def __init__(self):
+        super().__init__()
+        self.curves = []
+
+    def smooth_mantle(self, start, caps=True):
+        """Nur die Mantelflächen glätten, beide Deckflächen bleiben eben."""
+        self.curves.append((start, len(self.faces) - (2 if caps else 0)))
+
     def box(self, at, size, tint, kind="leather", rotation=None, bevel=0.01):
         x, y, z = (s / 2 for s in size)
         r = min(bevel, min(x, y, z) * 0.6)
@@ -32,8 +40,14 @@ class Part(Mesh):
 
     def build(self, name, occlusion=0.0):
         obj = super().build(name)
-        for face in obj.data.polygons:
-            face.use_smooth = False
+        mesh = obj.data
+        smooth = [False] * len(mesh.polygons)
+        if self.curves:
+            # Gesimsstufen und die Flanken von Reifen behalten ihre scharfen Kanten.
+            mesh.set_sharp_from_angle(angle=math.radians(42))
+            for start, end in self.curves:
+                smooth[start:end] = [True] * (end - start)
+        mesh.polygons.foreach_set("use_smooth", smooth)
         if occlusion > 0:
             _shade_joints(obj.data, occlusion)
         return obj

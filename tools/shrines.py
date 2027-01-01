@@ -8,6 +8,7 @@ from mathutils import Vector
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from workshop import Part, export
+from vault import Module, segments
 
 GOLD = "d99852"
 BRASS = "b17037"
@@ -26,7 +27,7 @@ def pin(part, x, y, z, radius):
 def crossings():
     for frost in (False, True):
         tint = SLATE if frost else OLD
-        post = Part()
+        post = Module()
         shaft(post, 0, 1.28, 0.29, 0.225, tint, sides=8 if frost else 6)
         for y in (0.09, 1.14):
             shaft(post, y, y + 0.089, 0.31, 0.31, BRASS, "brass")
@@ -47,7 +48,7 @@ def crossings():
         plank.tube([(0.09*side, 0.075, -0.49*side), (0.064*side, 0.078, -0.18*side),
                     (0.087*side, 0.078, 0.07*side)], [0.012, 0.006, 0.001], OLD, sides=3)
     plank.build("Plank")
-    rail = Part()
+    rail = Module()
     shaft(rail, 0, 1.08, 0.14, 0.13, OLD, sides=6)
     shaft(rail, 0.91, 1, 0.155, 0.155, BRASS, "brass")
     shaft(rail, 1.08, 1.14, 0.14, 0.06, GOLD, "brass")
@@ -66,7 +67,7 @@ def crossings():
 
 
 def choir():
-    pillar = Part()
+    pillar = Module()
     shaft(pillar, 0.08, 0.97, 0.44, 0.35, "a1a0a9")
     for j in range(8):
         x, z = cos(tau*j/8), sin(tau*j/8)
@@ -101,6 +102,7 @@ def polar(angle, r, y):
 
 def band(m, radius, width, tint, y=0.012, sides=64, wave=0):
     # Durchgehende flache Ringe mit optionalem Blütenrand, die Mitte bleibt frei.
+    sides = max(sides, segments(radius + width/2 + abs(wave)))
     rings = []
     for r in (radius - width / 2, radius + width / 2):
         rings.append([polar(tau*i/sides, r + wave*cos(8*tau*i/sides), y) for i in range(sides)])
@@ -137,7 +139,7 @@ def inlays():
     band(bloom, 2.14, 0.118, "a83857", 0.008, 128, 0.52)
     band(bloom, 2.22, 0.025, GOLD, 0.012, 128, 0.52)
     bloom.build("Petals")
-    eyes = Part()
+    eyes = Module()
     band(eyes, 0.63, 0.056, "a63e59")
     band(eyes, 0.52, 0.041, GOLD)
     band(eyes, 0.31, 0.024, "e07143")

@@ -14,6 +14,26 @@ from vault import Module, rotate, PALE, DARK, BRASS, IRON, STEEL, OAK, SIDES, CO
 ICE = "b9e8e3"
 
 
+def halite(m, at, size, frame):
+    # Die kubische Spaltbarkeit bleibt auch bei gestuften, angelösten Kanten sichtbar.
+    rim = [(-.39,-.5),(.34,-.5),(.5,-.35),(.5,.4),(.38,.5),(-.35,.5),(-.5,.34),(-.5,-.4)]
+    rows = []
+    for y,r in [(-.5,.75),(-.16,1),(.29,.98),(.448,.91),(.462,.76)]:
+        row = []
+        for x,z in rim:
+            slope = (x*.187-z*.068)*max(0,y)
+            local = Vector((r*x,y+slope,r*z))
+            row.append(Vector(at)+frame @ (local*Vector(size)))
+        rows.append(row)
+    start = m.grid(rows,ICE,"bone")
+    for j,dye in enumerate(("375053","286a78","479899","81dad3","e2fff0")):
+        for i in range(len(rim)):
+            index = start+j*len(rim)+i
+            m.tone(index,dye)
+            if j == 3:
+                m.finish(index,"eye")
+
+
 def cart():
     m = Module()
     for i in range(-2, 3):
@@ -46,9 +66,32 @@ def cart():
             m.box((i*.2, 1.41-.05*abs(i), j*.218), (.239, .25, .219),
                   ("7b9695", "95b8b2", "bed4d3")[(i-j)%3], rotation=spin, bevel=.036)
     for i in (-1, 0, 1):
-        m.box((.21+i*.144, 1.52, .092+i*.105), (.13, .43-abs(i)*.124, .14),
-              ICE, rotation=rotate(-.47*i+.12, "Z"))
-    m.build("Cart")
+        halite(m,(.21+i*.144,1.52,.092+i*.105),(.131,.43-abs(i)*.124,.142),
+               rotate(-.47*i+.12,"Z"))
+    for s in SIDES:
+        m.box((0,1.285,s*.448),(.266,.19,.04),"70412b",bevel=.012)
+        for k in SIDES:
+            m.beam((k*.089,1.22,s*.478),(-k*.089,1.339,s*.478),.027,GOLD,.02,"brass")
+        for i in range(4):
+            x = .045*i-.295
+            m.tube([(x,1.327,s*.502),(x,1.421,s*.487),(x,1.426,s*.358),
+                    (x,1.343,s*.361)],.014,"c19253","leather")
+    # Der Haken greift über den Beschlag und durch den senkrechten Lampenbügel.
+    m.box((.407,1.365,.454),(.079,.129,.107),IRON,"iron")
+    m.tube([(.407,1.364,.44),(.407,1.423,.481),(.407,1.415,.592),
+            (.407,1.468,.602)],.019,GOLD,"brass")
+    m.build("Cart",.13)
+
+    m = Module()
+    # Eine Grubenlampe hängt am Wagenrand. Ihr Glas bleibt immer rund.
+    m.profile((0,0,0),[(-.137,.062),(-.122,.094),(-.095,.088)],BRASS,"brass")
+    m.profile((0,0,0),[(-.097,.071),(.084,.071)],"ffab48","eye")
+    m.profile((0,0,0),[(.081,.087),(.107,.098),(.15,.047)],BRASS,"brass")
+    m.loop((0,.17,0),.058,.061,.012,IRON)
+    for i in range(5):
+        turn = rotate(i*tau/5)
+        m.tube([turn @ Vector((0,h,.077)) for h in (-.11,.087)],.008,IRON,"iron")
+    m.build("PitLamp")
 
     m = Module()
     # Spurkranz nach innen, Lauffläche 266 mm unter Achsmitte.
@@ -60,6 +103,13 @@ def cart():
     for i in range(4):
         m.box((0, 0, 0), (.04, .43, .06), STEEL, rotation=rotate((i+.5)*pi/4, "Z"))
     m.profile((0, 0, 0), [(-.085, .069), (.087, .083), (.106, .056)], BRASS, "brass", 10, axis)
+    m.profile((0,0,0),[(.105,.039),(.12,.038)],STEEL,"iron",frame=axis)
+    for i in range(8):
+        turn = rotate(tau*(i+.5)/8,"Z")
+        rivet = turn @ Vector((0,.228,.071))
+        m.oval(rivet,(.02,.02,.014),GOLD,"brass")
+        m.beam(turn @ Vector((0,.064,.03)),turn @ Vector((0,.201,.03)),
+               .017,COPPER,.013,"brass",.003)
     m.build("Wheel")
 
     m = Module()
@@ -82,9 +132,9 @@ def outcrop():
             [(-.45, .72), (-.16, .94), (.13, 1), (.45, .71)]], "ffffff")
     m.build("Rock")
     m = Module()
-    m.box((0, -.048, 0), (.63, .868, .69), "def9ec", bevel=.041)
-    m.box((.244, .15, -.22), (.37, .675, .43), "f7fffe", rotation=rotate(.1, "Z"))
-    m.box((-.225, -.04, .234), (.49, .35, .39), "b2cfda", rotation=rotate(.09))
+    halite(m,(0,0,0),(.68,.964,.63),rotate(.09))
+    halite(m,(.255,.047,-.21),(.34,.693,.423),rotate(-.18,"Z"))
+    halite(m,(-.221,-.093,.218),(.37,.491,.371),rotate(.23,"Z"))
     m.build("Crystal")
     m = Module()
     m.box((0, 0, 0), (1, .004, .69), "94b4af", bevel=0)
@@ -116,11 +166,12 @@ def workshop():
     m = Module()
     m.box((0, 0, 0), (1.06, .006, .16), OAK, bevel=0)
     for s in SIDES:
-        m.box((s*.42, .003, 0), (.047, .004, .049), IRON, bevel=0)
+        m.box((s*.362,.004,0),(.201,.005,.116),IRON,bevel=0)
+        m.box((s*.421,.009,0),(.047,.007,.049),BRASS,"brass",bevel=0)
     m.build("Sleeper")
     m = Module()
     m.box((0, .007, 0), (.105, .006, 1), IRON, bevel=0)
-    m.box((0, .012, 0), (.048, .004, 1), "aaa597", bevel=0)
+    m.box((0,.012,0),(.055,.004,1),"c2b9a2","iron",bevel=0)
     m.build("Rail")
 
 

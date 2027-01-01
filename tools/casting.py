@@ -1,6 +1,6 @@
 """Gießerei, Kipprahmen und Gussformen. blender -b -t 4 -P tools/casting.py -- --preview"""
 
-from math import cos, sin, pi
+from math import cos, sin, pi, tau
 from pathlib import Path
 import sys
 from mathutils import Vector
@@ -12,7 +12,7 @@ from vault import Module, rotate, STONE, PALE, BRASS, IRON, STEEL, SIDES, COPPER
 
 
 X_AXIS = rotate(pi/2, "Z")
-HEAT = "ff5b15"
+HEAT = "ff4615"
 
 
 def ovens():
@@ -51,18 +51,32 @@ def ovens():
     m.tube([(-.498, 0, 0), (-.38, 0, 0)], .19, IRON, sides=10)
     m.build("Conduit")
     m = Module()
-    for i in range(8):
-        turn = rotate(i*pi/4)
-        m.box(turn @ Vector((0, 1.44, .57)), (.347, 2.2, .17), STEEL, rotation=turn)
-        m.box(turn @ Vector((0, 2.8+i%2*.133, .56)), (.44, .76, .17), IRON,
-              rotation=turn @ rotate(-.21, "X"))
-        for y in (.52, 1.09, 2.25, 2.52):
-            m.oval(turn @ Vector((0, y, .71)), (.061, .051, .059), GOLD, "brass", 6, 4)
-    for y in (.52, 1.09, 2.25, 2.52):
-        m.profile((0, y, 0), [(-.06, .55), (-.06, .732), (.06, .732), (.06, .55)],
-                  COPPER, "iron", 16, caps=False)
-    for i in range(-1, 2):
-        m.box((i*.22, 2.85, 0), (.075, .11, 1.01), IRON)
+    # Die heiße Innenwand bleibt auch zwischen den Streben und von oben rund.
+    m.profile((0,0,0),[(.36,.453),(.46,.521),(2.31,.53),(2.52,.484),
+                       (2.861,.418),(2.937,.401)],HEAT)
+    for i in range(12):
+        turn = rotate(i*tau/12)
+        angle = i*tau/12
+        m.arc((0,1.44,0),.589,.131,2.2,angle,.342,"615452","iron",bevel=.012)
+        for y in (.52,1.09,2.25,2.52):
+            m.oval(turn @ Vector((0,y,.728)),(.044,.045,.044),GOLD,"brass",6,4)
+        m.box(turn @ Vector((0,1.69,.661)),(.095,.963,.031),IRON,"iron",turn,.008)
+        for y in (1.289,2.072):
+            m.box(turn @ Vector((0,y,.685)),(.098,.098,.039),COPPER,"brass",turn @ rotate(pi/4,"Z"))
+        m.box(turn @ Vector((0,2.872,.524)),(.118,.712,.117),BRASS,"brass",
+              turn @ rotate(-.248,"X"),.018)
+    for y in (.52,1.09,2.25,2.52):
+        m.profile((0,y,0),[(-.075,.612),(-.075,.699),(-.05,.732),(.052,.732),
+                           (.08,.696),(.08,.61)],COPPER,"iron",caps=False)
+    m.profile((0,0,0),[(2.56,.551),(2.606,.58),(2.976,.449),(3.10,.401),
+                       (3.10,.365),(2.98,.379),(2.54,.497)],"493331","iron",caps=False)
+    m.profile((0,0,0),[(3.08,.365),(3.08,.52),(3.13,.548),(3.218,.529),
+                       (3.247,.482),(3.247,.371),(3.08,.365)],BRASS,"brass",caps=False)
+    for i in range(-2,3):
+        length = 2*(.425**2-(i*.132)**2)**.5
+        m.box((i*.132,3.027,0),(.049,.065,length),IRON,"iron")
+    # Der Einsatz liegt höher als die kalte Schale, die Mitte bleibt für den Funkenzug offen.
+    m.profile((0,0,0),[(3.032,.353),(3.049,.366),(3.19,.366)],HEAT,caps=False)
     m.build("Crucible")
 
 
@@ -101,7 +115,20 @@ def lifting():
         m.box((-.09, .646, .423+s*.27), (1.087, .14, .09), "873923")
     for i in range(-2, 3):
         m.box((-.09+i*.24, .581, .692), (.069, .25, .11), COPPER)
-    m.build("Frame")
+    # Zweiter Zahnkranz am Untersetzungsgetriebe, Nabe und Kurbel.
+    m.profile(center,[(-.048,.13),(.082,.13),(.109,.088)],BRASS,"brass",frame=X_AXIS)
+    m.profile(center,[(-.024,.314),(-.018,.356),(.023,.356),(.024,.319)],
+              BRASS,"brass",frame=X_AXIS,caps=False)
+    for i in range(18):
+        turn = rotate(i*tau/18,"X")
+        m.box(center+turn @ Vector((0,.365,0)),(.043,.065,.044),GOLD,"brass",turn,.004)
+    handle = center+Vector((0,.227,.393))
+    m.tube([handle,handle+Vector((.131,0,0))],.027,BRASS,"brass")
+    m.oval(handle+Vector((.141,0,0)),(.073,.051,.051),IRON,"iron")
+    m.box((0,3.215,-.332),(.731,.175,.057),COPPER,"brass")
+    for i in range(-2,3):
+        m.box((i*.145,3.21,-.293),(.087,.087,.033),GOLD,"brass",rotate(pi/4,"Z"))
+    m.build("Frame",.19)
 
     m = Module()
     tilt = rotate(.87, "X")
@@ -113,6 +140,11 @@ def lifting():
                   BRASS if y > .3 else STEEL, "iron", 20, tilt, False)
     for s in SIDES:
         m.box(pivot+Vector((.131*s, -.042, .467)), (.05, .113, .22), COPPER, rotation=rotate(.24, "X"))
+    for i in range(16):
+        turn = tilt @ rotate(tau*i/16)
+        m.beam(pivot+turn @ Vector((0,-.31,.358)),pivot+turn @ Vector((0,.186,.421)),
+               .038,"9b5231",.032,"brass")
+        m.oval(pivot+turn @ Vector((0,.19,.433)),(.024,.024,.024),GOLD,"brass")
     m.build("Ladle")
     m = Module()
     # Die freie Oberfläche bleibt trotz der Schräglage waagerecht.
@@ -152,13 +184,13 @@ def moulds():
     m.profile((0, 0, 0), [(0, .771), (.13, .70)], IRON)
     for s in SIDES:
         for i in range(12):
-            frame = rotate(s*pi*(i+.5)/12)
+            angle = s*pi*(i+.5)/12
             for band in range(4):
                 r = .49-.045*band
-                pos = Vector((s*.14, .23+band*.19, 0))+frame @ Vector((0, 0, r))
-                m.box(pos, (r*.275, .20, .14), "834736", rotation=frame, bevel=0)
-                if band in (0, 3):
-                    m.box(pos+Vector((0, .09, 0)), (r*.28, .04, .19), BRASS, rotation=frame, bevel=0)
+                at = Vector((s*.14,.23+band*.19,0))
+                m.arc(at,r,.14,.196,angle,.26,"834736",bevel=.004)
+                if band in (0,3):
+                    m.arc(at+Vector((0,.09,0)),r,.19,.04,angle,.26,BRASS,"brass")
         m.box((s*.27, .2, 0), (.15, .08, .55), HEAT)
     m.build("Order")
 
@@ -193,6 +225,9 @@ def sluice():
     m = Module()
     for i in range(-3, 4):
         m.box((i*.16, 0, 0), (.09, .004, .54), "101321", bevel=0)
+    for s in SIDES:
+        m.box((0,.003,s*.295),(1.24,.006,.042),"59382a","bone",bevel=0)
+        m.box((s*.594,.003,0),(.042,.006,.542),"614638","bone",bevel=0)
     m.build("Vents")
     m = Module()
     m.box((0, 0, 0), (.64, .009, .153), IRON, bevel=0)

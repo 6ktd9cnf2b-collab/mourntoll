@@ -120,7 +120,7 @@ func _machine() -> void:
 	add_child(wheel)
 	Models.place(self, KIT, "MachineBed", Vector3(0, 0, wheel.position.z))
 	for sign_value in [-1, 1]:
-		_post(Vector3(1.96 * sign_value, 2.85, -9.5), 0.23, 0.1, 0.33, _tint, 8, true)
+		_post(Vector3(1.96 * sign_value, 2.85, -9.5), 0.23, 0.1, 0.33, _tint, 44, true)
 	Models.place(lock, KIT, "WheelStop", Vector3(0, 1.26, -8.44))
 	lock._box(Vector3(0, 1.26, -8.3), Vector3(0.41, 0.54, 0.09), Color("fc902c"), Basis.IDENTITY, true)
 	_light(Vector3(0, 3.2, -7.7), Color("ffc071"), 5.2, 6.5)

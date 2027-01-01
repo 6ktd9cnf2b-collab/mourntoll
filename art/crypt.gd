@@ -282,8 +282,8 @@ func _obstacle_models(room: Room) -> void:
 		elif landmark:
 			match _depth:
 				0: Tomb.sarcophagus(self, pivot)
-				SALT: Mine.cart(self, pivot, rect.size.x / 1.5)
-				FOUNDRY: Foundry.pour(self, pivot)
+				SALT: Mine.cart(self, pivot, rect.size)
+				FOUNDRY: Foundry.pour(self, pivot, rect.size)
 		else:
 			_pillar(rect.get_center())
 		var group := _obstacle(rect)
@@ -294,7 +294,7 @@ func _obstacle_models(room: Room) -> void:
 			group.name = ["Sarcophagus", "Minecart", "Ladle"][_depth]
 			var glow: Vector3 = [Vector3(1.34, 2.45, 0.31), Vector3(0.8, 1.65, 1.18),
 				Vector3(-0.18, 1.28, 0.9)][_depth]
-			_light(pivot + glow, group, 0.25 if _depth == 0 else 0.91)
+			_light(pivot + glow, group, 0.63 if _depth == 0 else 0.91)
 			if _depth == 0:
 				var statue := Tomb.mourner(pivot, _cover)
 				group.add_child(statue)
@@ -795,7 +795,7 @@ func _pillar(p: Vector2) -> void:
 		_salt_stack(Vector3(p.x, 0, p.y))
 		return
 	if _depth == FOUNDRY:
-		_crucible(Vector3(p.x, 0, p.y))
+		_model(Foundry.CASTING, "Crucible", Vector3(p.x, 0, p.y))
 		return
 	Tomb.column(self, Vector3(p.x, 0, p.y))
 
@@ -814,20 +814,11 @@ func _salt_stack(base: Vector3) -> void:
 			_stone(at, Vector3.ONE, tint, Outcrop.cut(_rng, span))
 	for i in 13:
 		var offset := axis.x * _rng.randf_range(-0.34, 0.34)
-		var rise := _rng.randf_range(1.0, 2.45) - offset.length()
-		var p := base + offset + Vector3.UP * (rise * 0.5 + 0.7)
+		var rise := _rng.randf_range(1.21, 2.55) - offset.length()
+		var p := base + offset + Vector3.UP * (rise * 0.5 + 0.94)
 		var size := Vector3(0.57, rise, 0.58)
-		var tint := Color("658884").lightened(_rng.randf_range(0.0, 0.42))
-		_model(Mine.MINING, "Crystal", p, Outcrop.cut(_rng, size), tint)
-
-
-func _crucible(base: Vector3) -> void:
-	_model(Foundry.CASTING, "Crucible", base)
-	_box(base + Vector3.UP * 1.38, Vector3(0.73, 2.0, 0.73), EMBER, PI / 4)
-	_box(base + Vector3.UP * 2.74, Vector3(0.67, 0.12, 0.67), EMBER, PI / 4)
-	for i in 8:
-		var frame := Basis(Vector3.UP, i * PI / 4)
-		_stone(base + frame * Vector3(0, 1.66, 0.66), Vector3(0.09, 0.73, 0.02), EMBER, frame)
+		var tint := Color("7bcacb").lightened(_rng.randf_range(0.0, 0.42))
+		_model(Mine.MINING, "Crystal", p, Outcrop.cut(_rng, size), tint.linear_to_srgb())
 
 
 func _partition(rect: Rect2) -> void:
@@ -945,7 +936,31 @@ func _mount(parent: Node3D, material: ShaderMaterial) -> void:
 	for mesh in _models:
 		var set_of_parts := _models[mesh].build(parent, mesh, material)
 		set_of_parts.set_instance_shader_parameter("carved", true)
+		if mesh == Models.mesh(FIXTURES, "WickLight"):
+			_candlelight(parent, _models[mesh])
+		elif _depth == FOUNDRY and mesh == Models.mesh(Foundry.CASTING, "Crucible"):
+			for pose: Transform3D in _models[mesh].transforms:
+				Foundry.updraft(parent, pose.origin)
 	_models.clear()
+
+
+static func _candle_halos(wicks: Architecture.Parts) -> Architecture.Parts:
+	var halos := Architecture.Parts.new()
+	for wick in wicks.transforms:
+		var center := wick * (Vector3.UP * 0.033)
+		var diameter := wick.basis.x.length() * 0.59
+		halos.add(Transform3D(Basis.from_scale(Vector3.ONE * diameter), center), Color("ff9f3bb0"))
+	return halos
+
+
+func _candlelight(parent: Node3D, wicks: Architecture.Parts) -> void:
+	# Ein gemeinsamer Lichtsaum pro Aufbau verbraucht kein weiteres Punktlicht.
+	var halos := _candle_halos(wicks)
+	var surface := ShaderMaterial.new()
+	surface.shader = preload("res://art/lamp_halo.gdshader")
+	var group := halos.build(parent, QuadMesh.new(), surface)
+	group.name = "Candlelight"
+	group.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 # Der Mobile-Renderer wählt Lichter pro MultiMesh. Lokale Gruppen ersparen

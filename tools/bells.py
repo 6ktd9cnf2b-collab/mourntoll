@@ -8,7 +8,7 @@ from mathutils import Vector
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from workshop import export
-from vault import Module, rotate, STONE, PALE, DARK, BRASS, IRON, STEEL, OAK, SIDES, COPPER, GOLD
+from vault import Module, rotate, DARK, BRASS, IRON, OAK, SIDES, COPPER, GOLD
 from characters import rgb
 
 
@@ -46,6 +46,32 @@ def fracture(h):
     return 0.044 - 0.54*(h+1.16)
 
 
+def relief(bell, broken, glow):
+    # Die Ornamente folgen dem Mantel. Über dem Sprung bleibt die Bronze offen.
+    for i in range(16):
+        turn = rotate(i*tau/16)
+        if i or not broken:
+            base = turn @ Vector((0,-1.013,.487))
+            slope = turn @ rotate(-.248,"X")
+            bell.box(base,(.141,.141,.029),BRASS,"brass",slope @ rotate(pi/4,"Z"))
+            bell.box(base+slope.col[2]*.019,(.11,.11,.022),"305653","brass",
+                     slope @ rotate(pi/4,"Z"))
+            bell.oval(base+slope.col[2]*.039,(.029,.041,.029),GOLD,"brass",8,5)
+        for side in SIDES:
+            edge = turn @ rotate(side*.092)
+            at = edge @ Vector((0,-.441,.431))
+            bell.box(at,(.068,.071,.036),GOLD,"brass",edge @ rotate(pi/4,"Z"),.006)
+    glow.extend([.21]*(len(bell.vertices)-len(glow)))
+    for i in range(12):
+        turn = rotate((i+.5)*tau/12)
+        bell.oval(turn @ Vector((0,-.827,.457)),(.021,.036,.021),GOLD,"brass",8,4)
+        top = turn @ Vector((0,-.66,.443))
+        for s in SIDES:
+            tip = rotate(s*.131) @ (top - Vector((0,.078,0)))
+            bell.beam(top,tip,.018,GOLD,.028,"brass",.005)
+    glow.extend([.88]*(len(bell.vertices)-len(glow)))
+
+
 def turn(profile, steps, name, broken=False):
     bell = Module()
     patina = Vector(rgb("44786a"))
@@ -68,6 +94,7 @@ def turn(profile, steps, name, broken=False):
             if row and i:
                 j = row*(steps+1)+i
                 bell.faces.append((j-steps-2,j-1,j,j-steps-1))
+    bell.smooth_mantle(0, caps=False)
     # Die Bruchflächen laufen durch beide Wände bis zum offenen Schlagring.
     if broken:
         for i in (0,steps):
@@ -82,11 +109,10 @@ def turn(profile, steps, name, broken=False):
     top = (len(profile)-1)*(steps+1)
     bell.faces.append(tuple(reversed(range(top,top+steps))))
     if name != "Knocker":
+        relief(bell, broken, glow)
         for side in SIDES:
             bell.loop((0.116*side,-0.166,0),0.099,0.12,0.031,BRASS)
     obj = bell.build(name)
-    for polygon in obj.data.polygons:
-        polygon.use_smooth = True
     layer = obj.data.uv_layers.new(name="Heat")
     for loop in obj.data.loops:
         n = loop.vertex_index
@@ -108,19 +134,35 @@ def framework():
             frame.tube([(0.35,-0.78*i,z),(0.399,-0.78*i,z)],0.051,GOLD,"brass",6)
         frame.box((0,0,0.54*s),(0.69,0.48,0.23),IRON,"iron")
     frame.tube([(0,0,-0.68),(0,0,0.68)],0.119,BRASS,"brass")
-    frame.build("BellFrame")
+    # Bronzeanker sitzen auf beiden Wangen des Jochs.
+    for s in SIDES:
+        z = 2*s
+        for y in (-.39,-1.17,-1.95,-2.73):
+            frame.box((.281,y,z),(.054,.373,.373),"5c3528","iron",rotate(pi/4,"X"))
+            frame.tube([(.29,y,z),(.338,y,z),(.35,y,z)],[.12,.117,.089],BRASS,"brass")
+            frame.tube([(.348,y,z),(.371,y,z)],.054,"477477","iron")
+        for i in range(3):
+            frame.box((0,.039,s*(.79+.41*i)),(.704,.382,.078),COPPER,"brass")
+    frame.box((.262,-.013,0),(.116,.337,.96),COPPER,"brass")
+    frame.tube([(.3,0,0),(.368,0,0)],.221,GOLD,"brass")
+    frame.tube([(.368,0,0),(.401,0,0)],.175,"375555","iron")
+    frame.box((.405,0,0),(.036,.178,.178),GOLD,"brass",rotate(pi/4,"X"))
+    frame.build("BellFrame",.19)
     yoke = Module()
     yoke.box((0,0,0),(1.86,0.16,0.34),OAK)
     for s in SIDES:
         yoke.box((s*0.76,0,0),(0.13,0.28,0.39),COPPER)
         yoke.tube([(s*0.74,0,0),(s*0.74,0,0.22)],0.069,GOLD,"brass")
         yoke.box((s*0.21,0,0),(0.078,0.21,0.37),IRON)
+    yoke.box((0,0,.174),(.388,.131,.044),BRASS,"brass")
+    for x in (-.152,0,.152):
+        yoke.tube([(x,0,.194),(x,0,.225)],.045,GOLD,"brass")
     yoke.build("Yoke")
 
 
 if __name__ == "__main__":
     turn(BODY,96,"Toll")
     turn(BODY,96,"SplitToll",True)
-    turn(CLAPPER,24,"Knocker")
+    turn(CLAPPER,40,"Knocker")
     framework()
     export("bells")

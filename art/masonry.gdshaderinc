@@ -183,6 +183,29 @@ void fragment() {
 	ROUGHNESS = clamp(0.94 - 0.14 * wear - 0.38 * damp - 0.33 * salt - 0.15 * iron - 0.12 * bevel, 0.27, 1.0);
 	SPECULAR = light * (0.38 + 0.3 * damp) * (1.0 - shade * 0.75);
 	vec3 emission = tint * (hot * 2.65 + salt * 0.06);
+#ifndef VILLAGE
+	// Indirektes Licht der Seitenschiffe. Der obere Teil eines Bogens hebt
+	// sich gegen die Tiefe ab, unter den Simsen bleibt der Schlagschatten.
+	float sky = clamp((mat3(INV_VIEW_MATRIX) * NORMAL).y * 0.46 + 0.54, 0.0, 1.0);
+	float height_light = smoothstep(0.28, 3.8, world.y);
+	vec3 ambient = depth == 0 ? vec3(0.089, 0.137, 0.22) :
+			(depth == 1 ? vec3(0.055, 0.18, 0.22) : vec3(0.24, 0.13, 0.099));
+	float bounce = (0.18 + height_light * 0.51) * (0.39 + 0.61 * sky);
+	emission += mix(surface, tint, 0.18) * ambient * bounce * (1.0 - shade);
+	if (carved) {
+		// In den Modellen trägt die zweite UV-Komponente den Metallanteil.
+		float metal = UV.y;
+		float polish = metal * (0.63 + 0.37 * wear);
+		float grazing = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+		ALBEDO = mix(ALBEDO, tint * light, 0.58 * metal);
+		METALLIC = max(METALLIC, 0.65 * polish);
+		ROUGHNESS = mix(ROUGHNESS, UV.x, polish);
+		emission += polish * (tint * (0.14 + 0.19 * sky) + ambient * grazing * 0.58);
+		// Lichtdurchlässige Einsätze tragen in Blender die Rauheit von Glas.
+		float glass = 1.0 - smoothstep(0.004, 0.014, abs(UV.x - 0.29));
+		emission += glass * tint * (1.15 + 0.39 * strata);
+	}
+#endif
 	if (depth == 2 && hot > 0.0) {
 		// In der Schmelze treiben dunkle Schlackenfilme über dem heißen Kern.
 		vec2 flow = plane * 0.36 + TIME * vec2(0.064, 0.119);

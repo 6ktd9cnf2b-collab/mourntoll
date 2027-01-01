@@ -9,6 +9,7 @@ from mathutils import Matrix, Vector
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from workshop import Part, ROOT, export
+from vault import Module, rotate, BRASS, GOLD
 from fracture import fracture
 
 
@@ -20,20 +21,31 @@ def grave():
         pieces.append(block)
     # Die schrägen Fugen setzen sich über die Rückseite fort.
     levels = [(0.157, 0.157, 0.302), (0.367, 0.29, 0.301), (0.48, 0.54, 0.278),
-              (0.64, 0.71, 0.286), (0.81, 0.81, 0.277), (0.91, 0.904, 0.208),
-              (0.982, 0.974, 0.102), (0.99, 0.99, 0.06)]
-    for i, low in enumerate(levels[:-1]):
+              (0.64, 0.71, 0.286), (0.79, 0.79, 0.277)]
+    # Die letzten drei Bruchstücke bilden zusammen einen elliptischen Bogen.
+    # An jeder Bruchkante verwenden beide Teile dieselben Stützpunkte.
+    arc = [(0.79+0.2*sin(a),0.79+0.2*sin(a),0.277*cos(a))
+           for a in (i*1.54/18 for i in range(19))]
+    bands = list(zip(levels, levels[1:])) + [arc[i:i+7] for i in (0,6,12)]
+    for i, band in enumerate(bands):
         block = Part()
         rows = []
-        for l, r, w in (low, levels[i+1]):
-            rows.append([(-w, l, -0.084), (w, r, -0.084), (w, r, 0.062),
-                         (w - 0.02, r, 0.082), (-w + 0.02, l, 0.082), (-w, l, 0.062)])
+        for l, r, w in band:
+            bevel = min(w*0.49,0.02)
+            rows.append([(-w,l,-0.084), (w,r,-0.084), (w,r,0.062),
+                         (w-bevel,r,0.082), (-w+bevel,l,0.082), (-w,l,0.062)])
         block.grid(rows, ("968c7b", "afa38e", "b6a992", "c0b49e")[min(3, i)], "bone")
+        if i >= 4:
+            block.smooth_mantle(0)
         pieces.append(block)
-    cross = Part()
+    cross = Module()
     for sign in (-1, 1):
         cross.box((0, 0.62, sign * 0.082), (0.068, 0.48, 0.029), "514a41", "iron")
         cross.box((0, 0.711, sign * 0.083), (0.313, 0.063, 0.032), "514a41", "iron")
+        turn = rotate(sign*pi/2,"X")
+        cross.profile((0,.711,sign*.096),[(-.019,.067),(.012,.065),(.019,.053)],
+                      BRASS,"brass",frame=turn)
+        cross.box((0,.711,sign*.117),(.058,.058,.018),GOLD,"brass",rotate(pi/4,"Z"))
     pieces.append(cross)
     fracture("Headstone", pieces, 0.57)
 

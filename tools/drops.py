@@ -8,6 +8,7 @@ from mathutils import Matrix, Vector
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from workshop import Part, export
+from vault import Module
 
 BRASS = "f8c46f"
 IRON = "7693b4"
@@ -19,16 +20,17 @@ def turned(m, profile, tint, kind="iron"):
 
 
 def leather_bag():
-    m = Part()
+    m = Module()
     rows = []
     for y, r in [(0, 0.17), (0.04, 0.26), (0.22, 0.31), (0.4, 0.103), (0.5, 0.15), (0.56, 0.13)]:
         rows.append(
             [
                 ((r + 0.02 * sin(7 * a)) * cos(a), y, r * 0.78 * sin(a))
-                for a in (i * tau / 24 for i in range(24))
+                for a in (i * tau / 56 for i in range(56))
             ]
         )
     m.grid(rows, "ab5934", "leather")
+    m.smooth_mantle(0)
     turned(m, [(0.37, 0.148), (0.42, 0.143), (0.45, 0.123)], BRASS, "brass")
     for s in (-1, 1):
         m.tube([(0, 0.412, 0.125), (0.07 * s, 0.33, 0.18), (0.14 * s, 0.22, 0.225)], 0.015, BRASS)
@@ -39,10 +41,11 @@ def leather_bag():
 
 
 def flask(mana):
-    m = Part()
+    m = Module()
     turned(
         m,
-        [(0, 0.15), (0.03, 0.17), (0.19, 0.261), (0.31, 0.246), (0.46, 0.10), (0.56, 0.09)],
+        [(0, 0.15), (0.03, 0.17), (0.082, 0.216), (0.142, 0.249), (0.19, 0.261),
+         (0.242, 0.263), (0.31, 0.246), (0.36, 0.222), (0.416, 0.161), (0.46, 0.10), (0.5, 0.09), (0.56, 0.09)],
         "468fff" if mana else "dd3b3f",
         "eye",
     )

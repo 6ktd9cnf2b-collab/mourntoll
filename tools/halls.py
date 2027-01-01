@@ -1,6 +1,6 @@
 """Gewölbeteile. blender -b -t 4 -P tools/halls.py -- --preview"""
 
-from math import cos, sin, pi, tau
+from math import sin, pi, tau
 from pathlib import Path
 import sys
 from mathutils import Vector
@@ -8,7 +8,7 @@ from mathutils import Vector
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from workshop import export
-from vault import Module, rotate, STONE, PALE, DARK, BRASS, IRON, STEEL, OAK, SIDES
+from vault import Module, rotate, STONE, PALE, BRASS, IRON, STEEL, OAK, SIDES, GOLD
 
 
 def ashlar():
@@ -56,12 +56,9 @@ def voussoirs(part, foot, radius, thick, depth, count):
             (radius, thick * (1.36 if key else 1), 0, depth, PALE if key else STONE),
             (radius - thick * 0.43, thick * 0.21, depth / 2, 0.065, PALE),
         ]:
-            rows = []
-            for j in (0.011, 0.989):
-                angle = step * (i+j)
-                rows.append([Vector(foot) + Vector((cos(angle)*d, sin(angle)*d, z+b*width/2))
-                             for d, b in [(r-size/2,-1), (r+size/2,-1), (r+size/2,1), (r-size/2,1)]])
-            part.grid(rows, tint, "bone")
+            part.arc(Vector(foot) + Vector((0, 0, z)), r, size, width,
+                     pi/2 - step*(i+0.5), 0.978*step, tint,
+                     frame=rotate(-pi/2, "X"), bevel=0.011)
 
 
 def colonnade():
@@ -71,7 +68,24 @@ def colonnade():
                                        ("PortalArch", 1.22, 0.34, 0.48)]:
         arch = Module()
         voussoirs(arch, (0,0,0), radius, thick, depth, 17)
-        arch.build(name)
+        if name == "HighArch":
+            # Gefasste Innenkante und vergoldete Schlusssteine auf beiden Schauseiten.
+            for s in SIDES:
+                z = s * depth/2
+                for i in range(17):
+                    theta = (i - 8)*pi/17
+                    arch.arc((0,0,z), 3.04, 0.058, 0.089, theta, 0.976*pi/17,
+                             BRASS, "brass", frame=rotate(-pi/2, "X"), bevel=0.01)
+                    if i % 2:
+                        continue
+                    turn = rotate(-theta, "Z")
+                    face = turn @ Vector((0,3.28,z))
+                    size = 0.4 if i == 8 else 0.21
+                    arch.box(face, (size,size,0.076), BRASS, "brass", turn @ rotate(pi/4, "Z"))
+                    arch.box(face+Vector((0,0,s*0.041)), (size*0.65,size*0.65,0.052),
+                             "437675" if i else IRON, "iron", turn @ rotate(pi/4, "Z"))
+                    arch.oval(face+Vector((0,0,s*0.073)), (size*0.16,size*0.16,0.032), GOLD, "brass")
+        arch.build(name, 0.16 if name == "HighArch" else 0)
     column = Module()
     column.box((0,0.46,-0.06), (0.72,0.26,0.72), STONE, bevel=0.029)
     column.profile((0,0,0), [(0.59,0.29),(0.64,0.32),(0.69,0.23),(0.73,0.2),
@@ -93,7 +107,13 @@ def colonnade():
         pier.profile(p, [(0.58,0.19),(0.77,0.14),(4.77,0.13),(5.08,0.19)], STONE, sides=8)
         width = 1.27 + i*0.12
         pier.box((0,5.135+i*0.15,0), (width,0.146,width), STONE if i%2 else PALE, bevel=0.022)
-    pier.build("Pier")
+        for y in (0.85, 4.65):
+            pier.profile(p, [(y-0.09,0.145),(y-0.05,0.175),(y,0.156),
+                             (y+0.07,0.173),(y+0.09,0.14)], BRASS, "brass")
+        for j in range(-2,3):
+            at = turn @ Vector((j*0.25,5.25,0.692))
+            pier.box(at,(0.159,0.23,0.121),PALE,rotation=turn,bevel=0.023)
+    pier.build("Pier", 0.21)
     shaft = Module()
     shaft.profile((0,0,0),[(0.53,0.64),(0.65,0.66),(0.73,0.55),(0.85,0.48),
         (2.76,0.46),(2.79,0.53),(2.89,0.53),(3.04,0.61),(3.16,0.66)],"918b78",sides=18)
@@ -103,11 +123,20 @@ def colonnade():
         if i % 2:
             shaft.tube([turn @ Vector((0,y,z)) for y,z in [(2.84,0.52),(3.02,0.6),(3.11,0.68)]],
                        [0.048,0.093,0.032], PALE, "bone")
-    for i in range(2):
-        shaft.profile((0,0,0), [(1.48+i*0.65,0.473),(1.493+i*0.65,0.473)], DARK)
+    for y in (0.78,2.77):
+        shaft.profile((0,y,0),[(-0.063,0.54),(-0.038,0.556),(0.019,0.541),
+                               (0.058,0.555),(0.077,0.516)],BRASS,"brass")
+    shaft.profile((0,0,0),[(2.24,0.5),(2.28,0.521),(2.59,0.521),(2.63,0.501)],"365955")
+    for y in (2.27,2.59):
+        shaft.profile((0,y,0),[(-0.02,0.532),(0.02,0.532)],GOLD,"brass")
+    for i in range(12):
+        turn = rotate(tau*i/12)
+        at = turn @ Vector((0,2.43,0.524))
+        shaft.box(at,(0.187,0.187,0.032),BRASS,"brass",turn @ rotate(pi/4,"Z"))
+        shaft.oval(at+turn.col[2]*0.02,(0.048,0.048,0.048),PALE,"bone")
     shaft.box((0,3.26,0), (1.44,0.245,1.44), "65665a", bevel=0.033)
     shaft.box((0,3.405,0), (1.47,0.076,1.47), STONE)
-    shaft.build("TombColumn")
+    shaft.build("TombColumn", 0.18)
 
 
 def niches():
@@ -180,20 +209,28 @@ def floor():
         rug.box((i*0.041-0.633,0,1.33+length/2),(0.025,0.005,length),BRASS,bevel=0)
     rug.build("Runner")
     dial = Module()
-    for i in range(64):
-        if i in (3,4,17,25,26,27,44,49,50,59):
+    # Sterne, Stein und Messing liegen in drei flachen Lagen unter den Wegmarken.
+    for i in range(32):
+        angle = i*tau/32
+        frame = rotate(angle)
+        if i not in (2,8,13,22,25,29):
+            dial.arc((0,0,0),2.21,0.29,0.007,angle,tau/32-0.005,"344644")
+            for r in (2.082,2.336):
+                dial.arc((0,0.005,0),r,0.034,0.005,angle,tau/32-0.006,GOLD,"brass")
+            at = frame @ Vector((0,0.006,2.21))
+            for s in SIDES:
+                dial.box(at+frame.col[0]*s*0.125,(0.092,0.006,0.023),BRASS,"brass",frame,0)
+            dial.box(at,(0.151,0.006,0.151),GOLD,"brass",frame @ rotate(pi/4),0)
+            dial.box(at+Vector((0,0.004,0)),(0.086,0.004,0.086),"3a5452","bone",frame @ rotate(pi/4),0)
+        if i % 2 or i in (8,22):
             continue
-        frame = rotate(i*tau/64)
-        at = frame @ Vector((0,0.002,2.21))
-        dial.box(at-Vector((0,0.003,0)),(0.225,0.003,0.29),DARK,rotation=frame,bevel=0)
+        dial.arc((0,0.002,0),1.39,0.044,0.006,angle,tau/16-0.012,BRASS,"brass")
+        # Beide Hälften der Strahlen teilen eine Kante, das Gold fängt das Kerzenlicht.
+        reach = 2.035 if i%4 == 0 else 1.83
         for s in SIDES:
-            dial.box(at+frame.col[2]*s*0.127,(0.217+s*0.013,0.005,0.023),BRASS,rotation=frame,bevel=0)
-            if i%4:
-                dial.box(at+frame.col[2]*s*0.051,(0.018,0.008,0.133),BRASS,
-                         rotation=frame @ rotate(s*0.7),bevel=0)
-        if not i%4:
-            dial.box(at,(0.138,0.008,0.138),BRASS,rotation=frame @ rotate(pi/4),bevel=0)
-            dial.box(at+Vector((0,0.005,0)),(0.084,0.006,0.084),IRON,rotation=frame @ rotate(pi/4),bevel=0)
+            pts = [(0,1.235),(s*0.142,1.532),(0,reach)]
+            rows = [[frame @ Vector((x,h,z)) for x,z in pts] for h in (-0.002,0.006)]
+            dial.grid(rows, GOLD if s>0 else "975e36","brass",flip=s<0)
     dial.build("Inlay")
     rubble = Module()
     rubble.grid([[(-0.5,-0.5,-0.17),(-0.13,-0.5,-0.5),(0.49,-0.5,-0.16),(0.43,-0.5,0.5),(-0.31,-0.5,0.26)],

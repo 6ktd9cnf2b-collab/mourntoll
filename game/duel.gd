@@ -404,7 +404,8 @@ func _resize() -> void:
 	var light := _daylight
 	if descent:
 		var wild := not descent.plan.expedition.is_empty() and not descent.arena
-		var shade := Vector2(0.081, 0.21) if wild else Vector2(0.027, 0.063)
+		# Kühles Streiflicht trennt auch außerhalb des Laternenkegels Gegner vom Mauerwerk.
+		var shade := Vector2(0.081, 0.21) if wild else Vector2(0.054, 0.145)
 		light = shade.lerp(_daylight, _overview * 0.78)
 	_sky.ambient_light_energy = light.x
 	$Moon.light_energy = light.y

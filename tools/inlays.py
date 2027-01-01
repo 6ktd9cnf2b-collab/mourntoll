@@ -1,6 +1,7 @@
 """Flache Intarsien aus Bronze, Schiefer und farbigem Glas für die drei Dorfplätze."""
 
-from math import cos, sin, tau
+from math import ceil, cos, sin, tau
+from vault import segments
 from workshop import Part
 
 BRONZE, GILT = "bc8551", "f0c983"
@@ -20,9 +21,14 @@ def tile(part, points, tint, y=0.002, kind="brass"):
 
 
 def band(part, inner, outer, tint, count=48, y=0.002):
+    steps = ceil(segments(outer) / count)
     for i in range(count):
         a, b = tau * (i + 0.035) / count, tau * (i + 0.965) / count
-        tile(part, [radial(inner, a), radial(outer, a), radial(outer, b), radial(inner, b)], tint, y)
+        # Fugen bleiben an ihrem Platz, die Steinkanten folgen dem Kreis.
+        for j in range(steps):
+            start = a + (b-a)*j/steps
+            end = a + (b-a)*(j+1)/steps
+            tile(part, [radial(inner,start),radial(outer,start),radial(outer,end),radial(inner,end)], tint, y)
 
 
 def jewel(part, angle, r, length, width, tint):
@@ -57,7 +63,8 @@ def bell_seal():
             tile(seal, points[:2] + points[2:][::-1], color, kind="bone")
     # Öse und Klöppel überlappen die Glocke und brauchen eine eigene Höhe.
     for z, r in [(-0.82, 0.115), (0.693, 0.154)]:
-        rim = [radial(r, i * tau / 12) for i in range(12)]
+        n = segments(r)
+        rim = [radial(r, i * tau / n) for i in range(n)]
         tile(seal, [(x, v + z) for x, v in rim], GILT, y=0.004)
     seal.build("BellSeal")
 

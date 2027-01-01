@@ -8,6 +8,7 @@ from mathutils import Vector
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from workshop import Part, export
+from vault import Module
 
 BRASS = "cb9956"
 IRON = "66768c"
@@ -39,7 +40,7 @@ def handle(m):
 
 
 def shield(name):
-    m = Part()
+    m = Module() if name == "Buckler" else Part()
     handle(m)
     if name == "Buckler":
         for z, r, tint in [(-0.137, 0.29, BRASS), (-0.172, 0.232, IRON)]:

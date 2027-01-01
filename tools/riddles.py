@@ -47,7 +47,7 @@ def water():
                 continue
             frame = rotate(i * tau / 24)
             for y, h, tint in [(.159, .25, STONE), (.302, .04, BRASS)]:
-                rim.box(frame @ Vector((0, y, .77)), (.196, h, .17), tint, "bone", frame)
+                rim.arc((0, y, 0), .77, .17, h, i*tau/24, .98*tau/24, tint, bevel=.006)
             if i % 4 == 0:
                 rim.oval(frame @ Vector((0, .155, .86)), (.045, .066, .035), COPPER, "brass", 7, 4)
         rim.build("Font" if hand else "Basin")

@@ -137,7 +137,8 @@ def rotor():
     for i in range(24):
         turn = Matrix.Rotation(tau*i/24, 3, 'Z')
         for z in (-0.35, 0.35):
-            wheel.box(turn @ Vector((0, 1.54, z)), (0.411, 0.191, 0.136), WOOD, rotation=turn)
+            wheel.arc((0, 0, z), 1.54, 0.191, 0.136, -tau*i/24, 0.995*tau/24,
+                      WOOD, "leather", rotate(-pi/2, "X"), bevel=0.008)
             if i%3 == 0:
                 wheel.box(turn @ Vector((0, 0.77, z)), (0.14, 1.54, 0.135), OAK, rotation=turn)
                 wheel.box(turn @ Vector((0, 1.54, z*1.24)), (0.124, 0.121, 0.066), TRIM, "brass", turn)

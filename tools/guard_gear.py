@@ -8,6 +8,7 @@ from mathutils import Vector
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from workshop import Part, export
+from vault import Module, segments
 
 from bodies import BRONZE, GARB, HIDE, SILVER
 from vesture import BONE, BRASS, DARK, IRON, mantle, profile
@@ -214,22 +215,25 @@ def lancer():
             plume, [0.046 - 0.004 * i for i in range(10)], "892b22" if j % 2 else "b03420", "cloth", 7, 1.4
         )
     m.build("LancerGear")
-    m = Part()
+    m = Module()
     # Der Griff liegt am linken Handschuh und läuft unter die Schildwölbung.
     m.tube(
         [(0, -0.31, -0.42), (0, -0.31, -0.27), (0, -0.49, -0.27), (0, -0.49, -0.42)], 0.032, HIDE, "leather"
     )
     blue = GARB["Lancer"][0]
     for depth, r, tint, finish in ((-0.38, 0.35, SILVER, "iron"), (-0.416, 0.31, blue, "cloth")):
+        count = segments(1.42 * r)
         rows = []
         for z, k in ((depth, 0.96), (depth - 0.019, 1), (depth - 0.064, 0.95)):
             rows.append(
                 [
-                    (0.08 + r * k * sin(a * tau / 8), -0.37 + 1.42 * r * k * cos(a * tau / 8), z)
-                    for a in range(8)
+                    (0.08 + r * k * sin(a * tau / count), -0.37 + 1.42 * r * k * cos(a * tau / count), z)
+                    for a in range(count)
                 ]
             )
+        start = len(m.faces)
         m.grid(rows, tint, finish, flip=True)
+        m.smooth_mantle(start)
     for i in range(8):
         a = tau * i / 8
         m.oval(
@@ -297,7 +301,7 @@ def mage():
             "brass",
         )
     m.build("MageGear")
-    m = Part()
+    m = Module()
     crown = (0, 0.82, 0)
     m.tube([(0, -0.75, 0), crown], [0.035, 0.05], DARK, "leather", 12)
     m.tube([(0, 0.72, 0), crown], [0.055, 0.08], BRASS, "brass", 12)
@@ -311,7 +315,7 @@ def mage():
 
 
 def cantor():
-    m = Part()
+    m = Module()
     violet = GARB["Cantor"][1]
     profile(
         m,
@@ -343,17 +347,21 @@ def cantor():
         m.tube(sash, [0.056, 0.058, 0.053, 0.079], BRASS, "cloth", 8, 0.28)
         m.tube([sash[-1], (s * 0.152, -0.688, -0.367)], [0.081, 0.078], BRONZE, "brass", 8, 0.28)
         # Der unterbrochene Nimbus sitzt hinter der Mitra.
-        ring = []
         center = Vector((0, 0.9, 0.28))
-        for i in range(15):
-            radial = Vector((s * sin(i * pi / 16), -cos(i * pi / 16), 0))
-            ring.append(center + radial * 0.62)
-            if i in (6, 10, 12):
-                m.tube([ring[-1], ring[-1] + radial * 0.22], [0.065, 0.005], BRASS, "brass")
-                m.oval(ring[-1], (0.059, 0.059, 0.059), BRONZE, "brass", 8, 5)
+
+        def ray(a):
+            return Vector((s * sin(a), -cos(a), 0))
+
+        steps = segments(0.659) // 2
+        ring = [center + ray(0.875 * pi * i / steps) * 0.62 for i in range(steps + 1)]
         m.tube(ring, 0.039, BRASS, "brass")
+        for i in (6, 10, 12):
+            radial = ray(i * pi / 16)
+            at = center + radial * 0.62
+            m.tube([at, at + radial * 0.22], [0.065, 0.005], BRASS, "brass")
+            m.oval(at, (0.059, 0.059, 0.059), BRONZE, "brass", 8, 5)
     m.build("CantorGear")
-    m = Part()
+    m = Module()
     m.tube([(0, 0, 0), (0, -0.38, -0.2)], [0.125, 0.22], violet, "cloth", 16)
     m.tube([(0, -0.33, -0.18), (0, -0.37, -0.2)], [0.215, 0.227], BRASS, "brass", 16)
     m.build("Cuff")

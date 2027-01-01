@@ -8,6 +8,7 @@ const Wellhead = preload("res://art/wellhead.gd")
 const Ashlar = preload("res://art/ashlar.gd")
 const WATER = preload("res://art/blackwater.gdshader")
 const MIST = preload("res://art/mist.gdshader")
+const SHAFT = preload("res://art/light_shaft.gdshader")
 const STONE := Color("807463")
 const PALE := Color("b8a688")
 const SHALE := Color("49454a")
@@ -15,6 +16,7 @@ const IRON := Color("322f35")
 const BRONZE := Color("b48049")
 const TARNISH := Color("497774")
 const LAMP_ENERGY := 16.0
+static var _beam_material: ShaderMaterial
 
 
 # Alles unter Kniehöhe bleibt stehen, wenn ein Aufbau die Sicht verdeckt.
@@ -35,6 +37,7 @@ static func floor_details(f, room: Room) -> void:
 		f._wall_base(hall.belfry)
 	for step in hall.treads:
 		_step(f, step)
+		_runner(f, hall, step)
 	if f._depth == 0:
 		_aisles(f, hall.bounds)
 
@@ -65,6 +68,19 @@ static func _aisles(f, area: Rect2) -> void:
 				f._box(center + Vector3.UP * 0.005, width + across.abs() * 0.029 + Vector3.UP * 0.005, BRONZE)
 				if i % 2 == 0:
 					f._box(center + Vector3.UP * 0.008, Vector3(0.14, 0.006, 0.14), BRONZE, PI / 4)
+
+
+static func _runner(f, hall: Hall, step: AABB) -> void:
+	var part: String = ["Procession", "Cleats", "Firewalk"][f._depth]
+	var center := step.get_center()
+	var edge := step.end.z
+	var frame := Basis.from_scale(Vector3(1, Hall.RISE / 0.12, Hall.RUN / 0.34))
+	f._model(f.GATES, part, Vector3(center.x, step.end.y, edge - Hall.RUN * 0.5), frame)
+	if step == hall.treads[-1]:
+		# Auf dem Podest liegt nur Stoff bzw. Metall, keine zusätzliche Stufenkante.
+		var landing := step.end.z - hall.gate.end.y - Hall.RUN
+		f._model(f.GATES, part + "Top", Vector3(center.x, step.end.y, edge - Hall.RUN - landing * 0.5),
+			Basis.from_scale(Vector3(1, 1, landing / 0.96)))
 
 
 static func _step(f, step: AABB) -> void:
@@ -166,6 +182,27 @@ static func _arcades(f, supports: Dictionary[Vector2, MultiMeshInstance3D]) -> v
 				light.light_energy = LAMP_ENERGY
 				light.spot_range = 7.0
 				light.spot_angle = 52
+				_shaft(arch, lamp, Vector3(lamp.x, 0, lamp.z), 3.4, light.light_color)
+
+
+static func _shaft(parent: Node3D, source: Vector3, foot: Vector3, width: float, tint: Color) -> void:
+	# Die Fläche steht zwischen Lichtquelle und Auftreffpunkt quer zur Hallenkamera.
+	if not _beam_material:
+		_beam_material = ShaderMaterial.new()
+		_beam_material.shader = SHAFT
+	var sheet := QuadMesh.new()
+	var axis := source - foot
+	var side := Vector3(1, 0, -1).normalized()
+	sheet.size = Vector2(width, axis.length() * 1.1)
+	var beam := MeshInstance3D.new()
+	beam.name = "LightShaft"
+	beam.mesh = sheet
+	beam.material_override = _beam_material
+	beam.set_instance_shader_parameter("beam", tint)
+	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	beam.basis = Basis(side, axis.normalized(), side.cross(axis).normalized())
+	beam.position = foot + axis * 0.55
+	parent.add_child(beam)
 
 
 static func _lintel(f, origin: Vector3, frame: Basis, span: float) -> Vector3:
@@ -184,7 +221,8 @@ static func _pendant(f, top: Vector3, frame: Basis) -> Vector3:
 	_chain(f, top, frame, links)
 	var lamp := top - Vector3.UP * (links * 0.143 + 0.29)
 	f._model(f.FIXTURES, "Pendant", lamp, frame)
-	f._model(f.FIXTURES, "Glass", lamp, frame.scaled(Vector3.ONE * 1.1), f.EMBER.linear_to_srgb())
+	var tint: Color = f.ICE if f._depth == 1 else f.EMBER
+	f._model(f.FIXTURES, "Glass", lamp, frame.scaled(Vector3.ONE * 1.1), tint.linear_to_srgb())
 	return lamp
 
 
@@ -218,6 +256,7 @@ static func _well(f, rect: Rect2) -> void:
 	f._obstacles.append(group)
 	var water := _sheet(group, "Water", Vector2.ONE * 2.18, WATER)
 	water.position = base + Vector3.UP * 0.72
+	water.material_override.set_shader_parameter("depth", f._depth)
 	var light: OmniLight3D = f._light(base + Vector3(0.62, 2.16, 0.69), group, 0.85)
 	light.light_color = [Color("ffcc87"), Color("95e6ff"), Color("ff773b")][f._depth]
 
@@ -255,5 +294,8 @@ static func _gate(f, hall: Hall, is_exit: bool) -> void:
 	var light: OmniLight3D = f._light(foot + Vector3(0, 1.51, 1.2), gate, 1.25)
 	if not is_exit:
 		light.light_color = Color("9da8f4")
+	if hall.expedition.is_empty():
+		_shaft(gate, foot + Vector3(0, 2.78, 0.36),
+			foot + Vector3(0, -0.25, 2.81), 3.85, Color(light.light_color, 0.76))
 	if is_exit and f._depth == 2:
 		f._bell(spring + Vector3.BACK * 0.4, gate)

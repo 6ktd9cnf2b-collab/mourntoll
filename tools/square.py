@@ -200,20 +200,16 @@ def plaza():
 
 
 def well():
-    body, edges = Part(), Part()
+    body, edges = Module(), Part()
     for i in range(2, 15):
         for j in range(1 if i in (2, 14) else 4):
             angle = tau/16*(i+(0.31 if j == 1 else 0))
             top = j == 3
             # Innen- und Außenseite jedes Keilsteins folgen demselben Bogen.
-            rows = []
-            for h, pad in [(0, 0.018), (0.025, 0), (0.143 if top else 0.217, 0),
-                           (0.163 if top else 0.24, 0.018)]:
-                d = 0.26 if top else 0.21
-                rows.append([(r*sin(a), h+j*0.25, r*cos(a)) for s,t in
-                             [(-1, -1), (1, -1), (1, 1), (-1, 1)]
-                             for r in [1.18+t*(d-pad)] for a in [angle+s*(0.19-pad)]])
-            body.grid(rows, "bca488" if top else (STONE, "93817a", "877b7a")[(i+j)%3], "bone")
+            height = 0.163 if top else 0.24
+            tint = "bca488" if top else (STONE, "93817a", "877b7a")[(i+j)%3]
+            body.arc((0, height/2+j*0.25, 0), 1.18, 0.52 if top else 0.42,
+                     height, angle, 0.38, tint, bevel=0.018)
     for i in range(7):
         y, z = -0.058-0.045*i, 1.31-0.23*i
         body.box((0, y, z), (1.28, 0.12, 0.22), tuple(c*(1-0.12*i) for c in (0.54, 0.5, 0.5)))

@@ -5,7 +5,7 @@ const Resident = preload("res://art/resident.gd")
 const WATERFRONT = preload("res://art/waterfront.glb")
 const MECHANISM = preload("res://art/mill.glb")
 const WEST_LAMP := Vector3(-3.52, 1.18, -2.02)
-const WHEEL := Vector3(-8.24, 0.9, -5.81)
+const WHEEL := Vector3(-9.37, 1.56, -5.96)
 
 var _guest: Figure
 var _wheel: Node3D
@@ -20,7 +20,7 @@ func build(side: int, at: Vector3, marker: Vector3) -> void:
 		_wheel = waterwheel()
 		_wheel.name = "Waterwheel"
 		_wheel.position = WHEEL
-		_wheel.scale = Vector3.ONE * 0.43
+		_wheel.scale = Vector3.ONE * 0.88
 		var wood := Models.Sculpture.raiment()
 		wood.set_shader_parameter("fill", 0.44)
 		wood.set_shader_parameter("glow", Color("989ca5"))
@@ -46,9 +46,13 @@ func _marker(at: Vector3, side: int) -> void:
 	# Die geschnitzten Bugfiguren markieren nun die beiden Nebenpfade.
 	var key := "StagProw" if side < 0 else "OwlProw"
 	var middle := Models.mesh(WATERFRONT, key).get_aabb().get_center()
-	_post(at, 0.14, 0.11, 0.89, Color("594d44"))
+	_post(at, 0.46, 0.43, 0.23, Color("817665"))
+	_post(at + Vector3.UP * 0.21, 0.36, 0.31, 0.66, Color("786956"))
+	_post(at + Vector3.UP * 0.82, 0.39, 0.41, 0.13, Color("928878"))
 	var frame := Basis.from_scale(Vector3.ONE * 0.72)
-	Models.place(self, WATERFRONT, key, at + Vector3.UP * 1.21 - frame * middle, frame)
+	var carving := Models.Sculpture.raiment()
+	carving.set_shader_parameter("weathered", true)
+	Models.place(self, WATERFRONT, key, at + Vector3.UP * 1.21 - frame * middle, frame, carving)
 	_contact(at, 1.21, 0.9)
 
 

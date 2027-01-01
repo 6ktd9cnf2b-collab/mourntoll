@@ -20,8 +20,8 @@ func run(check: Callable) -> void:
 	tree.root.add_child(duel)
 	await tree.process_frame
 	var camera := tree.root.get_camera_3d()
-	check.call(camera != null and camera.projection == Camera3D.PROJECTION_ORTHOGONAL,
-		"Die Kamera ist orthografisch")
+	check.call(camera != null and camera.projection == Camera3D.PROJECTION_PERSPECTIVE,
+		"Die Dorfkamera zeigt räumliche Tiefe")
 	check.call(duel.has_node("Hero") and duel.has_node("Warden"), "Beide Figuren sind im Raum")
 	duel.set_physics_process(false)
 	check.call(duel.menu.visible and not FileAccess.file_exists(save_path), "Startmenü speichert nichts")
@@ -37,6 +37,7 @@ func run(check: Callable) -> void:
 		duel._physics_process(1.0 / 60)
 		if not duel.in_village():
 			break
+	check.call(camera.projection == Camera3D.PROJECTION_ORTHOGONAL, "Das Gewölbe bleibt orthografisch")
 	check.call(not duel.in_village() and duel.warden.visible and not duel.journey.spoke,
 		"Ein Klick auf die Treppe genügt ohne Gespräch oder Handel")
 	check.call(duel.hero._weapon.global_basis.z.y < 0.0, "Beim Abstieg hebt der Pilger die Klinge")

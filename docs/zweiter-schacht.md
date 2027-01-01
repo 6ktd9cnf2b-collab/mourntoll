@@ -1,7 +1,9 @@
 # Der zweite Schacht
 
-Klicke nach der Heimkehr mit der Namenstafel am Brunnen auf **Zweiter
-Schacht**. Du findest denselben Zugang bei den Aufträgen. Die Wahl des Ufers
+Klicke nach der Heimkehr mit der Namenstafel auf die obere Hälfte
+des Holzbretts links vom Abstieg. Unten findest du nach der ersten
+Schicht den Heimkehrbericht. Der zweite Schacht ist auch über die
+Aufträge zugänglich. Die Wahl des Ufers
 im Schöpfwerk und die Rettung des Moorhirschs sind davon unabhängig.
 
 Jede Schicht führt über vier Ebenen. Auf jeder Ebene öffnest du die Torhallen
@@ -142,8 +144,8 @@ im Wrack bremst den Lastträger.
 ### 07 · Der Zoll der Westfahrer · #125
 
 Ebenen 25–28, Knochenasche, 75 bis 72 % Streulicht. Der Zöllner dreht
-die Lochmünze nach jeder Platte. Am Brunnen öffnet **Heimkehr · Ivos
-Abzüge** vier Seiten mit jeweils zehn Plätzen. Die Zuordnung von Bank,
+die Lochmünze nach jeder Platte. Der Bericht unten am Brett enthält jetzt Ivos
+Abzüge auf vier Seiten mit jeweils zehn Plätzen. Die Zuordnung von Bank,
 Name und Zeichen bleibt auch nach dem Weiterblättern erhalten.
 
 Der Review prüfte die vier Seiten bei vollem Rucksack und in wechselnder

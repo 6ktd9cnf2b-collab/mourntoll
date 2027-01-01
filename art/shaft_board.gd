@@ -22,6 +22,11 @@ func build(cleared: int) -> void:
 			_box(Vector3(x, 1.31, 0.08), Vector3(0.036, 0.19, 0.045), BONE, Basis.IDENTITY, true)
 	if cleared > 0:
 		_box(Vector3(0.83, 1.62, 0.12), Vector3(0.23, 0.075, 0.065), BONE)
+	if cleared > 0 and cleared < 6:
+		# Der Heimkehrbericht hängt unter der Auswahl für die nächste Schicht.
+		_box(Vector3(0, 0.63, 0.08), Vector3(1.26, 0.61, 0.06), Color("bfab86"))
+		for i in 4:
+			_box(Vector3(-0.09, 0.45 + i * 0.12, 0.12), Vector3(0.9, 0.03, 0.02), OAK)
 	_finish(1.35)
 	if cleared >= 2:
 		_winter_grain()
@@ -178,7 +183,7 @@ func _orchard() -> void:
 
 func _shift() -> void:
 	const Resident = preload("res://art/resident.gd")
-	var roster := _prop("Shift", Vector3(-5.15, 0, -4.85))
+	var roster := _prop("Shift", Vector3(-5.38, 0, -5.39))
 	for side: int in [-1, 1]:
 		roster._box(Vector3(side * 0.94, 0.57, 0), Vector3(0.1, 1.14, 0.14), OAK)
 	roster._box(Vector3(0, 1.06, 0), Vector3(2.48, 0.71, 0.11), Color("432e38"))
@@ -200,8 +205,8 @@ func _shift() -> void:
 
 	# Der kleine Abtrieb sitzt auf der Achse des bestehenden Wasserrads.
 	const District = preload("res://art/district.gd")
-	_hub = _prop("Drive", District.WHEEL + Vector3.BACK * 0.37)
-	_hub.scale = Vector3.ONE * 0.43
+	_hub = _prop("Drive", District.WHEEL + Vector3.BACK * 0.88)
+	_hub.scale = Vector3.ONE * 0.88
 	for i in 12:
 		var turn := Basis(Vector3.BACK, i * TAU / 12)
 		_hub._box(turn.y * 0.45, Vector3(0.25, 0.09, 0.08), OAK, turn)

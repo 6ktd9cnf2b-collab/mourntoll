@@ -1,6 +1,7 @@
 shader_type spatial;
 #include "res://art/gilding.gdshaderinc"
 
+uniform bool worn = false;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform sampler2D surfaces : repeat_disable, filter_linear_mipmap;
 instance uniform float bridge_side = 0.0;
@@ -41,6 +42,13 @@ void fragment() {
 	float cloth = smoothstep(0.75, 0.86, UV.x);
 	float glass = 1.0 - smoothstep(0.0, 0.01, abs(UV.x - 0.29));
 	vec3 dye = COLOR.rgb;
+	if (worn) {
+		float grey = dot(dye, vec3(0.32, 0.54, 0.14));
+		dye = mix(vec3(grey) * vec3(0.97, 0.85, 0.72), dye, 0.23);
+		if (local.y > 1.85 && local.z > 0.0) {
+			dye = vec3(0.44, 0.38, 0.29) * (0.65 + wear + grey * 0.36);
+		}
+	}
 	float relief = mix(0.04 + 0.9 * texture_value, 0.6 + 0.4 * texture_value, max(glass, cloth));
 	ALBEDO = dye * relief * max(0.24, 0.59 + wear - 0.17 * wet);
 	ROUGHNESS = clamp(UV.x - 0.26 * wet - wear * 0.32, 0.19, 0.91);
@@ -70,5 +78,6 @@ void fragment() {
 	if (coals) {
 		float heat = smoothstep(0.31, 0.77, grit + 0.42 * wear + 0.09 * sin(3.1 * TIME + rain * 21.0));
 		EMISSION = dye * vec3(3.9, 1.49, 0.48) * heat * heat + vec3(0.15, 0.011, 0.0);
+		if (worn) { EMISSION *= 0.39; }
 	}
 }

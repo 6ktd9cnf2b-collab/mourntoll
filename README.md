@@ -24,9 +24,10 @@ Wähle **Neues Spiel**. Auf dem Dorfplatz hörst du den ersten Glockenschlag.
 Öffne **Klasse** mit **C** oder per Klick. Du kannst im Dorf jederzeit
 zwischen [Pilger, Eisenwacht und Dornläufer](docs/faehigkeiten.md) wechseln.
 Die Vorschau zeigt dir die Grundwaffe und die besondere Fähigkeit für **Q**.
-Klicke beim aufgebrochenen Brunnen auf **Ins Gewölbe**. Die Treppe ist
-auch stumm sichtbar. Wenn du möchtest, sprich vorher mit Odo oder besuche
-Schmied Raban und Krämerin Enna. Im [Dorf](docs/dorf.md) führen die
+Klicke direkt auf die offene Treppe vor der Kirchruine. Bronzestaub
+markiert den Abstieg auch ohne Ton. Wenn du möchtest, sprich vorher
+mit Odo oder besuche Schmied Raban und Krämerin Enna.
+Im [Dorf](docs/dorf.md) führen die
 Karrenspuren links zur Mühle mit Jara und rechts zu Ivo bei den Gräbern.
 Alle fünf Bewohner erreichst du vom Start aus mit einem Klick.
 
@@ -39,8 +40,9 @@ auch ohne diese [Abstecher](docs/bedienung.md#lesen-und-nachfragen) spielen.
 
 ## Monsteransturm am Brunnen
 
-Wähle im Dorf **Monsteransturm** oder drücke **A**. Mit **Esc** kannst du
-die Wahl abbrechen. Die Arena startet mit sechs Skeletten. Jede fünfte
+Klicke auf die Bank bei der Westlaterne oder drücke im Dorf **A**.
+Mit **Esc** kannst du die Wahl abbrechen. Die Arena startet mit
+sechs Skeletten. Jede fünfte
 Welle bringt einen Boss und einen Ausrüstungsfund. Zwischen den Wellen
 hast du Zeit zum Einsammeln und Ausrüsten. **N** startet die nächste
 Welle, **D** bringt dich mit deiner Beute ins Dorf. Bleibt etwas am Boden,
@@ -160,8 +162,9 @@ Heimkehr wählen.
   Purpurkrone beiden Augenflecken des Nachtpfaus aus.
 
 Beide [Nebenpfade](docs/ebenen.md#nebenpfade) stehen von Beginn an offen.
-Klicke auf das geschnitzte Tier oder auf den Gebietsnamen. Der Schrein auf dem Seitenweg schützt dich bis zur Heimkehr vor
-den Fallen. Besiegst du einen Hüter ohne Treffer, erhältst du 4 Gold
+Klicke auf das geschnitzte Tier. Der Schrein auf dem Seitenweg schützt
+dich bis zur Heimkehr vor den Fallen. Besiegst du einen Hüter ohne
+Treffer, erhältst du 4 Gold
 zusätzlich. Nach deiner Heimkehr leben die [befreiten Hüter](docs/dorf.md#die-rückkehr-der-hüter)
 an der Mühle, bei den Gräbern und bei Odo. Der Brunnen bleibt der Einstieg in die
 Hauptgeschichte.

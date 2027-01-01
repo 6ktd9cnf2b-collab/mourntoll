@@ -445,7 +445,7 @@ func _resize() -> void:
 	if not descent:
 		view = Village.VIEW
 		# In schmalen Fenstern dürfen die äußeren Äste aus dem Bild rücken.
-		view.x = clampf(view.y * viewport.aspect(), 20.4, view.x)
+		view.x = clampf(view.y * viewport.aspect(), 21.8, view.x)
 	elif game.room.hall:
 		# Bei 45° Grunddrehung und 30° Neigung ist der Boden im Bild halb
 		# so hoch wie breit. Für Gegneranzeige und Leiste jeweils 15 % frei lassen.
@@ -454,6 +454,20 @@ func _resize() -> void:
 		view = HALL_VIEW.lerp(Vector2(span + 5.0, height), _overview)
 	camera.size = maxf(view.y, view.x / viewport.aspect())
 	VaultLight.apply(_sky, $Moon, _daylight, _overview, descent)
+	_sky.fog_enabled = not descent
+	if descent:
+		camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	else:
+		camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+		camera.fov = rad_to_deg(2.0 * atan(0.5 * camera.size / CAMERA_OFFSET.length()))
+		_sky.ambient_light_energy = 0.77
+		$Moon.light_energy = 0.96
+		_sky.fog_mode = Environment.FOG_MODE_DEPTH
+		_sky.fog_depth_begin = 34.0
+		_sky.fog_depth_end = 53.0
+		_sky.fog_depth_curve = 1.35
+		_sky.fog_density = 1.0
+		_sky.fog_light_color = Color("acb1b9")
 
 
 func _pickup_options() -> void:
@@ -1684,7 +1698,7 @@ func _position_camera(cut: bool) -> Vector3:
 		focus += Vector3(1, 0, 1) * front * 0.35
 	else:
 		var shift := Village.Paths.camera_offset(game.hero_pos)
-		focus = Vector3(shift.x, 0, shift.y)
+		focus = Vector3(shift.x, 0.45, shift.y)
 	var offset := VAULT_OFFSET if descent else CAMERA_OFFSET
 	if _shock > 0 and sound.levels.shake:
 		focus += Vector3(sin(125 * _shock), cos(86 * _shock), 0) * 0.11 * (_shock / 0.18) ** 2
@@ -1863,7 +1877,7 @@ func _pose(figure: Figure, actor: Fighter, point: Vector2, rival: Vector2, delta
 
 
 func _world(point: Vector2) -> Vector3:
-	return Vector3(point.x, 0.0 if in_village() else $Crypt.floor_height(point), point.y)
+	return Vector3(point.x, Village.floor_height(point) if in_village() else $Crypt.floor_height(point), point.y)
 
 
 func _mark(radius: float, color: Color, pilgrim := false) -> MeshInstance3D:
@@ -1889,11 +1903,15 @@ func _update_marks() -> void:
 			powder_trail.sync(game.powder, sound.levels.bright)
 	var lift := Vector3.UP * (0.12 if hero.position.y > 0 else 0.02)
 	halo.position = hero.position + lift
-	halo.visible = in_village() or not descent.finished()
-	goal.visible = halo.visible and not game.route.is_empty()
+	if in_village():
+		village.track(game.hero_pos)
+	halo.visible = not in_village() and not descent.finished()
+	goal.visible = (in_village() or halo.visible) and not game.route.is_empty()
 	if goal.visible:
 		goal.position = _world(game.route[-1]) + Vector3.UP * 0.035
-		if goal.position.y > 0.04:
+		if in_village():
+			goal.position.y = 0.024
+		elif goal.position.y > 0.04:
 			goal.position.y += 0.1
 	eruption.visible = descent != null and not descent.finished() and descent.hazard != null and descent.hazard.warning
 	crossing.visible = eruption.visible and descent.hazard.cross

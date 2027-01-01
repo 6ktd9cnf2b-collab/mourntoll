@@ -1,5 +1,6 @@
 extends "res://art/village_parts.gd"
 
+const November = preload("res://art/november.gd")
 const Shapes = preload("res://art/prop_shapes.gd")
 const Paths = preload("res://game/village_paths.gd")
 const Expedition = preload("res://game/expedition.gd")
@@ -21,13 +22,9 @@ const PLAQUE := Vector3(0, 1.65, 0.31)
 const SQUARE = preload("res://art/square.glb")
 const FIRE := Color("ff9e47")
 const LIGHT := Color("ffd889")
-const CAMERA_OFFSET := Vector3(12, 14, 12)
-const VIEW := Vector2(24, 14.8)
-# Die Zunftschilder sind Teil der Kulisse. Ihre Positionen auf den Boden projizieren.
-const SIGNS := {
-	SMITH: -5.95 * Paths.EAST - 1.12 * Paths.FRONT,
-	MERCHANT: 7.7 * Paths.EAST - 0.13 * Paths.FRONT,
-}
+const CAMERA_OFFSET := Vector3(19, 17, 19)
+const VIEW := Vector2(26.4, 16.5)
+const ARENA := -1.64 * Paths.EAST - 1.35 * Paths.FRONT
 # Die Reihenfolge kennzeichnet die vier Fässer im Spielstand.
 const BARRELS := [
 	-6.39 * Paths.EAST + 3.39 * Paths.FRONT,
@@ -61,11 +58,11 @@ static func landmark(target: Vector2) -> Vector2:
 		FEN: return -3.95 * Paths.EAST + 4.82 * Paths.FRONT
 		FROST: return 4.44 * Paths.EAST + 5.41 * Paths.FRONT
 		WEST_LAMP: return District.WEST_LAMP.x * Paths.EAST + District.WEST_LAMP.z * Paths.FRONT
-		MILLER: return -6.46 * Paths.EAST - 4.13 * Paths.FRONT
+		MILLER: return -7.06 * Paths.EAST - 4.13 * Paths.FRONT
 		SEXTON: return 6.69 * Paths.EAST - 3.1 * Paths.FRONT
 		SMITH: return -6.28 * Paths.EAST + 1.86 * Paths.FRONT
 		MERCHANT: return 6.95 * Paths.EAST + 2.09 * Paths.FRONT
-		RESIDENT: return 5.91 * Paths.EAST + 4.59 * Paths.FRONT
+		RESIDENT: return 5.65 * Paths.EAST + 4.59 * Paths.FRONT
 		STAIRS: return 2.98 * Paths.EAST - 1.15 * Paths.FRONT
 	return target
 
@@ -136,7 +133,7 @@ func _display(district: District, id: String, keepsakes: Array[String]) -> void:
 	if not relic and id in keepsakes:
 		relic = TombRelic.new()
 		relic.keepsake(id)
-		relic.position = Vector3(-7.34, 0, -4.62) if id == TombRelic.Story.RILL else Vector3(7.67, 0, -1.82)
+		relic.position = Vector3(-7.88, 0, -3.69) if id == TombRelic.Story.RILL else Vector3(7.67, 0, -1.82)
 		relic.scale = Vector3.ONE * 0.78
 		district.add_child(relic)
 	if relic:
@@ -166,24 +163,21 @@ static func _local(point: Vector2) -> Vector3:
 
 
 func _ground() -> void:
-	var yard := MeshInstance3D.new()
-	yard.name = "November"
-	yard.rotation.y = PI / 4
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(128, 128)
-	var surface := ShaderMaterial.new()
-	surface.shader = preload("res://art/november.gdshader")
-	surface.set_shader_parameter("village", preload("res://art/november.png"))
-	var slope := CAMERA_OFFSET.normalized().y
-	surface.set_shader_parameter("span", Vector2(24, 15 / slope))
-	plane.material = surface
-	yard.mesh = plane
-	yard.position.y = -0.015
-	yard.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var yard := November.new()
+	yard.build(_local(landmark(STAIRS)))
 	add_child(yard)
-	var mist := preload("res://art/november_mist.gd").new(slope)
+	var mist := preload("res://art/november_mist.gd").new(CAMERA_OFFSET.normalized().y)
 	mist.rotation.y = PI / 4
 	add_child(mist)
+
+
+static func floor_height(point: Vector2) -> float:
+	return November.elevation(point.dot(Paths.EAST), point.dot(Paths.FRONT))
+
+
+func track(position_on_path: Vector2) -> void:
+	var point := _local(position_on_path)
+	$November.soil.set_shader_parameter("pilgrim", Vector2(point.x, point.z))
 
 
 func _workshops() -> void:
@@ -192,9 +186,7 @@ func _workshops() -> void:
 	Models.place(self, STORY_PROPS, "BirdScale", _frame * Vector3(-8.71, 0, 3.03), scale_frame)
 	var linen := Models.Sculpture.raiment()
 	linen.set_shader_parameter("livery", Color("4a4844"))
-	Models.place(self, STORY_PROPS, "TornCoat", _frame * Vector3(9.5, -0.21, 3.83), scale_frame, linen)
-	_halo(_frame * Vector3(-8.29, 0.43, 1.08), 1.2, FIRE, 0.23)
-	_light(Vector3(-7.54, 0.88, 1.05), FIRE, 1.02, 2.6)
+	Models.place(self, STORY_PROPS, "TornCoat", _frame * Vector3(10.72, 0, 2.7), scale_frame, linen)
 	const FORMS := [1, 1, 0, 2]
 	for i in BARRELS.size():
 		var at: Vector2 = BARRELS[i]

@@ -12,6 +12,11 @@ class Probe extends "res://art/hud.gd":
 	var diamonds: Dictionary[Vector2, Color] = {}
 	var links: Dictionary[Vector2, bool] = {}
 	var edges: Array[Vector4] = []
+	var captions := 0
+
+	func _label(key: Variant, point: Vector2, caption: String, color: Color) -> void:
+		captions += 1
+		super._label(key, point, caption, color)
 
 	func _diamond(p: Vector2, radius: float, color: Color) -> void:
 		if p.x > size.x - 267 and p.y < 103:
@@ -47,6 +52,13 @@ func run(check: Callable) -> void:
 	camera.look_at(Vector3.UP * 0.5)
 	var hud := Probe.new()
 	viewport.add_child(hud)
+	var town := Journey.new(42)
+	hud.reset(town, Duel.Encounter.new(), camera)
+	await tree.process_frame
+	await tree.process_frame
+	check.call(hud._targets.has_all(Duel.Village.TARGETS) and hud.captions == 0,
+		"Das Dorf bleibt ohne schwebende Schilder direkt anklickbar")
+	hud.lines.clear()
 	await _map_readability(hud, viewport, camera, check)
 	await _route_map(hud, viewport, camera, check)
 	await _mill_map(hud, camera, check)

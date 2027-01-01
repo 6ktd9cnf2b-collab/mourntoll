@@ -2,12 +2,12 @@ extends MultiMeshInstance3D
 
 # Lage im Ortsplan, Breite, Höhe und Dichte der einzelnen Nebelbänke.
 const BANKS := [
-	[Vector2(-7.3, -5.9), 14.0, 3.4, 0.35],
-	[Vector2(4.5, -8.1), 15.0, 4.2, 0.48],
+	[Vector2(-7.3, -5.9), 14.0, 2.7, 0.24],
+	[Vector2(4.5, -8.1), 15.0, 2.3, 0.24],
 	[Vector2(9.2, -3.2), 8.0, 1.7, 0.32],
 	[Vector2(-3.1, -2.7), 8.5, 1.1, 0.23],
-	[Vector2(-6.9, 5.3), 10.1, 1.6, 0.26],
-	[Vector2(5.5, 6.1), 11.6, 1.4, 0.19],
+	[Vector2(-6.9, 5.3), 10.1, 1.55, 0.31],
+	[Vector2(5.5, 6.1), 11.6, 1.56, 0.27],
 	[Vector2(-0.2, 3.0), 9.0, 0.95, 0.12],
 ]
 

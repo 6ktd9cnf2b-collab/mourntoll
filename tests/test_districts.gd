@@ -31,9 +31,13 @@ func run(check: Callable) -> void:
 				var cursor: Vector2 = hud._screen(barrel, 0.45)
 				check.call(hud.target_at(cursor) == null and scene.props.container_at(scene.camera, cursor).is_equal_approx(barrel),
 					"Fass bleibt anklickbar %s bei %s" % [barrel, extent])
-			for sign: Vector2 in Village.SIGNS:
-				check.call(is_same(hud.target_at(hud._screen(Village.SIGNS[sign])), sign),
-					"Zunftschild anklickbar bei " + str(extent))
+			for point: Vector2 in Village.TARGETS:
+				var body := Village.landmark(point)
+				var height := 0.0 if point == Village.STAIRS else 1.18
+				check.call(is_same(hud.target_at(hud._screen(body, height)), point),
+					"Direkter Klick auf das Modell %s bei %s" % [point, extent])
+				check.call(not hud._village_action(point).is_empty(),
+					"Das Modell ist am unteren Rand benannt")
 			var occupied: Array[Rect2] = []
 			for point in targets:
 				var rect: Rect2 = targets[point]
@@ -55,12 +59,15 @@ func run(check: Callable) -> void:
 		scene._unhandled_input(click)
 		var before: Vector3 = scene.camera.position
 		var continuous := true
+		var grounded := true
 		for tick in 380:
 			scene._physics_process(1.0 / 60)
 			continuous = continuous and before.distance_to(scene.camera.position) < 0.02
+			grounded = grounded and is_equal_approx(scene.hero.position.y, Village.floor_height(scene.game.hero_pos))
 			before = scene.camera.position
 			if scene.game.route.is_empty():
 				break
+		check.call(grounded and not scene.halo.visible, "Bei jedem Schritt auf dem Boden ohne schwebenden Ring")
 		check.call(continuous and scene.game.hero_pos.is_equal_approx(destination),
 			"Ein Klick führt ohne Kamerasprung zum Ziel " + str(destination))
 		var panel: Control = scene.shop if destination in [Village.SMITH, Village.MERCHANT] else scene.menu

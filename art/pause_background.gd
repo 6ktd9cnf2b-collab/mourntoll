@@ -69,6 +69,8 @@ func _sync() -> void:
 		_frame.size = pixels
 	var camera := _frame.get_camera_3d()
 	camera.set_orthogonal(_source.size, _source.near, _source.far)
+	camera.projection = _source.projection
+	camera.fov = _source.fov
 	camera.cull_mask = _source.cull_mask
 	camera.global_transform = _source.get_camera_transform()
 	_frame.render_target_update_mode = SubViewport.UPDATE_ONCE

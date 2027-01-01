@@ -54,6 +54,8 @@ func _capture(scene: Duel, stage: SubViewport, backdrop: TextureRect, check: Cal
 	check.call(not scene.village.can_process() and not scene.get_node("Crypt").can_process()
 		and scene.pause_menu.can_process(), "Esc hält nur die Bewegung der Kulisse an")
 	check.call(frame.size == stage.size and frame.msaa_3d == stage.msaa_3d
+		and frame.get_camera_3d().projection == scene.camera.projection
+		and is_equal_approx(frame.get_camera_3d().fov, scene.camera.fov)
 		and frame.find_world_3d() == stage.find_world_3d()
 		and frame.get_camera_3d().global_transform.is_equal_approx(scene.camera.get_camera_transform())
 		and frame.render_target_update_mode in [SubViewport.UPDATE_ONCE, SubViewport.UPDATE_DISABLED],

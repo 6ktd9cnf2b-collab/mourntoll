@@ -64,4 +64,4 @@ static func route(start: Vector2, finish: Vector2) -> PackedVector2Array:
 
 
 static func camera_offset(position: Vector2) -> Vector2:
-	return (position - START) * 0.064
+	return (position - START) * 0.16

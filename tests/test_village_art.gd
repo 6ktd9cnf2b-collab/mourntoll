@@ -7,13 +7,25 @@ func run(check: Callable) -> void:
 	var village := Village.new()
 	var tree: SceneTree = Engine.get_main_loop()
 	tree.root.add_child(village)
-	var yard := village.get_node("November") as MeshInstance3D
-	var ground := yard.mesh.material as ShaderMaterial
-	var picture: Texture2D = ground.get_shader_parameter("village")
-	var span: Vector2 = ground.get_shader_parameter("span")
-	check.call(picture.get_width() >= 1500 and absf(picture.get_size().aspect()
-		- span.aspect() / Village.CAMERA_OFFSET.normalized().y) < 0.01,
-		"Der Kamerawinkel erhält das Seitenverhältnis der Vorlage")
+	var yard := village.get_node("November")
+	check.call(yard.has_node("Mud") and not yard is MeshInstance3D, "Erdboden ohne projizierte Kulisse")
+	var field := yard.get_node("Mud") as MeshInstance3D
+	check.call(field.mesh is ArrayMesh and field.mesh.get_surface_count() == 4
+		and field.mesh.get_aabb().size.y > 0.045, "Versenkte Fahrspuren und offene Treppengrube")
+	var wheel_size := village.get_node("Mill/Waterwheel/Rotor") as MeshInstance3D
+	var diameter := (wheel_size.global_transform * wheel_size.get_aabb()).size.y
+	check.call(diameter > 3.0 and diameter < 3.8, "Das Mühlrad überragt die Müllerin")
+	for part in ["Church", "Huts", "Stairwell"]:
+		var group := yard.get_node_or_null(part)
+		var blocks := group.get_node("Blocks") as MultiMeshInstance3D
+		check.call(blocks.multimesh.instance_count > 30 and blocks.custom_aabb.size.z > 2.0,
+			"Räumliche Bauteile für " + part)
+	for part in ["Hearth", "Anvil", "Market"]:
+		check.call(yard.get_node_or_null(part) is MeshInstance3D, "Werkstattmodell " + part)
+	var market := yard.get_node("Market") as MeshInstance3D
+	check.call(market.get_aabb().end.y > 2.25 and Village.November.Ruins.DOOR > 2.0
+		and Village.November.Ruins.EAVES > Village.November.Ruins.DOOR,
+		"Figuren haben Platz unter Türsturz und Vordach")
 	for marker in ["Mill/StagProw", "Churchyard/OwlProw"]:
 		var figure := village.get_node(marker) as MeshInstance3D
 		var point := figure.global_transform * figure.get_aabb().get_center()

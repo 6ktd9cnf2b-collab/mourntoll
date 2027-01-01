@@ -5,8 +5,9 @@ Kirche. Durch beide Spitzbögen sieht man die kahlen Bäume. Vor der Ruine
 führt die offene Treppe in die Krypta. Nach der Rückkehr stehst du näher
 an der Treppe und kannst direkt wieder absteigen.
 
-Links findest du Raban unter dem Amboss, rechts Enna unter der Flasche.
-Beide Schilder lassen sich anklicken. Odo steht mit seiner Laterne
+Klicke direkt auf die Person, die du ansprechen möchtest. Wenn du mit
+der Maus über ein Ziel fährst, steht sein Name unten rechts. Links
+findest du Raban am Amboss, rechts Enna an ihrem Stand. Odo wartet
 vor dem Markt. Hinter der Schmiede liegt die Mühle mit Jara. Rechts
 von der Kirche wartet Ivo bei den schiefen Grabsteinen. Alle Wege liegen
 auf einer gemeinsamen Fläche. Du kannst dein Ziel unterwegs wechseln.
@@ -37,7 +38,7 @@ Steinplatten kommen beim Lesen hinzu, selbst nach dem ersten Sieg.
 
 Nach einer gelösten [Aufgabe in der Grabkammer](ebenen.md#spuren-in-der-grabkammer)
 und der Heimkehr steht bei Jara am Mühlweg ein gefülltes Handbecken
-oder bei Ivo bei den Gräbern ein Abdruck der Inschrift. Beide Andenken
+oder neben Ivo an den Gräbern ein Abdruck der Inschrift. Beide Andenken
 bleiben bei weiteren Abstiegen und nach dem Laden erhalten. Pro Geschichte
 gibt es genau ein Andenken. Ein Besuch durch das Tor bringt noch keines.
 Wähle bei Jara oder Ivo **Erzählungen**. Am Handbecken erzählt Jara
@@ -66,8 +67,8 @@ wählen. Der [Rundweg unter der Mühle](ebenen.md#das-schöpfwerk)
 steht dir mit und ohne Lockgeläut offen. Während eines Torbesuchs wartet
 Jara mit beiden Angeboten bis zur nächsten regulären Heimkehr.
 
-Sind beide Hüter zurück, leuchtet der Wegweiser **Odo · Nachtwald**
-am Dorfplatz golden. Wähle im Gespräch **Zum Nachtwald**. Mit **Zurück**
+Sind beide Hüter zurück, öffnet Odo den Weg in den Nachtwald.
+Wähle im Gespräch **Zum Nachtwald**. Mit **Zurück**
 oder **Esc** kannst du wie bisher im Dorf bleiben. Besiegst du den
 Nachtpfau in der Purpurkrone und kehrst heim, flattert er in der Nähe
 von Odos Laterne. Odo bringt dich auf Wunsch erneut in den Wald.
@@ -151,13 +152,17 @@ Fassung oder Gleichstand sowie eine konkrete Spielsituation notieren.
 
 ## Aufbau und lokale Prüfung
 
-Die [Dorfansicht](../art/village.gd) verwendet die glockenlose Kirche aus
-[Issue #130](https://github.com/tokenanvil/mourntoll/issues/130). Für die
-[Kulisse](../art/november.png) wurden die drei Figuren mit ImageGen aus
-dem eigenen Entwurf entfernt. Der [Bodenshader](../art/november.gdshader)
-gleicht die Neigung der orthografischen Kamera aus. Architektur und
-Karrenspuren sind fest im Bild. Figuren, Mühlrad, Fässer, Erinnerungsstücke
-und Lichtspuren bleiben eigene Objekte in Godot. Die [Nebelbänke](../art/november_mist.gd)
+Die [Dorfansicht](../art/village.gd) folgt dem Entwurf aus
+[Issue #130](https://github.com/tokenanvil/mourntoll/issues/130).
+Die [Gebäude](../art/ruins.gd) bestehen aus einzeln gesetzten Steinen,
+Balken und Schieferplatten. Der Türsturz liegt 2,16 Meter über dem Boden,
+die Traufe bei 2,68 Metern. Die perspektivische Kamera lässt beim Gehen
+die nahen Mauern vor der weiter entfernten Kirche vorbeiziehen.
+
+Das [Gelände](../art/november.gd) lässt eine Öffnung für die Kryptatreppe
+frei. Boden und Spielfigur verwenden dasselbe Höhenprofil der Karrenspuren.
+Der [Bodenshader](../art/november.gdshader) legt feuchte Ränder und
+Pfützen in die Vertiefungen. Die [Nebelbänke](../art/november_mist.gd)
 teilen sich ein MultiMesh. Im [Shader](../art/november_mist.gdshader)
 ziehen die feinen Ausläufer schneller als der dichte Kern. In der Pause
 und unter der Erde stehen die Schwaden still.
@@ -181,7 +186,7 @@ Die Kamera folgt der Figur nur ein Stück, damit alle Ziele sichtbar bleiben.
 Der [Wegetest](../tests/test_november.gd) prüft jedes Teilstück zwischen
 allen Zielpaaren. Der [Szenentest](../tests/test_districts.gd) prüft die
 Klickflächen vor und nach der Heimkehr. Der [Grafiktest](../tests/test_village_art.gd)
-prüft Projektion, Wegzeichen und Bewegung. Die Sichtprüfung mit und ohne
+prüft Gelände, Gebäude, Größen und Bewegung. Die Sichtprüfung mit und ohne
 Spielanzeige läuft unter Godot 4.8 mit Metal bei 1280 × 800, 1440 × 810
 und 720 × 1080.
 

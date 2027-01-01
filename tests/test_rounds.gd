@@ -34,6 +34,7 @@ func run(check: Callable) -> void:
 	_contour(check, shrines, "DoorPost", 0.323)
 	for form in 4:
 		_contour(check, Barrels, "Barrel%d" % form, [0.235, 0.365, 0.32, 0.408][form])
+		_barrel_flight(check, form)
 	_normals(check)
 
 
@@ -54,6 +55,28 @@ func _contour(check: Callable, kit: PackedScene, key: String, radius: float,
 	var deviation := radius * stretch * (1.0 - cos(gap * 0.5))
 	check.call(deviation <= MAX_DEVIATION,
 		"%s hat eine runde Silhouette, größte Abweichung %.3f mm" % [key, deviation * 1000])
+
+
+func _barrel_flight(check: Callable, form: int) -> void:
+	var barrel := MeshInstance3D.new()
+	barrel.set_meta("model", "Barrel%d" % form)
+	barrel.set_meta("library", Barrels)
+	var flight := preload("res://art/fracture.gd").new(barrel, Vector2.ZERO, null, null, null)
+	var pieces := {}
+	for piece in barrel.get_children():
+		pieces[piece] = piece.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var low := INF
+	# Vier Abtastungen pro Blender-Bild erfassen auch die interpolierten Drehungen.
+	while true:
+		var landed := flight.advance(0.01)
+		for piece in pieces:
+			var at: Transform3D = piece.transform
+			for vertex: Vector3 in pieces[piece]:
+				low = minf(low, (at * vertex).y)
+		if landed:
+			break
+	check.call(low >= -0.0001 and low < 0.01, "Fass %d zerbricht über dem Boden" % form)
+	barrel.free()
 
 
 func _normals(check: Callable) -> void:

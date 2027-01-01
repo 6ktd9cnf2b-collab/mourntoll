@@ -48,11 +48,15 @@ def fracture(name, pieces, force=1.0):
                 pos += Vector((cos(angle), sin(angle), 0)) * (0.25 * roll)
                 turn_back = Quaternion(spin, -1.32 * roll)
                 pos.z = max(pos.z, -min(((turn_back @ rest) @ v.co).z for v in obj.data.vertices))
-            obj.location = pos
             turn = Quaternion(spin, tau * t)
             obj.rotation_quaternion = turn @ Quaternion().slerp(rest, t)
             if rolls:
                 obj.rotation_quaternion = turn_back @ obj.rotation_quaternion
+            elif name.startswith("Barrel") and 0 < frame < landing:
+                # Während der Drehung können Dauben zwischen zwei Bildern tiefer reichen.
+                lowest = min((obj.rotation_quaternion @ v.co).z for v in obj.data.vertices)
+                pos.z = max(pos.z, 0.02 - lowest)
+            obj.location = pos
             obj.keyframe_insert("location", frame=frame)
             obj.keyframe_insert("rotation_quaternion", frame=frame)
     whole.build(name)

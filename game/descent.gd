@@ -217,6 +217,9 @@ func _enter(index: int, spawn: Vector2, hero: Fighter, previous := NONE) -> void
 		floors[depth].stock(index)
 	elif not shaft_story and index == Dungeon.SECRET and not cleared:
 		ground()[Loot.make("nectar")] = Dungeon.SECRET_LOOT
+	elif not cleared and not shaft_story and plan.expedition.is_empty() and index == Dungeon.HUB:
+		# In Sichtweite der Tür, auch in gedrehten und älteren Grundrissen.
+		ground()[Loot.make(Loot.CROSSROADS[depth])] = _drop_point(spawn)
 	guardian_bonus = 0
 	if not cleared and plan.guarded(index):
 		if index == Dungeon.EXIT and plan.expedition in Expedition.IDS:
@@ -995,6 +998,9 @@ func _finish_wave() -> void:
 	if shaft_story:
 		shaft_combat = null
 		shaft_waves = null
+		var saga := floors[depth].saga()
+		if current == Dungeon.ENTRY and saga:
+			_place(Loot.make(saga), game.hero_pos)
 		var reward := mini(ROOM_GOLD, Inventory.MAX_GOLD - inventory.gold)
 		inventory.gold += reward
 		victory.emit(reward, 0, "")

@@ -349,8 +349,17 @@ func _detail_title() -> String:
 	return _origin_item.title if _origin_item else "Startklinge"
 
 
+func _title_size(title: String) -> int:
+	var space := _positions[_origin_button].x - _detail_offset.x - 578.0 - 8.0
+	for height in [40, 36, 32, 28]:
+		if _heading.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, height).x <= space:
+			return height
+	return 26
+
+
 func _draw_details() -> void:
-	_text(578, 172, _detail_title(), 40, GOLD, _heading)
+	var title := _detail_title()
+	_text(578, 172, title, _title_size(title), GOLD, _heading)
 	if not _selected:
 		var grip := _pack.weapon_grip()
 		_text(578, 209, "Angelegt" if grip == "base" else "Angelegt · " + Loot.GRIPS[grip].name, 18, MUTED)
@@ -375,6 +384,9 @@ func _draw_details() -> void:
 	var quality := "Gewöhnlich"
 	if _selected.grip != "base":
 		quality += " · " + Loot.GRIPS[_selected.grip].name
+	elif _selected.id in Loot.HEIRLOOMS:
+		var hands := "Zweihändig" if Weapon.two_handed(_selected.id) else "Einhändig"
+		quality = ("Sagenwaffe" if _selected.id in Loot.SAGAS else "Erbstück") + " · " + hands
 	elif _selected.affix in Loot.TRAITS:
 		var rule: Dictionary = Loot.TRAITS[_selected.affix]
 		quality = "Einzelstück · " + Loot.NAMES[_selected.id] if rule.has("base") else "Selten · " + rule.name

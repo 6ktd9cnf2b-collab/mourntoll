@@ -7,7 +7,7 @@ const Loot = preload("res://game/loot.gd")
 const ALL_CORNERS := 0b1111
 const MAX_GROUND := 64
 const STOCK_POINT := Vector2(4.5, 2)
-const SHAFT_STOCK := 3  # Je ein Vorrat in AK, BK und CK.
+const SHAFT_STOCK := 4  # Drei Vorräte und höchstens eine Sagenwaffe am Eingang.
 
 var plan: Dungeon
 var visited: Array[int] = []
@@ -34,6 +34,13 @@ func _init(seed_value: int, depth: int, generator := Dungeon.VERSION, region := 
 		items[Dungeon.CACHE][armor] = Dungeon.CACHE_LOOT
 
 
+func saga() -> String:
+	var number := plan.shaft_floor
+	if number % 2 == 0:
+		return ""
+	return Loot.SAGAS[floori(number / 2.0)]
+
+
 func stock(index: int) -> void:
 	# Beim ersten Betreten anlegen. Besucht und leer heißt bereits mitgenommen.
 	var supply := _supply(index)
@@ -55,8 +62,15 @@ func _supply(index: int) -> String:
 # eigenen Platz. Eine zweite Flasche am selben Ort zählt als abgelegt.
 func shaft_drops() -> int:
 	var count := 0
+	var reserved := saga()
 	for index in visited:
 		count += items[index].size()
+		if index == Dungeon.ENTRY and reserved:
+			# Der Fund liegt beim letzten Schlag. Nur ein Exemplar ist reserviert.
+			for item: Loot in items[index]:
+				if item.id == reserved:
+					count -= 1
+					break
 		var supply := _supply(index)
 		if supply:
 			for item: Loot in items[index]:

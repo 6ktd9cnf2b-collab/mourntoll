@@ -15,11 +15,17 @@ func run(check: Callable) -> void:
 	_rush_grips(check)
 	var hero := Figure.new(false)
 	for id: String in [""] + Loot.STRIKES.keys():
-		hero.reset()
 		hero.equip(id, "tower")
-		_strike(hero, id, check)
+		for step in range(1, 5):
+			hero.reset()
+			hero.combo = step
+			hero.follow_up = step % 2 == 0
+			_strike(hero, id, check)
+		_carry(hero, id, check)
 		_chain(hero, id, check)
 	for id: String in Loot.ONE_HANDED:
+		if id in Loot.HEIRLOOMS:
+			continue
 		for handle in ["long", "short"]:
 			hero.reset()
 			hero.equip(id, "tower", handle)
@@ -67,6 +73,7 @@ func _strike(f: Figure, id: String, check: Callable, handle := "base") -> void:
 		"Die exportierte Spitze trifft die Reichweite für %s %s" % [id, handle])
 	var jump := 0.0
 	var stretch := 0.0
+	var held := true
 	var previous: Array[Vector3] = []
 	var near := INF
 	var last := Vector3.ZERO
@@ -91,11 +98,15 @@ func _strike(f: Figure, id: String, check: Callable, handle := "base") -> void:
 				previous.append(elbow)
 			stretch = maxf(stretch, absf(arm.basis.z.length() - 0.4))
 			stretch = maxf(stretch, absf(lower.basis.z.length() - 0.4))
+			if j == 0 or f._stance.two_handed:
+				var grip := f._weapon.transform * (Vector3.FORWARD * j * f._stance.forward_grip)
+				var axis := f._weapon.basis.z * (-1 if j == 0 else 1)
+				held = held and f._fists[j].position.distance_to(grip) < 0.001 and f._fists[j].basis.x.dot(axis) > 0.999
 		var point := upper * f._weapon.transform * tip
 		if i == impact:
 			var grip := f._chest.transform * f._weapon.transform
 			check.call(grip.is_equal_approx(f._stance.grip(0, 1, -1, 0)),
-				"Kontakt im ersten Erholungsbild mit " + id)
+				"Kontakt im ersten Erholungsbild · %s · Schlag %d" % [id, maxi(f.combo, 1)])
 			var mesh_tip := 0.0
 			for vertex in f._weapon.mesh.get_faces():
 				mesh_tip = maxf(mesh_tip, -(upper * f._weapon.transform * vertex).z)
@@ -109,13 +120,39 @@ func _strike(f: Figure, id: String, check: Callable, handle := "base") -> void:
 			f._weapon.position, f._weapon.transform * tip)
 		near = minf(near, face.distance_to(along))
 	var label := id + " " + handle if id else "Startklinge"
+	label += " · Schlag %d" % maxi(f.combo, 1)
+	check.call(held, "Finger und Daumen am Heft · " + label)
 	check.call(jump < 0.25, "%s ohne Ellenbogensprung (%.3f m)" % [label, jump])
 	check.call(stretch < 0.001, "%s behält beide Armlängen (%.3f m)" % [label, stretch])
 	check.call(near > 0.17, "%s bleibt vor dem Gesicht (%.3f m)" % [label, near])
+	if f.combo > 1:
+		return
 	if id not in Weapon.POLES:
 		check.call(travel_in.dot(travel_out) > 0.0001, label + " schwingt durch den Treffer")
 	else:
 		check.call(travel_in.z < -0.02 and travel_out.z > 0.0, label + " stößt zu und zieht zurück")
+
+
+func _carry(hero: Figure, id: String, check: Callable) -> void:
+	hero.reset(true)
+	var mesh := hero._weapon.mesh
+	var points: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	if id == "firewhip":
+		points = mesh.surface_get_blend_shape_arrays(0)[8][Mesh.ARRAY_VERTEX]
+	var height := INF
+	var near := INF
+	for frame in 60:
+		hero.pose(DT, true, -1.0, -1.0, false)
+		if frame % 4:
+			continue
+		var weapon := hero._weapon.transform
+		var world := hero._hips.transform * hero._chest.transform * weapon
+		var head := weapon.affine_inverse() * (hero._wardrobe.neck.transform * (Vector3.UP * 0.15))
+		var y := world.basis.transposed().y
+		for point in points:
+			near = minf(near, head.distance_squared_to(point))
+			height = minf(height, world.origin.y + y.dot(point))
+	check.call(near > 0.19 * 0.19 and height > 0.05, "Beim Tragen bleiben Kopf und Boden frei · " + id)
 
 
 func _short_grip(hero: Figure, id: String, distance: float, check: Callable) -> void:

@@ -26,9 +26,10 @@ var _arc := Vector3.ZERO
 var _coil := Vector3(0.075, 0.45, -0.11)
 var _drive := Vector3(-0.2, -0.44, 0.09)
 var _pole_length := 0.0
+var _whip := false
 
 
-func _init(id: String, follow_up := false, handle := "base") -> void:
+func _init(id: String, follow_up := false, handle := "base", finisher := false) -> void:
 	two_handed = Weapon.two_handed(id)
 	technique = Loot.STRIKES[id].move if id else Move.SPIN
 	var reach := Weapon.grip_distance(id, handle)
@@ -61,7 +62,7 @@ func _init(id: String, follow_up := false, handle := "base") -> void:
 		_coil = Vector3(0.085, 0.095, 0.055)
 		_drive = Vector3(-0.25, 0.265, 0.12)
 		_ready = _hold(-0.25, 0.13, -0.35, 0.52, -1.12)
-		if id == "maul":
+		if technique == Move.LEAP:
 			_raised = _hold(-0.17, 0.776, -0.33, 1.73, 0.24)
 			_follow = _hold(0.04, 0.239, -0.47, -0.43, -0.22)
 			_arc = Vector3(-0.024, 0.1, -0.081)
@@ -71,8 +72,8 @@ func _init(id: String, follow_up := false, handle := "base") -> void:
 			_follow = _hold(0.1, 0.22, -0.46, -0.345, -0.73, 0.51)
 			_arc = Vector3(-0.062, 0.047, -0.059)
 			_release = 0.43
-		_contact = _hold(-0.055, 0.459, -reach, -0.085, -0.06, 0.0 if id == "maul" else 0.5)
-	elif id == "dirk":
+		_contact = _hold(-0.055, 0.459, -reach, -0.085, -0.06, 0.0 if technique == Move.LEAP else 0.5)
+	elif technique == Move.LUNGE:
 		cadence = 15.5
 		step = 0.58
 		_release = 0.29
@@ -85,7 +86,7 @@ func _init(id: String, follow_up := false, handle := "base") -> void:
 		_contact = _hold(-0.084, 0.38, -reach, 0.165, -0.16)
 		_follow = _hold(-0.041, 0.546, -0.585, 0.64, -0.46)
 	else:
-		var chop := style == &"heavy" or id in ["hatchet", "cleaver"]
+		var chop := technique in [Move.LEAP, Move.SWEEP]
 		cadence = 12.5 if style == &"heavy" else 14.0
 		_ready = _hold(-0.46, 0.2, -0.37, 0.7 if chop else 0.34, 0.46)
 		if chop:
@@ -98,8 +99,119 @@ func _init(id: String, follow_up := false, handle := "base") -> void:
 			_follow = _hold(0.101, 0.29, -0.511, -0.361, -0.997, -0.51)
 			_arc = Vector3(-0.132, 0.033, -0.126)
 		_contact = _hold(-0.092, 0.417, -reach, -0.061, -0.11, 0.34 if chop else -0.4)
-	if follow_up:
+	if id == "firewhip":
+		_whip_stroke(follow_up, finisher, reach)
+	elif finisher:
+		_finishing_stroke(id)
+	elif follow_up:
 		_second_strike()
+	if not finisher:
+		_adjust_swing(id, follow_up)
+
+
+func _adjust_swing(id: String, backhand: bool) -> void:
+	# Die Kopfform bestimmt, von welcher Seite der Hieb in den Stoß übergeht.
+	match id:
+		"fork", "trident", "trishula":
+			if backhand:
+				_raised = _hold(-0.46, 0.28, -0.28, -0.29, 0.83, 0.94)
+				_follow = _hold(-0.27, 0.44, -0.27, 0.32, -0.46)
+			else:
+				_raised = _hold(-0.31, 0.52, -0.15, 0.23, -0.38, -0.35)
+				_follow = _hold(-0.39, 0.24, -0.21, -0.13, 0.24)
+		"ruyi":
+			if backhand:
+				_raised = _hold(-0.39, 0.64, -0.23, 0.2, -0.95, -0.94)
+				_follow = _hold(-0.53, 0.28, -0.26, 0.27, 0.66)
+			else:
+				_raised = _hold(-0.46, 0.47, -0.29, 0.47, 0.72, 0.69)
+				_follow = _hold(-0.34, 0.24, -0.23, 0.16, -0.82)
+		"halberd":
+			if backhand:
+				_raised = _hold(-0.28, 0.29, -0.22, 0.15, -1.26, -0.93)
+				_follow = _hold(-0.39, 0.39, -0.28, 0.25, 0.68)
+			else:
+				_raised = _hold(-0.32, 0.61, -0.12, 0.71, 0.43, 0.42)
+				_arc = Vector3(-0.12, 0.1, 0.034)
+		"mace", "rostam", "vajra", "heracles":
+			if backhand:
+				_raised = _hold(-0.11, 0.48, -0.51, 0.38, -1.18, -0.81)
+				_follow = _hold(-0.46, 0.3, -0.43, 0.17, 0.83, 0.52)
+				_coil = Vector3(-0.06, -0.51, 0.17)
+				_brake = 0.35
+			else:
+				_raised = _hold(-0.51, 0.35, -0.36, 0.04, 1.17, 0.64)
+				_follow = _hold(0.01, 0.61, -0.45, 0.45, -0.71, 0.33)
+				_arc = Vector3(-0.1, -0.09, -0.11)
+
+
+func _whip_stroke(backhand: bool, finisher: bool, reach: float) -> void:
+	# Erst die Schlaufe seitlich anheben, dann mit vorgestreckter Faust
+	# durchziehen. Die Schnur bleibt beim Zurückholen vom Gesicht weg.
+	_whip = true
+	_ready = _hold(-0.49, 0.22, -0.32, 0.57, 0.34)
+	_contact = _hold(-0.09, 0.43, -reach, -0.036, -0.061)
+	_coil = Vector3(0.06, 0.37, -0.08)
+	_release = 0.38
+	_brake = 0.32
+	_arc = Vector3(-0.1, 0.09, -0.07)
+	if finisher:
+		_raised = _hold(-0.48, 0.84, -0.29, 1.42, 0.41, 0.28)
+		_follow = _hold(-0.09, 0.19, -0.51, -0.23, -0.25)
+		_drive = Vector3(-0.29, -0.38, 0.13)
+		_release = 0.49
+	elif backhand:
+		_raised = _hold(-0.045, 0.38, -0.62, 0.17, -0.77, -0.61)
+		_follow = _hold(-0.57, 0.43, -0.31, 0.23, 0.92, 0.29)
+		_coil = Vector3(-0.09, -0.44, 0.15)
+		_arc = Vector3(0.05, 0.04, -0.05)
+	else:
+		_raised = _hold(-0.69, 0.38, -0.19, 0.25, 1.08, 0.67)
+		_follow = _hold(0.09, 0.35, -0.45, 0.05, -0.84)
+
+
+func _finishing_stroke(id: String) -> void:
+	# Dritte Bahn für den vierten Treffer. Das Schlagende übernimmt die
+	# Reichweite des ersten Hiebs, der Körper setzt aus der Gegenlage an.
+	match technique:
+		Move.SPIN:
+			if two_handed:
+				_raised = _hold(-0.245, 0.82, -0.37, 1.68, 0.23)
+				_follow = _hold(-0.07, 0.19, -0.47, -0.38, -0.26)
+				_coil = Vector3(0.12, 0.21, 0.04)
+			else:
+				_raised = _hold(-0.52, 0.21, -0.32, -0.27, 1.53, 1.32)
+				_follow = _hold(0.065, 0.54, -0.51, 0.31, -1.17, 1.2)
+				_arc = Vector3(-0.08, -0.09, -0.09)
+				_coil = Vector3(-0.16, 0.52, -0.23)
+		Move.LUNGE:
+			_raised = _hold(-0.48, 0.69, -0.32, 0.21, 0.52, 0.75)
+			_follow = _hold(-0.19, 0.31, -0.47, 0.1, -0.16)
+			_arc = Vector3(-0.01, 0.03, -0.07)
+			_release = 0.34
+			_brake = 0.13
+		Move.SWEEP:
+			_raised = _hold(-0.14, 0.34, -0.425, 0.24, -0.94, -1.32)
+			_follow = _hold(-0.48, 0.52, -0.29, 0.51, 1.38, -1.12)
+			_coil = Vector3(-0.13, -0.51, 0.17)
+			_arc = Vector3(0.04, -0.09, -0.05)
+			_contact.basis *= Basis(Vector3.BACK, -1.71)
+			_brake = 0.36
+		Move.LEAP:
+			_raised = _hold(-0.48, 0.57, -0.34, 0.77, 1.39, 0.81)
+			_follow = _hold(0.03, 0.18, -0.45, -0.28, -0.67, 0.31)
+			_coil = Vector3(0.02, 0.48, -0.11)
+			_arc = Vector3(-0.15, 0.13, -0.09)
+			_release = 0.46
+		Move.THRUST:
+			_raised = _hold(-0.41, 0.64, -0.18, -0.21, -0.57, -0.48)
+			_follow = _hold(-0.32, 0.19, -0.33, 0.25, -0.33)
+			_coil = Vector3(-0.055, 0.07, -0.18)
+			_arc = Vector3(0.04, 0.068, -0.04)
+			if id in ["fork", "trident", "trishula"]:
+				_follow = _hold(-0.43, 0.51, -0.3, 0.39, 0.54, 0.48)
+			elif id == "ruyi":
+				_raised = _hold(-0.43, 0.18, -0.19, -0.28, 0.58, 0.87)
 
 
 func _second_strike() -> void:
@@ -114,8 +226,9 @@ func _second_strike() -> void:
 			_arc = Vector3(0.04, -0.07, -0.09)
 			_release = 0.44
 		Move.LUNGE:
-			_raised = _hold(-0.28, 0.55, -0.46, 0.38, -0.83, -0.86)
-			_follow = _hold(-0.52, 0.22, -0.4, -0.32, 0.87, 0.94)
+			_raised = _hold(-0.345, 0.49, -0.395, 0.31, -0.68, -0.73)
+			_follow = _hold(-0.37, 0.27, -0.52, -0.18, 0.55, 0.61)
+			_brake = 0.36
 			_coil = Vector3(-0.14, -0.47, 0.22)
 			_drive = Vector3(-0.33, -0.15, 0.12)
 			_release = 0.41
@@ -123,12 +236,12 @@ func _second_strike() -> void:
 			_raised = _hold(-0.5, 0.31, -0.26, 0.18, 1.65, 1.33)
 			_follow = _hold(0.08, 0.39, -0.42, 0.08, -1.34, 1.46)
 			_coil = Vector3(-0.08, 0.73, -0.14)
-			_drive = Vector3(-0.18, -0.44, 0.17)
+			_drive = Vector3(-0.18, -0.08 if two_handed else -0.44, 0.17)
 			_contact.basis *= Basis(Vector3.BACK, 1.13)
 			_arc = Vector3(-0.14, -0.07, -0.09)
 		Move.LEAP:
 			_raised = _hold(-0.51 if two_handed else -0.33, 0.85, -0.33, 1.93, 0.61, 0.16)
-			_follow = _hold(-0.1, 0.17, -0.42, -0.55, 0.12)
+			_follow = _hold(-0.1, 0.19, -0.42, -0.50, 0.12)
 			_coil = Vector3(0.19, 0.22, -0.09)
 			_drive = Vector3(-0.37, -0.16, 0.06)
 			_release = 0.55
@@ -173,8 +286,10 @@ func torso(windup: float, recovery: float, next: Stance = null, lead := 0.0) -> 
 
 func carry(stride: float) -> Transform3D:
 	# Im Gespräch bleiben auch lange Spitzen vom Gegenüber abgewandt.
+	if _whip:
+		return _hold(-0.44, 0.12, -0.14 + 0.1 * stride, -0.49, 0.37)
 	if two_handed:
-		return _hold(-0.19, 0.11, -0.37 + 0.04 * stride, 1.18, -PI / 2)
+		return _hold(-0.21, 0.13, -0.49 + 0.035 * stride, 1.13, -1.32)
 	# Die Spitze hängt seitlich nach hinten, der Knauf bleibt vor dem Ärmel.
 	return _hold(-0.45, 0.06, -0.09 + 0.12 * stride, -0.69 + 0.04 * stride, 2.56)
 

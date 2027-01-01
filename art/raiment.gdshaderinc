@@ -70,6 +70,10 @@ void fragment() {
 	rim += crust * vec3(0.16, 0.23, 0.31) * (0.45 + metal);
 	EMISSION = glow * (radiance + backlight * 0.28 * dye) + impact + grazing * (rim + skin * dye * vec3(0.28, 0.14, 0.09));
 	vec3 reflected = ALBEDO * (0.24 + 0.92 * sky) + metal * (0.024 + 0.12 * sky);
+	// Emaillierte Steine und die Glutfäden besitzen eigene Materialkennungen.
+	float enamel = 1.0 - smoothstep(0.004, 0.012, abs(UV.x - 0.22));
+	float ember = 1.0 - smoothstep(0.004, 0.012, abs(UV.x - 0.15));
+	EMISSION += dye * (enamel * 0.16 + ember * 1.53);
 	EMISSION += fill * reflected * vec3(0.73, 0.86, 1.0);
 #ifdef FADE_OUT
 	if (faded_pixel(FRAGCOORD.xy)) {

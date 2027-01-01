@@ -8,6 +8,16 @@ const ARMOR := "armor"
 const CONSUMABLE := "consumable"
 enum Move { SPIN, LUNGE, SWEEP, LEAP, THRUST }
 
+# Feste Funde stehen außerhalb der Zufallstabelle. Je zwei Sagenwaffen pro Schicht.
+const CROSSROADS := ["blacksword", "diamondaxe", "firewhip"]
+const SAGAS := [
+	"hrunting", "greenaxe", "carnwennan", "ruyi", "balmung",
+	"harpe", "mjolnir", "gaebolg", "parashu", "kusanagi",
+	"rostam", "trident", "durendal", "gram", "pelias",
+	"trishula", "heracles", "gungnir", "vajra", "excalibur",
+]
+const HEIRLOOMS := CROSSROADS + SAGAS
+
 # Die Reihenfolge ist Teil der reproduzierbaren Würfe in bestehenden Dungeons.
 const TEMPLATES := {
 	"bronze": {"slot": WEAPON, "size": Vector2i(1, 2), "value": 5, "price": 28, "symbol": 0},
@@ -41,6 +51,29 @@ const TEMPLATES := {
 	"salve": {"slot": CONSUMABLE, "size": Vector2i(1, 1), "value": 12, "price": 4, "symbol": 27},
 	"balm": {"slot": CONSUMABLE, "size": Vector2i(2, 1), "value": 44, "price": 16, "symbol": 28},
 	"resin": {"slot": CONSUMABLE, "size": Vector2i(2, 1), "value": 72, "price": 28, "symbol": 29},
+	"blacksword": {"slot": WEAPON, "size": Vector2i(1, 2), "value": 6, "price": 44, "symbol": 40},
+	"diamondaxe": {"slot": WEAPON, "size": Vector2i(2, 3), "value": 11, "price": 65, "symbol": 41},
+	"firewhip": {"slot": WEAPON, "size": Vector2i(1, 2), "value": 12, "price": 78, "symbol": 42},
+	"hrunting": {"slot": WEAPON, "size": Vector2i(1, 2), "value": 10, "price": 85, "symbol": 43},
+	"greenaxe": {"slot": WEAPON, "size": Vector2i(2, 3), "value": 14, "price": 90, "symbol": 44},
+	"carnwennan": {"slot": WEAPON, "size": Vector2i(1, 1), "value": 7, "price": 92, "symbol": 45},
+	"ruyi": {"slot": WEAPON, "size": Vector2i(1, 3), "value": 13, "price": 96, "symbol": 46},
+	"balmung": {"slot": WEAPON, "size": Vector2i(1, 3), "value": 16, "price": 100, "symbol": 47},
+	"harpe": {"slot": WEAPON, "size": Vector2i(1, 2), "value": 12, "price": 102, "symbol": 48},
+	"mjolnir": {"slot": WEAPON, "size": Vector2i(1, 2), "value": 15, "price": 108, "symbol": 49},
+	"gaebolg": {"slot": WEAPON, "size": Vector2i(1, 3), "value": 17, "price": 111, "symbol": 50},
+	"parashu": {"slot": WEAPON, "size": Vector2i(2, 3), "value": 19, "price": 115, "symbol": 51},
+	"kusanagi": {"slot": WEAPON, "size": Vector2i(1, 2), "value": 14, "price": 119, "symbol": 52},
+	"rostam": {"slot": WEAPON, "size": Vector2i(1, 2), "value": 18, "price": 123, "symbol": 53},
+	"trident": {"slot": WEAPON, "size": Vector2i(1, 3), "value": 19, "price": 127, "symbol": 54},
+	"durendal": {"slot": WEAPON, "size": Vector2i(1, 2), "value": 17, "price": 130, "symbol": 55},
+	"gram": {"slot": WEAPON, "size": Vector2i(1, 3), "value": 22, "price": 134, "symbol": 56},
+	"pelias": {"slot": WEAPON, "size": Vector2i(1, 3), "value": 23, "price": 139, "symbol": 57},
+	"trishula": {"slot": WEAPON, "size": Vector2i(1, 3), "value": 24, "price": 144, "symbol": 58},
+	"heracles": {"slot": WEAPON, "size": Vector2i(2, 3), "value": 29, "price": 150, "symbol": 59},
+	"gungnir": {"slot": WEAPON, "size": Vector2i(1, 3), "value": 26, "price": 154, "symbol": 60},
+	"vajra": {"slot": WEAPON, "size": Vector2i(1, 2), "value": 23, "price": 159, "symbol": 61},
+	"excalibur": {"slot": WEAPON, "size": Vector2i(1, 3), "value": 30, "price": 166, "symbol": 62},
 }
 # Reichweite in Metern, Ausholen und Erholung in Sekunden.
 const STRIKES := {
@@ -56,8 +89,35 @@ const STRIKES := {
 	"pike": {"reach": 2.85, "windup": 0.30, "recovery": 0.65, "impact": &"thrust", "move": Move.THRUST},
 	"fork": {"reach": 2.45, "windup": 0.30, "recovery": 0.60, "impact": &"thrust", "move": Move.THRUST},
 	"halberd": {"reach": 2.35, "windup": 0.35, "recovery": 0.70, "impact": &"thrust", "move": Move.THRUST},
+	"blacksword": {"reach": 1.71, "windup": 0.20, "recovery": 0.60, "impact": &"blade", "move": Move.SPIN},
+	"diamondaxe": {"reach": 1.88, "windup": 0.35, "recovery": 0.60, "impact": &"heavy", "move": Move.SWEEP},
+	"firewhip": {"reach": 2.50, "windup": 0.30, "recovery": 0.65, "impact": &"blade", "move": Move.SWEEP},
+	"hrunting": {"reach": 1.66, "windup": 0.20, "recovery": 0.60, "impact": &"blade", "move": Move.SPIN},
+	"greenaxe": {"reach": 1.92, "windup": 0.35, "recovery": 0.55, "impact": &"heavy", "move": Move.SWEEP},
+	"carnwennan": {"reach": 1.16, "windup": 0.15, "recovery": 0.45, "impact": &"blade", "move": Move.LUNGE},
+	"ruyi": {"reach": 2.36, "windup": 0.30, "recovery": 0.55, "impact": &"thrust", "move": Move.THRUST},
+	"balmung": {"reach": 1.98, "windup": 0.30, "recovery": 0.60, "impact": &"blade", "move": Move.SPIN, "circle": true},
+	"harpe": {"reach": 1.57, "windup": 0.20, "recovery": 0.55, "impact": &"blade", "move": Move.SPIN},
+	"mjolnir": {"reach": 1.39, "windup": 0.25, "recovery": 0.55, "impact": &"heavy", "move": Move.LEAP},
+	"gaebolg": {"reach": 2.58, "windup": 0.30, "recovery": 0.60, "impact": &"thrust", "move": Move.THRUST},
+	"parashu": {"reach": 1.85, "windup": 0.35, "recovery": 0.55, "impact": &"heavy", "move": Move.SWEEP},
+	"kusanagi": {"reach": 1.64, "windup": 0.20, "recovery": 0.55, "impact": &"blade", "move": Move.SPIN},
+	"rostam": {"reach": 1.54, "windup": 0.25, "recovery": 0.55, "impact": &"heavy", "move": Move.LEAP},
+	"trident": {"reach": 2.56, "windup": 0.30, "recovery": 0.55, "impact": &"thrust", "move": Move.THRUST},
+	"durendal": {"reach": 1.72, "windup": 0.20, "recovery": 0.55, "impact": &"blade", "move": Move.SPIN},
+	"gram": {"reach": 2.04, "windup": 0.30, "recovery": 0.60, "impact": &"blade", "move": Move.SPIN, "circle": true},
+	"pelias": {"reach": 2.75, "windup": 0.30, "recovery": 0.60, "impact": &"thrust", "move": Move.THRUST},
+	"trishula": {"reach": 2.48, "windup": 0.30, "recovery": 0.60, "impact": &"thrust", "move": Move.THRUST},
+	"heracles": {"reach": 1.86, "windup": 0.40, "recovery": 0.60, "impact": &"heavy", "move": Move.LEAP},
+	"gungnir": {"reach": 2.69, "windup": 0.30, "recovery": 0.60, "impact": &"thrust", "move": Move.THRUST},
+	"vajra": {"reach": 1.40, "windup": 0.25, "recovery": 0.55, "impact": &"heavy", "move": Move.LEAP},
+	"excalibur": {"reach": 2.02, "windup": 0.30, "recovery": 0.60, "impact": &"blade", "move": Move.SPIN, "circle": true},
 }
-const ONE_HANDED := ["bronze", "dirk", "hatchet", "cleaver", "mallet", "mace"]
+const ONE_HANDED := [
+	"bronze", "dirk", "hatchet", "cleaver", "mallet", "mace",
+	"blacksword", "firewhip", "hrunting", "carnwennan", "harpe",
+	"mjolnir", "kusanagi", "rostam", "durendal", "vajra",
+]
 const GRIPS := {
 	"base": {"name": "Original", "reach": 0.0, "recovery": 1.0},
 	"long": {"name": "Langer Griff", "reach": 0.25, "recovery": 1.15},
@@ -94,6 +154,14 @@ const NAMES := {
 	"shawl": "Wolltuch", "cape": "Aschenmantel", "shroud": "Trauerflor",
 	"mana": "Manatrank", "tonic": "Heiltrank", "elixir": "Wurzelelixier", "nectar": "Goldnektar",
 	"salve": "Moossalbe", "balm": "Wundbalsam", "resin": "Mondharz",
+	"blacksword": "Schwarzes Schwert", "diamondaxe": "Diamantaxt", "firewhip": "Feuerpeitsche",
+	"hrunting": "Hrunting", "greenaxe": "Grüne Axt", "carnwennan": "Carnwennan",
+	"ruyi": "Ruyi Jingu Bang", "balmung": "Balmung", "harpe": "Harpe",
+	"mjolnir": "Mjölnir", "gaebolg": "Gáe Bolga", "parashu": "Parashu",
+	"kusanagi": "Kusanagi", "rostam": "Rostams Keule", "trident": "Poseidons Dreizack",
+	"durendal": "Durendal", "gram": "Gram", "pelias": "Achills Speer",
+	"trishula": "Shivas Trishula", "heracles": "Herakles’ Keule", "gungnir": "Gungnir",
+	"vajra": "Indras Vajra", "excalibur": "Excalibur",
 }
 
 var id: String
@@ -113,7 +181,7 @@ var mana := 0
 var spell := ""
 var bonus := 0
 var rare: bool:
-	get: return not affix.is_empty()
+	get: return not affix.is_empty() or id in HEIRLOOMS
 
 
 func effect() -> String:
@@ -124,7 +192,7 @@ func effect() -> String:
 
 
 func adjustable() -> bool:
-	return slot == WEAPON and id in ONE_HANDED and not rare and affix.is_empty()
+	return slot == WEAPON and id in ONE_HANDED and not rare
 
 
 func fit_grip(choice: String) -> bool:
@@ -170,6 +238,8 @@ static func make(template_id: String, affix := "", extra := 0) -> Loot:
 		book.title = "Zauberbuch · " + Spells.NAMES[id]
 		return book
 	if not TEMPLATES.has(template_id):
+		return null
+	if template_id in HEIRLOOMS and (affix != "" or extra != 0):
 		return null
 	var base: Dictionary = TEMPLATES[template_id]
 	if affix in TRAITS:
@@ -226,7 +296,7 @@ static func roll(seed_value: int, guaranteed_slot := "", table: Array = TEMPLATE
 	var options: Array[String] = []
 	for key in table:
 		# Manatränke verkauft Enna. Bestehende Beutewürfe behalten ihre Reihenfolge.
-		if key == "mana":
+		if key == "mana" or key in HEIRLOOMS:
 			continue
 		if TEMPLATES.has(key) and (guaranteed_slot.is_empty() or TEMPLATES[key].slot == guaranteed_slot):
 			options.append(key)

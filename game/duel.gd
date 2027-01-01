@@ -429,7 +429,8 @@ func _town_step(delta: float) -> void:
 			journey.spoke = true
 			_save()
 		Village.SMITH, Village.MERCHANT:
-			shop.open(journey.inventory, 0 if destination == Village.SMITH else 1, journey.returned)
+			shop.open(journey.inventory, 0 if destination == Village.SMITH else 1, journey.returned,
+				journey.completed, journey.shaft_cleared)
 		Village.WEST_LAMP:
 			reader.open("Westbrücke", Lore.bridge(journey.completed))
 

@@ -14,6 +14,8 @@ var guards := 0
 var loaded := 0
 var failure := ""
 var side_path := false
+var armament := false
+var finds := 0
 
 
 func _initialize() -> void:
@@ -23,6 +25,7 @@ func _initialize() -> void:
 func _play() -> void:
 	var args := OS.get_cmdline_user_args()
 	var last := Book.TITLES.size()
+	armament = args == PackedStringArray(["waffen"])
 	if args.size() == 2 and args[0] == "matrix" and args[1] in ["1873", "1874", "2828"]:
 		# Für den Planvergleich beginnt jede Schicht mit demselben Seed.
 		for chapter in range(1, last + 1):
@@ -31,16 +34,18 @@ func _play() -> void:
 				return
 	else:
 		var first := 1
-		if not args.is_empty():
+		if not args.is_empty() and not armament:
 			first = int(args[0])
 			if first < 1 or first > last:
-				printerr("Erwartet eine Schicht oder matrix mit Seed 1873, 1874 oder 2828.")
+				printerr("Erwartet waffen, eine Schicht oder matrix mit Seed 1873, 1874 oder 2828.")
 				quit(1)
 				return
 			last = first
 		if not _route(first, last):
 			quit(1)
 			return
+	if armament:
+		print("%d Sagenwaffen geborgen und angelegt" % finds)
 	print("SCHACHT OK · %d Kämpfe · %d feste Gegner · %d Ladevorgänge" % [battles, guards, loaded])
 	quit()
 
@@ -86,6 +91,8 @@ func _chapter(level: int, fallback: bool) -> bool:
 				return false
 			if not _fight():
 				return false
+			if armament and base == 0 and not _arm():
+				return false
 			if side_path and base + 3 == run.plan.shaft.bypass:
 				if not _walk(base + 3) or not _operate():
 					return false
@@ -120,6 +127,38 @@ func _chapter(level: int, fallback: bool) -> bool:
 		return false
 	trip.return_home()
 	return not run and trip.shaft_cleared == level and trip.inventory.gold == gold and _reload()
+
+
+# Nur mit -- waffen die letzte Waffe ablegen und den aktuellen Fund übernehmen.
+func _arm() -> bool:
+	var number := run.shaft_floor()
+	if number % 2 == 0:
+		return run.ground().is_empty()
+	var expected: String = Descent.Loot.SAGAS[floori(number / 2.0)]
+	if run.ground().size() != 1 or run.ground().keys()[0].id != expected:
+		failure = "Fund erwartet · " + expected
+		return false
+	var item: Descent.Loot = run.ground().keys()[0]
+	run.collect(item)
+	for step in 600:
+		run.advance(STEP)
+		if item in trip.inventory.bag:
+			break
+	var old: Descent.Loot = trip.inventory.equipped.get(Descent.Loot.WEAPON)
+	if not trip.inventory.equip(item):
+		failure = "Aufheben oder Anlegen · " + expected
+		return false
+	run.apply_gear()
+	if old:
+		if not trip.inventory.drop(old):
+			failure = "Ablegen · " + old.title
+			return false
+		run.drop(old)
+	if not _reload() or run.game.hero.weapon == null or run.game.hero.weapon.id != expected:
+		failure = "Waffenwechsel nach dem Laden · " + expected
+		return false
+	finds += 1
+	return true
 
 
 func _operate() -> bool:

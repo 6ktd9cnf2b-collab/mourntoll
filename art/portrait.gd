@@ -55,9 +55,7 @@ static func _equipment(id: String, grip: String, weapon: bool) -> MeshInstance3D
 	model.get_parent().remove_child(model)
 	actor.free()
 	if weapon:
-		# Die Schneide einer Axt steht quer zur Parierstange eines Schwerts.
-		var sideways := id in ["hatchet", "greataxe", "cleaver", "maul", "mallet", "pike", "halberd"]
-		model.basis = Basis(Vector3.UP, -1.26 if sideways else 0.26) * Basis(Vector3.RIGHT, PI / 2)
+		model.basis = Figure.Weapon.display(model, id)
 	else:
 		model.basis = Basis(Vector3.UP, 0.23 if id in Figure.Armor.CLOAKS else PI + 0.35)
 	return model
@@ -72,7 +70,7 @@ static func item(host: Control, id: String, grip: String, resolution: int) -> Su
 		model.material_override = Models.Sculpture.raiment()
 	else:
 		model = _equipment(id, grip, weapon)
-	var bounds := Transform3D(model.basis, Vector3.ZERO) * model.get_aabb()
+	var bounds := Transform3D(model.basis, Vector3.ZERO) * Figure.Weapon.display_bounds(model)
 	model.position = -bounds.get_center()
 	var height := bounds.size.y * 1.04
 	# Nur die langen Waffen füllen die ganze Höhe des Spitzbogens aus.

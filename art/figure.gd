@@ -67,8 +67,12 @@ var shuffle := Vector2.ZERO
 var trail: WeaponTrail
 var _first: Stance
 var _second: Stance
+var _finisher: Stance
 var _stance: Stance:
-	get: return _second if follow_up and _second else _first
+	get:
+		if combo == 4 and _finisher:
+			return _finisher
+		return _second if follow_up and _second else _first
 	set(value): _first = value
 var _next_stance: Stance
 var _lead := 0.0
@@ -253,6 +257,7 @@ func equip(weapon: String, armor: String, grip := "base") -> void:
 		_relax = 0.0
 		weapon_id = weapon
 		weapon_grip = grip
+		combo = 0
 		follow_up = false
 		_lead = 0.0
 		guard = 0.0
@@ -260,6 +265,7 @@ func equip(weapon: String, armor: String, grip := "base") -> void:
 			trail.reset()
 		_stance = Stance.new(weapon, false, grip)
 		_second = Stance.new(weapon, true, grip)
+		_finisher = Stance.new(weapon, false, grip, true)
 		_fists[1].mesh = Models.mesh(BODIES, &"LeftGrip" if _stance.two_handed else &"LeftFist")
 		_weapon = Weapon.attach(self, weapon, grip)
 	if armor != armor_id:
@@ -413,7 +419,7 @@ func trace(delta: float, actor: Fighter, reflection: bool) -> void:
 		trail.material_override.albedo_color = Color.WHITE if bright else Color(0.6, 0.6, 0.6, 0.62)
 	var preparing := actor.phase == Fighter.Phase.WINDUP
 	var spin := combo == 3 or (combo in [0, 4] and follow_up and _stance
-		and _stance.technique == Stance.Move.SPIN and (combo != 4 or weapon_id != "greatsword"))
+		and _stance.technique == Stance.Move.SPIN and (combo != 4 or not _stance.two_handed))
 	var swinging := preparing and actor.progress() > (0.35 if kind == "hero" else 0.62)
 	var through := actor.phase == Fighter.Phase.RECOVERY and actor.progress() < (0.8 if spin else 0.23)
 	if not _interrupted and guard < 0.5 and (swinging or through):
@@ -430,6 +436,8 @@ func _prepare_next(delta: float, windup: float, recovery: float, dead: bool) -> 
 		var target := 0.0
 		if chaining and recovery > 0.35:
 			_next_stance = _first if follow_up else _second
+			if combo == 3:
+				_next_stance = _finisher
 			target = smoothstep(0.35, 1.37, recovery)
 		_lead = move_toward(_lead, target, delta * 4.5)
 
@@ -615,6 +623,8 @@ func _armed_pose(stride: float, windup: float, recovery: float) -> void:
 	var local := _chest.transform.affine_inverse() * grip
 	local = _stance.fit(local, _weapon_arm.position, _off_arm.position)
 	_weapon.transform = local.translated_local(Vector3.BACK * slide)
+	if weapon_id == "firewhip":
+		Weapon.lash(_weapon, windup, recovery, _relax)
 	Stance.reach(_weapon_arm, _forearms[0], local.origin, local.basis.z)
 	var hand := Vector3(0.443, 0.267, -0.345 - 0.2 * stride)
 	if _stance.two_handed:

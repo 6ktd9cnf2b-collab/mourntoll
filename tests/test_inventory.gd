@@ -39,7 +39,7 @@ func _test_weapons(check: Callable) -> void:
 		check.call(hero.reach == Fighter.HERO.reach and hero.windup == Fighter.HERO.windup
 			and hero.recovery == Fighter.HERO.recovery, "Grundwerte nach Ablegen von " + id)
 		pack.drop(item)
-	check.call(profiles.size() == 12 and profiles.dirk[2] < profiles.pike[2]
+	check.call(profiles.size() == 35 and profiles.dirk[2] < profiles.pike[2]
 		and profiles.pike[2] < profiles.maul[2] and profiles.pike[1] > profiles.maul[1]
 		and profiles.maul[1] > profiles.dirk[1] and profiles.maul[0] > profiles.pike[0]
 		and profiles.pike[0] > profiles.dirk[0], "Dolch, Pike und Hammer haben verschiedene Stärken")
@@ -234,7 +234,7 @@ func _test_ground_shapes(check: Callable) -> void:
 		var model := drop.get_child(0) as MeshInstance3D
 		check.call(model != null and model.mesh is ArrayMesh
 			and model.mesh == twin.get_child(0).mesh
-			and absf(model.mesh.get_aabb().position.y) < 0.002,
+			and absf((model.transform * model.mesh.get_aabb()).position.y) < 0.002,
 			"Geteiltes Blender-Modell auf Bodenhöhe für " + id)
 		drop.free()
 		twin.free()

@@ -189,7 +189,12 @@ func _item_views(check: Callable) -> void:
 			var frame := Rect2(Vector2.ZERO, Vector2(view.size))
 			var fits := model and camera and model.mesh.get_faces().size() > 0
 			if fits:
-				for vertex in model.mesh.get_faces():
+				var vertices := model.mesh.get_faces()
+				if id == "firewhip":
+					var index := model.find_blend_shape_by_name("Serpent")
+					vertices = model.mesh.surface_get_blend_shape_arrays(0)[index][Mesh.ARRAY_VERTEX]
+					fits = is_equal_approx(model.get_blend_shape_value(index), 1.0)
+				for vertex in vertices:
 					if not frame.has_point(camera.unproject_position(model.global_transform * vertex)):
 						fits = false
 						break

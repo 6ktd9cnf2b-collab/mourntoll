@@ -238,7 +238,9 @@ func _equipment(check: Callable) -> void:
 					and hero._cloak.visible == (id not in ["shawl", "cape", "shroud"]),
 					"Kapuze und Mantel weichen dem Ersatz " + id)
 	for id: String in Loot.STRIKES:
-		var two := id in ["maul", "greataxe", "greatsword", "pike", "fork", "halberd"]
+		var two := id in ["maul", "greataxe", "greatsword", "pike", "fork", "halberd",
+			"diamondaxe", "greenaxe", "ruyi", "balmung", "gaebolg", "parashu", "trident",
+			"gram", "pelias", "trishula", "heracles", "gungnir", "excalibur"]
 		hero.equip(id, "")
 		hero.pose(0.0, false, 0.6, -1.0, false)
 		var raised := hero._weapon.global_transform

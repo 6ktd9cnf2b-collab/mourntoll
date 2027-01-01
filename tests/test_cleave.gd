@@ -192,7 +192,7 @@ func _finishers(check: Callable) -> void:
 			"Doppelter Schaden genau einmal auch bei ungeradem Grundwert " + id)
 		match game.hero.technique:
 			Loot.Move.SPIN:
-				check.call(game.hits == ([0, 1, 2, 3] if id == "greatsword" else [0, 1, 2]),
+				check.call(game.hits == ([0, 1, 2, 3] if id in ["greatsword", "balmung", "gram", "excalibur"] else [0, 1, 2]),
 					"Wirbel und erweiterte Druckwelle " + id)
 			Loot.Move.LUNGE:
 				check.call(game.hits == [0], "Sechs Stiche bleiben am Hauptziel")

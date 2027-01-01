@@ -107,11 +107,11 @@ func move(f, delta: float, walking: bool, distance: float, lift: float, fatigue:
 			2: motion = Stance.Move.SWEEP
 			3: motion = Stance.Move.SPIN
 			4:
-				if f.weapon_id == "greatsword":
+				if motion == Stance.Move.SPIN and f._stance.two_handed:
 					motion = Stance.Move.LEAP
 		match motion:
 			Stance.Move.SPIN:
-				spin = TAU * smoothstep(0.0, 0.86, recovery)
+				spin = TAU * _pivot_progress(recovery)
 				if windup >= 0.0:
 					left.y += 0.085 * sin(PI * press) * planted
 				right.y += 0.14 * sin(spin * 0.5) * planted
@@ -151,6 +151,17 @@ func move(f, delta: float, walking: bool, distance: float, lift: float, fatigue:
 	if f._fall > 0.0 or spin > 0.0:
 		f._hips.basis = Basis.from_euler(Vector3(f._fall * PI / 2.0, spin, 0.0)) * f._hips.basis
 	return stride
+
+
+# Über die ganze Erholung um den Standfuß drehen. Der kurze Dolchhieb
+# braucht die gleichmäßige Mitte, sonst reißt der freie Arm seitlich aus.
+static func _pivot_progress(t: float) -> float:
+	const RAMP := 0.14
+	t = clampf(t, 0.0, 1.0)
+	var edge := minf(t, 1.0 - t)
+	var distance := edge * edge / (2 * RAMP) if edge < RAMP else edge - RAMP / 2
+	var part := distance / (1.0 - RAMP)
+	return part if t < 0.5 else 1.0 - part
 
 
 func _plant_feet(f, left: Vector3, right: Vector3, delta: float) -> void:
@@ -234,7 +245,7 @@ func _transfer(f, windup: float, recovery: float) -> Vector3:
 	var release := 0.47 if f._stance else 0.68
 	var spring := 0.018
 	var style: StringName = Loot.STRIKES[f.weapon_id].impact if f.weapon_id in Loot.STRIKES else &"blade"
-	if f.weapon_id == "dirk":
+	if f._stance and f._stance.technique == Stance.Move.LUNGE:
 		loaded = Vector3(0.029, -0.031, 0.072)
 		impact = Vector3(-0.035, -0.041, -0.055)
 		release = 0.49

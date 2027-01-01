@@ -125,6 +125,8 @@ func _full_floors(check: Callable) -> void:
 				if slot < 0:
 					break
 				run.shaft_story.use(depth + 1, room, slot)
+		if state.saga():
+			state.items[0][Journey.Descent.Loot.make(state.saga())] = Vector2(0.5, 0)
 		for j in 64:
 			var blade := Journey.Descent.Loot.make("hatchet")
 			blade.fit_grip("short")
@@ -135,7 +137,7 @@ func _full_floors(check: Callable) -> void:
 	var text := JSON.stringify(saved, "", true, true)
 	var loaded := Checkpoint.decode(JSON.parse_string(text))
 	check.call(loaded and text.to_utf8_buffer().size() <= Store.LIMIT and Checkpoint.encode(loaded) == saved,
-		"Vier volle Ebenen, sämtliche Vorräte und voller Rucksack passen samt Griffen unter 64 KiB")
+		"Vier volle Ebenen, Vorräte, Sagenwaffen und voller Rucksack passen samt Griffen unter 64 KiB")
 	saved.shaft.floors[3].corners["CT"] = 1
 	check.call(not Checkpoint.decode(saved), "Keine Hinterhalte in der letzten Torhalle")
 	saved.shaft.floors[3].corners.erase("CT")

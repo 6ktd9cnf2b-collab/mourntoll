@@ -75,8 +75,9 @@ func _inventory(root: Window, check: Callable) -> void:
 	var origin := panel.get_node("Origin") as Button
 	var available: float = panel._positions[origin].x - panel._detail_offset.x - 578.0
 	for name: String in Loot.NAMES.values() + [unique.title, "Blutguss"]:
-		var width: float = panel._heading.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
-		check.call(width + 8.0 <= available, "Die Herkunft lässt den Namen der Ausrüstung frei · " + name)
+		var size := panel._title_size(name)
+		var width: float = panel._heading.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		check.call(size >= 28 and width + 8.0 <= available, "Die Herkunft lässt den Namen der Ausrüstung frei · " + name)
 	check.call(_pages.is_empty() and origin.visible and unique.title in origin.accessibility_name,
 		"Die Fundvorschau öffnet die Lektüre nur auf Wunsch")
 	_click(origin)

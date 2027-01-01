@@ -14,10 +14,14 @@ var stock: Array[Loot] = []
 var grips_unlocked: bool
 
 
-func _init(merchant: int, returned := false) -> void:
+func _init(merchant: int, returned := false, completed := false, layers := 0) -> void:
 	grips_unlocked = merchant == SMITH and returned
 	for key in STOCK[merchant]:
 		stock.append(Loot.make(key))
+	# Frühere Schichten sind nach der Heimkehr nicht mehr zugänglich.
+	if merchant == SMITH and completed:
+		for key in Loot.CROSSROADS + Loot.SAGAS.slice(0, 2 * layers):
+			stock.append(Loot.make(key))
 
 
 func buy(pack: Inventory, item: Loot) -> bool:

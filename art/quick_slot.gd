@@ -5,6 +5,7 @@ const Inventory = preload("res://game/inventory.gd")
 const Journey = preload("res://game/journey.gd")
 const Loot = preload("res://game/loot.gd")
 const Spells = preload("res://game/spells.gd")
+const ItemIcon = preload("res://art/item_icon.gd")
 const ICONS = preload("res://art/quick_icons.png")
 const SELECTION = preload("res://art/quick_selected.png")
 const GLYPHS := {"fireball": 32, "ring": 33, "wall": 34, "frost": 35,
@@ -42,7 +43,7 @@ func refresh(trip: Journey, remaining: float) -> void:
 		description = _spell(trip, remaining)
 	elif id == Inventory.BASE:
 		var weapon: String = Inventory.Calling.PROFILES[pack.calling].weapon
-		_symbol = Loot.TEMPLATES[weapon].symbol if weapon else 0
+		_symbol = Loot.TEMPLATES[weapon].symbol if weapon else ItemIcon.BASE_BLADE
 		_worn = not pack.equipped.has(Loot.WEAPON)
 		description = "Grundwaffe · " + (Loot.NAMES[weapon] if weapon else "Startklinge")
 	elif id:
@@ -110,7 +111,10 @@ func _draw() -> void:
 	if _symbol >= 0:
 		var tile := Vector2(_symbol % 8, floori(_symbol / 8.0)) * 300
 		var icon := Rect2(12, 3, 34, 34) if _count >= 0 else Rect2(17, 3, 40, 40)
-		draw_texture_rect_region(ICONS, icon, Rect2(tile, Vector2(300, 300)))
+		if _symbol < 12 or _symbol >= 40:
+			ItemIcon.draw_weapon(self, _symbol, icon)
+		else:
+			draw_texture_rect_region(ICONS, icon, Rect2(tile, Vector2(300, 300)))
 	if selected:
 		draw_texture_rect(SELECTION, Rect2(-1, -2, 64, 50), false)
 	_label(Vector2(7, 18), str(key), Dialog.GOLD)

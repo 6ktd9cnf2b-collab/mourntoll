@@ -1,5 +1,7 @@
 extends RefCounted
 
+const WEAPONS = preload("res://art/weapon_icons.png")
+const BASE_BLADE := 63
 # Alle Silhouetten sind um den Ursprung auf einem 100 × 100 großen Feld gezeichnet.
 const GOLD := Color("e6b96c")
 const STEEL := Color("c2d5dd")
@@ -17,13 +19,13 @@ func _init(canvas: CanvasItem) -> void:
 
 
 static func has_symbol(symbol: int) -> bool:
-	return symbol >= 0 and symbol <= 30
+	return (symbol >= 0 and symbol <= 30) or (symbol >= 40 and symbol <= BASE_BLADE)
 
 
 func draw(symbol: int, center: Vector2, height: float) -> void:
 	_canvas.draw_set_transform(center, 0.0, Vector2.ONE * (height / 100.0))
-	if symbol < 12:
-		_weapon(symbol)
+	if symbol < 12 or symbol >= 40:
+		draw_weapon(_canvas, symbol, Rect2(-50, -50, 100, 100))
 	elif symbol < 24:
 		_armor(symbol)
 	else:
@@ -39,41 +41,12 @@ func crown(at: Vector2) -> void:
 	_canvas.draw_line(at + Vector2(-6, 8), at + Vector2(6, 8), GOLD, 1.6)
 
 
-func _weapon(symbol: int) -> void:
-	var metal := GOLD if symbol in [0, 3, 7, 10] else STEEL
-	_line(0, -25, 0, 45, WOOD, 8)
-	_dot(0, 45, 5, metal)
-	if symbol < 3:
-		var width := 13 if symbol == 1 else 8
-		_poly([0,-50, width,-30, 5,23, -5,23, -width,-30], metal)
-		_poly([0,-50, width,-30, 5,23, 0,23], metal.darkened(0.35))
-		var guard := 16 if symbol == 2 else 13
-		_line(-guard, 23, guard, 23, GOLD, 5)
-		_dot(0, 23, 4, MINT)
-	elif symbol < 6:
-		_poly([-7,-40, 20,-47, 22,-15, 8,-22, -7,-22], metal)
-		_line(17, -45, 19, -19, Color.WHITE, 3)
-		if symbol == 4:
-			_poly([7,-40, -20,-47, -22,-15, -8,-22, 7,-22], metal)
-		if symbol == 5:
-			_poly([7,-22, 22,-15, 13,5], metal.darkened(0.3))
-	elif symbol < 9:
-		if symbol == 8:
-			_poly([0,-49, 18,-31, 9,-8, -9,-8, -18,-31], metal)
-			_line(0, -44, 0, -10, GOLD, 6)
-		else:
-			var width := 31 if symbol == 7 else 20
-			_poly([-width,-43, width,-43, width,-18, -width,-18], metal)
-			_line(0, -42, 0, -19, DARK, 8)
-	else:
-		_poly([0,-50, 8,-26, 0,-12, -8,-26], metal)
-		if symbol == 10:
-			for side in [-1, 1]:
-				_line(side * 13, -39, side * 13, -16, metal, 4)
-				_line(side * 13, -16, 0, -10, metal, 4)
-		if symbol == 11:
-			_poly([0,-20, 12,-29, 13,2, 0,-6], GOLD)
-	_line(-5, 33, 5, 33, GOLD, 4)
+static func draw_weapon(canvas: CanvasItem, symbol: int, area: Rect2) -> void:
+	# Bisherige Nummern bleiben erhalten, 32 bis 39 gehören den Zaubern.
+	var index := symbol if symbol < 12 else symbol - 28
+	var size := WEAPONS.get_width() / 6.0
+	var tile := Vector2(index % 6, floori(index / 6.0)) * size
+	canvas.draw_texture_rect_region(WEAPONS, area, Rect2(tile, Vector2.ONE * size))
 
 
 func _armor(symbol: int) -> void:

@@ -10,12 +10,19 @@ const COLORS := {"fire": Color(2.15, 0.36, 0.055), "frost": Color(0.38, 1.46, 1.
 
 var element := "steel"
 var rare := false
+var _lash := false
+var _hostile := false
+var _phase := 0.0
 
 class Sample:
 	var tip: Vector3
 	var heel: Vector3
 	var age := 0.0
+	var phase: float
 
+# Die echte Spitzenposition für jede Blender-Form nur einmal auslesen.
+static var _lash_tips := PackedVector3Array()
+static var _lash_heels := PackedVector3Array()
 var _points: Array[Sample] = []
 var _ribbon := ImmediateMesh.new()
 var _spark := SPARK_TIME
@@ -41,6 +48,7 @@ func _init() -> void:
 
 func reset() -> void:
 	_points.clear()
+	_phase = 0.0
 	_spark = SPARK_TIME
 	_ribbon.clear_surfaces()
 	hide()
@@ -55,18 +63,53 @@ func clash(origin: Vector3, rival: Vector3) -> void:
 
 func imbue(id: String, enhanced: bool) -> void:
 	rare = enhanced
+	_lash = id == "firewhip"
 	match id:
-		"hatchet", "greataxe", "cleaver", "bronze": element = "fire"
-		"dirk", "fork", "pike", "halberd": element = "frost"
-		"mallet", "maul", "mace", "greatsword": element = "storm"
+		"hatchet", "greataxe", "cleaver", "bronze", "firewhip", "greenaxe", "ruyi", "parashu", "durendal", "gram", "heracles":
+			element = "fire"
+		"dirk", "fork", "pike", "halberd", "diamondaxe", "carnwennan", "gaebolg", "kusanagi", "trident", "gungnir":
+			element = "frost"
+		"mallet", "maul", "mace", "greatsword", "blacksword", "balmung", "mjolnir", "rostam", "trishula", "vajra":
+			element = "storm"
 		_: element = "steel"
+
+
+static func _read_lash(mesh: ArrayMesh) -> void:
+	var vertices: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var end := 0
+	var middle := 0
+	for i in vertices.size():
+		if vertices[i].z < vertices[end].z:
+			end = i
+		if absf(vertices[i].z + 1.45) < absf(vertices[middle].z + 1.45):
+			middle = i
+	_lash_tips.append(vertices[end])
+	_lash_heels.append(vertices[middle])
+	for shape in mesh.surface_get_blend_shape_arrays(0):
+		_lash_tips.append(shape[Mesh.ARRAY_VERTEX][end] - vertices[end])
+		_lash_heels.append(shape[Mesh.ARRAY_VERTEX][middle] - vertices[middle])
 
 
 func sample(weapon: MeshInstance3D, friendly: bool, counter: bool) -> void:
 	var point := Sample.new()
-	var length := -weapon.mesh.get_aabb().position.z
-	point.tip = weapon.to_global(Vector3.FORWARD * length)
-	point.heel = weapon.to_global(Vector3.FORWARD * maxf(0.12, length * 0.44))
+	_hostile = not friendly
+	point.phase = _phase
+	_phase = fmod(_phase + 2.4, TAU)
+	if _lash:
+		if _lash_tips.is_empty():
+			_read_lash(weapon.mesh)
+		var tip := _lash_tips[0]
+		var heel := _lash_heels[0]
+		for i in weapon.get_blend_shape_count():
+			var weight := weapon.get_blend_shape_value(i)
+			tip += weight * _lash_tips[i + 1]
+			heel += weight * _lash_heels[i + 1]
+		point.tip = weapon.to_global(tip)
+		point.heel = weapon.to_global(heel)
+	else:
+		var length := -weapon.mesh.get_aabb().position.z
+		point.tip = weapon.to_global(Vector3.FORWARD * length)
+		point.heel = weapon.to_global(Vector3.FORWARD * maxf(0.12, length * 0.44))
 	_tint = GOLD if counter else COLORS[element] if friendly else EMBER
 	_points.append(point)
 
@@ -81,8 +124,14 @@ func advance(delta: float, reflection: float) -> void:
 	_spark += delta
 	_ribbon.clear_surfaces()
 	if _points.size() >= 2:
-		_strip(0.0, 0.94, 0.0, 0.78 if rare else 0.53)
-		_strip(0.94, 1.0, 1.0, 0.85)
+		if _hostile:
+			# Die breite Warnspur eines gegnerischen Angriffs bleibt gut erkennbar.
+			_strip(0.0, 0.94, 0.0, 0.53)
+			_strip(0.94, 1.0, 1.0, 0.85)
+		else:
+			# Ein schmaler Saum lässt Schneide und Hände auch beim Zurückholen frei.
+			_strip(0.81 if _lash else 0.38, 0.97, 0.0, 0.24 if rare else 0.36)
+			_strip(0.97, 1.0, 0.62, 0.16)
 	var motes := _points.size() >= 2 and element != "steel"
 	if motes or _spark < SPARK_TIME or reflection >= 0.0:
 		_ribbon.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -103,24 +152,24 @@ func _lifetime() -> float:
 
 func _motes() -> void:
 	# Die Teilchen folgen der gespeicherten Klingenbahn im Raum.
-	for i in range(0, _points.size(), 1 if rare else 2):
-		var point := _points[i]
+	for point in _points:
 		var t := point.age / _lifetime()
-		var ray := Vector3.RIGHT.rotated(Vector3.UP, 2.4 * i)
-		var start := point.tip.lerp(point.heel, 0.25 + 0.22 * sin(7.0 * i))
+		var ray := Vector3.RIGHT.rotated(Vector3.UP, point.phase)
+		var start := point.tip.lerp(point.heel, 0.17 + 0.15 * sin(point.phase))
 		match element:
 			"fire":
-				var tip := start + Vector3.UP * (0.31 + 0.52 * t) + ray * 0.16
-				_streak(start, tip, 0.145 * (1.0 - t), 0.84, _tint)
-				_streak(tip, tip + Vector3.UP * 0.09, 0.018, 1.0 - t, _tint)
+				var rise := Vector3.UP * (0.18 + 0.12 * ray.x) + ray * 0.16
+				var tip := start + rise * t
+				_streak(tip, tip + rise * 0.43, 0.017 * (1.0 - t), 0.83 * (1.0 - t), _tint)
+				_streak(tip + rise * 0.5, tip + rise * 0.65, 0.006, 1.0 - t, _tint)
 			"frost":
-				var tip := start + ray * t * 0.58 - Vector3.UP * t * t * 0.35
-				_streak(tip, tip + Vector3.UP * 0.31, 0.055, 1.0 - t, _tint)
-				_streak(start, tip, 0.19, 0.16 * (1.0 - t), _tint)
+				var tip := start + ray * t * 0.34 - Vector3.UP * t * t * 0.23
+				_streak(tip, tip + Vector3.UP * 0.093, 0.011, 0.86 * (1.0 - t), _tint)
+				_streak(start, tip, 0.016, 0.13 * (1.0 - t), _tint)
 			"storm":
 				var bend := start + ray * 0.14
-				_streak(point.heel, bend, 0.021, 1.0 - t, _tint)
-				_streak(bend, point.tip, 0.024, 1.0 - t, _tint)
+				_streak(point.heel.lerp(start, 0.57), bend, 0.008, 1.0 - t, _tint)
+				_streak(bend, point.tip, 0.009, 1.0 - t, _tint)
 
 
 func _strip(inner: float, outer: float, low: float, high: float) -> void:

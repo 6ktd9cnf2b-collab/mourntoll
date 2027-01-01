@@ -40,13 +40,13 @@ func _ready() -> void:
 	_finish_layout()
 
 
-func open(inventory: Inventory, merchant: int, returned := false) -> void:
+func open(inventory: Inventory, merchant: int, returned := false, completed := false, layers := 0) -> void:
 	_pack = inventory
 	_merchant = merchant
 	$Conversation.accessibility_name = "Gespräch mit " + NAMES[merchant]
 	var role := Portrait.Resident.Role.SMITH if merchant == Shop.SMITH else Portrait.Resident.Role.MERCHANT
 	_portrait = Portrait.resident(self, role)
-	_shop = Shop.new(merchant, returned)
+	_shop = Shop.new(merchant, returned, completed, layers)
 	$Grips.visible = merchant == Shop.SMITH
 	$Grips.disabled = not _shop.grips_unlocked
 	$Grips.tooltip_text = "Kostenlos nach der ersten Heimkehr" if $Grips.disabled else "Einhandwaffen ausbalancieren"

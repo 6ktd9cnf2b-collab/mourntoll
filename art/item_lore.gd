@@ -36,6 +36,42 @@ const ORIGINS := {
 	"balm": "Es riecht nach dem Tuch, das Arnt im Februar um die Finger trug.",
 	"resin": "Odo löst es mit warmem Öl vom Glas der Laternen.",
 	"mana": "Beim Verkorken wartet Enna, bis der letzte Wirbel in der Flasche stillsteht.",
+	"blacksword": "Die Esse war kalt. Auf dem Amboss lag eine Klinge, schwarz bis unter den Silberdraht.",
+	"diamondaxe": "Im Salz fanden sie zwei klare Schneiden. Raban schliff sie an derselben Scheibe wie die Fenster der Kapelle.",
+	"firewhip": "Die Gießer flechten den ersten Funken der Frühschicht in die Schnur. Vor Feierabend lässt er sich nicht löschen.",
+	"hrunting": "Unferth lieh dem Fremden sein Schwert. Als der aus dem See zurückkam, dankte er ihm und schwieg über die Schneide.",
+	"greenaxe": "Noch ein Jahr und ein Tag, stand im grünen Holz. Heute früh fehlte der letzte Strich.",
+	"carnwennan": "Arthur behielt nur wenige Dinge für sich. Das kleine Messer mit dem weißen Heft gehörte dazu.",
+	"ruyi": "Der Affenkönig trug das Eisen hinter dem Ohr. Am Kai brauchten sie sechs Mann, um es vom Kahn zu heben.",
+	"balmung": "Im Knauf saß ein Stein, rot wie der Wein beim letzten Gastmahl der Burgunden.",
+	"harpe": "Die Sichelklinge kam blank zurück. Der Mann, der sie führte, hatte nur in seinen Schild gesehen.",
+	"mjolnir": "Eine Fliege stach den Zwerg am Blasebalg ins Lid. Daher, sagt Raban, geriet der Stiel so kurz.",
+	"gaebolg": "Am Grund der Furt stecken Widerhaken. An beiden Ufern nennen sie beim Bergen denselben Freund.",
+	"parashu": "Wo die Axt ins Meer fiel, zog sich das Wasser zurück. Salz blieb in den Rillen des Schafts.",
+	"kusanagi": "Eine Klinge aus dem Schwanz der Schlange. Am Grat klebt noch Gras vom brennenden Feld.",
+	"rostam": "Unter den Hörnern trägt der Stier ein goldenes Mal. Der Schmied setzte es dorthin, wo man ein Kalb krault.",
+	"trident": "Drei Löcher im Fels der Burg. Aus dem mittleren steigt bei Wind der Geruch des Meeres.",
+	"durendal": "Der Fels am Pass gab nach. Roland sah an der Schneide hinab und fand keine Kerbe.",
+	"gram": "Regin fügte die Stücke wieder zusammen. Zur Probe trieb ein Büschel Wolle auf die Schneide zu.",
+	"pelias": "Die Esche wuchs am Pelion. Als Patroklos die Rüstung seines Freundes nahm, blieb der Speer im Zelt.",
+	"trishula": "Drei Zinken für die drei Zeiten, sagt der Fährmann. Er fasst die mittlere Spitze nur mit einem Tuch an.",
+	"heracles": "Der Ölbaum trieb noch einmal aus. Zwischen zwei Astlöchern klemmt ein Haar aus der Mähne des Löwen.",
+	"gungnir": "Der Einäugige warf den Speer über die Heere. Seither suchen die Raben nach dem ersten Schatten.",
+	"vajra": "Als der Donnerkeil den Drachen traf, brachen die Wasser los. In den Bügeln rauscht es bis heute.",
+	"excalibur": "Beim dritten Wurf stieg die Hand aus dem See. Drei Mal schwang sie das Schwert über dem Wasser.",
+}
+
+const SAGAS := {
+	"hrunting": "Beowulf", "greenaxe": "Sir Gawain und der Grüne Ritter",
+	"carnwennan": "Culhwch und Olwen", "ruyi": "Die Reise nach Westen",
+	"balmung": "Nibelungenlied", "harpe": "Perseus und Medusa",
+	"mjolnir": "Snorris Edda · Thors Hammer", "gaebolg": "Táin Bó Cúailnge",
+	"parashu": "Parashurama und die Küste", "kusanagi": "Kojiki · Das Grasschwert",
+	"rostam": "Schāhnāme", "trident": "Poseidon und Athene",
+	"durendal": "Rolandslied", "gram": "Völsunga saga",
+	"pelias": "Ilias", "trishula": "Shiva und der Dreizack",
+	"heracles": "Herakles und der Nemeische Löwe", "gungnir": "Edda · Odins Speer",
+	"vajra": "Rigveda · Indra und Vritra", "excalibur": "Le Morte Darthur",
 }
 
 const UNIQUE := {
@@ -95,6 +131,8 @@ static func origin(item: Loot) -> Dictionary:
 	if item.affix in UNIQUE:
 		return {"Herkunft": UNIQUE[item.affix]}.merged(TALES[item.affix])
 	var pages := {"Herkunft": ORIGINS[item.id]}
+	if item.id in SAGAS:
+		pages.Herkunft = SAGAS[item.id] + "\n\n" + pages.Herkunft
 	if item.id in PATHS:
 		pages.merge(PATHS[item.id])
 	if item.affix in ADDITIONS:

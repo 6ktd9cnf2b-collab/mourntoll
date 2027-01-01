@@ -185,11 +185,11 @@ func _steps(check: Callable) -> void:
 		check.call(smooth and game.warden.hp == 96 - ceili(game.hero.damage * 1.5),
 			"Ein stetiger Schritt bis zum Kontakt mit " + id)
 		var step := game.hero_pos - start
-		match id:
-			"dirk": check.call(step.y > 0.55, "Dolch wechselt an die Flanke")
-			"hatchet", "cleaver", "greataxe": check.call(step.y < -0.3, id + " setzt zum äußeren Bogen an")
-			"mallet", "maul", "mace": check.call(step.x > 0.2, id + " springt vor")
-			"pike", "fork", "halberd": check.call(step.x < -0.5, id + " schafft Raum für den Stoß")
+		match game.hero.technique:
+			Loot.Move.LUNGE: check.call(step.y > 0.55, "Dolch wechselt an die Flanke")
+			Loot.Move.SWEEP: check.call(step.y < -0.3, id + " setzt zum äußeren Bogen an")
+			Loot.Move.LEAP: check.call(step.x > 0.2, id + " springt vor")
+			Loot.Move.THRUST: check.call(step.x < -0.5, id + " schafft Raum für den Stoß")
 			_: check.call(step.y > 0.25 and step.y < 0.55, "Klinge dreht mit einem kurzen Seitenschritt ein")
 	var wall := _duel("skeleton_sword")
 	wall.hero_pos = Vector2(-1.7, -2.8)

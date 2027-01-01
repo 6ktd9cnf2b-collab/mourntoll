@@ -313,7 +313,7 @@ in [project.godot](project.godot) sind das Bezugsmaß für die Oberfläche.
 Bei einem Aufruf der App mit `--windowed --resolution` gilt die angeforderte
 Fenstergröße erst nach dem Umschalten.
 
-Die [frühere Demo](https://github.com/6ktd9cnf2b-collab/mourntoll/commit/771156e368eb3029c164ca137e571b1b0317f134)
+Die [frühere Demo](https://github.com/tokenanvil/mourntoll/commit/771156e368eb3029c164ca137e571b1b0317f134)
 ist im [Testbericht](docs/m4-pruefung.md) dokumentiert.
 Der lokale Release lief auf einem Apple M2 Pro mit macOS 27.3 und Metal.
 Verwendet wurden Godot `4.8.stable.official.6b1d9928d` und die passende

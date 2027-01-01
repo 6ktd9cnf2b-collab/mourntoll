@@ -4,7 +4,7 @@
 
 | Merkmal | Ergebnis |
 | --- | --- |
-| Spiel und Exportprofil | [`771156e368eb3029c164ca137e571b1b0317f134`](https://github.com/6ktd9cnf2b-collab/mourntoll/commit/771156e368eb3029c164ca137e571b1b0317f134) |
+| Spiel und Exportprofil | [`771156e368eb3029c164ca137e571b1b0317f134`](https://github.com/tokenanvil/mourntoll/commit/771156e368eb3029c164ca137e571b1b0317f134) |
 | Engine | Godot 4.8 Standard, `4.8.stable.official.6b1d9928d`, GDScript |
 | Vorlage | `templates/macos.zip` aus `Godot_v4.8-stable_export_templates.tpz`, Standardausgabe |
 | SHA-256 der macOS-Vorlage | `f96640cbbf5c126cd32f021459a08635e184aa04a7d98aabf10cbaec97946197` |

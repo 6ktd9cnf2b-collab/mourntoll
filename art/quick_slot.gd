@@ -50,7 +50,7 @@ func refresh(trip: Journey, remaining: float) -> void:
 		_count = pack.tonics(id).size()
 		_symbol = Loot.TEMPLATES[id].symbol
 		var amount: int = Loot.TEMPLATES[id].value
-		var effect := "Bis zu %d Mana" % amount if id == "mana" else "Bis zu %d Leben" % amount
+		var effect := "Bis zu %d Mana" % amount if id in Loot.MANA_POTIONS else "Bis zu %d Leben" % amount
 		description = "%s × %d · " % [Loot.NAMES[id], _count]
 		description += effect if _count else "Bei Enna im Dorf erhältlich"
 	elif key in pack.shortcuts:

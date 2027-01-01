@@ -10,7 +10,13 @@ const Journey = preload("res://game/journey.gd")
 const Loot = preload("res://game/loot.gd")
 const Skills = preload("res://game/skills.gd")
 const Spells = preload("res://game/spells.gd")
-const VERSION := 25
+const VERSION := 26
+# Bis Version 25 gab es sechs Heilmittel. Bei der Übernahme bleibt jede Portion
+# mindestens so wirksam und passt an ihre bisherige Position im Rucksack.
+const OLD_REMEDIES := {
+	"salve": "tonic", "elixir": "tonic_large", "nectar": "tonic_large",
+	"balm": "tonic_large", "resin": "tonic_large",
+}
 const ShaftPlan = Dungeon.ShaftPlan
 const MAX_GROUND := FloorState.MAX_GROUND
 # Pro Halle bis zu acht Behälter und im Stollen sechs zusätzliche Wandfässer.
@@ -200,7 +206,7 @@ static func decode(source: Variant) -> Journey:
 			elif not trip.skills.learn(id):
 				return null
 	if data.version >= 24:
-		if not _restore_actions(trip, data.get("quick_bar")):
+		if not _restore_actions(trip, data.get("quick_bar"), int(data.version)):
 			return null
 	else:
 		trip.inventory.actions = [Inventory.BASE, "", "", "", "tonic", "mana", "", "", "", ""]
@@ -234,10 +240,10 @@ static func decode(source: Variant) -> Journey:
 			return null
 		trip.shaft_cleared = int(data.shaft_cleared)
 	if data.has("shaft"):
-		if data.version < 25 or data.level != null or data.has("arena") or not _restore_shaft(trip, data.shaft):
+		if data.version < 25 or data.level != null or data.has("arena") or not _restore_shaft(trip, data.shaft, int(data.version)):
 			return null
 	if data.has("arena"):
-		if data.version < 23 or data.level != null or not _restore_arena(trip, data.arena, grips):
+		if data.version < 23 or data.level != null or not _restore_arena(trip, data.arena, int(data.version), grips):
 			return null
 	if data.level != null and not _restore_level(trip, data.level, int(data.version), grips):
 		return null
@@ -265,7 +271,7 @@ static func _encode_shaft(run: Descent, visiting: bool) -> Dictionary:
 		"hp": run.game.hero.hp, "floors": floors, "work": run.shaft_story.save(), "fallback": run.plan.fallback}
 
 
-static func _restore_shaft(trip: Journey, saved: Variant) -> bool:
+static func _restore_shaft(trip: Journey, saved: Variant, version: int) -> bool:
 	if not saved is Dictionary or not _int_in(saved.get("level"), 1, Descent.ShaftBook.TITLES.size()):
 		return false
 	if saved.level != trip.shaft_cleared + 1 or not _int_in(saved.get("depth"), 0, ShaftPlan.FLOORS - 1):
@@ -288,7 +294,7 @@ static func _restore_shaft(trip: Journey, saved: Variant) -> bool:
 	var reachable := true
 	for depth in ShaftPlan.FLOORS:
 		var state := run.floors[depth]
-		if not _restore_shaft_floor(state, saved.floors[depth]):
+		if not _restore_shaft_floor(state, saved.floors[depth], version):
 			return false
 		if not reachable and not state.visited.is_empty():
 			return false
@@ -319,7 +325,7 @@ static func _restore_shaft(trip: Journey, saved: Variant) -> bool:
 	return true
 
 
-static func _restore_shaft_floor(state: FloorState, data: Variant) -> bool:
+static func _restore_shaft_floor(state: FloorState, data: Variant, version: int) -> bool:
 	if not data is Dictionary or not data.get("visited") is Array or data.visited.size() > ShaftPlan.IDS.size():
 		return false
 	if not data.get("ground") is Array or data.ground.size() > MAX_GROUND + FloorState.SHAFT_STOCK:
@@ -344,7 +350,7 @@ static func _restore_shaft_floor(state: FloorState, data: Variant) -> bool:
 			return false
 		state.corners[ShaftPlan.IDS.find(id)] = int(data.corners[id])
 	for row in data.ground:
-		var item := _read_item(row, VERSION, true)
+		var item := _read_item(row, version, true)
 		if not item or item.slot == Loot.BOOK or row.has("quick") or row.place not in data.visited:
 			return false
 		var index := ShaftPlan.IDS.find(row.place)
@@ -355,7 +361,7 @@ static func _restore_shaft_floor(state: FloorState, data: Variant) -> bool:
 	return state.shaft_drops() <= MAX_GROUND
 
 
-static func _restore_arena(trip: Journey, saved: Variant, grips: bool) -> bool:
+static func _restore_arena(trip: Journey, saved: Variant, version: int, grips: bool) -> bool:
 	if not saved is Dictionary or not _int_in(saved.get("wave"), 1, 2147483647):
 		return false
 	if not saved.get("resting") is bool or not saved.get("ground") is Array:
@@ -371,7 +377,7 @@ static func _restore_arena(trip: Journey, saved: Variant, grips: bool) -> bool:
 		return false
 	run.game.hero.hp = int(saved.hp)
 	for row in saved.ground:
-		var item := _read_item(row, VERSION, grips)
+		var item := _read_item(row, version, grips)
 		if not item or item.slot == Loot.BOOK or row.place != "arena" or row.has("quick"):
 			return false
 		var point := Vector2(row.x, row.y)
@@ -402,20 +408,23 @@ static func _restore_inscriptions(trip: Journey, saved: Variant) -> bool:
 	return true
 
 
-static func _restore_actions(trip: Journey, bar: Variant) -> bool:
+static func _restore_actions(trip: Journey, bar: Variant, version: int) -> bool:
 	if not bar is Array or bar.size() != Inventory.KEYS.size():
 		return false
-	var chosen: Array[String] = []
-	for id in bar:
-		if not id is String:
+	var actions: Array[String] = []
+	for raw in bar:
+		if not raw is String or (raw != "" and bar.count(raw) > 1):
 			return false
-		if id == "":
-			continue
+		var id := _item_id(raw, version)
 		var remedy: bool = id in Loot.TEMPLATES and Loot.TEMPLATES[id].slot == Loot.CONSUMABLE
-		if id in chosen or (id != Inventory.BASE and not remedy and id not in trip.skills.spells):
+		if id != "" and id != Inventory.BASE and not remedy and id not in trip.skills.spells:
 			return false
-		chosen.append(id)
-	trip.inventory.actions.assign(bar)
+		# Bei zusammenfallenden Sorten hat der bisherige Heiltrank Vorrang,
+		# sonst die erste belegte Taste. Die übrigen Plätze bleiben frei.
+		if raw != id and (id in bar or id in actions):
+			id = ""
+		actions.append(id)
+	trip.inventory.actions = actions
 	return true
 
 
@@ -474,6 +483,10 @@ static func _unpack(pack: Inventory, items: Variant, version: int, grips: bool) 
 	return true
 
 
+static func _item_id(id: String, version: int) -> String:
+	return OLD_REMEDIES.get(id, id) if version < 26 else id
+
+
 static func _read_item(row: Variant, version: int, grips: bool) -> Loot:
 	if not row is Dictionary or not row.get("place") is String:
 		return null
@@ -483,7 +496,7 @@ static func _read_item(row: Variant, version: int, grips: bool) -> Loot:
 		return null
 	if version < 17 and row.affix in Loot.TRAITS:
 		return null
-	var item := Loot.make(row.id, row.affix, int(row.bonus))
+	var item := Loot.make(_item_id(row.id, version), row.affix, int(row.bonus))
 	if row.has("grip"):
 		if not grips or not item or not row.grip is String or not item.fit_grip(row.grip):
 			return null

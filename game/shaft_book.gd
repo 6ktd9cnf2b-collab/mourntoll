@@ -139,7 +139,7 @@ const FLOORS := [
 	["Häuser ohne Boden", "Kohlenstiege", "Bettstatt", "Pfahlrost", 7, "tonic"],
 	["Die Tür ohne Schlüssel", "Salzkeller", "Hakenboden", "Zwölftes Haus", 11, ""],
 	["Die Garbenrinne", "Sieltor", "Dreschplatz", "Kornrutsche", 7, ""],
-	["Mäusegänge", "Wurzeltreppe", "Siebhaus", "Sackboden", 3, "elixir"],
+	["Mäusegänge", "Wurzeltreppe", "Siebhaus", "Sackboden", 3, "tonic_large"],
 	["Der blinde Aufzug", "Schüttboden", "Kettenrad", "Korbschacht", 11, ""],
 	["Die letzte Metze", "Kleiengang", "Abgabenbank", "Große Waage", 7, ""],
 	["Der zerlegte Stall", "Balkensturz", "Zapfenlager", "Holzmarkt", 11, ""],
@@ -150,7 +150,7 @@ const FLOORS := [
 	["Die stehenden Hämmer", "Keilstube", "Oberhammer", "Unterhammer", 7, ""],
 	["Die Hörwand", "Salzohr", "Tropfbank", "Dritter Hammer", 11, ""],
 	["Die Messe unter Tage", "Orgelgang", "Jochstube", "Horchsaal", 3, ""],
-	["Die kurzen Stufen", "Tragkorb", "Fersenstiege", "Eierbank", 7, "balm"],
+	["Die kurzen Stufen", "Tragkorb", "Fersenstiege", "Eierbank", 7, "tonic_large"],
 	["Das umgestürzte Lager", "Bettengang", "Deckenstapel", "Radgrube", 11, ""],
 	["Die hohle Straße", "Lehmrampe", "Bruchbogen", "Salzbrücke", 3, ""],
 	["Die beiden Hände", "Stempelwald", "Widerlager", "Niedriger Bogen", 11, ""],
@@ -336,7 +336,7 @@ static func _winter(floor_no: int) -> Array[Task]:
 					"Der Bruch fällt in die Mühlrinne.", [0], "Beide Siebe stehen gleich. Drehe das untere um."),
 				Task.new("Beide Proben untersuchen", [["grain", "Ganze Körner"], ["meal", "Bruch"]],
 					"Zwei Ausläufe, sauber getrennt.").also([1, 0]),
-				_aside("basket", "Futterkiste", "Neben dem Wurzelelixier steht eine angenagte Kreidemarke."),
+				_aside("basket", "Futterkiste", "Neben dem großen Heiltrank steht eine angenagte Kreidemarke."),
 			]
 		7:
 			return [
@@ -449,7 +449,7 @@ static func _road(floor_no: int) -> Array[Task]:
 				Task.new("Zwei Körbe rollen lassen", [["trial", "Korb I"], ["trial", "Korb II"]],
 					"Der zweite Korb bleibt an der letzten Stufe hängen."),
 				Task.new("Letzten Absatz senken", [["ramp", "Absenken"]], "Beide Körbe erreichen die Bank."),
-				_aside("basket", "Wolltuch", "Im Tuch war ein Wundbalsam eingeschlagen."),
+				_aside("basket", "Wolltuch", "Im Tuch war ein großer Heiltrank eingeschlagen."),
 			]
 		18:
 			return [

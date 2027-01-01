@@ -624,8 +624,10 @@ func _finale(check: Callable) -> void:
 	trip = Checkpoint.decode(JSON.parse_string(JSON.stringify(won, "", true, true)))
 	check.call(won.completed and won.gold == gate.gold + 32 and not trip.run.guarded() and Checkpoint.encode(trip) == won,
 		"Der Sieg mit Bodenfunden und einmaliger Belohnung übersteht das Laden")
+	trip.run.auto_supplies = false
 	check.call(Pilgrim.visit(trip.run, Dungeon.EXIT), "Nach dem Sieg ist der Weg zum Glockentor frei")
 	trip = Checkpoint.decode(Checkpoint.encode(trip))
+	trip.run.auto_supplies = false
 	check.call(Pilgrim.visit(trip.run, Dungeon.CHAMBER) and not trip.run.guarded()
 		and trip.inventory.gold == won.gold and trip.run.ground().size() == 1,
 		"Wiederbesuch nach dem Laden erhält den Fund und vergibt die Prämie kein zweites Mal")

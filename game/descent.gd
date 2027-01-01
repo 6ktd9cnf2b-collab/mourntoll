@@ -216,7 +216,7 @@ func _enter(index: int, spawn: Vector2, hero: Fighter, previous := NONE) -> void
 	if shaft_story and not cleared and index % 4 == 3:
 		floors[depth].stock(index)
 	elif not shaft_story and index == Dungeon.SECRET and not cleared:
-		ground()[Loot.make("nectar")] = Dungeon.SECRET_LOOT
+		ground()[Loot.make("tonic_large")] = Dungeon.SECRET_LOOT
 	elif not cleared and not shaft_story and plan.expedition.is_empty() and index == Dungeon.HUB:
 		# In Sichtweite der Tür, auch in gedrehten und älteren Grundrissen.
 		ground()[Loot.make(Loot.CROSSROADS[depth])] = _drop_point(spawn)
@@ -1062,7 +1062,7 @@ func _gather(origin: Vector2) -> void:
 				_skipped.erase(item)
 			continue
 		var gear := item.slot in [Loot.WEAPON, Loot.ARMOR] and auto_gear
-		var supplies := (item.id == "tonic" or item.slot == Loot.BOOK) and auto_supplies
+		var supplies := item.slot in [Loot.CONSUMABLE, Loot.BOOK] and auto_supplies
 		if item == _target or not (gear or supplies):
 			continue
 		# Auch bei großen Zeitschritten den Weg zwischen beiden Punkten prüfen.

@@ -6,6 +6,9 @@ const BOOK := "book"
 const WEAPON := "weapon"
 const ARMOR := "armor"
 const CONSUMABLE := "consumable"
+const MANA_POTIONS := ["mana", "mana_large"]
+# Sechs Lose wie bisher. Die Positionen der Waffen und Rüstungen bleiben stabil.
+const EXTRA_ROLLS := ["tonic", "mana"]
 enum Move { SPIN, LUNGE, SWEEP, LEAP, THRUST }
 
 # Feste Funde stehen außerhalb der Zufallstabelle. Je zwei Sagenwaffen pro Schicht.
@@ -44,13 +47,10 @@ const TEMPLATES := {
 	"shawl": {"slot": ARMOR, "size": Vector2i(1, 2), "value": 20, "price": 30, "symbol": 21},
 	"cape": {"slot": ARMOR, "size": Vector2i(2, 2), "value": 26, "price": 40, "symbol": 22},
 	"shroud": {"slot": ARMOR, "size": Vector2i(2, 3), "value": 32, "price": 48, "symbol": 23},
+	"tonic": {"slot": CONSUMABLE, "size": Vector2i.ONE, "value": 24, "price": 8, "symbol": 24},
 	"mana": {"slot": CONSUMABLE, "size": Vector2i.ONE, "value": 45, "price": 10, "symbol": 30},
-	"tonic": {"slot": CONSUMABLE, "size": Vector2i(1, 1), "value": 24, "price": 8, "symbol": 24},
-	"elixir": {"slot": CONSUMABLE, "size": Vector2i(1, 1), "value": 36, "price": 14, "symbol": 25},
-	"nectar": {"slot": CONSUMABLE, "size": Vector2i(1, 1), "value": 60, "price": 26, "symbol": 26},
-	"salve": {"slot": CONSUMABLE, "size": Vector2i(1, 1), "value": 12, "price": 4, "symbol": 27},
-	"balm": {"slot": CONSUMABLE, "size": Vector2i(2, 1), "value": 44, "price": 16, "symbol": 28},
-	"resin": {"slot": CONSUMABLE, "size": Vector2i(2, 1), "value": 72, "price": 28, "symbol": 29},
+	"tonic_large": {"slot": CONSUMABLE, "size": Vector2i.ONE, "value": 72, "price": 22, "symbol": 25},
+	"mana_large": {"slot": CONSUMABLE, "size": Vector2i.ONE, "value": 90, "price": 18, "symbol": 26},
 	"blacksword": {"slot": WEAPON, "size": Vector2i(1, 2), "value": 6, "price": 44, "symbol": 40},
 	"diamondaxe": {"slot": WEAPON, "size": Vector2i(2, 3), "value": 11, "price": 65, "symbol": 41},
 	"firewhip": {"slot": WEAPON, "size": Vector2i(1, 2), "value": 12, "price": 78, "symbol": 42},
@@ -152,8 +152,8 @@ const NAMES := {
 	"cap": "Eisenkappe", "helm": "Topfhelm", "mask": "Totenmaske",
 	"buckler": "Faustschild", "kite": "Spitzschild", "tower": "Turmschild",
 	"shawl": "Wolltuch", "cape": "Aschenmantel", "shroud": "Trauerflor",
-	"mana": "Manatrank", "tonic": "Heiltrank", "elixir": "Wurzelelixier", "nectar": "Goldnektar",
-	"salve": "Moossalbe", "balm": "Wundbalsam", "resin": "Mondharz",
+	"tonic": "Kleiner Heiltrank", "tonic_large": "Großer Heiltrank",
+	"mana": "Kleiner Manatrank", "mana_large": "Großer Manatrank",
 	"blacksword": "Schwarzes Schwert", "diamondaxe": "Diamantaxt", "firewhip": "Feuerpeitsche",
 	"hrunting": "Hrunting", "greenaxe": "Grüne Axt", "carnwennan": "Carnwennan",
 	"ruyi": "Ruyi Jingu Bang", "balmung": "Balmung", "harpe": "Harpe",
@@ -266,7 +266,7 @@ static func make(template_id: String, affix := "", extra := 0) -> Loot:
 		WEAPON: item.damage = base.value + extra
 		ARMOR: item.life = base.value + extra
 		CONSUMABLE:
-			if template_id == "mana":
+			if template_id in MANA_POTIONS:
 				item.mana = base.value
 			else:
 				item.healing = base.value
@@ -288,15 +288,14 @@ static func at_depth(seed_value: int, depth: int, guaranteed_slot := "") -> Loot
 	return item
 
 
-static func roll(seed_value: int, guaranteed_slot := "", table: Array = TEMPLATES.keys()) -> Loot:
+static func roll(seed_value: int, guaranteed_slot := "", table: Array = TEMPLATES.keys() + EXTRA_ROLLS) -> Loot:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	if guaranteed_slot.is_empty() and rng.randi_range(0, 3) == 0:
 		return null
 	var options: Array[String] = []
 	for key in table:
-		# Manatränke verkauft Enna. Bestehende Beutewürfe behalten ihre Reihenfolge.
-		if key == "mana" or key in HEIRLOOMS:
+		if key in HEIRLOOMS:
 			continue
 		if TEMPLATES.has(key) and (guaranteed_slot.is_empty() or TEMPLATES[key].slot == guaranteed_slot):
 			options.append(key)

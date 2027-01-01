@@ -247,7 +247,7 @@ func _grip_details() -> void:
 
 
 func _details() -> void:
-	var section := "Waffen und Rüstung" if _merchant == Shop.SMITH else "Tränke und Heilmittel"
+	var section := "Waffen und Rüstung" if _merchant == Shop.SMITH else "Heil- und Manatränke"
 	_text(578, 165, "Dein Rucksack" if _mode == Mode.SELL else section, 30, GOLD, _heading)
 	if not _selected:
 		_text(578, 263, _receipt, 18, MINT)

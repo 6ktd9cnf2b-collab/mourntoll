@@ -119,6 +119,17 @@ void fragment() {
 		streak = (1.0 - smoothstep(0.061, 0.099, boot)) * (0.5 + p.x) * grainy * 0.67;
 	} else if (floor_no == 31) {
 		streak = (1.0 - smoothstep(0.007, 0.024, abs(handprint(p)))) * (0.58 + grainy * 0.33);
+	} else if (floor_no == 33) {
+		float cut = abs(fract(4.0 * p.x) - 0.5);
+		streak = float(abs(p.x) < 0.48 && abs(p.y) < 0.08) * (1.0 - smoothstep(0.026, 0.069, cut)) * 0.53;
+	} else if (floor_no == 34) {
+		streak = (1.0 - smoothstep(0.012, 0.04, abs(q.y + q.x * 0.21))) * grainy * 0.59;
+	} else if (floor_no == 35) {
+		streak = (1.0 - smoothstep(0.011, 0.067, abs(q.y))) * ripple * 0.89;
+	} else if (floor_no == 36) {
+		// Nur der nasse Rand des Hochsteins glänzt.
+		float edge = max(abs(p.x) - 0.45, abs(p.y) - 0.34);
+		streak = (1.0 - smoothstep(0.012, 0.045, abs(edge))) * ripple * 0.53;
 	}
 	ALBEDO = tint * energy * streak * (0.25 + 0.58 * grainy);
 	ALPHA = 1.0 - smoothstep(0.66, 1.0, r);

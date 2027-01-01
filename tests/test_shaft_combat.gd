@@ -27,6 +27,8 @@ func run(check: Callable) -> void:
 	_play(check, 7)
 	_thread(check)
 	_play(check, 8)
+	_tide(check)
+	_play(check, 9)
 
 
 func _room() -> Encounter:
@@ -447,3 +449,46 @@ func _thread(check: Callable) -> void:
 	combat.setup([8, 0], false)
 	game.warden.take_damage(1)
 	check.call(combat.threads.is_empty(), "Direkter Treffer löst den Griff")
+
+
+func _tide(check: Callable) -> void:
+	var post := _room()
+	post.setup(["lancer", "lancer"], Vector2.ZERO, [Vector2(-2, 0), Vector2(4, 3)])
+	post.hero_pos = Vector2(-2, 3)
+	var crossing := Combat.new(34, post)
+	crossing.setup([4, 9], false)
+	post.advance(1.1)
+	crossing.advance(1.15)
+	crossing.advance(1.15)
+	check.call(crossing.cover.is_finite() and post.hero.hp == post.hero.max_hp,
+		"Kalksockel hält Klopfer und dessen Rücklauf auf")
+	const Waves = preload("res://game/shaft_waves.gd")
+	var group := Waves.new(35, 10).groups[0]
+	check.call(6 in group.elites and 7 in group.elites and 9 in group.elites,
+		"Schaber markiert den Tritt neben der Dollenwache")
+	var combat := _start(9)
+	var game := combat.game
+	var duel := combat.trial
+	combat.advance(0.1)
+	for i in 2:
+		check.call(duel.flood and duel.goal == duel.anchors[0], "Flut treibt auf die erste Insel")
+		game.hero_pos = duel.goal
+		combat.advance(3.0)
+		if i == 1:
+			check.call(duel.flood and duel.goal == duel.anchors[1] and duel.lanes[0].contains(game.hero_pos),
+				"Zweite Pike zwingt zum Wechsel")
+			game.hero_pos = duel.goal
+			combat.advance(3.0)
+		check.call(not duel.flood and duel.goal == duel.anchors[3 - i], "Ebbe gibt gegenüberliegenden Riegel frei")
+		game.hero_pos = duel.goal
+		combat.advance(3.0)
+	check.call(duel.secured == 2 and game.warden.take_damage(30) == 30, "Zwei Riegel fangen den Rückstrom ab")
+	var guard := _start(9, false)
+	guard.game.advance(1.1)
+	var lane := guard.reprisals[0]
+	check.call(lane.start.x != 0 and lane.start.y > lane.end.y and lane.contains(guard.stone),
+		"Rückstrom seitlich zum ersten Stoß")
+	guard.game.hero_pos = guard.stone
+	var before := guard.game.hero.hp
+	guard.advance(1.5)
+	check.call(guard.game.hero.hp == before, "Stein hält die zweite Bahn ab")

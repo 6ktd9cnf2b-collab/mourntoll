@@ -22,6 +22,7 @@ var post := Vector2.INF
 var silent: Array[int] = []
 var secured := 0
 var axis := Vector2.ZERO
+var flood := false
 var remaining := 0.0
 var duration := 0.0
 
@@ -36,6 +37,11 @@ func _init(number: int, encounter: Encounter) -> void:
 	game.warden.health_floor = game.warden.hp
 	if level == 8:
 		anchors = [center + Vector2.LEFT * 2.77, center + Vector2.RIGHT * 2.77]
+		return
+	if level == 9:
+		for z: float in [1.32, -1.32]:
+			for x: float in [-2.46, 2.46]:
+				anchors.append(center + Vector2(x, z))
 		return
 	if level == 3:
 		anchors = [center + Vector2.LEFT * 1.56, center + Vector2.RIGHT * 1.56]
@@ -98,6 +104,7 @@ func advance(delta: float) -> void:
 		6: _sweep()
 		7: _coin()
 		8: _blood()
+		9: _tide()
 
 
 func _hook() -> void:
@@ -141,6 +148,7 @@ func _resolve(clear: bool, at_goal: bool) -> void:
 				else:
 					_coin()
 		8: _latch(clear)
+		9: _sluice(clear and at_goal)
 
 
 func _resolve_hook(clear: bool, at_goal: bool) -> void:
@@ -369,3 +377,33 @@ func _latch(clear: bool) -> void:
 				_blood()
 			return
 	_wait(0.7, "Der Faden hält noch · Wechsel zum freien Türflügel.")
+
+
+func _tide() -> void:
+	flood = beat < 2
+	match beat:
+		0:
+			lanes = [Lane.new(center + Vector2.UP * 2.75, center + Vector2.DOWN * 2.75, 1.35, center)]
+			_prompt(anchors[0], "Flut · Auf die gerippte Insel!")
+		1:
+			lanes = [Lane.new(center, anchors[0], 1.42, center)]
+			_prompt(anchors[1], "Die Insel bricht · Wechsle über den Steg!")
+		2:
+			var shore := anchors[secured]
+			lanes = [Lane.new(shore, center, 0.91, center)]
+			_prompt(anchors[3 - secured], "Ebbe · Schließe den Riegel gegenüber!")
+
+
+func _sluice(success: bool) -> void:
+	if not success:
+		_wait(0.65, "Wasser läuft zurück · Nächste Flut abwarten.")
+		return
+	if flood:
+		beat = 1 if secured == 1 and beat == 0 else 2
+	else:
+		secured += 1
+		if secured == 2:
+			_unguard("Die Klappe hält · Der Deichvogt ist schutzlos!")
+			return
+		beat = 0
+	_tide()

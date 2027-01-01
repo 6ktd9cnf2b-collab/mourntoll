@@ -96,6 +96,9 @@ func _valid_save(check: Callable, value: int) -> void:
 		var broken := saved.duplicate(true)
 		broken.shaft.merge(change, true)
 		check.call(not Checkpoint.decode(broken), "Ungültiger Schachtstand abgewiesen")
+	saved.shaft.floors[0].corners["AE"] = 1
+	check.call(not Checkpoint.decode(saved), "Kein Versteck vor der ersten Wache")
+	saved.shaft.floors[0].corners.clear()
 	saved.shaft.floors[0].visited.append("CH")
 	check.call(not Checkpoint.decode(saved), "Keine übersprungenen Torhallen")
 
@@ -111,6 +114,7 @@ func _full_floors(check: Callable) -> void:
 	for depth in 4:
 		run.depth = depth
 		var state := run.floors[depth]
+		state.corners[0] = 15
 		for room in 12:
 			if room not in state.visited:
 				state.visited.append(room)
@@ -132,6 +136,9 @@ func _full_floors(check: Callable) -> void:
 	var loaded := Checkpoint.decode(JSON.parse_string(text))
 	check.call(loaded and text.to_utf8_buffer().size() <= Store.LIMIT and Checkpoint.encode(loaded) == saved,
 		"Vier volle Ebenen, sämtliche Vorräte und voller Rucksack passen samt Griffen unter 64 KiB")
+	saved.shaft.floors[3].corners["CT"] = 1
+	check.call(not Checkpoint.decode(saved), "Keine Hinterhalte in der letzten Torhalle")
+	saved.shaft.floors[3].corners.erase("CT")
 	saved.shaft.floors[0].ground.append(saved.shaft.floors[0].ground[0])
 	check.call(not Checkpoint.decode(saved), "Kein 65. abgelegtes Stück neben den Vorräten")
 

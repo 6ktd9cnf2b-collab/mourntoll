@@ -221,6 +221,9 @@ func work_done(done: bool) -> void:
 	if _shaft_floor == 12:
 		for surface in [_masonry, _cover]:
 			surface.set_shader_parameter("cooled", done)
+	elif _shaft_floor == 35:
+		# Alle Lichtstreifen im Raum verwenden dasselbe Material.
+		$Glint.material_override.set_shader_parameter("energy", 0.0 if done else lighting.scale)
 
 
 func sync_mill(mill: Pumpworks.Mill) -> void:

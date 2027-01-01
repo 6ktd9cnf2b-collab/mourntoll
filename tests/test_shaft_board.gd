@@ -5,7 +5,7 @@ const Paths = preload("res://game/village_paths.gd")
 
 
 func run(check: Callable) -> void:
-	for cleared in 9:
+	for cleared in 10:
 		var board := Board.new()
 		board.rotation.y = PI / 4
 		board.position = Vector3(-0.41, 0, -4.91)
@@ -17,6 +17,15 @@ func run(check: Callable) -> void:
 		_result(board, "QuayTablet", cleared >= 6, check)
 		_result(board, "CustomsLedger", cleared >= 7, check)
 		_result(board, "RestingOars", cleared >= 8, check)
+		_result(board, "Orchard", cleared >= 9, check)
+		if cleared >= 9:
+			check.call(board.get_node("Orchard").has_node("Weißer Klarapfel")
+				and board.get_node("Orchard").has_node("Roter Herbstkalvill")
+				and board.get_node("Orchard").has_node("Graue Renette"), "Drei Reiser auf dem trockenen Hang")
+			var tree := board.get_node("Orchard") as Node3D
+			var foot := board.transform * tree.position
+			check.call(Vector2(foot.x, foot.z).dot(Paths.EAST) + 1.0 < -20.25,
+				"Der Hang lässt bis zum Rand des Mühlenstegs Platz")
 		board.free()
 
 

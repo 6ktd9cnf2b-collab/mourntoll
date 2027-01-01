@@ -149,3 +149,18 @@ der Lesung im Raum und gehören zu keiner Gruppe von Kampfzielen. Beim
 Review banden zwei Bürgen dieselbe Wache. Nun wechselt die Bindung an
 eine freie Wache. Der erste Hieb hat eine geschlossene Warnlinie, der
 Nachschlag eine schraffierte Bahn.
+
+### 09 · Jons Obstgarten · #127
+
+Ebenen 33–36, Grünspan, 67 bis 64 % Streulicht. Die Kerben unterscheiden
+die Bojen. Das Siel schließt bei Flut und öffnet bei Ebbe. Nach dem ersten
+Riegel des Deichvogts führt der Steg auf den anderen Hochstein.
+
+Die beiden Wasserproben funktionierten in beiden Reihenfolgen mit einem
+Ladevorgang dazwischen. Auf dem Hochstein blieb ein Weg zur Tür frei.
+Alle drei Reiser kamen auch auf dem direkten Weg an. Die sechs Durchläufe
+enthielten je 594 Gegner. Der Review zeigte, dass der Schimmer beim
+ersten Schließen zu lange blieb. Er folgt jetzt dem Zustand der Klappe.
+Die Sichtprüfung berücksichtigt beide Ränder der breiten Bedienelemente.
+Unmögliche Verstecke vor der Raumwache oder in der letzten Torhalle lehnt
+die Ladeprüfung ab.

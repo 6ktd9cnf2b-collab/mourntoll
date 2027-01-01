@@ -53,6 +53,8 @@ func display(combat: Combat, figures: Array) -> void:
 	if combat.trial:
 		_boss(combat.trial)
 	else:
+		if combat.stone.is_finite():
+			_high_stone(combat.stone)
 		for source in combat.threads:
 			var post := combat.pin(source)
 			_piece(_round, _point(post, 0.67), Vector3(0.36, 0.67, 0.36), WOOD)
@@ -60,6 +62,12 @@ func display(combat: Combat, figures: Array) -> void:
 			_thread(_point(source.pos, 1.18), _point(post, 1.02))
 			_thread(_point(post, 1.02), _point(combat.threads[source].pos, 1.13))
 		for foe in combat.roles:
+			if combat.roles[foe] == 9 and foe.fighter.phase == Combat.Encounter.Fighter.Phase.WINDUP:
+				var p := foe.end
+				var side := combat.current_side(foe)
+				for k in 3:
+					_beam(_point(p + side * 0.18, 0.35 + k * 0.16),
+						_point(p + side * (0.53 + 0.13 * k), 0.44 + k * 0.16), 0.08, LIGHT)
 			if combat.roles[foe] == 7 and foe.fighter.phase == Combat.Encounter.Fighter.Phase.WINDUP:
 				var corner := foe.end + combat.fold(foe) * 0.64
 				_beam(_point(foe.center, 0.08), _point(foe.end, 0.08), 0.056, CHALK)
@@ -67,7 +75,7 @@ func display(combat: Combat, figures: Array) -> void:
 		if combat.cover.is_finite():
 			if combat.floor_no in [2, 7, 30]:
 				_tub(combat.cover)
-			elif combat.floor_no in [4, 13, 14, 15, 16]:
+			elif combat.floor_no in [4, 13, 14, 15, 16, 34]:
 				_piece(_round, _point(combat.cover, 0.62), Vector3(1.37, 0.62, 1.37), IRON)
 				_piece(_round, _point(combat.cover, 1.24), Vector3(1.58, 0.11, 1.58), CHALK)
 			elif combat.floor_no == 9:
@@ -161,6 +169,11 @@ func _dress(figure, combat: Combat, i: int) -> void:
 		_badge(figure._head, _round, Vector3(0, 0.026, -0.086), Vector3(0.18, 0.094, 0.11), ROPE)
 	elif combat.roles.get(foe, 0) == 8:
 		_badge(figure._chest, _ring, Vector3(0, 0.41, -0.22), Vector3(0.12, 0.31, 0.12), CHALK).rotation.x = PI * 0.5
+	elif combat.roles.get(foe, 0) == 9:
+		for side: int in [-1, 1]:
+			var shell := _badge(figure._chest, _round, Vector3(side * 0.057, 0.806, -0.164),
+				Vector3(0.096, 0.026, 0.117), CHALK)
+			shell.rotation.x = PI * 0.46
 
 
 func _ribs(lane: Combat.Lane, progress: float) -> void:
@@ -196,7 +209,7 @@ func _badge(parent: Node3D, shape: Mesh, point: Vector3, size: Vector3, color: C
 	return badge
 
 
-func _warn(lane: Combat.Lane, progress: float, delayed := false) -> void:
+func _warn(lane: Combat.Lane, progress: float, delayed := false, height := 0.0) -> void:
 	if _shown == _areas.size():
 		var area := WarningArea.new()
 		area.fit_floor(_room)
@@ -206,7 +219,7 @@ func _warn(lane: Combat.Lane, progress: float, delayed := false) -> void:
 	_shown += 1
 	mark.show()
 	mark.update_area(lane.start, lane.radius, lane.inner, lane.start != lane.end, lane.end,
-		progress, 0.0, lane.origin, delayed)
+		progress, height, lane.origin, delayed)
 
 
 func _tip(lane: Combat.Lane, progress: float) -> void:
@@ -220,7 +233,7 @@ func _tip(lane: Combat.Lane, progress: float) -> void:
 func _boss(trial: Trial) -> void:
 	for lane in trial.lanes:
 		var progress := (trial.duration - trial.remaining) / (lane.duration if trial.level == 8 else trial.duration)
-		_warn(lane, progress, trial.level == 6 and trial.beat == 3)
+		_warn(lane, progress, trial.level == 6 and trial.beat == 3, 0.04 if trial.level >= 9 else 0.0)
 	match trial.level:
 		1: _posts(trial)
 		2: _scales(trial)
@@ -230,10 +243,12 @@ func _boss(trial: Trial) -> void:
 		6: _tiller(trial)
 		7: _coin(trial)
 		8: _bench(trial)
+		9: _tide(trial)
 	if trial.goal.is_finite():
 		# Eine vollständige Doppellinie markiert den Tritt, Kerben die Gefahr.
-		_circle(trial.goal, Trial.REACH, LIGHT)
-		_circle(trial.goal, Trial.REACH - 0.16, LIGHT)
+		var height := 0.17 if trial.level >= 9 else 0.063
+		_circle(trial.goal, Trial.REACH, LIGHT, height)
+		_circle(trial.goal, Trial.REACH - 0.16, LIGHT, height)
 		_label(trial.goal, "Hier", 0.42)
 
 
@@ -289,8 +304,8 @@ func _beam(a: Vector3, b: Vector3, thickness: float, tint: Color) -> void:
 	bar.rotation = Basis.looking_at(direction, up).get_euler()
 
 
-func _circle(p: Vector2, radius: float, tint: Color) -> void:
-	_piece(_ring, _point(p, 0.063), Vector3(radius, 0.6, radius), tint)
+func _circle(p: Vector2, radius: float, tint: Color, height := 0.063) -> void:
+	_piece(_ring, _point(p, height), Vector3(radius, 0.6, radius), tint)
 
 
 func _paint(tint: Color) -> StandardMaterial3D:
@@ -527,3 +542,33 @@ func _bench(trial: Trial) -> void:
 			_thread(_point(p, 1.11), _point(print_pos, 1.17))
 			_piece(_round, _point(print_pos + Vector2.DOWN * 0.19, 1.22), Vector3(0.37, 0.19, 0.26), CHALK)
 			_piece(_box, _point(print_pos + Vector2.DOWN * 0.19, 0.7), Vector3(0.59, 0.62, 0.13), ROPE)
+
+
+func _high_stone(point: Vector2) -> void:
+	_piece(_round, _point(point, 0.06), Vector3(1.96, 0.06, 1.96), IRON)
+	_piece(_ring, _point(point, 0.14), Vector3(1.01, 0.84, 1.01), LIGHT)
+	for j in 5:
+		var step := point + Vector2(0, (j - 2) * 0.29)
+		_piece(_box, _point(step, 0.13), Vector3(1.48 - absf(j - 2) * 0.19, 0.04, 0.068), ROPE)
+
+
+func _tide(trial: Trial) -> void:
+	for i in 2:
+		_high_stone(trial.anchors[i])
+		var latch := trial.anchors[3 - i]
+		var free := not trial.flood and trial.secured == i
+		_piece(_box, _point(latch, 0.39), Vector3(0.33, 0.78, 0.36), WOOD)
+		var bar := _piece(_box, _point(latch, 0.76), Vector3(1.16, 0.16, 0.22), CHALK if free else IRON)
+		bar.rotation.z = 0.0 if i < trial.secured else PI / 3.0
+		if free:
+			_label(latch, "Riegel", 1.37)
+	if trial.stage != Trial.Stage.WINDUP:
+		return
+	if trial.beat == 1:
+		for i in 9:
+			var plank := trial.anchors[0].lerp(trial.anchors[1], 0.2 + i * 0.075)
+			_piece(_box, _point(plank, 0.105), Vector3(0.34, 0.067, 0.86), WOOD)
+	var gauge := trial.center + Vector2.UP * 1.27
+	_piece(_round, _point(gauge, 0.83), Vector3(0.23, 0.83, 0.23), IRON)
+	_piece(_ring, _point(gauge, 1.43 if trial.flood else 0.37), Vector3(0.34, 1.34, 0.34), LIGHT)
+	_label(gauge, "Flut" if trial.flood else "Ebbe", 2.07)

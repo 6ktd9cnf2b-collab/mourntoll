@@ -9,6 +9,7 @@ func run(check: Callable) -> void:
 	for level in range(1, Book.TITLES.size() + 1):
 		_route(level, check)
 	_thresholds(check)
+	_tides(check)
 	_witnesses(check)
 	_ledger(check)
 	_ship(check)
@@ -261,3 +262,26 @@ func _witnesses(check: Callable) -> void:
 	check.call(story.next_slot(32, 10) == 2, "Sicherung erst nach vierzig Griffen lösen")
 	story.use(32, 10, 2)
 	check.call(story.next_slot(32, 10) < 0 and story.released() == 40, "Schiff bleibt still")
+
+
+func _tides(check: Callable) -> void:
+	for order in [[0, 1, 2, 3], [2, 3, 0, 1]]:
+		var story := Story.new(9)
+		story.use(35, 10, order[0])
+		story.use(35, 10, order[3])
+		check.call(story.controls(35, 10)[order[0]].active, "Unpassende Klappe erneut prüfen")
+		for i in 2:
+			story.use(35, 10, order[i])
+		var loaded := Story.new(9)
+		check.call(loaded.restore(story.save()) and loaded.next_slot(35, 10) == order[2], "Zwischen beiden Wasserständen laden")
+		for i in range(2, 4):
+			loaded.use(35, 10, order[i])
+		check.call(loaded.next_slot(35, 10) < 0, "Sielklappe sperrt Flut und öffnet bei Ebbe")
+		loaded.use(35, 3, 0)
+		check.call(loaded.shortcut(35, 3) == 0, "Nebenwinde senkt Rückweg ab")
+		for slot in [2, 3, 0]:
+			loaded.use(33, 10, slot)
+		check.call(loaded.next_slot(33, 10) == 1, "Tiefpunkt anhand der Kerben statt Farbe finden")
+		for slot in 3:
+			story.use(36, 10, slot)
+		check.call(story.next_slot(36, 10) < 0 and not story.side_used(36), "Drei Reiser brauchen keinen Zettel")

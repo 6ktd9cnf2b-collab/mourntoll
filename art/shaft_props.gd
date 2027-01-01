@@ -45,6 +45,12 @@ func build(story: Story, floor_no: int, room: int) -> void:
 		if tool.active:
 			_notches(1, Vector3(0, 0.04, 0.88), 0.55)
 		match tool.kind:
+			"buoy": _buoy(tool.mark, tool.used)
+			"tilt": _sample(tool.used)
+			"wall", "leak", "level": _mark(i + 1, tool.kind == "leak", tool.used)
+			"tide", "ebb": _arrow(tool.kind == "ebb")
+			"gate", "open": _sluice(tool.kind == "open")
+			"shoots": _shoots(tool.used)
 			"oars": _bench(1 + 10 * (floor_no - 29) + 5 * i, false, tool.used)
 			"shoes": _shoes()
 			"ladle": _ladle()
@@ -662,7 +668,7 @@ func show_witnesses() -> void:
 		var role := Resident.Role.SEXTON if side < 0 else Resident.Role.MERCHANT
 		var witness := Resident.new().model(role)
 		witness.rotation.y = -0.5 * side
-		witness.position = Vector3(1.37 * side, 0, -4.01)
+		witness.position = Vector3(3.3 * side, 0, -4.01)
 		witnesses.add_child(witness)
 
 
@@ -677,3 +683,63 @@ func _ladle() -> void:
 	_post(Vector3.ZERO, 0.17, 0.43, 0.41, BRASS)
 	_post(Vector3.UP * 0.41, 0.39, 0.39, 0.012, DARK)
 	_box(Vector3(0.54, 0.93, 0), Vector3(0.11, 1.37, 0.11), OAK, Basis(Vector3.BACK, -0.29))
+
+
+func _buoy(mark: int, tied: bool) -> void:
+	var y := 0.21 if mark == 4 else 0.78
+	_post(Vector3.ZERO, 0.074, 0.074, y + 0.91, OAK)
+	_post(Vector3.UP * y, 0.23, 0.44, 0.33, Color("a13e36"))
+	_post(Vector3.UP * (y + 0.33), 0.44, 0.22, 0.36, Color("a13e36"))
+	_notches(mark, Vector3(0, y + 0.36, 0.43), 0.25)
+	if tied:
+		_box(Vector3(0, y + 0.76, 0), Vector3(2.79, 0.045, 0.05), CHALK, Basis.IDENTITY, true)
+
+
+func _sample(tilted: bool) -> void:
+	var frame := _frame
+	_frame = frame.translated_local(Vector3.UP * 0.54)
+	_post(Vector3.DOWN * 0.54, 0.12, 0.1, 0.54, PINE)
+	if tilted:
+		_frame = _frame.rotated_local(Vector3.BACK, -1.32)
+	_post(Vector3.ZERO, 0.29, 0.49, 0.47, BRASS)
+	_post(Vector3.UP * 0.47, 0.44, 0.44, 0.022, WATER if not tilted else DARK, 16)
+	_frame = frame
+
+
+func _mark(count: int, leaking: bool, selected: bool) -> void:
+	_box(Vector3(0, 0.76, 0), Vector3(1.47, 1.52, 0.46), IRON)
+	for i in 3:
+		_box(Vector3(0, 0.32 + i * 0.38, 0.25), Vector3(1.44, 0.043, 0.07), DARK)
+	if leaking or selected:
+		var y := 0.32 if leaking else 0.32 + (count - 1) * 0.38
+		_box(Vector3(0.35, y / 2.0, 0.32), Vector3(0.087, y, 0.064), WATER, Basis.IDENTITY, true)
+	_notches(count, Vector3(0, 1.31, 0.26), 0.25)
+
+
+func _arrow(ebb: bool) -> void:
+	_channel(true)
+	var side := -1 if ebb else 1
+	_box(Vector3(0, 0.17, 0), Vector3(0.09, 0.07, 1.82), CHALK, Basis.IDENTITY, true)
+	for x: int in [-1, 1]:
+		var at := Vector3(x * 0.14, 0.17, 0.73 * side)
+		_box(at, Vector3(0.084, 0.07, 0.51), CHALK, Basis(Vector3.UP, -side * x * 0.62), true)
+
+
+func _sluice(open: bool) -> void:
+	_channel(true)
+	for side: int in [-1, 1]:
+		_box(Vector3(0.55 * side, 0.9, 0), Vector3(0.16, 1.8, 0.21), OAK)
+	var turn := Basis(Vector3.RIGHT, 1.2 if open else 0.0)
+	var gate := Vector3(0, 1.68, 0) - 0.77 * turn.y
+	_box(gate, Vector3(0.92, 1.55, 0.13), PINE, turn)
+	_box(gate + turn.z * 0.087, Vector3(0.93, 0.11, 0.056), BRASS, turn)
+
+
+func _shoots(saved: bool) -> void:
+	for i in 3:
+		var root := Vector3((i - 1) * (0.65 if saved else 0.27), 0, 0)
+		_post(root, 0.052, 0.033, 0.91, OAK)
+		for j in 3:
+			var leaf := root + Vector3(0.12 * (-1 if j == 1 else 1), 0.6 + j * 0.17, 0)
+			_box(leaf, Vector3(0.27, 0.12, 0.12), Color("63895c"), Basis(Vector3.BACK, -0.5 if j == 1 else 0.5))
+		_box(root + Vector3.UP * 0.16, Vector3(0.26, 0.32, 0.22), SILVER)

@@ -78,3 +78,7 @@ static func build(crypt, number: int) -> void:
 				crypt._box(mark.position - Vector3.UP * 0.008, block, tint)
 			29:
 				crypt._box(mark.position - Vector3.UP * 0.008, Vector3(1.99, 0.012, 1.56), Color("797287"))
+			33:
+				crypt._box(mark.position - Vector3.UP * 0.008, Vector3(1.81, 0.012, 0.44), Color("832d25"))
+			36:
+				crypt._box(mark.position - Vector3.UP * 0.008, Vector3(1.49, 0.012, 1.27), Color("817767"))

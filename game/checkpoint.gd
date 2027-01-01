@@ -297,6 +297,10 @@ static func _restore_shaft(trip: Journey, saved: Variant) -> bool:
 			if not state.plan.guarded(index) or cleared.is_empty() or cleared.back() != index:
 				return false
 			cleared.pop_back()
+		# Hinterhalte beginnen erst nach der Wache und nie in der letzten Torhalle.
+		for room in state.corners:
+			if room == ShaftPlan.LAST or room not in cleared:
+				return false
 		var number := state.plan.shaft_floor
 		if not run.shaft_story.valid_visits(number, cleared):
 			return false

@@ -62,6 +62,7 @@ func run(check: Callable) -> void:
 	var trial := _last_gate(scene, 8)
 	check.call(scene.shaft_props.has_node("Witnesses") and trial.game.enemies.size() == 1
 		and trial.shaft_combat.threads.is_empty(), "Die Zeugen warten während des Kampfes außerhalb der Zielwahl")
+	_water(scene, check)
 	scene.free()
 	for suffix in ["", ".bak", ".tmp", ".audio"]:
 		if FileAccess.file_exists(file + suffix):
@@ -239,3 +240,34 @@ func _ledger(scene: Duel, check: Callable) -> void:
 					"Zehn Abzüge auf jeder Seite, auch rückwärts")
 			check.call(scene.journey.inventory.free_cells() == 0, "Kein Rucksackplatz für das Register nötig")
 		reader.close()
+
+
+func _water(scene: Duel, check: Callable) -> void:
+	var trip := Duel.Journey.new(1873)
+	trip.returned = true
+	trip.completed = true
+	trip.shaft_cleared = 8
+	trip.enter_shaft()
+	var stone := trip.run.shaft_combat.stone
+	trip.run.game.hero_pos = stone
+	trip = Duel.Checkpoint.decode(Duel.Checkpoint.encode(trip))
+	check.call(trip and trip.run.game.hero_pos == stone and trip.run.shaft_combat.stone == stone,
+		"Fortsetzen auf dem Hochstein")
+	var run := trip.run
+	var room := run.game.room
+	var dry := false
+	for exit in run.plan.neighbors(0):
+		var door := room.door_point(run.plan.cell(exit) - run.plan.cell(0))
+		dry = dry or not room.path(stone, door).is_empty()
+	check.call(dry, "Vom Hochstein bleibt ein Weg zur Tür")
+	run.depth = 2
+	run.visited.assign([10])
+	run._enter(10, Duel.Dungeon.START, run.game.hero)
+	scene.journey = trip
+	scene._begin()
+	var water: ShaderMaterial = scene.get_node("Crypt/Glint").material_override
+	for slot in 4:
+		run.shaft_story.use(35, 10, slot)
+		scene._show_devices()
+		var dark := is_zero_approx(water.get_shader_parameter("energy"))
+		check.call(dark == (slot in [1, 3]), "Schimmer folgt dem Schließen und der Ebbe")

@@ -13,6 +13,7 @@ const TYPES := [
 	["skeleton_pike", "Dollenwache", "boss", "Steuermann"],
 	["skeleton_sword", "Schaber", "boss", "Zöllner"],
 	["vampire", "Bürge", "vampire", "Käufer mit dem nassen Kopf"],
+	["lancer", "Sielwache", "lancer", "Deichvogt"],
 ]
 
 var game: Encounter
@@ -23,6 +24,7 @@ var reprisals: Array[Lane] = []
 var remaining := 0.0
 var side_used := false
 var cover := Vector2.INF
+var stone := Vector2.INF
 var muffled := false
 var threads: Dictionary[Enemy, Enemy] = {}
 var _source: Enemy
@@ -55,12 +57,13 @@ func setup(elite_types: Array, boss: bool) -> void:
 	roles.clear()
 	_clear()
 	trial = Trial.new(ceili(floor_no / 4.0), game) if boss else null
+	stone = Vector2(1.02, 2.1) if 9 in elite_types else Vector2.INF
 	cover = Vector2.INF
 	if not boss and (side_used and floor_no in [2, 7, 10] or floor_no in [5, 6, 8] or 5 in elite_types):
 		cover = Vector2(-2, 2)
 	elif not boss and floor_no == 2:
 		cover = Vector2(2, 2)
-	elif not boss and floor_no in [4, 9, 11, 13, 14, 15, 16, 23, 25, 26, 28]:
+	elif not boss and floor_no in [4, 9, 11, 13, 14, 15, 16, 23, 25, 26, 28, 34]:
 		cover = Vector2(-2, 2)
 	var linked := false
 	for i in game.enemies.size():
@@ -131,6 +134,9 @@ func _counter(foe: Enemy) -> void:
 			var side := foe.center.direction_to(foe.end).orthogonal() * 1.24
 			reprisals.append(Lane.new(foe.end + side, foe.center + side, 0.54, foe.center))
 		7: reprisals.append(Lane.new(foe.end, foe.end + fold(foe) * 3.2, 0.63, foe.end))
+		9:
+			var offset := current_side(foe) * 1.02
+			reprisals.append(Lane.new(foe.end + offset, foe.center + offset, 0.79, foe.center, 1.32))
 	remaining = reprisals[0].duration
 	game.extra_attack = true
 
@@ -175,6 +181,8 @@ func advance(delta: float) -> void:
 
 
 func _sheltered(lane: Lane) -> bool:
+	if attacker_role() == 9:
+		return game.hero_pos.distance_to(stone) <= Trial.REACH
 	if not cover.is_finite() or not _source.cover.is_finite():
 		return false
 	var nearest := Geometry2D.get_closest_point_to_segment(cover, lane.origin, game.hero_pos)
@@ -204,6 +212,7 @@ func hint() -> String:
 		5: return "Ansturm · Weiche gegen die Querstriche aus."
 		6: return "Ruder kehrt außen zurück · Bleib am Drehzapfen."
 		7: return "Quer zur Kreide · Bleib auf der Seite ohne Eselsohr."
+		9: return "Rückstrom an den Zacken · Halte den Hochstein!"
 	if not threads.is_empty() and not game.extra_attack:
 		return "Faden · Zum Pfosten laufen oder den Bürgen treffen."
 	return "Tau straff · Bleib neben der gekerbten Bahn." if game.extra_attack else ""
@@ -276,3 +285,7 @@ func _feed(index: int, other: int) -> void:
 	var source := game.enemies[index]
 	if threads.get(source) == game.enemies[other] and source.fighter.hp > 0:
 		source.fighter.hp = mini(source.fighter.max_hp, source.fighter.hp + 6)
+
+
+func current_side(foe: Enemy) -> Vector2:
+	return foe.center.direction_to(foe.end).orthogonal() * (-1.0 if foe.fighter.follow_up else 1.0)

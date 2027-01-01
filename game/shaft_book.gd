@@ -10,6 +10,7 @@ const TITLES := [
 	"Vierzig Riemen",
 	"Der Zoll der Westfahrer",
 	"Das Gericht in der Tür",
+	"Jons Obstgarten",
 ]
 const CHAPTERS := [
 	{
@@ -85,6 +86,15 @@ const CHAPTERS := [
 			+ "Wasser in der falschen Richtung durch die Öffnung. Maras alte Pegelpunkte führen tiefer in die "
 			+ "Bucht.",
 	},
+	{
+		"boss": "Der Deichvogt",
+		"intro": "Ragnas Tochter löste den Knoten ihres Kopftuchs. Darin lagen drei feuchte Reiser. »Dann habt "
+			+ "ihr bis zu der Pappel Wasser«, sagte sie. »Die zwei Ellen hätte ich gern am Hang.«\nMiss Jons "
+			+ "Obstgarten aus. Sichere ein Becken für die Flut und drei Plätze für die Bäume.",
+		"home": "Ragnas Tochter setzt Weißen Klarapfel, Roten Herbstkalvill und Graue Renette an den Hang. Bei "
+			+ "der nächsten Flut bleibt der Fuß der Treppe trocken. Unter dem Becken ruckt die neue Welle an, "
+			+ "obwohl Jara das Rad angehalten hat. Im Salz üben schon die Hände der ersten lebenden Schicht.",
+	},
 ]
 # Feste Banknummern, auch beim Lesen der Blätter in anderer Folge.
 const CREW := [
@@ -144,6 +154,10 @@ const FLOORS := [
 	["Die Schuhe des Priesters", "Fischkeller", "Korbsteg", "Ostbank", 3, ""],
 	["Die geliehene Hand", "Zeugengang", "Kerbholz", "Hinterbank", 11, ""],
 	["Die Tür zur See", "Wachsgang", "Löschtrog", "Letzte Schwelle", 7, ""],
+	["Die roten Bojen", "Pfahlgang", "Messschnur", "Obstwiese", 11, ""],
+	["Maras Bierfleck", "Kalkstiege", "Messwand", "Kippbecken", 7, ""],
+	["Die einseitige Tür", "Muschelbank", "Zapfensteg", "Sielkammer", 3, ""],
+	["Die zwei Ellen", "Wurzelgewölbe", "Hochstein", "Tiefstes Siel", 7, ""],
 ]
 
 
@@ -244,6 +258,7 @@ static func tasks(floor_no: int) -> Array[Task]:
 		5: return _ship(floor_no)
 		6: return _customs(floor_no)
 		7: return _hearing(floor_no)
+		8: return _orchard(floor_no)
 	return []
 
 
@@ -578,3 +593,46 @@ static func _row(first: int) -> Task:
 		groups.append(["cleat", "Eine Rast"])
 	return Task.new("Ivo liest · " + person(first) + " · Griffe niederlegen", groups,
 		"%d Riemen stehen still." % (first + 9), [], "Ivo wartet auf die vorherige Reihe.")
+
+
+static func _orchard(floor_no: int) -> Array[Task]:
+	match floor_no:
+		33:
+			return [
+				Task.new("Leine am ersten Eckpfosten befestigen", [["buoy", "Pfosten I", 1]], "Der Anfang der Wiese."),
+				Task.new("Leine über die anderen Eckpfosten spannen", [["buoy", "Pfosten II", 2], ["buoy", "Pfosten III", 3]],
+					"Die Leine umschließt den alten Garten."),
+				Task.new("Markiere den Tiefpunkt · vier Kerben", [["buoy", "II", 2], ["buoy", "IV", 4], ["buoy", "I", 1], ["buoy", "III", 3]],
+					"Hier liegt der Boden des Beckens.", [1], "Das ist ein Eckpfosten. Suche die vierte Boje."),
+				_aside("page", "Übungsblatt", "Sechs Zeilen. Auf jeder steht immer wieder dasselbe große R."),
+			]
+		34:
+			return [
+				Task.new("Probeschale kippen", [["tilt", "Kippen"]], "Ein Tropfen dringt durch die untere Fuge."),
+				Task.new("Druck an der nassen Fuge prüfen", [["wall", "Oben"], ["leak", "Unten"]],
+					"Die alte See drückt von unten.", [1], "Die obere Fuge ist trocken."),
+				Task.new("Überlauf zur zweiten Marke versetzen", [["level", "I"], ["level", "II"], ["level", "III"]],
+					"Ein Kreidestrich steht am Überlauf.", [1], "Maras Bierfleck liegt an der zweiten Marke."),
+				_aside("channel", "Ablauf", "Hinter der Wand gießt das Wasser drei Rosen."),
+			]
+		35:
+			return [
+				Task.new("Anschlag zur Bucht einhängen", [["gate", "Zum Hang"], ["open", "Zur Bucht"]],
+					"Der Anschlag zeigt nach draußen.", [1], "So drückt die See das Tor nach innen."),
+				Task.new("Prüfe, wohin das Wasser bei Ebbe läuft", [["tide", "Ins Land"], ["ebb", "Zur Bucht"]],
+					"Der Pfeil zeigt hinaus.", [1], "Das wäre die Flut."),
+				Task.new("Wähle die Gezeit und teste die Klappe",
+					[["tide", "Flut"], ["gate", "Schließen"], ["ebb", "Ebbe"], ["open", "Öffnen"]],
+					"Die Klappe hält den Rückstrom ab.", [0, 1, 2, 3], "Die Klappe steht falsch. Probe wiederholen.").also([2, 3, 0, 1]),
+				_aside("ladder", "Nebenwinde", "Eine schmale Treppe führt zurück zur Muschelbank."),
+			]
+		36:
+			return [
+				Task.new("Zulauf zum tiefsten Punkt öffnen", [["channel", "Zulauf"]], "Das Becken hat Platz für die Flut."),
+				Task.new("Am Hochstein zwei Ellen abmessen", [["level", "Abstecken"]], "Oberhalb der Marke bleibt die Erde trocken."),
+				Task.new("Flut ins Becken leiten, bei Ebbe den Ablauf öffnen",
+					[["tide", "Flut fassen"], ["ebb", "Ablauf"], ["shoots", "Hang sichern"]],
+					"Drei Reiser für Ragnas Tochter. Die zwei Ellen am Hang sind ihr Land."),
+				_aside("notch", "Pfropfmesser", "Die Kerbe um die Klinge ist längst verheilt."),
+			]
+	return []

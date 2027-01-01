@@ -40,6 +40,10 @@ const MAPS := [
 	["02 12 13 03 23 33 32 43 22 21 20 11", 3],  # 30 · Die Schuhe des Priesters
 	["01 11 10 21 20 30 31 40 32 33 43 42", 11],  # 31 · Die geliehene Hand
 	["02 12 13 11 23 33 32 22 31 30 20 40", 7],  # 32 · Die Tür zur See
+	["00 10 20 11 21 31 41 30 42 43 33 32", 11],  # 33 · Die roten Bojen
+	["00 10 11 20 21 22 32 31 33 34 44 24", 7],  # 34 · Maras Bierfleck
+	["02 12 11 01 21 22 32 23 31 41 42 40", 3],  # 35 · Die einseitige Tür
+	["00 10 11 20 21 31 32 22 42 43 53 33", 7],  # 36 · Die zwei Ellen
 ]
 
 var cells: Array[Vector2i] = []

@@ -34,6 +34,8 @@ func build(cleared: int) -> void:
 		_ledger()
 	if cleared >= 8:
 		_oars()
+	if cleared >= 9:
+		_orchard()
 
 
 # Die Ufer liegen im Koordinatensystem der Viertel. Alle Erinnerungen
@@ -134,3 +136,35 @@ func _oars() -> void:
 		oars._box(Vector3(0, 0.47, 0.12 * side), Vector3(1.95, 0.083, 0.09), BRASS)
 		oars._box(Vector3(0.8 * side, 0.49, 0.12 * side), Vector3(0.54, 0.075, 0.19), BONE)
 	oars._finish()
+
+
+func _orchard() -> void:
+	var bank := _district("Orchard", Vector3(-21.30, 0.02, 3.46))
+	var varieties := ["Weißer Klarapfel", "Roter Herbstkalvill", "Graue Renette"]
+	for i in 3:
+		var tree := Parts.new()
+		tree.name = varieties[i]
+		tree.position = Vector3(-1.25 * i, 0.24 * i, -0.26 * i)
+		bank.add_child(tree)
+		# Der kleine Hang steigt über das steinige Ufer an.
+		var rise := 0.38 + i * 0.24
+		tree._post(Vector3.DOWN * rise, 1.0, 0.76, 0.61 + rise, Color("435136"), 13)
+		tree._post(Vector3.UP * 0.58, 0.08, 0.033, 1.46, OAK)
+		for j in 7:
+			var turn := Basis(Vector3.UP, j * 2.4 + i)
+			var start := Vector3.UP * (0.96 + 0.13 * j)
+			var tip := start + turn.x * (0.54 - j * 0.04) + Vector3.UP * 0.34
+			tree._beam(start, tip, 0.045, OAK)
+			for k in 6:
+				var leaf := Basis(Vector3.UP, k * 2.4)
+				var at := tip + leaf.x * 0.11 + Vector3.UP * (0.053 * k - 0.12)
+				tree._scatter(FLORA, "FallenLeaf", at, leaf.scaled(Vector3.ONE * 2.6), Color("afe371"))
+			if j % 2:
+				tree._scatter(FLORA, "Bloom", tip + Vector3.UP * 0.19, turn.scaled(Vector3.ONE * 2.3))
+		var sign := Vector3(0, 0.84, 0.11)
+		tree._box(sign, Vector3(0.35, 0.19, 0.037), OAK)
+		for notch in i + 1:
+			tree._box(sign + Vector3(0.085 * (notch - i * 0.5), 0, 0.024),
+				Vector3(0.029, 0.13, 0.015), BONE, Basis.IDENTITY, true)
+		tree._finish(1.08)
+	bank._light(Vector3(-1.14, 2.89, 0.65), BONE, 3.2, 4.8)

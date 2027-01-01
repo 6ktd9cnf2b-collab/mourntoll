@@ -627,7 +627,9 @@ func _show_devices() -> void:
 		shaft_props.show_witnesses()
 		return
 	shaft_props.build(descent.shaft_story, descent.shaft_floor(), descent.current)
-	$Crypt.work_done(descent.shaft_story.complete(descent.shaft_floor()))
+	var story := descent.shaft_story
+	var number := descent.shaft_floor()
+	$Crypt.work_done(story.sluice_closed() if number == 35 else story.complete(number))
 
 
 func _enter_room() -> void:
@@ -1760,7 +1762,10 @@ func _update_view(delta: float) -> void:
 				if mark.is_finite():
 					points.append(_world(mark))
 		for device in descent.shaft_controls():
-			points.append(_world(device.point) + Vector3.UP)
+			var offset_side := Vector3(0.45, 0, -0.45)
+			var center := _world(device.point) + Vector3.UP * 0.6
+			points.append(center + offset_side)
+			points.append(center - offset_side)
 		if trace and descent.current == Dungeon.CACHE:
 			trace.advance(delta)
 			for point in trace.markers:

@@ -74,7 +74,7 @@ func shortcut(floor_no: int, room: int) -> int:
 		return room - 2
 	if room == Book.side_room(floor_no) and side_used(floor_no):
 		match floor_no:
-			1, 5: return 0
+			1, 5, 35: return 0
 			22: return 4
 	return -1
 
@@ -94,6 +94,11 @@ func objective(floor_no: int, room: int) -> String:
 		return "Stütze der Torwache einsetzen" if contracts & 2 else "Stütze nach Hinriks Maß einpassen"
 	if floor_no == 11 and room == 10 and _cooldown > 0.0:
 		return "Kühlung läuft · %.1f s" % _cooldown
+	if floor_no == 35 and room == 10:
+		if _used[i] in [1, 13]:
+			return "Flut · die See darf nicht ins Land"
+		if _used[i] in [4, 7]:
+			return "Ebbe · das Wasser soll zur Bucht"
 	if floor_no == 7 and room == 10:
 		if _used[i] in [1, 13]:
 			return "Saat · Haken mit der Ähre"
@@ -115,7 +120,8 @@ func controls(floor_no: int, room: int) -> Array[Dictionary]:
 		var offset := 2.8 * (slot - (tools.size() - 1) * 0.5)
 		var used := (_used[i] & (1 << slot)) != 0
 		result.append({"kind": tools[slot][0], "label": tools[slot][1], "point": RIGHT * offset,
-			"active": open and not used, "used": used})
+			"active": open and not used, "used": used,
+			"mark": tools[slot][2] if tools[slot].size() == 3 else 0})
 	return result
 
 
@@ -142,8 +148,9 @@ func use(floor_no: int, room: int, slot: int) -> String:
 			return "Lass den Karren über die markierte Spur rollen."
 		if floor_no == 11 and room == 6:
 			_used[i] = 0
-		if floor_no == 7 and room == 10:
-			# Erst der passende Haken sichert einen Korb dauerhaft.
+		if floor_no in [7, 35] and room == 10:
+			# Erhalte die abgeschlossene Fahrt oder Wasserprobe.
+			# Jeder Arbeitsschritt belegt zwei aufeinanderfolgende Bits.
 			_used[i] &= (0b0011 if _used[i] & 0b0010 else 0) | (0b1100 if _used[i] & 0b1000 else 0)
 		return task.retry
 	_used[i] |= 1 << slot
@@ -154,6 +161,11 @@ func use(floor_no: int, room: int, slot: int) -> String:
 	if _next(task, _used[i]) < 0:
 		return task.success
 	return objective(floor_no, room)
+
+
+func sluice_closed() -> bool:
+	# Bei Flut schließt das Siel. Nach beiden Proben hält es den Rückstrom ab.
+	return level == 9 and _used[_index(35, 10)] in [3, 15]
 
 
 func thresholds() -> int:

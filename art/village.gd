@@ -13,8 +13,8 @@ const FEN := -2.76 * Paths.EAST + 3.76 * Paths.FRONT
 const FROST := 3.19 * Paths.EAST + 4.33 * Paths.FRONT
 const START := Paths.START
 const RETURN := 2.08 * Paths.EAST + 1.65 * Paths.FRONT
-const SMITH := -5.05 * Paths.EAST + 2.18 * Paths.FRONT
-const MERCHANT := 5.65 * Paths.EAST + 2.47 * Paths.FRONT
+const SMITH := -18.51 * Paths.EAST + 1.65 * Paths.FRONT
+const MERCHANT := 21.1 * Paths.EAST + 1.71 * Paths.FRONT
 const RESIDENT := 4.07 * Paths.EAST + 3.58 * Paths.FRONT
 const STAIRS := 2.98 * Paths.EAST + 0.58 * Paths.FRONT
 const TARGETS := [STAIRS, SMITH, MERCHANT, RESIDENT, MILLER, SEXTON, WEST_LAMP, FEN, FROST]
@@ -60,8 +60,8 @@ static func landmark(target: Vector2) -> Vector2:
 		WEST_LAMP: return District.WEST_LAMP.x * Paths.EAST + District.WEST_LAMP.z * Paths.FRONT
 		MILLER: return -7.06 * Paths.EAST - 4.13 * Paths.FRONT
 		SEXTON: return 6.69 * Paths.EAST - 3.1 * Paths.FRONT
-		SMITH: return -6.28 * Paths.EAST + 1.86 * Paths.FRONT
-		MERCHANT: return 6.95 * Paths.EAST + 2.09 * Paths.FRONT
+		SMITH: return -19.08 * Paths.EAST + 0.07 * Paths.FRONT
+		MERCHANT: return 21.75 * Paths.EAST + 0.01 * Paths.FRONT
 		RESIDENT: return 5.65 * Paths.EAST + 4.59 * Paths.FRONT
 		STAIRS: return 2.98 * Paths.EAST - 1.15 * Paths.FRONT
 	return target
@@ -125,7 +125,7 @@ func show_shaft(available: bool, cleared: int) -> void:
 		_board.name = "HouseMarks"
 		_board.rotation.y = PI / 4
 		_board.position = Vector3(BOARD.x, 0, BOARD.y)
-		_board.build(cleared)
+		_board.build(cleared, $Mill/Waterwheel)
 
 
 func _display(district: District, id: String, keepsakes: Array[String]) -> void:
@@ -183,10 +183,10 @@ func track(position_on_path: Vector2) -> void:
 func _workshops() -> void:
 	_place(Vector2.ZERO, PI / 4)
 	var scale_frame := _frame.basis.scaled(Vector3.ONE * 0.72)
-	Models.place(self, STORY_PROPS, "BirdScale", _frame * Vector3(-8.71, 0, 3.03), scale_frame)
+	Models.place(self, STORY_PROPS, "BirdScale", _frame * Vector3(-21.12, 0, -0.75), scale_frame)
 	var linen := Models.Sculpture.raiment()
 	linen.set_shader_parameter("livery", Color("4a4844"))
-	Models.place(self, STORY_PROPS, "TornCoat", _frame * Vector3(10.72, 0, 2.7), scale_frame, linen)
+	Models.place(self, STORY_PROPS, "TornCoat", _frame * Vector3(22.91, 0, 0.03), scale_frame, linen)
 	const FORMS := [1, 1, 0, 2]
 	for i in BARRELS.size():
 		var at: Vector2 = BARRELS[i]

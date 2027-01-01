@@ -268,6 +268,7 @@ func _show_village() -> void:
 	journey.inventory.apply_to(game.hero)
 	game.hero.hp = game.hero.max_hp
 	hero.reset(true)
+	hero.ground_height = Village.floor_height
 	_dress()
 	hero.position = _world(game.hero_pos)
 	hero.look_at(_world(Village.STAIRS))
@@ -718,6 +719,7 @@ func _enter_room() -> void:
 			eruption.tint(color, descent.warded)
 	_follow_weight = 0.55 if descent.guarded() else 0.28
 	hero.reset()
+	hero.ground_height = Callable()
 	_dress()
 	hero.position = _world(game.hero_pos)
 	_spawn()

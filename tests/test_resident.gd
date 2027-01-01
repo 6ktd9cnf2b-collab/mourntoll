@@ -24,7 +24,7 @@ func run(check: Callable) -> void:
 		for model: MeshInstance3D in neck.get_children():
 			shape = shape.merge(person.transform * neck.transform * model.transform * model.get_aabb())
 		check.call(absf(shape.position.y) < 0.015 and shape.end.y > 1.65 and shape.end.y < 2,
-			"Die Person steht auf dem Weg und passt unter die Markise")
+			"Die Person steht auf dem Weg und passt durch die Hüttentür")
 		check.call(person.mesh not in meshes, "Jede Rolle trägt eine eigene Silhouette")
 		meshes.append(person.mesh)
 	var hammer := village.get_node_or_null("SMITH/HandHammer") as MeshInstance3D

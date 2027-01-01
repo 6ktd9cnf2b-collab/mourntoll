@@ -35,8 +35,8 @@ class Support:
 	func plant(previous: Vector3, target: Vector3, hip: Vector3, frame: Transform3D,
 			turn: float, delta: float, stop: float) -> Vector3:
 		if stop < 1.0 and previous.y <= SOLE + 0.003 and target.y <= SOLE + 0.003:
-			# Bodenpunkt ins neue Bezugssystem umrechnen. Die Stufenhöhe
-			# kommt weiterhin vom Boden unter der Figur.
+			# Der Anker bleibt in der Bewegungsebene. Erst nach dem
+			# Fixieren beider Standpunkte folgt die Höhe je Fuß.
 			var anchor := frame * previous
 			anchor.y = SOLE
 			weight = 1.0
@@ -135,6 +135,9 @@ func move(f, delta: float, walking: bool, distance: float, lift: float, fatigue:
 	_plant_feet(f, left, right, delta)
 	left = _ankles[0]
 	right = _ankles[1]
+	if f.ground_height.is_valid():
+		left.y += _ground_offset(f, left)
+		right.y += _ground_offset(f, right)
 	hips.y = minf(hips.y, minf(_limit(f, 0, left, hips), _limit(f, 1, right, hips)))
 	_bend(f, 0, left, hips)
 	_bend(f, 1, right, hips)
@@ -162,6 +165,12 @@ static func _pivot_progress(t: float) -> float:
 	var distance := edge * edge / (2 * RAMP) if edge < RAMP else edge - RAMP / 2
 	var part := distance / (1.0 - RAMP)
 	return part if t < 0.5 else 1.0 - part
+
+
+func _ground_offset(f, ankle: Vector3) -> float:
+	var point: Vector3 = f.transform * ankle
+	var floor_y: float = f.ground_height.call(Vector2(point.x, point.z))
+	return (floor_y - f.position.y) / f.scale.y
 
 
 func _plant_feet(f, left: Vector3, right: Vector3, delta: float) -> void:
@@ -359,7 +368,8 @@ func _bend(f, i: int, ankle: Vector3, hips: Vector3) -> void:
 	var knee := direction * along + Vector3.FORWARD.slide(direction).normalized() * radius
 	var upper := Basis(Quaternion(shin.position.normalized(), knee.normalized()))
 	var lower := Basis(Quaternion(foot.position.normalized(), (axis - knee).normalized()))
-	var toe := Basis(Vector3.RIGHT, -2.35 * (ankle.y - SOLE))
+	# Nur die Schwungphase rollt den Fuß ab, die Bodenhöhe hebt das ganze Bein.
+	var toe := Basis(Vector3.RIGHT, -2.35 * (_ankles[i].y - SOLE))
 	var support: Support = _supports[i]
 	if support.weight > 0.0:
 		# Wachen und Trolle sind quer breiter als längs. Die Sohle um

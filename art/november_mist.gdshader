@@ -5,10 +5,14 @@ uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform float elapsed;
 varying float phase;
 varying float density;
+varying float high;
 
 void vertex() {
 	phase = INSTANCE_CUSTOM.x;
 	density = INSTANCE_CUSTOM.y;
+	high = INSTANCE_CUSTOM.z;
+	float depth = -MODELVIEW_MATRIX[3].z;
+	density *= mix(1.0, smoothstep(29.5, 33.6, depth), high);
 }
 
 void fragment() {
@@ -21,6 +25,7 @@ void fragment() {
 	vec2 d = UV * 2.0 - 1.0;
 	d.y += 0.42 * (curl - 0.5);
 	float veil = (1.0 - smoothstep(0.01, 1.0, dot(d, d)));
-	ALBEDO = vec3(0.44, 0.49, 0.54);
-	ALPHA = density * veil * smoothstep(0.25, 0.8, 0.50 * cloud + 0.32 * curl + 0.18 * wisp);
+	float strands = smoothstep(0.25, 0.8, 0.50 * cloud + 0.32 * curl + 0.18 * wisp);
+	ALBEDO = vec3(0.40, 0.43, 0.48) * (0.85 + 0.22 * cloud);
+	ALPHA = density * veil * mix(strands, 0.68 + 0.32 * strands, high);
 }

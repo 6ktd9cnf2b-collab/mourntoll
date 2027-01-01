@@ -6,9 +6,10 @@ const BRASS := Color("c48f4e")
 const BONE := Color("ffdea3")
 
 var _hub: Parts
+var _wheel: Node3D
 
 
-func build(cleared: int) -> void:
+func build(cleared: int, wheel: Node3D = null) -> void:
 	set_process(false)
 	# Neben dem Brunnen hängt ein eigenes Brett. Die Namenstafel bleibt frei.
 	for side in [-1, 1]:
@@ -45,6 +46,7 @@ func build(cleared: int) -> void:
 	if cleared >= 9:
 		_orchard()
 	if cleared >= 10:
+		_wheel = wheel
 		_shift()
 
 
@@ -82,7 +84,7 @@ func _winter_grain() -> void:
 
 func _tooth() -> void:
 	# Die zweite Schale von Ilses Vogelwaage vor Rabans Schmiede.
-	var tooth := _prop("BirdTooth", Vector3(-8.71, 1.03, 3.03))
+	var tooth := _prop("BirdTooth", Vector3(-21.12, 1.03, -0.75))
 	tooth._box(Vector3(0, 0.06, 0), Vector3(0.34, 0.12, 0.19), BRASS)
 	for side: int in [-1, 1]:
 		var edge := Vector3(side * 0.115, 0.22, 0)
@@ -205,8 +207,8 @@ func _shift() -> void:
 
 	# Der kleine Abtrieb sitzt auf der Achse des bestehenden Wasserrads.
 	const District = preload("res://art/district.gd")
-	_hub = _prop("Drive", District.WHEEL + Vector3.BACK * 0.88)
-	_hub.scale = Vector3.ONE * 0.88
+	_hub = _prop("Drive", District.WHEEL + Vector3.BACK * District.WHEEL_SCALE)
+	_hub.scale = Vector3.ONE * District.WHEEL_SCALE
 	for i in 12:
 		var turn := Basis(Vector3.BACK, i * TAU / 12)
 		_hub._box(turn.y * 0.45, Vector3(0.25, 0.09, 0.08), OAK, turn)
@@ -215,9 +217,9 @@ func _shift() -> void:
 			_hub._box(turn.y * 0.21, Vector3(0.08, 0.42, 0.07), BRASS, turn)
 	_hub._box(Vector3.BACK * 0.08, Vector3(0.18, 0.18, 0.16), BONE)
 	_hub._finish()
-	set_process(true)
+	set_process(_wheel != null)
 
 
-func _process(delta: float) -> void:
-	if _hub and is_visible_in_tree():
-		_hub.rotate_z(-0.31 * delta)
+func _process(_delta: float) -> void:
+	if is_visible_in_tree():
+		_hub.rotation.z = _wheel.rotation.z

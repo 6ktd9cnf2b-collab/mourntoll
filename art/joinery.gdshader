@@ -45,9 +45,6 @@ void fragment() {
 	if (worn) {
 		float grey = dot(dye, vec3(0.32, 0.54, 0.14));
 		dye = mix(vec3(grey) * vec3(0.97, 0.85, 0.72), dye, 0.23);
-		if (local.y > 1.85 && local.z > 0.0) {
-			dye = vec3(0.44, 0.38, 0.29) * (0.65 + wear + grey * 0.36);
-		}
 	}
 	float relief = mix(0.04 + 0.9 * texture_value, 0.6 + 0.4 * texture_value, max(glass, cloth));
 	ALBEDO = dye * relief * max(0.24, 0.59 + wear - 0.17 * wet);

@@ -234,7 +234,8 @@ func _landmarks(crypt: Probe, check: Callable) -> void:
 				var foot := Vector3(-3.15, 0, -3.6)
 				crypt.reveal([foot], eye, 1)
 				check.call(not group.visible, "Bei flachem Blick gibt die Lore das Ziel frei")
-				crypt.reveal([foot], Duel.CAMERA_OFFSET, 1)
+				var steep_view := Vector3(eye.x, 14.0, eye.z)
+				crypt.reveal([foot], steep_view, 1)
 				check.call(group.visible, "Freier Blick über die niedrige Lore lässt sie stehen")
 
 

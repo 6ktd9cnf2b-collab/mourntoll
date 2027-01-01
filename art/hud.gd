@@ -600,9 +600,9 @@ func _village() -> void:
 	for point: Vector2 in Village.TARGETS:
 		var base := Village.landmark(point)
 		if point == Village.STAIRS:
-			var top := _screen(base, 0.73)
+			var top := _screen(base, 0.73) if _journey.completed else _screen(base - Village.Paths.FRONT, 2.87)
 			var bottom := _screen(point)
-			var width := top.distance_to(_screen(base + Village.Paths.EAST * 0.84, 0.73))
+			var width := bottom.distance_to(_screen(point + Village.Paths.EAST * 1.28))
 			_targets[point] = Rect2(top, bottom - top).abs().grow_individual(width, 5, width, 12)
 		else:
 			var height := 1.57 if point in [Village.FEN, Village.FROST, Village.WEST_LAMP] else 1.86
@@ -616,6 +616,10 @@ func _village() -> void:
 		_body("shaft", Village.BOARD, 1.08, 1.93, 1.06)
 	if _journey.shaft_cleared and not _journey.visiting:
 		_body("shaft_log", Village.BOARD, 0.21, 0.98, 0.85)
+	var view := Rect2(Vector2.ZERO, size)
+	for key in _targets.keys():
+		if not view.intersects(_targets[key]):
+			_targets.erase(key)
 	var action := _village_action(target_at(get_local_mouse_position()))
 	if not action.is_empty():
 		_text(Vector2(roundf(size.x * 0.5) + 460, size.y - 164), action, 19, GOLD, _serif)

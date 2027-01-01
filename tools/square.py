@@ -1,6 +1,6 @@
 """Blender 5.3 · Dorfplatz mit vier Fachwerkhäusern, Markt und Brunnentor."""
 
-from math import sin, cos, pi, tau
+from math import acos, sin, cos, pi, tau
 from pathlib import Path
 import sys
 from mathutils import Matrix, Vector
@@ -11,7 +11,8 @@ from workshop import Part, export
 from inlays import bell_seal
 from vault import GOLD, Module, rotate
 from greenery import LEAVES, flower, ivy, leaf
-from guilds import baskets, blades, herbs, signboards
+from guilds import baskets, blades, signboards
+from gallows import gallows
 
 OAK, WOOD, STONE = "583b30", "906143", "827d77"
 IRON, TRIM, DARK = "37363e", "d89b54", "281d1b"
@@ -137,43 +138,14 @@ def cottage():
 
 def market():
     stall = Module()
-    # Eine Stoffbahn pro Streifen. Die freie Kante hängt in kleinen Bögen durch.
-    for i in range(-4, 5):
-        rows = []
-        for j in range(7):
-            x = (i+j/6-0.5)*0.51
-            sag = sin(j*pi/6)
-            profile = [(2.785, 0.22), (2.531-0.091*sag, 0.79), (2.463-0.062*sag, 1.26),
-                       (2.4, 1.68), (2.27-0.157*sag, 1.705)]
-            rows.append([(x, y, z) for y, z in profile] +
-                        [(x, y-0.03, z-0.029) for y, z in reversed(profile)])
-        tone = "d8c6a9" if i%2 else "115462"
-        start = stall.grid(rows, tone, "cloth", flip=True)
-        # Verschattete Falten, schmale goldene Keder an den Nähten.
-        for row in (0, 6):
-            for v in range(5):
-                stall.tone(start+10*row+v, "958168" if i%2 else "0e3441")
-        for row in ([0, 6] if i == 4 else [0]):
-            stall.tube(rows[row][:4], 0.008, TRIM, "brass", 3)
-        fringe = [(row[4][0], row[4][1], 1.714) for row in rows]
-        stall.tube(fringe, 0.016, GOLD, "brass", 4)
-        stall.box((i*0.51, 2.278, 1.722), (0.086, 0.086, 0.022), TRIM, "brass", rotate(pi/4, "Z"), bevel=0)
-        stall.box((i*0.51, 2.278, 1.737), (0.044, 0.044, 0.011),
-                  "416767" if i % 2 else "243741", "iron", rotate(pi/4, "Z"), bevel=0)
-    rail = 2.33
-    stall.tube([(-2.27, rail, 1.59), (2.27, rail, 1.59)], 0.063, OAK, "leather")
-    stall.tube([(-1.7, rail, 1.59), (-1.7, rail, 1.77), (-1.7, 1.916, 1.77)], 0.021, IRON, "iron")
     for s in (-1, 1):
-        x = s*2.12
-        stall.tube([(x, 0, 1.59), (x, 2.45, 1.59)], [0.075, 0.052], WOOD, "leather")
-        stall.tube([(x, 2.45, 1.59), (x, 2.58, 1.59)], [0.089, 0.023], TRIM, "brass")
         for z in (0.87, 1.54):
             for foot in (0.81, 1.91):
                 stall.box((s*foot, 0.39, z), (0.14, 0.78, 0.13), OAK)
             stall.box((s*1.36, 0.61, z), (1.35, 0.21, 0.082), WOOD)
         for j in range(4):
             stall.box((s*1.36, 0.791, 0.88+j*0.22), (1.46, 0.095, 0.213), WOOD)
-        for j, tint in enumerate(("5ca891", "c25261", "dfa033")):
+        for j, tint in enumerate(("766e5b", "65564c", "78786c")):
             x, z = s*(0.88+0.46*j), 1.29
             levels = [0.84, 0.91, 1.01, 1.14, 1.19, 1.27+j*0.047]
             stall.tube([(x, h, z) for h in levels], [0.106, 0.152, 0.17, 0.14, 0.06, 0.053],
@@ -183,8 +155,57 @@ def market():
             stall.box((x, 1.036, z+0.16), (0.132, 0.113, 0.017), "eac88c", "cloth",
                       rotate(pi/4, "Z"), bevel=0)
     baskets(stall)
-    herbs(stall, rail)
     stall.build("Market", occlusion=0.41)
+
+
+def crypt_arch():
+    """Zwei gestaffelte Spitzbögen, gebrochene Fallgatterzähne und rostige Ketten."""
+    arch = Module()
+    stone = ("665c54", "897c6c", "7c7164", "534f4b", "716358")
+    edge, rust = "b3a68e", "7a4c32"
+    face = rotate(-pi/2, "X")
+    for side in (-1, 1):
+        x = side * 1.29
+        for i in range(5):
+            arch.box((x, i*0.306-0.44, 0), (0.53, 0.302, 1.11), stone[i], "bone", bevel=0.024)
+        for h in (0.16, 0.89):
+            arch.box((x, h, 0), (0.74, 0.16, 1.29), edge, "bone", bevel=0.031)
+        for rib in (-1, 1):
+            arch.profile((x+rib*0.15, 0, 0.54), [(0.23, 0.12), (0.29, 0.12), (0.33, 0.084),
+                         (0.71, 0.084), (0.76, 0.121), (0.84, 0.121)], stone[1])
+        # Keilsteine und zurückgesetzte Archivolte mit eigener Bogenlinie.
+        for ring, (r, width, depth, z) in enumerate(((1.97, 0.49, 0.83, 0.16), (1.86, 0.41, 0.38, -0.43))):
+            step = acos(0.68/r) / 10
+            for i in range(10):
+                turn = side * (pi/2 - (i+0.5)*step)
+                center = (-side*0.68, 0.96, z)
+                tint = stone[(3*i+side) % 5] if not ring else "393338"
+                arch.arc(center, r, width, depth, turn, step*0.986, tint, frame=face, bevel=0.019)
+                if not ring:
+                    for rail in (-1, 1):
+                        arch.arc((-side*0.68, 0.96, 0.59), r+rail*0.179, 0.082, 0.115,
+                                 turn, step*0.99, edge, frame=face, bevel=0.012)
+                    pin = (-side*0.68 + r*sin(turn), 0.96 + r*cos(turn))
+                    arch.box((*pin, 0.586), (0.113, 0.113, 0.04), rust, "iron", rotate(turn+pi/4, "Z"))
+        for i in range(4):
+            u = 0.21 + i*0.221
+            y = 0.96 + (1.78**2 - (u+0.68)**2)**0.5
+            tooth = 0.19 + 0.24 * abs(sin(3.9*i + side))
+            arch.tube([(u*side, y+0.08, 0.04), (u*side, y-tooth+0.132, 0.04),
+                       (u*side, y-tooth, 0.04)], [0.062, 0.052, 0.006], "544238", "iron", 4)
+        # Die Kette hängt zwischen dem Anker am Bogen und der äußeren Fiale.
+        pier = 1.59 * side
+        arch.box((pier, 0.64, -0.061), (0.43, 1.29, 0.71), stone[0], "bone", bevel=0.026)
+        arch.profile((pier, 1.23, -0.061), [(0, 0.298), (0.16, 0.29), (0.21, 0.176),
+                     (0.53, 0.162), (0.58, 0.21), (0.65, 0.19), (1.32, 0.012)], stone[1])
+        for i in range(10):
+            t = i/9
+            pos = (side*(0.62+0.97*t), 2.45-0.61*t-1.42*t*(1-t), 0.66-0.58*t*t)
+            arc = rotate(side*(pi/2 + 0.97 - 1.6*t), "Z") @ rotate(pi/2*(i%2))
+            arch.loop(pos, 0.053, 0.105, 0.022, rust, arc, 10)
+    arch.box((0, 2.79, 0.18), (0.51, 0.63, 1.021), stone[3], "bone", rotate(pi/4, "Z"), 0.029)
+    arch.loop((0, 2.76, 0.686), 0.354, 0.373, 0.048, rust)
+    arch.build("CryptArch", occlusion=0.39)
 
 
 def plaza():
@@ -364,6 +385,8 @@ def planter():
 if __name__ == "__main__":
     cottage()
     market()
+    crypt_arch()
+    gallows()
     signboards()
     blades()
     plaza()

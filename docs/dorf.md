@@ -6,11 +6,18 @@ führt die offene Treppe in die Krypta. Nach der Rückkehr stehst du näher
 an der Treppe und kannst direkt wieder absteigen.
 
 Klicke direkt auf die Person, die du ansprechen möchtest. Wenn du mit
-der Maus über ein Ziel fährst, steht sein Name unten rechts. Links
-findest du Raban am Amboss, rechts Enna an ihrem Stand. Odo wartet
-vor dem Markt. Hinter der Schmiede liegt die Mühle mit Jara. Rechts
-von der Kirche wartet Ivo bei den schiefen Grabsteinen. Alle Wege liegen
-auf einer gemeinsamen Fläche. Du kannst dein Ziel unterwegs wechseln.
+der Maus über ein Ziel fährst, steht sein Name unten rechts. An der
+Weggabelung wartet Odo. Links hinter der offenen Hütte steht Jara am
+Mühlgraben. Rechts von der Kirche findest du Ivo bei den schiefen
+Grabsteinen.
+
+Die beiden Händler arbeiten an entgegengesetzten Enden des Dorfs.
+Folge der Fahrspur vor den Hütten nach Westen, bis du die Glut der
+Schmiede siehst. Raban steht rechts neben dem Amboss. Im Osten verkauft
+Enna ihre Waren auf zwei Holztischen im Freien. Klicke unterwegs auf den
+nächsten sichtbaren Wegabschnitt. Die Kamera folgt dir durch die Gassen.
+Alle Wege liegen auf einer gemeinsamen Fläche und du kannst dein Ziel
+jederzeit wechseln.
 
 Zwei geschnitzte Tiere markieren die [Nebenpfade](ebenen.md#nebenpfade).
 Wähle links den Hirsch für **Erlenbruch** oder rechts den Uhu für
@@ -161,11 +168,17 @@ die nahen Mauern vor der weiter entfernten Kirche vorbeiziehen.
 
 Das [Gelände](../art/november.gd) lässt eine Öffnung für die Kryptatreppe
 frei. Boden und Spielfigur verwenden dasselbe Höhenprofil der Karrenspuren.
+Die [Schrittanimation](../art/gait.gd) ermittelt die Höhe für jeden Fuß einzeln.
 Der [Bodenshader](../art/november.gdshader) legt feuchte Ränder und
 Pfützen in die Vertiefungen. Die [Nebelbänke](../art/november_mist.gd)
 teilen sich ein MultiMesh. Im [Shader](../art/november_mist.gdshader)
 ziehen die feinen Ausläufer schneller als der dichte Kern. In der Pause
 und unter der Erde stehen die Schwaden still.
+
+Am [Mühlrad](../art/district.gd) fällt das Wasser von rechts in den Graben
+und fließt unter den Schaufeln bis zum gemauerten Ablauf. Die Drehung des
+Rads und der Antrieb des Schöpfwerks folgen der [Strömung](../art/current.gdshader).
+Fehlt der Zulauf oder der Graben, bleibt das Rad stehen.
 
 Die fünf [Dorfbewohner](../art/resident.gd) tragen Schürze, Schultertuch
 oder Mantel. Jara hält eine Garbe in den Händen. Bei Ivo hängen drei
@@ -181,8 +194,10 @@ von Jara und Ivo. Der [Bewohnertest](../tests/test_resident.gd) prüft
 fünf verschiedene Modelle und die Wiederverwendung im Dialog.
 
 Der [Ortsplan](../game/village_paths.gd) begrenzt die Laufwege mit einer
-Außenkontur und spart einen Mauerstumpf in der östlichen Fahrspur aus.
-Die Kamera folgt der Figur nur ein Stück, damit alle Ziele sichtbar bleiben.
+Außenkontur und spart einen Säulenrest und zwei eingestürzte Häuser aus.
+Damit wächst die begehbare Fläche von 83,69 auf 585,80 Quadratmeter.
+Die Kamera hält am Einstieg die Kirche im Blick und folgt der Figur auf
+den äußeren Wegen bis in die Hinterhöfe.
 Der [Wegetest](../tests/test_november.gd) prüft jedes Teilstück zwischen
 allen Zielpaaren. Der [Szenentest](../tests/test_districts.gd) prüft die
 Klickflächen vor und nach der Heimkehr. Der [Grafiktest](../tests/test_village_art.gd)
@@ -192,6 +207,8 @@ und 720 × 1080.
 
 ### Blender-Modelle des Dorfs
 
+Der [Bausatz für den Dorfplatz](../tools/square.py) enthält das Kryptator,
+die Verkaufstische und den [Galgen mit zwei verhüllten Figuren](../tools/gallows.py).
 Die [Köpfe von Jara und Ivo](../tools/riverfolk.py), das [Mühlrad](../tools/mill.py),
 die [geschnitzten Tiere](../tools/figureheads.py) und die [Gegenstände der
 Erzählung](../tools/story_props.py) stammen aus den eigenen Blender-Quellen.

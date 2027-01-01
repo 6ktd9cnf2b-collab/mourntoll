@@ -9,7 +9,8 @@ varying flat vec2 cell;
 void vertex() {
 	vec3 size = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
 	vec3 side = abs(NORMAL);
-	float bevel = min(0.033, 0.18 * min(size.x, min(size.y, size.z)));
+	float chip = fract(dot(MODEL_MATRIX[3].xyz, vec3(3.43, 2.78, 4.12)) + dot(sign(VERTEX), vec3(0.21, 0.33, 0.43)));
+	float bevel = min(COLOR.a > 0.8 ? 0.024 + 0.058 * chip : 0.033, 0.27 * min(size.x, min(size.y, size.z)));
 	VERTEX = sign(VERTEX) * (0.5 - (1.0 - side) * bevel / size);
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 p = VERTEX * size;
@@ -32,13 +33,15 @@ void fragment() {
 	vec2 uv = abs(fract(uv_meter * 0.192 + 0.007 * rain) * 2.0 - 1.0);
 	vec3 scan = texture(surfaces, cell * 0.5 + 0.017 + uv * 0.466).rgb;
 	float pattern = scan.g / mix(0.53, mix(0.39, 0.27, cell.y), cell.x);
-	float weather = clamp(0.62 * pattern + grit * 0.46 + rain * 0.33, 0.28, 1.65);
+	float weather = clamp(0.81 * pattern + grit * 0.81 + rain * 0.52 - 0.41, 0.22, 1.74);
 	float foot = smoothstep(0.0, 0.73, world.y + 0.36 * (rain - 0.5));
 	vec2 slope = clamp(vec2(dFdx(weather), dFdy(weather)), vec2(-0.18), vec2(0.18));
 	NORMAL = normalize(NORMAL - vec3(slope, 0.0));
 	float sky = max(0.0, (mat3(INV_VIEW_MATRIX) * NORMAL).y);
 	float film = smoothstep(0.32, 0.75, rain + 0.18 * grit) * sky;
 	ALBEDO = COLOR.rgb * weather * (0.52 + foot * 0.48);
+	float moss = (1.0 - cell.x) * smoothstep(0.68, 0.82, rain + 0.29 * (grit - 0.5));
+	ALBEDO *= mix(vec3(1.0), vec3(0.56, 0.67, 0.38), moss);
 	ROUGHNESS = 0.87 - 0.59 * film;
 	SPECULAR = 0.36 + 0.33 * film;
 	EMISSION = vec3(0.05, 0.061, 0.08) * film * (0.27 + grit);

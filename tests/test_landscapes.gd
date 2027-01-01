@@ -69,17 +69,17 @@ func _crossing(district: Vector2, check: Callable) -> void:
 	check.call(rest < mist.elapsed, "Nach der Pause zieht der Nebel weiter")
 	var targets: Dictionary = hud.get("_targets")
 	var trail := Village.FEN if mill else Village.FROST
-	check.call(targets.has_all(Village.TARGETS) and not targets.has(Vector2.ZERO),
-		"Alle Dorfziele ohne Rückwegweiser zum Platz")
+	check.call(targets.has_all([district, trail, Village.STAIRS]) and not targets.has(Vector2.ZERO),
+		"Bewohner, Nebenpfad und Abstieg ohne Rückwegweiser zum Platz")
 	var rect: Rect2 = targets[trail]
 	check.call(hud.target_at(rect.get_center()) == trail, "Pfad separat anklickbar")
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
-	click.position = targets[Village.SMITH].get_center()
+	click.position = targets[Village.STAIRS].get_center()
 	click.pressed = true
 	scene._unhandled_input(click)
 	scene._physics_process(Pilgrim.STEP)
-	check.call(not scene.game.route.is_empty(), "Zuerst führt der Weg zur Schmiede")
+	check.call(not scene.game.route.is_empty(), "Zuerst führt der Weg zum Abstieg")
 	click.position = rect.get_center()
 	scene._unhandled_input(click)
 	for i in 180:

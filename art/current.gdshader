@@ -12,9 +12,11 @@ uniform vec3 shore_light : source_color;
 uniform vec3 boat_light : source_color;
 uniform bool millrace = false;
 varying vec2 river;
+varying float spill;
 
 void vertex() {
 	river = VERTEX.xz;
+	spill = VERTEX.y;
 }
 
 void fragment() {
@@ -56,9 +58,14 @@ void fragment() {
 		ALBEDO *= (1.0 - edge.x * edge.x) * (1.0 - edge.y);
 	}
 	if (millrace) {
-		vec2 foot = vec2(abs(p.x) - 0.65, p.y - 0.37);
-		float foam = 1. - smoothstep(0.14, 0.85, length(foot * vec2(1.47, 0.92)));
-		ALBEDO += vec3(0.28, 0.59, 0.59) * foam * smoothstep(0.34, 0.75, light + 0.17 * swell);
+		vec2 travel = vec2(p.x + t, p.y);
+		float swell_race = texture(grain, travel * vec2(0.083, 0.29)).r;
+		float streak = texture(grain, travel * vec2(0.15, 0.55) + 0.044 * swell_race).r;
+		float wake = 1.0 - smoothstep(0.0, 0.84, abs(abs(p.x) - 0.97) + abs(p.y) * 0.36);
+		float drop = smoothstep(0.0, 0.09, spill) * (1.0 - smoothstep(1.23, 2.43, p.x));
+		float foam = smoothstep(0.59, 0.85, streak + 0.27 * wake + 0.11 * drop);
+		ALBEDO = mix(vec3(0.014, 0.019, 0.024), vec3(0.18, 0.226, 0.26), smoothstep(0.12, 0.51, swell_race * streak));
+		ALBEDO += vec3(0.43, 0.49, 0.53) * foam + vec3(0.075, 0.081, 0.094) * drop;
 	}
 	if (shore.x > 0.0) {
 		// In der Ferne ziehen breite Nebelbänke über das Wasser. Die kurze

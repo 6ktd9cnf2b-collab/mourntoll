@@ -43,6 +43,7 @@ var anatomy: Anatomy
 var _remains: Collapse
 var kind: String
 var height: float
+var ground_height: Callable
 var _material := Sculpture.raiment()
 var _hips := Node3D.new()
 var _chest: Node3D

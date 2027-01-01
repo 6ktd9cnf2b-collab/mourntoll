@@ -25,11 +25,11 @@ Wähle **Neues Spiel**. Auf dem Dorfplatz hörst du den ersten Glockenschlag.
 zwischen [Pilger, Eisenwacht und Dornläufer](docs/faehigkeiten.md) wechseln.
 Die Vorschau zeigt dir die Grundwaffe und die besondere Fähigkeit für **Q**.
 Klicke direkt auf die offene Treppe vor der Kirchruine. Bronzestaub
-markiert den Abstieg auch ohne Ton. Wenn du möchtest, sprich vorher
-mit Odo oder besuche Schmied Raban und Krämerin Enna.
-Im [Dorf](docs/dorf.md) führen die
-Karrenspuren links zur Mühle mit Jara und rechts zu Ivo bei den Gräbern.
-Alle fünf Bewohner erreichst du vom Start aus mit einem Klick.
+markiert den Abstieg auch ohne Ton. Odo steht rechts an der Weggabelung.
+Im [Dorf](docs/dorf.md) führen die Karrenspuren links zur Mühle mit Jara
+und rechts zu Ivo bei den Gräbern. Folge dem Weg vor den Hütten nach
+links zur Schmiede von Raban oder nach rechts zu Krämerin Enna.
+Sobald du eine Person siehst, kannst du sie direkt anklicken.
 
 Mit **L** liest du am Brunnen, am Mühlweg und in geräumten Hallen, was dir
 am Ort auffällt. Eine **Inschrift** öffnest du mit **E** oder per Klick.

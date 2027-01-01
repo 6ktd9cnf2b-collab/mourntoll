@@ -52,11 +52,13 @@ func run(check: Callable) -> void:
 	camera.look_at(Vector3.UP * 0.5)
 	var hud := Probe.new()
 	viewport.add_child(hud)
+	hud.size = viewport.size
+	camera.size = Duel.Village.VIEW.y
 	var town := Journey.new(42)
 	hud.reset(town, Duel.Encounter.new(), camera)
 	await tree.process_frame
 	await tree.process_frame
-	check.call(hud._targets.has_all(Duel.Village.TARGETS) and hud.captions == 0,
+	check.call(hud._targets.has(Duel.Village.STAIRS) and hud.captions == 0,
 		"Das Dorf bleibt ohne schwebende Schilder direkt anklickbar")
 	hud.lines.clear()
 	await _map_readability(hud, viewport, camera, check)

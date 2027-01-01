@@ -28,6 +28,7 @@ func run(check: Callable) -> void:
 	scene.set_physics_process(false)
 	_corners(scene, check)
 	_brake_in_turn(scene, check)
+	_ruts(scene, check)
 	scene.journey.explore("fen")
 	scene._start()
 	await tree.process_frame
@@ -62,6 +63,30 @@ func run(check: Callable) -> void:
 	scene.free()
 
 
+func _height_above_mud(foot: Vector3) -> float:
+	return foot.y - Duel.Village.floor_height(Vector2(foot.x, foot.z))
+
+
+func _ruts(scene: Duel, check: Callable) -> void:
+	var hero := scene.hero
+	hero.reset(true)
+	var point := Duel.Village.START
+	hero.position = scene._world(point)
+	var contact := [false, false]
+	var lowest := INF
+	for tick in 72:
+		point -= Duel.Village.Paths.FRONT * Duel.Encounter.HERO_SPEED * DT
+		scene._pose(hero, scene.game.hero, point, Vector2.INF, DT)
+		for i in 2:
+			var foot := hero._feet[i].global_position
+			var height := _height_above_mud(foot)
+			lowest = minf(lowest, height)
+			if absf(foot.y - hero.position.y - 0.07) > 0.012 and absf(height - 0.07) < 0.001:
+				contact[i] = true
+	check.call(contact[0] and contact[1] and lowest >= 0.069,
+		"Beide Füße setzen auf unterschiedlicher Höhe am Rand der Fahrspuren auf")
+
+
 func _corners(scene: Duel, check: Callable) -> void:
 	scene.sound.muted = true
 	var hero := scene.hero
@@ -89,7 +114,7 @@ func _corners(scene: Duel, check: Callable) -> void:
 				var gaze := -hero._wardrobe.neck.global_basis.z
 				check.call(gaze.x > -hero.basis.z.x + 0.08 and hero._cloak.rotation.y > 0.16,
 					"Der Blick führt die Drehung an, der Mantel folgt dem Körper")
-			if tick < 6 and foot.global_position.y <= 0.071:
+			if tick < 6 and _height_above_mud(foot.global_position) <= 0.071:
 				contacts += 1
 				for edge in [Vector3(0, -0.068, 0.06), Vector3(0, -0.068, -0.258)]:
 					drift = maxf(drift, (planted * edge).distance_to(foot.to_global(edge)))
@@ -139,7 +164,7 @@ func _brake_in_turn(scene: Duel, check: Callable) -> void:
 					var foot := hero._feet[i].global_position
 					var travel := foot.distance_to(before[i])
 					jump = maxf(jump, travel)
-					if foot.y <= 0.071 and before[i].y <= 0.071:
+					if _height_above_mud(foot) <= 0.071 and _height_above_mud(before[i]) <= 0.071:
 						drift = maxf(drift, travel)
 			scene.game.attacking = false
 		var action := "Ausholen" if strike else "Anhalten"

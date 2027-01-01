@@ -51,43 +51,44 @@ func _portraits(tree: SceneTree, village: Village, check: Callable) -> void:
 	var pack := preload("res://game/inventory.gd").new()
 	tree.root.add_child(menu)
 	tree.root.add_child(shop)
+	const Portrait = preload("res://art/portrait.gd")
 	var faces: Array[Mesh] = []
-	for id in ["Elder", "Miller", "Sexton", "Smith", "Merchant"]:
-		var panel: Control = shop if id in ["Smith", "Merchant"] else menu
-		var path := NodePath("Portrait" + id)
-		check.call(not panel.has_node(path), "Das Porträt entsteht erst beim Ansprechen")
-		match id:
-			"Elder": menu.talk(true, false, true)
-			"Miller", "Sexton": menu.visit(id == "Miller", false)
-			"Smith", "Merchant": shop.open(pack, 0 if id == "Smith" else 1)
+	var regions: Array[Rect2] = []
+	var roles := {"Elder": "Odo", "Miller": "Jara", "Sexton": "Ivo", "Smith": "Raban", "Merchant": "Enna"}
+	for id: String in roles:
 		var place: String = {"Miller": "Mill/", "Sexton": "Churchyard/"}.get(id, "")
-		var person := village.get_node_or_null(NodePath(place + id.to_upper()))
-		var view := panel.get_node_or_null(path) as SubViewport
-		check.call(person != null and view != null, "Dorfrolle und Porträt für " + id)
-		if person and view:
-			const Models = preload("res://art/models.gd")
-			const RESIDENTS = preload("res://art/residents.glb")
-			var body := view.get_node(NodePath(id.to_upper())) as MeshInstance3D
-			check.call(person.mesh == body.mesh and person.mesh == Models.mesh(RESIDENTS, id + "Body"),
-				"Dorf und Gespräch teilen den Blender-Körper für " + id)
-			var face := NodePath("Neck/" + id + "Face")
-			var model := person.get_node(face) as MeshInstance3D
-			var copy := view.get_node(NodePath(id.to_upper() + "/" + String(face))) as MeshInstance3D
-			check.call(model.mesh == copy.mesh and model.mesh not in faces,
-				"Eigenes Gesicht in Dorf und Gespräch")
-			faces.append(model.mesh)
-			check.call(view.own_world_3d and view.render_target_update_mode != SubViewport.UPDATE_ALWAYS
-				and not copy.get_parent().can_process(), "Eine Aufnahme genügt")
-			if panel == menu:
-				for line in menu._lines:
-					var width := ThemeDB.fallback_font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-					check.call(width <= 780, "Nach dem Porträt bleibt Platz für " + line)
-		if panel == shop:
+		var person := village.get_node(NodePath(place + id.to_upper())) as MeshInstance3D
+		var face := person.get_node(NodePath("Neck/" + id + "Face")) as MeshInstance3D
+		check.call(person.mesh == Portrait.Models.mesh(preload("res://art/residents.glb"), id + "Body")
+			and face.mesh not in faces, "Eigenes 3D-Modell mit Gesicht für " + id)
+		faces.append(face.mesh)
+		var speaker: String = roles[id]
+		if speaker == "Odo":
+			menu.talk(true, false, true)
+			_lines(menu, check)
+			check.call(menu._speaker == speaker and Portrait.ODO.get_width() >= 900, "Odo im Laternenlicht")
+			menu.close()
+			continue
+		var region: Rect2 = Portrait.REGIONS[speaker]
+		check.call(Rect2(Vector2.ZERO, Portrait.PEOPLE.get_size()).encloses(region)
+			and not regions.any(func(other: Rect2): return other.intersects(region)),
+			"Eigenes freigestelltes Porträt für " + speaker)
+		regions.append(region)
+		if id in ["Smith", "Merchant"]:
+			shop.open(pack, 0 if id == "Smith" else 1)
+			check.call(speaker in shop.NAMES[shop._merchant], "Handel mit " + speaker)
 			shop.close()
 		else:
+			menu.visit(id == "Miller", false, true, "lure", id == "Miller")
+			_lines(menu, check)
+			check.call(menu._speaker == speaker, "Gespräch mit " + speaker)
 			menu.close()
-	menu.talk(true, true, true, true)
-	check.call(menu.find_children("Portrait*", "SubViewport", false, false).size() == 3,
-		"Odo nutzt auch nach dem Sieg sein vorhandenes Bild")
 	menu.free()
 	shop.free()
+
+
+func _lines(menu: Control, check: Callable) -> void:
+	var height: int = menu._line_height()
+	for line in menu._lines:
+		var width: float = menu.BODY.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, height).x
+		check.call(height >= 27 and width <= 944, "Links vom Rand und rechts vom Porträt lesbar · " + line)

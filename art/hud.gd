@@ -14,7 +14,6 @@ signal read_requested(title: String, pages: Dictionary)
 
 const ActionButton = preload("res://art/action_button.gd")
 const Globe = preload("res://art/globe.gd")
-const RAIL_ART = preload("res://art/quick_bar.png")
 const Spells = preload("res://game/spells.gd")
 const Magic = preload("res://game/magic.gd")
 const QuickSlot = preload("res://art/quick_slot.gd")
@@ -50,10 +49,9 @@ const MINT := Dialog.MINT
 const NOTICE_SIZE := 20
 const NOTICE_PADDING := 58
 const BAR_WIDTH := 540
-const RAIL := 978
 const KEY_SIZE := Vector2(46, 46)
 const TIP_WIDTH := 346
-const SIDE_PANEL_HEIGHT := 242
+const SIDE_PANEL_HEIGHT := 302
 const PARRY_HEIGHT := 2.22
 const ENEMY_BAR := Rect2(-110, -63, 220, 91)
 
@@ -75,8 +73,11 @@ var _wrath: Button
 var _calling: Button
 var _pause: ActionButton
 @onready var _read := Button.new()
-@onready var _life := Globe.new("Life", Color("f52c29"))
-@onready var _mana := Globe.new("Mana", Color("295afa"))
+@onready var _life := Globe.new("Life")
+@onready var _mana := Globe.new("Mana")
+@onready var _backdrop := Control.new()
+var _conversation := false
+var _blocked := false
 var _quick: Array[QuickSlot] = []
 var _journey: Journey
 var save_failed := false:
@@ -107,7 +108,7 @@ func _ready() -> void:
 	theme = Dialog.INTERFACE
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_serif = get_theme_font("font", "Button")
-	_heading = get_theme_font("heading", "Gothic")
+	_heading = Dialog.BODY
 	_shade.gradient = Gradient.new()
 	_shade.gradient.colors = [Color("04060900"), Color("04060900"), Color("04060958")]
 	_shade.gradient.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
@@ -116,9 +117,14 @@ func _ready() -> void:
 	_shade.fill_to = Vector2(1.0, 1.0)
 	_shade.width = 512
 	_shade.height = 512
+	_backdrop.show_behind_parent = true
+	_backdrop.mouse_filter = MOUSE_FILTER_IGNORE
+	_backdrop.draw.connect(_rail)
+	add_child(_backdrop)
+	_life.show_behind_parent = true
+	_mana.show_behind_parent = true
 	add_child(_life)
 	add_child(_mana)
-	_life.flank(_mana)
 	_button = _control("Restart", "Erneut versuchen   [R]", Vector2(268, 52))
 	_button.pressed.connect(func(): restart.emit())
 	_read.name = "Read"
@@ -173,17 +179,36 @@ func _layout() -> void:
 	if _run and _run.arena and _run.finished():
 		_button.position.x -= 121
 		_leave.position = _button.position + Vector2(286, 2)
-	var origin := Vector2(roundf((size.x - RAIL) * 0.5), size.y - 54)
-	_life.position = origin - Vector2(_life.size.x + 4, 66)
-	_mana.position = origin + Vector2(RAIL + 4, -66)
-	_wrath.position = origin + Vector2(-14, -109)
-	var cursor := origin
-	for group in [[_bag, _skills], [_cast, _second], _quick, [_sound, _pause]]:
-		for button: Button in group:
-			button.position = cursor
-			cursor.x += button.size.x + 3
-		cursor.x += 4
-	_calling.position = _cast.position
+	var bottom := Vector2(size.x * 0.5, size.y)
+	var compact := _blocked and not _conversation
+	var unit := 0.77 if _run else 0.75
+	var offset := 112.0 if _run else 96.0
+	if _conversation:
+		unit = Tracery.unit(size)
+		offset = 122 * unit
+	elif compact:
+		unit = 0.54
+		offset = 50
+	var row := bottom - Vector2(0, offset)
+	for i in _quick.size():
+		var slot := _quick[i]
+		slot.size = Vector2.ONE * 96 * unit
+		slot.position = row + Vector2(-480 + i * 108.5, 0) * unit - slot.size * 0.5
+		slot.conversation = _conversation
+		slot.queue_redraw()
+	for orb in [_life, _mana]:
+		orb.size = Vector2.ONE * 126 * unit
+		orb.position = row + Vector2(-641 if orb == _life else 640, 0) * unit - orb.size * 0.5
+	_wrath.position = bottom + Vector2(-565, -248)
+	var cursor := bottom + Vector2(-502, -48)
+	for button in [_bag, _skills, _cast, _second]:
+		button.position = cursor
+		cursor.x += button.size.x + 7
+	_calling.position = bottom + Vector2(-626, -48)
+	_sound.position = bottom + Vector2(403, -48)
+	_pause.position = bottom + Vector2(456, -48)
+	_backdrop.queue_redraw()
+	queue_redraw()
 
 
 func _control(key: String, caption: String, dimensions: Vector2) -> ActionButton:
@@ -287,13 +312,24 @@ func _anchor_time() -> float:
 	return _run.magic.anchor_remaining() if _run else 0.0
 
 
-func block_controls(blocked: bool, assigning := false) -> void:
+func block_controls(blocked: bool, assigning := false, conversation := false) -> void:
+	_blocked = blocked
+	_conversation = conversation
+	for action in [_bag, _skills, _sound, _pause]:
+		action.visible = not blocked
+	_calling.visible = not blocked and not _run
+	if blocked:
+		for action in [_read, _cast, _second, _wrath]:
+			action.hide()
+	elif _journey:
+		_show_actions()
+	_layout()
 	_next_wave.disabled = blocked
 	_leave.disabled = blocked
 	for button in [_bag, _skills, _cast, _second, _wrath, _sound, _pause, _calling, _read]:
 		button.focus_mode = FOCUS_NONE if blocked else FOCUS_ALL
 	# Die Leiste liegt zum Belegen über den Dialogen und erhält deren Schatten separat.
-	var tint := Color("827a76") if blocked and not assigning else Color.WHITE
+	var tint := Color("b1c1cd") if blocked and not assigning and not conversation else Color.WHITE
 	for slot in _quick:
 		slot.modulate = tint
 		slot.focus_mode = FOCUS_NONE if blocked else FOCUS_ALL
@@ -318,7 +354,7 @@ func _over_side_panel(left: float, right: float, bottom: float) -> bool:
 
 
 func over_hud(cursor: Vector2) -> bool:
-	if cursor.y >= size.y - 110 or (cursor.y < 158 and (cursor.x <= 320 or cursor.x >= size.x - 280)):
+	if cursor.y >= size.y - (182 if _run else 134) or (cursor.y < 158 and (cursor.x <= 320 or cursor.x >= size.x - 280)):
 		return true
 	if _run and _run.channel and cursor.x <= 320 and cursor.y < 174:
 		return true
@@ -326,9 +362,9 @@ func over_hud(cursor: Vector2) -> bool:
 		return true
 	if _wrath.visible and _wrath.get_rect().has_point(cursor):
 		return true
-	if _over_side_panel(cursor.x, cursor.x, cursor.y):
+	if _run and _over_side_panel(cursor.x, cursor.x, cursor.y):
 		return true
-	if cursor.y >= size.y - 176 and absf(cursor.x - size.x * 0.5) <= 265:
+	if _run and cursor.y >= size.y - 254 and absf(cursor.x - size.x * 0.5) <= 265:
 		return true
 	return target_at(cursor) != null or _enemy_bars.any(func(r: Rect2): return r.has_point(cursor))
 
@@ -424,6 +460,10 @@ func _draw() -> void:
 	var now := Time.get_ticks_msec()
 	_idle_position = Vector2.INF
 	draw_texture_rect(_shade, Rect2(Vector2.ZERO, size), false)
+	_life.fill("Leben", _game.hero.hp, _game.hero.max_hp)
+	_mana.fill("Mana", _journey.skills.mana, Skills.MAX_MANA)
+	if _blocked and not (_run and _run.finished()):
+		return
 	var remaining := _anchor_time()
 	for slot in _quick:
 		slot.update_magic(_journey, remaining)
@@ -458,7 +498,7 @@ func _draw() -> void:
 		var x := size.x - 178 if _run and not _run.shaft_story and _run.current == Dungeon.CHAMBER and _run.completed else size.x * 0.5
 		_text(Vector2(x, 40), "Nicht gespeichert", 19, Color("ffac8c"))
 	if aim_hint:
-		_banner(aim_hint + "   ·   Esc abbrechen", 528, 142)
+		_banner(aim_hint + "   ·   Esc abbrechen", 528, 220)
 	elif now < _notice_until:
 		_banner(_message, _message_width + NOTICE_PADDING, _notice_height())
 	if now - _changed < 230:
@@ -512,7 +552,7 @@ func _near_lamp() -> bool:
 
 func _title() -> void:
 	var p := Vector2(152, 38)
-	Tracery.bevel(self, Rect2(12, -20, 280, 82), 18, INK, Color("12121600"), Color.TRANSPARENT)
+	Tracery.bevel(self, Rect2(12, -20, 280, 138), 18, INK, Color("0b161dd9"), Color.TRANSPARENT)
 	_text(p, "Stufe %d   ·   %d Gold" % [
 		_journey.skills.level(), _journey.inventory.gold], 20, GOLD, _serif)
 	if _run and _run.channel and not _run.finished():
@@ -535,7 +575,7 @@ func _title() -> void:
 
 
 func _village() -> void:
-	Tracery.bevel(self, Rect2(size.x - 406, -20, 388, 138), 18, INK, Color("12121655"), Color.TRANSPARENT)
+	Tracery.bevel(self, Rect2(size.x - 406, -20, 388, 138), 18, INK, Color("0b161dd9"), Color.TRANSPARENT)
 	Tracery.divider(self, Vector2(size.x - 212, 58), 161)
 	var p := Vector2(size.x - 212, 48)
 	if _journey.visiting:
@@ -643,7 +683,7 @@ func _map() -> void:
 		else:
 			# Unter dem Zähler kann das helle Gitter der Gussrinne durchlaufen.
 			Tracery.bevel(self, Rect2(size.x - 315, 12, 274, 87 if _game.toll else 58),
-				10, INK, Color("141017ea"), Dialog.EDGE)
+				10, INK, Color(Dialog.BASE, 0.95), Dialog.EDGE)
 			_text(Vector2(size.x - 178, 53), "Die Namen im Erz", 28, GOLD, _heading)
 			if _game.toll:
 				_text(Vector2(size.x - 178, 81), "Spuren · %d von 4 gelesen" % _run.inscriptions.size(), 17, PAPER)
@@ -665,7 +705,7 @@ func _map() -> void:
 
 func _shaft_map() -> void:
 	var center := Vector2(size.x - 137, 56)
-	Tracery.bevel(self, Rect2(center.x - 123, 6, 246, 119), 12, INK, Color("141017ea"), Dialog.EDGE)
+	Tracery.bevel(self, Rect2(center.x - 123, 6, 246, 119), 12, INK, Color(Dialog.BASE, 0.95), Dialog.EDGE)
 	_chart(center)
 	_text(center + Vector2(0, 60), "Ebene %d von %d" % [_run.shaft_floor(), ShaftBook.FLOORS.size()], 17, PAPER)
 	var hint := ""
@@ -772,7 +812,7 @@ func _finale() -> void:
 	var p := Vector2(size.x * 0.5, 68)
 	var plate := Rect2(p - Vector2(330, 53), Vector2(660, 119))
 	Tracery.bevel(self, plate, 12, Tracery.WINE, Dialog.BASE, Dialog.BRASS)
-	_text(p + Vector2(0, -16), "Ketil, Erzgießer und letzter Glöckner", 30, GOLD, _heading)
+	_text(p + Vector2(0, -16), "Ketil, Erzgießer und letzter Glöckner", 30, GOLD, Dialog.INSCRIPTION)
 	_text(p + Vector2(0, 15), "Er starb, als er zur Ablösung der vier an der Winde läutete.", 18, PAPER)
 	for i in Descent.INSCRIPTIONS.size():
 		var id: String = Descent.INSCRIPTIONS[i]
@@ -781,7 +821,7 @@ func _finale() -> void:
 		for cut: Vector2 in Inscription.CUTS[id]:
 			cuts.append(spot + Vector2(-62, -6) + cut * 2.45)
 		draw_polyline(cuts, GOLD, 2.25, true)
-		_text(spot + Vector2.RIGHT * 10, Inscription.nameplate(id), 17, PAPER)
+		_text(spot + Vector2.RIGHT * 10, Inscription.nameplate(id), 17, PAPER, Dialog.INSCRIPTION)
 
 
 func _wave_bottom() -> float:
@@ -854,7 +894,7 @@ func _arrow(rect: Rect2, point: Vector2, color: Color) -> void:
 func _banner(message: String, width: float, height: float) -> void:
 	var center := Vector2(size.x * 0.5, size.y - height)
 	var box := Rect2(center - Vector2(width * 0.5, 28), Vector2(width, 42))
-	Tracery.bevel(self, box, 13, Color("421921fa"), Dialog.BASE, Dialog.BRASS, 1.5)
+	Tracery.bevel(self, box, 13, Dialog.HEADER, Dialog.BASE, Dialog.BRASS, 1.5)
 	for x: float in [box.position.x + 14, box.end.x - 14]:
 		Tracery.gem(self, Vector2(x, box.get_center().y), 5, GOLD)
 	_text(center, message, NOTICE_SIZE, PAPER, _serif)
@@ -863,28 +903,57 @@ func _banner(message: String, width: float, height: float) -> void:
 func _notice_height() -> float:
 	# Glockenzorn sitzt links neben der zentrierten Leiste, auch im Breitbild.
 	if _message_width + NOTICE_PADDING <= BAR_WIDTH:
-		return 142
+		return 220
 	# Lange Meldungen stehen oberhalb von Paradefenster und Blutrausch.
-	return 246
+	return 303
 
 
 func _playfield_bottom() -> float:
 	# Die Meldung über der Aktionsleiste darf keine Gegneranzeigen verdecken.
 	if aim_hint:
-		return size.y - 176
-	return size.y - (_notice_height() + 34 if Time.get_ticks_msec() < _notice_until else 129)
+		return size.y - 254
+	return size.y - (_notice_height() + 34 if Time.get_ticks_msec() < _notice_until else 192)
+
+
+func _rail() -> void:
+	var top := 178.0 if _run else 134.0
+	if _blocked:
+		top = 227 * Tracery.unit(size) if _conversation else 90.0
+	if _conversation:
+		var texture_size := Tracery.MIST.get_size()
+		var start := Vector2.DOWN * texture_size.y * Tracery.MIST_SPLIT
+		_backdrop.draw_texture_rect_region(Tracery.MIST, Rect2(0, size.y - top, size.x, top),
+			Rect2(start, texture_size - start))
+	else:
+		Tracery.mist(_backdrop, Rect2(0, size.y - top, size.x, top), 36)
+	var left := _life.get_rect().get_center()
+	var right := _mana.get_rect().get_center()
+	if _quick.is_empty():
+		return
+	var unit := _quick[0].size.x / 96.0
+	for side: int in [-1, 1]:
+		var orb := left if side == -1 else right
+		var sprig := Transform2D(0.0, Vector2(-side, 1) * unit, 0.0, orb)
+		_backdrop.draw_polyline(sprig * PackedVector2Array([Vector2(62, 16), Vector2(69, 4),
+			Vector2(76, -1), Vector2(86, 0), Vector2(94, -4), Vector2(102, 1)]), Dialog.BRASS, 1.4, true)
+		_backdrop.draw_polyline(sprig * PackedVector2Array([Vector2(75, 0), Vector2(86, -5),
+			Vector2(90, -10)]), GOLD, 1, true)
+	_backdrop.draw_line(left + Vector2.RIGHT * 70 * unit, right - Vector2.RIGHT * 70 * unit,
+		Dialog.BRASS, 1, true)
+	for i in _quick.size() - 1:
+		var point := _quick[i].get_rect().get_center().lerp(_quick[i + 1].get_rect().get_center(), 0.5)
+		Tracery.gem(_backdrop, point, 2.4, GOLD)
 
 
 func _player() -> void:
 	var center := Vector2(roundf(size.x * 0.5), size.y)
-	draw_texture_rect(RAIL_ART, Rect2(center - Vector2(496, 100), Vector2(992, 100)), false)
 	_resource(_life, "Leben", _game.hero.hp, _game.hero.max_hp)
 	_resource(_mana, "Mana", _journey.skills.mana, Skills.MAX_MANA)
 	var combat := _run != null and _run.guarded() and not _run.finished()
 	_wrath_status(combat)
 	if _run and _run.finished():
 		return
-	var line := center + Vector2.UP * 69
+	var line := center + Vector2.UP * (184 if _run else 12)
 	if combat:
 		var energy_at := line - Vector2(351, 2)
 		_skill_status(energy_at)
@@ -896,25 +965,20 @@ func _player() -> void:
 			_attack_status(line + Vector2.RIGHT * 74)
 		_text(line + Vector2.RIGHT * 312, "[Leertaste]   Heilung · %d Mana" % Spells.COST.heal, 14, MINT)
 	else:
-		_text(line - Vector2(351, 0), Journey.Calling.NAMES[_journey.inventory.calling], 18, GOLD, _serif)
+		_text(line - Vector2(260, 0), Journey.Calling.NAMES[_journey.inventory.calling], 18, GOLD, _serif)
 		_attack_status(line)
-		_text(line + Vector2.RIGHT * 293, "Zauber · Rechtsklick", 17, PAPER, _serif)
-	if not _calling.visible:
-		for button in [_cast, _second]:
-			if not button.visible:
-				Tracery.bell(self, button.get_rect().get_center(), 15)
+		_text(line + Vector2.RIGHT * 260, "Zauber · Rechtsklick", 17, PAPER, _serif)
 	if not _run:
 		return
 	# Die Warnung steht dort, wo anschließend der Truppzähler erscheint.
 	# Rechts unten bleibt der Boden für die beiden Markierungen frei.
-	var tip := center + Vector2(460, -164)
+	var tip := center + Vector2(460, -237)
 	if _run.patrol and not _run.patrol.arrivals.is_empty():
 		tip = Vector2(center.x, 76 if save_failed else 36)
 	_tips(tip)
 
 
 func _resource(orb: Globe, title: String, current: int, maximum: int) -> void:
-	orb.fill(title, current, maximum)
 	var center := orb.get_rect().get_center()
 	_text(center + Vector2.UP * 5, title, 17, PAPER, _serif)
 	_text(center + Vector2.DOWN * 16, "%d / %d" % [current, maximum], 15, PAPER)
@@ -962,7 +1026,7 @@ func _tips(right: Vector2) -> void:
 	if not combat or not _game.alert or parry >= 0 or (_run.patrol and _run.patrol.active):
 		var margin := 52 if parry >= 0 else 25
 		var plaque := Rect2(right - Vector2(TIP_WIDTH * 0.5, margin), Vector2(TIP_WIDTH, margin + 39))
-		Tracery.bevel(self, plaque, 9, Color("211d1bdd"), Color("110f13c8"), Color("775d3d99"))
+		Tracery.bevel(self, plaque, 9, Dialog.HEADER, Dialog.BASE, Dialog.EDGE)
 	if _run.arena and _run.arena.resting:
 		_text(right, "Weiter mit vollem Leben und Kraft", 17, GOLD)
 		_text(right + Vector2.DOWN * 26, "Bis zu +%d Mana" % Descent.Arena.MANA, 17, PAPER)
@@ -1342,7 +1406,7 @@ func _horde() -> void:
 	var center := Vector2(size.x * 0.5, 83 if save_failed else 43)
 	var panel := Rect2(center - Vector2(152, 34), Vector2(304, 70))
 	_enemy_bars.append(panel)
-	Tracery.bevel(self, panel, 9, Color("321b1ad4"), Color("130e10ec"), Dialog.BRASS)
+	Tracery.bevel(self, panel, 9, Color(Dialog.HEADER, 0.95), Dialog.BASE, Dialog.BRASS)
 	var body := _screen(target.pos, 1.0)
 	if _offscreen(body):
 		_distant_enemies[_game.target_index] = panel
@@ -1558,7 +1622,7 @@ func _diamond(p: Vector2, radius: float, color: Color) -> void:
 
 
 func _text(center: Vector2, content: String, height: int, color: Color,
-		font: Font = ThemeDB.fallback_font) -> void:
+		font: Font = Dialog.BODY) -> void:
 	var start := (center - Vector2(620, 0)).round()
 	draw_string_outline(font, start, content, HORIZONTAL_ALIGNMENT_CENTER, 1240, height, 5, INK)
 	draw_string(font, start, content, HORIZONTAL_ALIGNMENT_CENTER, 1240, height, color)

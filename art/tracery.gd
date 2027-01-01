@@ -1,13 +1,39 @@
 extends RefCounted
 
-# Beschläge und Bleiglas teilen sich die Farben des Glockenbrunnens.
-const GOLD := Color("efca88")
-const BRASS := Color("b18a53")
-const EDGE := Color("735639")
-const BASE := Color("121216")
-const IRON := Color("242125")
-const WINE := Color("511d26")
-const GLASS := Color("8cddcd")
+const MIST = preload("res://art/nebelsilber/mist.png")
+const MIST_SPLIT := 422.0 / 749.0
+const SILVER = preload("res://art/nebelsilber/silver.png")
+const GOLD := Color("dedbd3")
+const BRASS := Color("a6b8bf")
+const EDGE := Color("526873")
+const BASE := Color("0b131a")
+const IRON := Color("253844")
+const WINE := Color("1b3444")
+const GLASS := Color("bef1ff")
+
+
+# Gleichmäßiger Maßstab mit Bezug zur unteren Bildmitte der Vorlage.
+static func unit(extent: Vector2) -> float:
+	return minf(extent.x / 1586.0, extent.y / 992.0)
+
+
+static func mist(canvas: Control, bounds: Rect2, fade: float, end := 1.0) -> void:
+	var start := bounds.position
+	var across := Vector2.RIGHT * bounds.size.x
+	var edge := start + Vector2.UP * fade
+	var clear := Color(1, 1, 1, 0)
+	canvas.draw_polygon(PackedVector2Array([edge, edge + across, start + across, start]),
+		PackedColorArray([clear, clear, Color.WHITE, Color.WHITE]),
+		PackedVector2Array([Vector2.ZERO, Vector2.RIGHT, Vector2(1, 0.18), Vector2(0, 0.18)]), MIST)
+	canvas.draw_texture_rect_region(MIST, bounds, Rect2(MIST.get_size() * Vector2(0, 0.18),
+		MIST.get_size() * Vector2(1, end - 0.18)))
+
+
+static func hairline(canvas: Control, center: Vector2, width: float, ink := BRASS, weight := 1.0) -> void:
+	var ray := Vector2.RIGHT * width * 0.5
+	var clear := Color(ink, 0)
+	canvas.draw_polyline_colors(PackedVector2Array([center - ray, center - ray * 0.58,
+		center, center + ray * 0.58, center + ray]), PackedColorArray([clear, ink, ink, ink, clear]), weight, true)
 
 
 static func gem(canvas: CanvasItem, at: Vector2, radius: float, ink: Color) -> void:
@@ -42,36 +68,14 @@ static func divider(canvas: CanvasItem, center: Vector2, half_width: float) -> v
 
 
 static func bell(canvas: CanvasItem, center: Vector2, radius: float) -> void:
-	canvas.draw_circle(center, radius, BASE, true, -1, true)
-	canvas.draw_circle(center, radius, BRASS, false, 1.5, true)
-	canvas.draw_circle(center, radius - 3, WINE, true, -1, true)
-	canvas.draw_circle(center, radius - 4, EDGE, false, 1, true)
-	var scale := radius / 20
-	var bell_shape := PackedVector2Array([Vector2(-11, 7), Vector2(-7, 2), Vector2(-6, -6),
-		Vector2(0, -10), Vector2(6, -6), Vector2(7, 2), Vector2(11, 7)])
-	var crack := PackedVector2Array([Vector2(3, 8), Vector2(-2, 0), Vector2(2, -1), Vector2(-2, -7)])
-	var transform := Transform2D(0, Vector2.ONE * scale, 0, center)
-	canvas.draw_colored_polygon(transform * bell_shape, GOLD)
-	canvas.draw_polyline(transform * crack, BASE, 1.6 * scale, true)
-	canvas.draw_circle(center + Vector2.UP * 11 * scale, 2.2 * scale, GOLD, false, scale, true)
-	canvas.draw_circle(center + Vector2.DOWN * 10 * scale, 2.2 * scale, GOLD, true, -1, true)
+	var extent := Vector2.ONE * radius * 2
+	canvas.draw_texture_rect_region(SILVER, Rect2(center - extent * 0.5, extent), Rect2(644, 39, 248, 248))
 
 
-static func crest(canvas: CanvasItem, center: Vector2) -> void:
-	for side: int in [-1, 1]:
-		var axis := Vector2.RIGHT * side
-		var point := center + axis * 119
-		var wing := PackedVector2Array([center, center + axis * 26 + Vector2.UP * 12,
-			center + axis * 53, point, center + axis * 46 + Vector2.DOWN * 5,
-			center + axis * 24 + Vector2.DOWN * 12, center])
-		canvas.draw_colored_polygon(wing.slice(0, -1), BASE)
-		canvas.draw_polyline(wing, BRASS, 1.2, true)
-		canvas.draw_line(center, point, GOLD)
-		for offset: int in [40, 66, 94]:
-			gem(canvas, center + axis * offset, 4 if offset == 40 else 2.5, GOLD)
-	gem(canvas, center, 32, BRASS)
-	gem(canvas, center, 29, BASE)
-	bell(canvas, center, 19)
+static func crest(canvas: CanvasItem, center: Vector2, width := 320.0) -> void:
+	var extent := Vector2(width, width * 0.195)
+	canvas.draw_texture_rect_region(SILVER, Rect2(center - extent * Vector2(0.5, 0.683), extent),
+		Rect2(0, 0, 1536, 300))
 
 
 # Das Rosettenfenster besteht aus acht spitz zulaufenden Glasfeldern.

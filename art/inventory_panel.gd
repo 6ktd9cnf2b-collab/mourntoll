@@ -55,8 +55,8 @@ func _ready() -> void:
 func _layout() -> void:
 	super()
 	if _base:
-		_base.position = Vector2(size.x * 0.5 - 478, size.y - 53)
-		_empty.position = Vector2(size.x * 0.5 + 385, size.y - 53)
+		_base.position = Vector2(size.x * 0.5 - 608, size.y - 72)
+		_empty.position = Vector2(size.x * 0.5 + 462, size.y - 72)
 
 
 func _slot_pos(slot: String) -> Vector2:
@@ -296,11 +296,6 @@ func _draw() -> void:
 	_showcase()
 	draw_set_transform(_origin() + _detail_offset)
 	_draw_details()
-	draw_set_transform(Vector2.ZERO)
-	draw_rect(Rect2(0, size.y - 59, size.x, 59), BASE)
-	var rail := Vector2(roundf(size.x * 0.5) - 496, size.y - 59)
-	draw_texture_rect_region(preload("res://art/quick_bar.png"), Rect2(rail, Vector2(992, 59)),
-		Rect2(0, 205, 4960, 295))
 
 
 func _showcase() -> void:
@@ -331,8 +326,8 @@ func _draw_pack() -> void:
 		for x in Inventory.GRID.x:
 			var p := GRID + Vector2(x, y) * CELL
 			var socket := Rect2(p, Vector2.ONE * CELL).grow(-2)
-			Tracery.bevel(self, socket, 6, Color("0d0c0f"), Color("211e22"), Color("483c32"))
-			Tracery.gem(self, socket.get_center(), 3, Color("4c4034"))
+			Tracery.bevel(self, socket, 6, BASE, HEADER, EDGE)
+			Tracery.gem(self, socket.get_center(), 3, EDGE)
 	for item in _pack.bag:
 		var p := GRID + Vector2(_pack.bag[item]) * CELL
 		var area := Rect2(p, Vector2(item.size) * CELL).grow(-3)
@@ -357,14 +352,14 @@ func _draw_pack() -> void:
 			_text(p.x + 65, p.y + 59, title, 17, PAPER)
 			continue
 		_text(p.x + 65, p.y + 32, SLOTS[slot], 16, GOLD)
-		_text(p.x + 65, p.y + 59, item.title if item else "Frei", 17, PAPER)
+		_text(p.x + 65, p.y + 59, item.title if item else "Frei", 17, PAPER, item_font(item))
 
 
 func _frame(area: Rect2, item: Loot) -> void:
 	var active := item and item == _selected
 	var rare := item and item.rare
 	var rim := MINT if active else (GOLD if rare else BRASS)
-	var tint := Color("244f4c") if active else (Tracery.WINE if rare else Color("38302c"))
+	var tint := Color("2a4f64") if active else (Tracery.WINE if rare else HEADER)
 	draw_rect(area, BASE)
 	Tracery.bevel(self, area, 7, tint, BASE, rim, 3 if active else 1)
 	if active:
@@ -381,17 +376,18 @@ func _detail_title() -> String:
 	return _origin_item.title if _origin_item else "Startklinge"
 
 
-func _title_size(title: String) -> int:
+func _title_size(title: String, font: Font) -> int:
 	var space := _positions[_origin_button].x - _detail_offset.x - 578.0 - 8.0
 	for height in [40, 36, 32, 28]:
-		if _heading.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, height).x <= space:
+		if font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, height).x <= space:
 			return height
 	return 26
 
 
 func _draw_details() -> void:
 	var title := _detail_title()
-	_text(578, 172, title, _title_size(title), GOLD, _heading)
+	var font := item_font(_origin_item)
+	_text(578, 172, title, _title_size(title, font), GOLD, font)
 	if not _selected:
 		var grip := _pack.weapon_grip()
 		_text(578, 209, "Angelegt" if grip == "base" else "Angelegt · " + Loot.GRIPS[grip].name, 18, MUTED)

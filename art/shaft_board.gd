@@ -190,6 +190,7 @@ func _shift() -> void:
 		roster._box(Vector3(side * 0.94, 0.57, 0), Vector3(0.1, 1.14, 0.14), OAK)
 	roster._box(Vector3(0, 1.06, 0), Vector3(2.48, 0.71, 0.11), Color("432e38"))
 	var sign := Label3D.new()
+	sign.font = preload("res://art/fonts/Mourntoll-Glockenguss.ttf")
 	sign.name = "Roster"
 	sign.text = "Früh · Jara, Odo\nSonntag frei"
 	sign.pixel_size = 0.007

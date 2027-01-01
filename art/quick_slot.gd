@@ -6,6 +6,14 @@ const Journey = preload("res://game/journey.gd")
 const Loot = preload("res://game/loot.gd")
 const Spells = preload("res://game/spells.gd")
 const ItemIcon = preload("res://art/item_icon.gd")
+const SOCKET = preload("res://art/quick_bar.png")
+const EMBLEMS = preload("res://art/nebelsilber/icons.png")
+const EQUIPMENT := {ItemIcon.BASE_BLADE: 0, 1: 1, 4: 2, 24: 4, 30: 5}
+const SPELLS := {"portal": 3, "fireball": 6, "frost": 7, "ring": 8, "lure": 9}
+const TILES := [Rect2(82, 20, 320, 348), Rect2(487, 44, 268, 309), Rect2(840, 20, 306, 352),
+	Rect2(1185, 23, 372, 362), Rect2(1623, 21, 253, 352), Rect2(117, 419, 248, 351),
+	Rect2(435, 398, 353, 361), Rect2(820, 400, 339, 377), Rect2(1181, 411, 381, 344),
+	Rect2(1588, 416, 301, 345)]
 const ICONS = preload("res://art/quick_icons.png")
 const SELECTION = preload("res://art/quick_selected.png")
 const GLYPHS := {"fireball": 0, "ring": 1, "wall": 2, "frost": 3,
@@ -15,6 +23,7 @@ const ICE := Color("82dcff")
 var key: int
 var id := ""
 var selected := false
+var conversation := false
 var _symbol := -1
 var _count := -1
 var _worn := false
@@ -27,9 +36,11 @@ var _icons := ItemIcon.new(self)
 func _init(number: int) -> void:
 	key = number
 	name = "Quick%d" % key
-	size = Vector2(62, 46)
+	size = Vector2(76, 76)
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	Dialog.style_button(self, true)
+	for state in ["normal", "focus", "pressed", "hover", "disabled"]:
+		add_theme_stylebox_override(state, StyleBoxEmpty.new())
 
 
 func refresh(trip: Journey, remaining: float) -> void:
@@ -102,30 +113,52 @@ func _countdown() -> String:
 	return ("%.1f" % (_tenths / 10.0)).replace(".", ",")
 
 
-func _label(at: Vector2, value: String, tint: Color, height := 15) -> void:
-	var font := ThemeDB.fallback_font
-	draw_string_outline(font, at, value, HORIZONTAL_ALIGNMENT_LEFT, -1, height, 4, Dialog.BASE)
-	draw_string(font, at, value, HORIZONTAL_ALIGNMENT_LEFT, -1, height, tint)
+func _label(at: Vector2, value: String, tint: Color, height: int) -> void:
+	var start := at - Vector2.RIGHT * 45
+	draw_string_outline(Dialog.BODY, start, value, HORIZONTAL_ALIGNMENT_CENTER, 90, height, 4, Dialog.BASE)
+	draw_string(Dialog.BODY, start, value, HORIZONTAL_ALIGNMENT_CENTER, 90, height, tint)
+
+
+func _icon(at: Vector2, diameter: float) -> void:
+	var spell := id in GLYPHS
+	var tile: int = SPELLS.get(id, -1) if spell else EQUIPMENT.get(_symbol, -1)
+	if tile >= 0:
+		var source: Rect2 = TILES[tile]
+		var extent := source.size * diameter / maxf(source.size.x, source.size.y)
+		draw_texture_rect_region(EMBLEMS, Rect2(at - extent * 0.5, extent), source)
+	elif spell:
+		draw_texture_rect_region(ICONS, Rect2(at - Vector2.ONE * diameter * 0.5, Vector2.ONE * diameter),
+			Rect2(_symbol * 300, 0, 300, 300))
+	else:
+		_icons.quick(_symbol, at, diameter * 0.93)
 
 
 func _draw() -> void:
+	var at := size * 0.5
+	var unit := size.x / 96.0
+	draw_texture_rect(SOCKET, Rect2(Vector2.ZERO, size), false, Color("dbd5cd"))
+	draw_circle(at, 44 * unit, Color("071119aa"), true, -1, true)
 	if _symbol >= 0:
-		var icon := Rect2(12, 3, 34, 34) if _count >= 0 else Rect2(17, 3, 40, 40)
-		if id not in GLYPHS:
-			_icons.quick(_symbol, icon.get_center(), icon.size.y)
-		else:
-			var tile := Vector2(_symbol * 300, 0)
-			draw_texture_rect_region(ICONS, icon, Rect2(tile, Vector2(300, 300)))
+		_icon(at, (81 if _symbol == ItemIcon.BASE_BLADE else 72) * unit)
 	if selected:
-		draw_texture_rect(SELECTION, Rect2(-1, -2, 64, 50), false)
-	_label(Vector2(7, 18), str(key), Dialog.GOLD)
+		draw_texture_rect(SELECTION, Rect2(at - Vector2(60, 74) * unit, Vector2(120, 148) * unit), false)
+	if has_focus():
+		draw_dashed_line(at + Vector2(-21, 80) * unit, at + Vector2(21, 80) * unit, ICE, 2, 5)
+		draw_arc(at, 42 * unit, 0, TAU, 80, ICE, 2, true)
+	if is_hovered() and not disabled:
+		for side in [-1, 1]:
+			Dialog.Tracery.gem(self, at + Vector2.RIGHT * side * 42 * unit, 5, Dialog.PAPER)
+	_label(at + Vector2.DOWN * (82 if selected else 77) * unit, str(key), Dialog.PAPER, roundi(28 * unit))
+	if conversation:
+		return
+	var badge := at + Vector2(30, 34) * unit
+	var height := maxi(15, roundi(20 * unit))
 	if _count >= 0:
-		_label(Vector2(37 if _count >= 10 else 44, 38), str(_count), Dialog.PAPER)
+		_label(badge, str(_count), Dialog.PAPER, height)
 	elif _worn:
-		draw_polyline(PackedVector2Array([Vector2(42, 13), Vector2(46, 17), Vector2(54, 8)]),
-			Dialog.MINT, 2, true)
+		_label(badge, "✓", Dialog.MINT, height)
 	elif id in GLYPHS:
 		if _tenths > 0:
-			_label(Vector2(8, 37), _countdown(), ICE, 14)
+			_label(badge, _countdown(), ICE, height)
 		else:
-			_label(Vector2(6, 37), str(_cost) if _enough else "!", ICE if _enough else Color("ffad87"), 13)
+			_label(badge, str(_cost) if _enough else "!%d" % _cost, ICE if _enough else Color("ffbfaa"), height)

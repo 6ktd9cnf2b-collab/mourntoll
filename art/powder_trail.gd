@@ -18,6 +18,7 @@ func _init() -> void:
 			model.position = at
 			barrels[i] = model
 			var sign := Label3D.new()
+			sign.font = preload("res://art/fonts/Mourntoll-Glockenguss.ttf")
 			sign.text = "◆ ! ◆"
 			sign.position.y = 1.45
 			sign.pixel_size = 0.008

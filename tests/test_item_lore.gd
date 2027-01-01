@@ -11,6 +11,7 @@ const SkillsPanel = preload("res://art/skills_panel.gd")
 const Spells = preload("res://game/spells.gd")
 
 var _title := ""
+var _special := false
 var _pages := {}
 
 
@@ -49,7 +50,8 @@ func _origins(check: Callable) -> void:
 		lines.append(extra)
 
 
-func _read(title: String, pages: Dictionary) -> void:
+func _read(title: String, pages: Dictionary, special := false) -> void:
+	_special = special
 	_title = title
 	_pages = pages
 
@@ -74,14 +76,21 @@ func _inventory(root: Window, check: Callable) -> void:
 	panel.open(bag, unique)
 	var origin := panel.get_node("Origin") as Button
 	var available: float = panel._positions[origin].x - panel._detail_offset.x - 578.0
-	for name: String in Loot.NAMES.values() + [unique.title, "Blutguss"]:
-		var size := panel._title_size(name)
-		var width: float = panel._heading.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var items: Array[Loot] = [unique, shroud, Loot.make("hatchet", "bloodcast")]
+	for id in Loot.TEMPLATES:
+		items.append(Loot.make(id))
+	for item in items:
+		var name := item.title
+		var font := panel.item_font(item)
+		check.call(font.get_font_name() == ("Mourntoll Nachtdorn" if item.rare else "Mourntoll Glockenguss"),
+			"Schrift für " + name)
+		var size := panel._title_size(name, font)
+		var width: float = font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		check.call(size >= 28 and width + 8.0 <= available, "Die Herkunft lässt den Namen der Ausrüstung frei · " + name)
 	check.call(_pages.is_empty() and origin.visible and unique.title in origin.accessibility_name,
 		"Die Fundvorschau öffnet die Lektüre nur auf Wunsch")
 	_click(origin)
-	check.call(_title == unique.title and "Schützen" in _pages.get("Herkunft", "")
+	check.call(_special and _title == unique.title and "Schützen" in _pages.get("Herkunft", "")
 		and "Fischhütte" not in str(_pages), "Stollenecho verdrängt die Herkunft des Grabdolchs")
 	_click(panel.get_node("Cell00"))
 	_click(origin)

@@ -1,14 +1,16 @@
 extends Control
 
+const Equipment = preload("res://game/loot.gd")
 const Tracery = preload("res://art/tracery.gd")
 const INTERFACE = preload("res://art/interface.tres")
-const SURFACES = preload("res://art/surfaces.png")
+const BODY = preload("res://art/fonts/Mourntoll-Glockenguss.ttf")
+const INSCRIPTION = preload("res://art/fonts/Mourntoll-Nachtdorn.ttf")
 const GOLD := Tracery.GOLD
-const PAPER := Color("fff0d6")
+const PAPER := Color("f0ede6")
 const MINT := Tracery.GLASS
-const MUTED := Color("c5b9ab")
+const MUTED := Color("bfced6")
 const EDGE := Tracery.EDGE
-const SHADE := Color("060509ce")
+const SHADE := Color("040b11cf")
 const BASE := Tracery.BASE
 const HEADER := Tracery.IRON
 const BRASS := Tracery.BRASS
@@ -24,7 +26,8 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	theme = INTERFACE
 	_serif = get_theme_font("font", "Button")
-	_heading = get_theme_font("heading", "Gothic")
+	_heading = BODY
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
 func _present() -> void:
@@ -59,53 +62,57 @@ static func style_button(button: Button, overlay := false) -> void:
 	button.add_theme_color_override("font_disabled_color", MUTED)
 	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
 		var panel := StyleBoxFlat.new()
-		panel.set_border_width_all(1)
-		panel.set_corner_radius_all(4)
-		panel.corner_detail = 1
-		panel.bg_color = Color("292328")
-		panel.border_color = BRASS
-		match state:
-			"hover":
-				panel.bg_color = Color("5b3232")
-				panel.border_color = GOLD
-			"pressed":
-				panel.bg_color = Color("29121a")
-				panel.border_color = GOLD
-			"disabled":
-				panel.bg_color = Color("211e22")
-				panel.border_color = EDGE
-			"focus":
-				panel.bg_color = Color.TRANSPARENT
-				panel.border_color = PAPER
+		panel.bg_color = Color(BASE, 0.0)
+		panel.border_color = EDGE
+		if overlay and state in ["hover", "pressed"]:
+			# Angebote und Inventarplätze zeichnen Text und Bilder hinter der Taste.
+			panel.border_color = MINT
+			panel.border_width_left = 3
+			panel.border_width_right = 3 if state == "pressed" else 0
+		elif state == "hover":
+			panel.bg_color = Color(HEADER, 0.5)
+		elif state == "pressed":
+			panel.bg_color = Color(HEADER, 0.85)
+		elif state == "focus":
+			panel.border_color = MINT
+			if overlay:
 				panel.set_border_width_all(2)
-		if overlay and state != "focus":
-			panel.set_border_width_all(0)
-			panel.bg_color = Color.TRANSPARENT if state == "normal" else Color("fff0d61f")
+			else:
+				panel.border_width_bottom = 2
+				panel.expand_margin_left = -6
+				panel.expand_margin_right = -6
+				panel.content_margin_bottom = 0
 		button.add_theme_stylebox_override(state, panel)
-	if not overlay and button.size.x >= 70:
+	if not overlay:
 		button.draw.connect(_button_trim.bind(button))
 
 
 static func _button_trim(button: Button) -> void:
-	var box := Rect2(Vector2.ZERO, button.size).grow(-3)
-	var rim := GOLD if button.has_focus() or button.is_hovered() else BRASS
-	if button.disabled:
-		rim = EDGE
-	Tracery.bevel(button, box, 5, Color.TRANSPARENT, Color.TRANSPARENT, Color(rim, 0.5))
-	var top := box.position + Vector2(6, 2)
-	var end := box.end - Vector2(6, 2)
-	button.draw_line(top, Vector2(end.x, top.y), Color(GOLD, 0.2), 2)
-	button.draw_line(Vector2(top.x, end.y), end, Color(BASE, 0.5), 2)
-	if button.size.x < 148 or button.get_theme_stylebox("normal").content_margin_left > 0:
-		return
-	# Bei langen Beschriftungen bleibt die volle Breite für den Text frei.
-	var width := button.get_theme_font("font").get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT,
-		-1, button.get_theme_font_size("font_size")).x
-	if width + 40 > button.size.x:
-		return
+	button.draw_set_transform(Vector2.ZERO)
+	var focused := button.has_focus()
+	var hover := button.is_hovered() and not button.disabled
+	var ink := EDGE if button.disabled else (MINT if focused else GOLD)
+	var width := button.size.x - 12
+	var at := Vector2(button.size.x * 0.5, button.size.y - 2)
+	if focused:
+		for i in [3, 7, 12]:
+			Tracery.hairline(button, at, width, Color(MINT, 0.08), i)
+		Tracery.hairline(button, Vector2(at.x, 1), width * 0.92, MINT)
+	else:
+		button.draw_line(at - Vector2.RIGHT * width * 0.5, at + Vector2.RIGHT * width * 0.5, ink, 1, true)
 	for side: int in [-1, 1]:
-		var at := box.get_center() + Vector2.RIGHT * side * (box.size.x * 0.5 - 9)
-		Tracery.gem(button, at, 4, rim)
+		var end := at + Vector2.RIGHT * width * side * 0.5
+		Tracery.gem(button, end, 6 if focused else 4, GOLD if focused else ink)
+		Tracery.gem(button, end, 3 if focused else 2, EDGE)
+		if hover:
+			Tracery.gem(button, Vector2(end.x, at.y * 0.5), 4, MINT)
+
+
+# Unter hohen Fenstern bleiben die zehn Plätze samt Auswahlraute sichtbar.
+func _panel_origin(extent: Vector2) -> Vector2:
+	var origin := ((size - extent) * 0.5).round()
+	origin.y = minf(origin.y, size.y - extent.y - 96)
+	return origin
 
 
 func _draw_dialog(bounds: Rect2, heading: String, centered := false, dim := SHADE,
@@ -115,39 +122,36 @@ func _draw_dialog(bounds: Rect2, heading: String, centered := false, dim := SHAD
 	frame(self, Rect2(Vector2.ZERO, bounds.size))
 	var x := 0 if centered else title_x
 	var align := HORIZONTAL_ALIGNMENT_CENTER if centered else HORIZONTAL_ALIGNMENT_LEFT
-	draw_string_outline(_heading, Vector2(x, 78), heading, align, bounds.size.x, 46, 4, BASE)
-	draw_string(_heading, Vector2(x, 78), heading, align, bounds.size.x, 46, GOLD)
+	draw_string_outline(_heading, Vector2(x, 78), heading, align, bounds.size.x, 39, 2, BASE)
+	draw_string(_heading, Vector2(x, 78), heading, align, bounds.size.x, 39, GOLD)
 	Tracery.divider(self, Vector2(bounds.size.x * 0.5, 104), bounds.size.x * 0.5 - 39)
 
 
 static func frame(canvas: Control, bounds: Rect2) -> void:
-	var clear := Color.TRANSPARENT
-	Tracery.bevel(canvas, bounds.grow(5), 24, Color("050306cc"), Color("050306cc"), clear)
-	Tracery.bevel(canvas, bounds, 20, Color("181518"), Color("09090e"), BRASS, 2)
-	# Die untere linke Viertelkachel zeigt das Eisen der Gewölbe.
-	canvas.draw_texture_rect_region(SURFACES, bounds.grow(-11), Rect2(16, 644, 594, 594),
-		Color("ada8ab4a"))
-	Tracery.bevel(canvas, Rect2(bounds.position, Vector2(bounds.size.x, 146)).grow(-4),
-		16, Tracery.WINE, Color(Tracery.WINE, 0), clear)
-	Tracery.bevel(canvas, bounds.grow(-6), 16, clear, clear, EDGE)
-	Tracery.bevel(canvas, bounds.grow(-12), 21, clear, clear, EDGE)
-	for x: int in [-1, 1]:
-		for y: int in [-1, 1]:
-			var corner := bounds.get_center() + bounds.size * Vector2(x, y) * 0.5
-			var across := Vector2.LEFT * x
-			var down := Vector2.UP * y
-			var pivot := corner + (across + down) * 10
-			for axis in [across, down]:
-				canvas.draw_line(pivot + axis * 13, pivot + axis * 72, BRASS)
-				Tracery.gem(canvas, pivot + axis * 48, 4, GOLD)
-			Tracery.rose(canvas, corner + (across + down) * 22, 14, Tracery.WINE)
-	Tracery.crest(canvas, Vector2(bounds.get_center().x, bounds.position.y + 10))
+	canvas.draw_texture_rect(Tracery.MIST, bounds, false)
+	canvas.draw_rect(bounds, Color(BASE, 0.44))
+	var center := Vector2(bounds.get_center().x, bounds.position.y)
+	Tracery.hairline(canvas, center, bounds.size.x)
+	Tracery.crest(canvas, center, minf(205 if bounds.size.y >= 680 else 315, bounds.size.x * 0.65))
+	Tracery.hairline(canvas, center + Vector2.DOWN * bounds.size.y, bounds.size.x)
 
 
 static func inset(canvas: Control, bounds: Rect2, active := false) -> void:
-	var top := Color("26403e") if active else Color("2c2627")
-	var bottom := Color("162727") if active else Color("19171b")
-	Tracery.bevel(canvas, bounds, 8, top, bottom, MINT if active else EDGE, 2 if active else 1)
+	var ink := MINT if active else EDGE
+	canvas.draw_rect(bounds, Color(HEADER, 0.68 if active else 0.22))
+	canvas.draw_line(Vector2(bounds.position.x, bounds.end.y), bounds.end, ink, 1, true)
 	if active:
+		canvas.draw_line(bounds.position, Vector2(bounds.end.x, bounds.position.y), ink, 2, true)
 		for x: float in [bounds.position.x, bounds.end.x]:
 			Tracery.gem(canvas, Vector2(x, bounds.get_center().y), 5, MINT)
+
+
+func _item_line(at: Vector2, item: Equipment, suffix: String, height: int, ink: Color) -> void:
+	var font := item_font(item)
+	draw_string(font, at, item.title, HORIZONTAL_ALIGNMENT_LEFT, -1, height, ink)
+	at.x += font.get_string_size(item.title, HORIZONTAL_ALIGNMENT_LEFT, -1, height).x
+	draw_string(BODY, at, suffix, HORIZONTAL_ALIGNMENT_LEFT, -1, height, ink)
+
+
+static func item_font(item: Equipment) -> Font:
+	return INSCRIPTION if item and item.rare else BODY

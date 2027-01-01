@@ -598,6 +598,7 @@ func _bench(first: int, tied: bool, resting := false) -> void:
 
 func _number(value: int, point: Vector3) -> void:
 	var tag := Label3D.new()
+	tag.font = preload("res://art/fonts/Mourntoll-Glockenguss.ttf")
 	tag.name = "Seat%d" % value
 	tag.text = str(value)
 	tag.font_size = 34

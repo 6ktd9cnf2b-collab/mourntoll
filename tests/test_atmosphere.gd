@@ -59,8 +59,8 @@ func _instruments(scene: Duel, check: Callable) -> void:
 		check.call(is_equal_approx(life.material.get_shader_parameter("level"), 0.41)
 			and is_equal_approx(mana.material.get_shader_parameter("level"), 0.25),
 			"Leben und Mana haben unabhängige Füllstände")
-		check.call(life.get_rect().end.x <= hud.get_node("Bag").position.x
-			and mana.position.x >= hud.get_node("Pause").get_rect().end.x,
+		check.call(not life.get_rect().intersects(hud.get_node("Bag").get_rect())
+			and not mana.get_rect().intersects(hud.get_node("Pause").get_rect()),
 			"Keine Taste liegt unter einer Kugel")
 	for id in ["Bag", "Skills", "Cast", "Sound", "Pause"]:
 		var button := hud.get_node(id) as Button

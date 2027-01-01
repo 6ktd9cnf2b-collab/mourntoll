@@ -101,6 +101,9 @@ func _items(scene, check: Callable) -> void:
 	var origin := scene.panel.get_node("Origin") as Button
 	origin.grab_focus()
 	origin.pressed.emit()
+	check.call(scene.reader._heading == scene.reader.INSCRIPTION
+		and scene.reader._body.get_theme_font("font") == scene.reader.BODY,
+		"Die Herkunft setzt nur den Namen des Einzelstücks in Nachtdorn")
 	_key(scene, KEY_1)
 	check.call(scene.reader.visible and scene.get_node("HUD")._quick[0].disabled,
 		"Beim Lesen ist auch die Schnellauswahl gesperrt")
@@ -114,6 +117,7 @@ func _items(scene, check: Callable) -> void:
 	notes.grab_focus()
 	var keys := trip.inventory.actions.duplicate()
 	notes.pressed.emit()
+	check.call(scene.reader._heading == scene.reader.BODY, "Die nächste Leseseite verwendet wieder Glockenguss")
 	_key(scene, KEY_8)
 	check.call("Schornstein" in scene.reader.accessibility_description and keys == trip.inventory.actions,
 		"Randnotizen verändern auch beim Belegen keine Zauberplätze")

@@ -29,6 +29,9 @@ func _ready() -> void:
 	for key: int in Inventory.KEYS:
 		_keys[key] = _action("Place%d" % key, "", Vector2(194, 44), assign.bind(key))
 		_keys[key].clip_text = true
+		for state in ["normal", "hover", "pressed", "disabled"]:
+			_keys[key].get_theme_stylebox(state).content_margin_left = 32
+		_keys[key].draw.connect(_draw_key.bind(key))
 		_keys[key].add_theme_font_size_override("font_size", 16)
 	_forms = _action("Forms", "Frostformen", Vector2(168, 46), _open_forms)
 	_notes = _action("Notes", "Randnotizen", Vector2(180, 46), _read_notes)
@@ -41,7 +44,7 @@ func _ready() -> void:
 
 
 func _origin() -> Vector2:
-	return ((size - FRAME) * 0.5).round()
+	return _panel_origin(FRAME)
 
 
 func _layout() -> void:
@@ -157,8 +160,10 @@ func _refresh() -> void:
 			label = pack.shortcuts[key].title
 		elif id == Inventory.BASE:
 			label = "Grundwaffe"
-		button.text = "[%d]  %s" % [key, label]
-		button.tooltip_text = button.text
+		button.add_theme_font_override("font", item_font(pack.shortcuts.get(key)))
+		button.text = label
+		button.tooltip_text = "[%d]  %s" % [key, label]
+		button.accessibility_name = button.tooltip_text
 		button.disabled = _selected.is_empty()
 		if not button.disabled:
 			focus.append(button)
@@ -177,6 +182,11 @@ func _refresh() -> void:
 	queue_redraw()
 
 
+func _draw_key(key: int) -> void:
+	var button := _keys[key]
+	button.draw_string(BODY, Vector2(6, 27), "[%d]" % key, HORIZONTAL_ALIGNMENT_CENTER, 28, 16, MUTED)
+
+
 func _hint(id: String) -> String:
 	return Spells.HINTS[id] % Spells.HEAL if id == "heal" else Spells.HINTS[id]
 
@@ -185,7 +195,7 @@ func _draw() -> void:
 	if not _trip or _frost.visible:
 		return
 	_draw_dialog(Rect2(_origin(), FRAME), "Kampfzauber")
-	var font := ThemeDB.fallback_font
+	var font := BODY
 	draw_string(font, Vector2(44, 128), _message, HORIZONTAL_ALIGNMENT_LEFT, 992, 18, PAPER)
 	var y := 142
 	for id in _choices:

@@ -1,5 +1,6 @@
 """Mourntolls Inventarleiste. blender -b -t 6 -P tools/quick_bar.py"""
 
+import sys
 from math import cos, sin, tau
 from pathlib import Path
 
@@ -66,13 +67,11 @@ def alloy(name, color, metal=0.55, glow=0, grain=False):
     return material
 
 
-iron = alloy("Eisen", "393945", 0.72, grain=True)
-pit = alloy("Schiefer", "110f19", 0.012, grain=True)
-night = alloy("Fassung", "17131d", 0.09, grain=True)
-bronze = alloy("Bronze", "75513a", 0.78, grain=True)
+night = alloy("Innenfläche", "0e171c", 0.02, grain=True)
+silver = alloy("Silber", "d8e1e6", 0.77, 0.14, True)
+shine = alloy("Lichtkante", "ecfaff", 0.5, 0.7)
 gold = alloy("Messing", "e9ad5e", 0.7, 0.12, True)
 star = alloy("Licht", "ffdc84", 0.48, 1.45)
-garnet = alloy("Granat", "9e1725", 0.5, 0.33)
 steel = alloy("Stahl", "cee2f5", 0.62, 0.48)
 fire = alloy("Glut", "ff5120", 0.32, 0.9)
 ice = alloy("Reif", "4fcaff", 0.35, 1.4)
@@ -103,13 +102,6 @@ def relief(points, z, depth, material, bevel=0.4):
         edge.harden_normals = True
 
 
-def plate(x, y, w, h, z, material, cut=1, bevel=0.5):
-    u, v = w / 2, h / 2
-    corners = [(-u + cut, -v), (u - cut, -v), (u, -v + cut), (u, v - cut),
-               (u - cut, v), (-u + cut, v), (-u, v - cut), (-u, -v + cut)]
-    relief([(x + a, y + b) for a, b in corners], z, 2, material, bevel)
-
-
 def line(a, b, width, z, material):
     a, b = Vector(a), Vector(b)
     r = (b - a).orthogonal().normalized() * (width / 2)
@@ -127,7 +119,7 @@ def jewel(x, y, r, z, material, sy=1):
 def render(name, width, height, scale):
     scene.render.resolution_x = width * scale
     scene.render.resolution_y = height * scale
-    scene.camera.data.ortho_scale = width
+    scene.camera.data.ortho_scale = max(width, height)
     scene.camera.location.xy = (width / 2, -height / 2)
     scene.render.filepath = str(ART / (name + ".png"))
     bpy.ops.render.render(write_still=True)
@@ -136,65 +128,33 @@ def render(name, width, height, scale):
             bpy.data.objects.remove(obj, do_unlink=True)
 
 
-def rim(w, h, cut, thickness, z, material):
-    a, b = w / 2, h / 2
-    for side in (-1, 1):
-        line((-a + cut, b * side), (a - cut, b * side), thickness, z, material)
-        line((a * side, -b + cut), (a * side, b - cut), thickness, z, material)
-        for t in (-1, 1):
-            line((side * (a - cut), t * b), (a * side, t * (b - cut)), thickness, z, material)
+def ring(radius, wire, z, material):
+    bpy.ops.mesh.primitive_torus_add(major_radius=radius, minor_radius=wire,
+        major_segments=192, minor_segments=16, location=(origin[0], -origin[1], z))
+    bpy.context.object.data.materials.append(material)
+    bpy.ops.object.shade_smooth()
 
 
 def rail():
     global origin
-    plate(496, 52, 992, 96, 0, iron, 14)
-    plate(496, 52, 987, 92, 1, bronze, 13)
-    plate(496, 52, 983, 88, 2, pit, 12)
-    plate(496, 27, 966, 31, 3, night, 10)
-    for y, metal in [(8, gold), (10, iron), (41, bronze), (95, gold), (98, bronze)]:
-        line((18, y), (974, y), 1.3, 5, metal)
+    # Eine Fassung pro Schaltfläche. Die Verbindungen folgen der Breite im Spiel.
+    origin = (48, 48)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=192, radius=46, depth=1, location=(48, -48, 0))
+    bpy.context.object.data.materials.append(night)
+    ring(45.8, 1.35, 1, silver)
+    ring(46.4, 0.4, 2.2, shine)
+    render("quick_bar", 96, 96, 5)
+
+    origin = (60, 74)
+    ring(46.0, 1.2, 0, shine)
+    ring(53.5, 0.85, 0, shine)
+    relief([(0, -72), (11, -55), (0, -38), (-11, -55)], 2, 1, shine)
+    relief([(0, -69), (9, -55), (0, -41), (-9, -55)], 4, 1, night)
     for side in (-1, 1):
-        for x in (22, 280, 686, 970):
-            line((x, 17), (x + side * 12, 27), 2, 6, bronze)
-            line((x, 37), (x + side * 12, 27), 2, 6, bronze)
-        for h in range(3):
-            reach = 40 - h * 9
-            line((496 + side * 9, 10 - h), (496 + side * reach, 4 + h * 3), 2, 7, gold)
-            line((496 + side * reach, 4 + h * 3), (496 + side * (reach + 13), 9), 2, 7, bronze)
-    for x in (22, 280, 686, 970, 496):
-        y = 9 if x == 496 else 27
-        jewel(x, y, 7, 7, bronze, 1.25)
-        jewel(x, y, 5, 9, garnet, 1.45)
-    for x in range(48, 952, 32):
-        jewel(x, 9, 1.35, 6, bronze)
-    # Zehn vertiefte Fassungen, die Mitte stimmt mit der Tastenreihe in hud.gd überein.
-    for i in range(10):
-        origin = (258 + 65 * i, 69)
-        plate(0, 0, 64.8, 51, 3, iron, 5)
-        plate(0, 0, 62, 48, 4, bronze, 5)
-        plate(0, 0, 59, 45, 5, night, 5)
-        plate(0, 0, 56, 42, 6, pit, 6)
-        rim(55, 41, 5, 0.8, 8, iron)
-        for k in range(8):
-            angle = tau * k / 8
-            radius = 15 if k % 2 == 0 else 10
-            relief([(radius * cos(angle), radius * sin(angle)),
-                    (4 * cos(angle - 0.55), 4 * sin(angle - 0.55)),
-                    (4 * cos(angle + 0.55), 4 * sin(angle + 0.55))], 8, 1, night)
-        for side in (-1, 1):
-            for t in (-1, 1):
-                line((side * 23, t * 22), (side * 29, t * 16), 1.4, 8, gold)
-                jewel(side * 29, t * 21, 1.3, 9, bronze)
-    render("quick_bar", 992, 100, 5)
-    origin = (32, 25)
-    rim(61, 46, 6, 3.4, 0, gold)
-    rim(61, 46, 6, 1.6, 2, star)
-    rim(54, 39, 4, 1.1, 1, gold)
-    for side in (-1, 1):
-        for t in (-1, 1):
-            line((side * 19, t * 21), (side * 29, t * 11), 2.3, 2, star)
-        relief([(-6, side * 23), (0, side * 17), (6, side * 23)], 3, 1, star)
-    render("quick_selected", 64, 50, 5)
+        for direction in (-1, 1):
+            metal = shine if side == direction else silver
+            relief([(0, -55), (7 * side, -55), (0, -55 + 12 * direction)], 6, 1, metal)
+    render("quick_selected", 120, 148, 5)
 
 
 def loop(x, y, rx, ry, z, width, material):
@@ -254,4 +214,5 @@ def icons():
 
 
 rail()
-icons()
+if "--icons" in sys.argv:
+    icons()

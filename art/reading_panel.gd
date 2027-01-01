@@ -3,7 +3,7 @@ extends "res://art/dialog.gd"
 const Inscription = preload("res://art/inscription.gd")
 const TAB_SIZE := Vector2(264, 52)
 const BODY_WIDTH := 714
-const INK := Color("301f1b")
+const INK := PAPER
 
 var _title := ""
 var _pages: Dictionary
@@ -37,10 +37,11 @@ func _ready() -> void:
 	resized.connect(_layout)
 
 
-func open(title: String, pages: Dictionary) -> void:
+func open(title: String, pages: Dictionary, special := false) -> void:
 	if pages.is_empty():
 		return
 	_title = title
+	_heading = INSCRIPTION if special else BODY
 	_pages = pages
 	_prepare_tabs()
 	_measure()
@@ -77,8 +78,7 @@ func _prepare_tabs() -> void:
 
 
 func _measure() -> void:
-	# Die verfügbare Serifenschrift ist vom Rechner abhängig. Alle Seiten
-	# eines Buchs teilen sich den Rahmen, damit beim Blättern kein Knopf springt.
+	# Alle Seiten eines Buchs teilen sich den Rahmen, damit beim Blättern kein Knopf springt.
 	var single := _pages.size() == 1
 	var font_size := 27 if single else 25
 	_body.size.x = BODY_WIDTH
@@ -139,18 +139,21 @@ func _draw() -> void:
 		Tracery.gem(self, Vector2(36, 163 + 61 * _current), 7, GOLD)
 		draw_string(_serif, Vector2(49, _height - 56), "%d von %d" % [_current + 1, _pages.size()],
 			HORIZONTAL_ALIGNMENT_CENTER, TAB_SIZE.x, 19, GOLD)
-	Tracery.bevel(self, _paper, 12, Color("f5e1b5"), Color("d6b882"), BRASS, 2)
-	Tracery.bevel(self, _paper.grow(-8), 8, Color.TRANSPARENT, Color.TRANSPARENT, Color("966c42"))
+	inset(self, _paper)
 	var line := _paper.position + Vector2(38, 56)
-	draw_line(line, line + Vector2.RIGHT * BODY_WIDTH, Color("946638"))
+	draw_line(line, line + Vector2.RIGHT * BODY_WIDTH, EDGE)
 	var heading: String = _pages.keys()[_current]
-	draw_string(_heading, line + Vector2.UP * 8, heading, HORIZONTAL_ALIGNMENT_LEFT, BODY_WIDTH, 34, Color("672525"))
-	var seal := line + Vector2(BODY_WIDTH - 17, -23)
+	var mark := ""
 	for id: String in Inscription.CUTS:
 		if heading == Inscription.nameplate(id):
-			var cuts := PackedVector2Array()
-			for cut: Vector2 in Inscription.CUTS[id]:
-				cuts.append(seal + 3.8 * cut)
-			draw_polyline(cuts, INK, 3, true)
-			return
-	Tracery.bell(self, seal, 17)
+			mark = id
+	var font := INSCRIPTION if mark or _title == "Namenstafel" else BODY
+	draw_string(font, line + Vector2.UP * 8, heading, HORIZONTAL_ALIGNMENT_LEFT, BODY_WIDTH - 40, 31, GOLD)
+	var seal := line + Vector2(BODY_WIDTH - 17, -23)
+	if mark:
+		var cuts := PackedVector2Array()
+		for cut: Vector2 in Inscription.CUTS[mark]:
+			cuts.append(seal + 3.8 * cut)
+		draw_polyline(cuts, INK, 3, true)
+	else:
+		Tracery.bell(self, seal, 17)

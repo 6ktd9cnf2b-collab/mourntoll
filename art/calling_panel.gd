@@ -6,7 +6,7 @@ const Portrait = preload("res://art/portrait.gd")
 const Calling = preload("res://game/calling.gd")
 const Figure = preload("res://art/figure.gd")
 const Skills = preload("res://game/skills.gd")
-const FRAME := Vector2(1080, 704)
+const FRAME := Vector2(1080, 680)
 const WIDTH := 312
 const SPACING := 338
 const PORTRAIT := Vector2(270, 230)
@@ -74,7 +74,7 @@ func _choose(id: String) -> void:
 
 
 func _origin() -> Vector2:
-	return ((size - FRAME) * 0.5).round() - Vector2(0, 12)
+	return _panel_origin(FRAME)
 
 
 func _layout() -> void:
@@ -93,7 +93,7 @@ func _draw() -> void:
 		_card(id, x)
 		x += SPACING
 	_center("Im Dorf kannst du jederzeit wechseln. Beute, angelegte Ausrüstung und Erfahrung bleiben erhalten.",
-		540, 663, 17, MUTED)
+		540, 656, 17, MUTED)
 
 
 func _card(id: String, x: int) -> void:
@@ -115,7 +115,7 @@ func _card(id: String, x: int) -> void:
 
 
 func _center(label: String, x: float, y: float, height: int, color: Color,
-		font: Font = ThemeDB.fallback_font) -> void:
+		font: Font = BODY) -> void:
 	draw_string(font, Vector2(x - 512, y), label, HORIZONTAL_ALIGNMENT_CENTER, 1024, height, color)
 
 

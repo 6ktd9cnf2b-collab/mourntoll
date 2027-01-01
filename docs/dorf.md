@@ -186,12 +186,13 @@ Schlüssel am Gürtel. Er stützt sich auf einen Spaten. Die Spielfigur
 senkt die Klinge und hält lange Waffen aufrecht. Beim Abstieg wechselt
 sie in Kampfhaltung. Eine Einheit entspricht einem Meter.
 
-Im Gespräch und beim Handel zeigen die [Porträts](../art/portrait.gd)
-dieselben Gesichter wie im Dorf. Jede Aufnahme entsteht beim ersten
-Öffnen und bleibt dann verfügbar. Die [Haube mit Zöpfen und die
-Filzkappe](../art/riverfolk.glb) gehören zu den [Gesichtern](../tools/faces.py)
-von Jara und Ivo. Der [Bewohnertest](../tests/test_resident.gd) prüft
-fünf verschiedene Modelle und die Wiederverwendung im Dialog.
+Im Gespräch und beim Handel erscheinen [gemalte Porträts](../art/portrait.gd).
+Die Fünf behalten ihre [3D-Modelle](../art/residents.glb) im Dorf. Die
+[Haube mit Zöpfen und die Filzkappe](../art/riverfolk.glb) gehören zu den
+[Gesichtern](../tools/faces.py) von Jara und Ivo. Der
+[Bewohnertest](../tests/test_resident.gd) prüft die fünf Modelle, die Zuordnung
+der Porträts und die Textbreiten. Die [Galerie](galerien/Nebelsilber/README.md)
+zeigt alle fünf Gespräche und Handelsfenster.
 
 Der [Ortsplan](../game/village_paths.gd) begrenzt die Laufwege mit einer
 Außenkontur und spart einen Säulenrest und zwei eingestürzte Häuser aus.

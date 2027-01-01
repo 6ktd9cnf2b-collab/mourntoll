@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nebelsilber · Odos Gespräch im Vergleich</title>
+<style>
+  :root { color-scheme: dark; background: #0b131a; color: #f0ede6; font: 1rem/1.5 system-ui }
+  body { margin: 0 2vw 3rem }
+  h1, h2 { font: 1.6rem/1.2 Georgia, serif; margin: 1.5rem 0 0.75rem }
+  nav, label { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap }
+  nav { position: sticky; top: 0; z-index: 1; background: #0b131a; gap: 1.5rem; padding: 1rem 0 }
+  a { color: #bef1ff }
+  input { accent-color: #bef1ff }
+  input:focus-visible { outline: 2px solid #bef1ff; outline-offset: 3px }
+  input[type=range] { width: min(45vw, 22rem) }
+  output { min-width: 5ch }
+  .scroll { overflow: auto }
+  .pair { display: flex; gap: .75rem }
+  figure { margin: 0; position: relative; flex: 1; min-width: 0; max-width: 1586px }
+  figcaption { margin-bottom: .5rem; color: #bfced6 }
+  img { display: block; width: 100% }
+  #shot { position: absolute; inset: 0; opacity: .5 }
+  .full figure { flex: none; width: 1586px }
+</style>
+<h1>Nebelsilber · Odos Gespräch</h1>
+<nav aria-label="Ansicht">
+  <label><input id="scale" type="checkbox"> Originalgröße (1586 × 992)</label>
+  <a href="#overlay">Zur Überlagerung</a>
+  <a href="Vorlage.png">Vorlage öffnen</a>
+  <a href="Odo-1586x992.png">Spielaufnahme öffnen</a>
+</nav>
+<div class="scroll pair" tabindex="0" aria-label="Beide Bilder nebeneinander">
+  <figure><figcaption>Vorlage aus Issue 131</figcaption><img src="Vorlage.png" alt="Konzeptbild mit Odo im Laternenlicht"></figure>
+  <figure><figcaption>Spielaufnahme aus Godot</figcaption><img src="Odo-1586x992.png" alt="Odo im spielbaren 3D-Dorf"></figure>
+</div>
+<h2 id="overlay" style="scroll-margin-top: 9rem">Überlagerung</h2>
+<label>Deckkraft der Spielaufnahme <input type="range" min="0" max="100" value="50" id="opacity">
+  <output for="opacity" id="value">50 %</output></label>
+<div class="scroll" tabindex="0" aria-label="Überlagerte Bilder">
+  <figure>
+    <img src="Vorlage.png" alt="Konzeptbild als untere Ebene">
+    <img id="shot" src="Odo-1586x992.png" alt="Spielaufnahme in einstellbarer Deckkraft">
+  </figure>
+</div>
+<script>
+  const opacity = document.getElementById("opacity")
+  const scale = document.getElementById("scale")
+  function update() {
+    document.body.classList.toggle("full", scale.checked)
+    document.getElementById("shot").style.opacity = opacity.value / 100
+    document.getElementById("value").value = opacity.value + " %"
+  }
+  opacity.addEventListener("input", update)
+  scale.addEventListener("change", update)
+  update()
+</script>
+</html>

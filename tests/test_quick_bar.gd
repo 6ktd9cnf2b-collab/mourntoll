@@ -299,8 +299,8 @@ func _dialogs(scene: Node, heal: Button, check: Callable) -> void:
 	var window_size := scene.get_window().size
 	scene.get_window().size = Vector2i(1280, 800)
 	await scene.get_tree().process_frame
-	var top := heal.get_global_rect().position.y
 	scene.menu.talk(false, false, true)
+	var top := heal.get_global_rect().position.y
 	check.call(scene.menu._story_box().end.y < top and heal.disabled,
 		"Odos Gespräch lässt die gesperrte Leiste frei")
 	scene.menu.close()
@@ -311,6 +311,7 @@ func _dialogs(scene: Node, heal: Button, check: Callable) -> void:
 			scene.callings: scene._toggle_callings()
 			scene.panel: scene._toggle_bag()
 			scene.skills: scene._toggle_skills()
+		top = heal.get_global_rect().position.y
 		check.call(window._origin().y + window.FRAME.y < top and heal.is_visible_in_tree()
 			and heal.disabled == (window != scene.panel), "Freie Sicht auf die Leiste unter " + str(window.get_script().resource_path))
 		check.call((gear.modulate == Color.WHITE) == (window == scene.panel)

@@ -23,7 +23,7 @@ func _ready() -> void:
 
 
 func _layout() -> void:
-	var start := ((size - FRAME) * 0.5).round()
+	var start := _panel_origin(FRAME)
 	_back.position = start + Vector2(864, 38)
 	var y := 210
 	for id in _choices:
@@ -84,7 +84,7 @@ func _lines(id: String) -> PackedStringArray:
 func _draw() -> void:
 	if not _trip:
 		return
-	_draw_dialog(Rect2(((size - FRAME) * 0.5).round(), FRAME), "Spezialisierung")
+	_draw_dialog(Rect2(_panel_origin(FRAME), FRAME), "Spezialisierung")
 	_line(46, 136, "Bei der Wahl belegen beide Fähigkeiten automatisch Q und W. Du kannst sie jederzeit umlegen.", 18, PAPER)
 	var y := 158
 	for id in _choices:
@@ -103,5 +103,5 @@ func _draw() -> void:
 
 
 func _line(x: float, y: float, caption: String, height: int, color: Color,
-		font: Font = ThemeDB.fallback_font) -> void:
+		font: Font = BODY) -> void:
 	draw_string(font, Vector2(x, y), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, height, color)

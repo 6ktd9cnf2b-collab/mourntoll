@@ -29,7 +29,7 @@ func _ready() -> void:
 
 
 func _layout() -> void:
-	var start := ((size - FRAME) * 0.5).round()
+	var start := _panel_origin(FRAME)
 	_back.position = start + Vector2(732, 37)
 	_confirm.position = start + Vector2(586, 568)
 	_choices[Mill.WEST].position = start + Vector2(52, 474)
@@ -69,8 +69,8 @@ func close() -> void:
 func _draw() -> void:
 	if not _run:
 		return
-	_draw_dialog(Rect2(((size - FRAME) * 0.5).round(), FRAME), "Das Wehr")
-	var font := ThemeDB.fallback_font
+	_draw_dialog(Rect2(_panel_origin(FRAME), FRAME), "Das Wehr")
+	var font := BODY
 	draw_string(font, Vector2(48, 143), "Welche Rinne soll ablaufen? Beide Wege führen zur Radsperre.",
 		HORIZONTAL_ALIGNMENT_LEFT, 848, 22, PAPER)
 	for side: String in Mill.BANKS:

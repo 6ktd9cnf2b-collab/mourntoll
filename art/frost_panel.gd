@@ -34,7 +34,7 @@ func _ready() -> void:
 
 
 func _layout() -> void:
-	var start := ((size - FRAME) * 0.5).round()
+	var start := _panel_origin(FRAME)
 	_back.position = start + Vector2(864, 38)
 	_place.position = start + Vector2(840, 596)
 	var y := 202
@@ -92,8 +92,8 @@ func _refresh() -> void:
 func _draw() -> void:
 	if not _trip:
 		return
-	_draw_dialog(Rect2(((size - FRAME) * 0.5).round(), FRAME), "Frostformen")
-	var font := ThemeDB.fallback_font
+	_draw_dialog(Rect2(_panel_origin(FRAME), FRAME), "Frostformen")
+	var font := BODY
 	draw_string(font, Vector2(44, 138), "Eine Form ist aktiv. Im Dorf ohne offenes Tor wechselst du kostenlos.",
 		HORIZONTAL_ALIGNMENT_LEFT, 992, 19, PAPER)
 	var y := 156

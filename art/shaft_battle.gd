@@ -362,6 +362,7 @@ func _piece(shape: Mesh, point: Vector3, size: Vector3, tint: Color) -> MeshInst
 func _label(point: Vector2, title: String, height: float) -> void:
 	if _text == _texts.size():
 		var label := Label3D.new()
+		label.font = preload("res://art/fonts/Mourntoll-Glockenguss.ttf")
 		label.font_size = 34
 		label.pixel_size = 0.012
 		label.outline_size = 10

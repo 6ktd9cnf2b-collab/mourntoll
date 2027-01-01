@@ -1039,7 +1039,7 @@ func _pause() -> void:
 		_cancel_aim()
 		game.release()
 	sound.suspend(_paused() and not mixer.visible)
-	$HUD.block_controls(_paused(), panel.visible and not reader.visible)
+	$HUD.block_controls(_paused(), panel.visible and not reader.visible, menu.visible and menu._story)
 
 
 func _quick(key: int) -> void:

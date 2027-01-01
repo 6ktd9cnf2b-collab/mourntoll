@@ -6,6 +6,7 @@ const Loot = preload("res://game/loot.gd")
 var _icons := ItemIcon.new(self)
 var _id: String
 var _title: String
+var _font: Font
 var _lens: Button
 
 
@@ -24,6 +25,7 @@ func _ready() -> void:
 
 func present(lens: Button, item: Loot) -> void:
 	_lens = lens
+	_font = Dialog.item_font(item)
 	_id = item.id if item else ""
 	_title = item.title if item else "Startklinge"
 	accessibility_name = _title + " · Großansicht schließen"
@@ -47,10 +49,8 @@ func _input(event: InputEvent) -> void:
 
 func _draw() -> void:
 	var center := size * 0.5
-	draw_rect(Rect2(Vector2.ZERO, size), Color("090e15"))
-	Dialog.Tracery.bevel(self, Rect2(Vector2.ZERO, size).grow(-19), 13,
-		Color.TRANSPARENT, Color.TRANSPARENT, Dialog.BRASS)
-	draw_string(get_theme_font("heading", "Gothic"), Vector2(0, 73), _title,
+	draw_texture_rect(Dialog.Tracery.MIST, Rect2(Vector2.ZERO, size), false)
+	draw_string(_font, Vector2(0, 73), _title,
 		HORIZONTAL_ALIGNMENT_CENTER, size.x, 42, Dialog.GOLD)
 	Dialog.Tracery.divider(self, Vector2(center.x, 94), 193)
 	var area := size - Vector2(136, 206)

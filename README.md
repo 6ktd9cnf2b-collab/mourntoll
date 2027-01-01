@@ -80,7 +80,7 @@ den Abschluss der Schlagfolge zu sehen.
 Zu Beginn liegen die Grundwaffe auf **1**, das Tor auf **4**, kleine Heiltränke
 auf **5** und kleine Manatränke auf **6**. Die großen Flaschen kannst du
 getrennt zuweisen. Du kannst alle zehn Plätze ändern.
-Der helle Doppelrahmen mit Spitzen zeigt deine aktuelle Auswahl.
+Ein heller Doppelring mit einer Raute oben zeigt deine aktuelle Auswahl.
 
 | Eingabe | Aktion |
 | --- | --- |

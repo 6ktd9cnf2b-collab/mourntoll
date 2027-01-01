@@ -63,5 +63,5 @@ func _draw() -> void:
 	_draw_dialog(Rect2(((size - FRAME) * 0.5).round(), FRAME), "Monsteransturm", true)
 	for i in _lines.size():
 		var y := 144 + (4 - _lines.size()) * 17 + 36 * i
-		draw_string(ThemeDB.fallback_font, Vector2(0, y), _lines[i], HORIZONTAL_ALIGNMENT_CENTER,
+		draw_string(BODY, Vector2(0, y), _lines[i], HORIZONTAL_ALIGNMENT_CENTER,
 			FRAME.x, 18, GOLD if i == 0 else PAPER)

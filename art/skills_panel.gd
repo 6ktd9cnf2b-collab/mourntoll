@@ -42,7 +42,7 @@ func _ready() -> void:
 
 
 func _origin() -> Vector2:
-	return ((size - FRAME) * 0.5).round()
+	return _panel_origin(FRAME)
 
 
 func _row(id: String) -> float:
@@ -158,11 +158,11 @@ func _draw() -> void:
 		if _choices[id].visible:
 			_draw_skill(id)
 	var note := "%d Kraft pro Sekunde   ·   Gemeinsame Wartezeit %d s" % [Skills.REGEN, Skills.WAIT]
-	if _trip:
-		var weapon: Loot = _trip.inventory.equipped.get(Loot.WEAPON)
-		if weapon and weapon.effect():
-			note = weapon.title + " · " + weapon.effect()
-	_text(44, 646, note, 17, MUTED)
+	var weapon: Loot = _trip.inventory.equipped.get(Loot.WEAPON) if _trip else null
+	if weapon and weapon.effect():
+		_item_line(Vector2(44, 646), weapon, " · " + weapon.effect(), 17, MUTED)
+	else:
+		_text(44, 646, note, 17, MUTED)
 	var path := _skills.specialization
 	_text(650, 646, "Spezialisierung   ·   " + (Skills.SPECIALIZATIONS[path].name if path else "Keine"), 17, MINT)
 
@@ -184,5 +184,5 @@ func _draw_skill(id: String) -> void:
 
 
 func _text(x: float, y: float, text: String, height: int, color: Color,
-		font: Font = ThemeDB.fallback_font) -> void:
+		font: Font = BODY) -> void:
 	draw_string(font, Vector2(x, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, height, color)

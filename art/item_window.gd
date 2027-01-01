@@ -2,7 +2,7 @@ extends "res://art/dialog.gd"
 
 signal closed
 signal changed
-signal read_requested(title: String, pages: Dictionary)
+signal read_requested(title: String, pages: Dictionary, special: bool)
 
 const ItemIcon := preload("res://art/item_icon.gd")
 const ItemLore := preload("res://art/item_lore.gd")
@@ -31,7 +31,7 @@ func _ready() -> void:
 
 func _navigation(caption: String, on_close: Callable) -> void:
 	_back = _button("Close", caption, _detail_offset + Vector2(840, 41), Vector2(172, 48), on_close)
-	_origin_button = _button("Origin", "Herkunft", _detail_offset + Vector2(840, 132), Vector2(172, 46), _read_origin)
+	_origin_button = _button("Origin", "Herkunft", _detail_offset + Vector2(883, 132), Vector2(129, 46), _read_origin)
 	_origin_button.hide()
 
 
@@ -44,7 +44,7 @@ func _show_selection(item: Loot, fallback: Loot = null) -> void:
 
 func _read_origin() -> void:
 	if _origin_item:
-		read_requested.emit(_origin_item.title, ItemLore.origin(_origin_item))
+		read_requested.emit(_origin_item.title, ItemLore.origin(_origin_item), _origin_item.rare)
 
 
 func _finish_layout() -> void:
@@ -89,7 +89,7 @@ func _layout() -> void:
 
 
 func _origin() -> Vector2:
-	return ((size - FRAME - _detail_offset) * 0.5).round()
+	return _panel_origin(FRAME + _detail_offset)
 
 
 func _window(title: String, title_x := 46) -> void:
@@ -102,7 +102,7 @@ func _window(title: String, title_x := 46) -> void:
 
 
 func _text(x: float, y: float, text: String, height: int, color: Color,
-		font: Font = ThemeDB.fallback_font) -> void:
+		font: Font = BODY) -> void:
 	draw_string(font, Vector2(x, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, height, color)
 
 

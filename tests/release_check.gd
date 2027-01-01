@@ -22,6 +22,11 @@ func _run() -> void:
 		return
 	duel = get_tree().current_scene
 	hud = duel.get_node("HUD")
+	var font := duel.menu.get_theme_font("title", "Mourntoll")
+	if font.get_font_name() != "Mourntoll Nachtdorn" or font.get_opentype_features().get(0x73733031) != 1 \
+			or duel.menu.get_theme_font("font", "Button").get_font_name() != "Mourntoll Glockenguss":
+		_fail("Der Export enthält nicht beide Mourntoll-Schriften mit den Titelformen.")
+		return
 	await _wait_frames(5)
 	var args := OS.get_cmdline_user_args()
 	var ok := false

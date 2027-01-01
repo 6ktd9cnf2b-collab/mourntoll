@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://dmdovlkdlkv8l"
-path="res://.godot/imported/GrenzeGotisch.ttf-706b61df01b7002d1417813012ae8d55.fontdata"
+uid="uid://da72pr2detdk5"
+path="res://.godot/imported/Mourntoll-Glockenguss.ttf-76a65be0fe0cd1257b64c312be3b5cfd.fontdata"
 
 [deps]
 
-source_file="res://art/fonts/GrenzeGotisch.ttf"
-dest_files=["res://.godot/imported/GrenzeGotisch.ttf-706b61df01b7002d1417813012ae8d55.fontdata"]
+source_file="res://art/fonts/Mourntoll-Glockenguss.ttf"
+dest_files=["res://.godot/imported/Mourntoll-Glockenguss.ttf-76a65be0fe0cd1257b64c312be3b5cfd.fontdata"]
 
 [params]
 
@@ -19,10 +19,10 @@ disable_embedded_bitmaps=true
 multichannel_signed_distance_field=false
 msdf_pixel_range=8
 msdf_size=48
-allow_system_fallback=true
+allow_system_fallback=false
 force_autohinter=false
 modulate_color_glyphs=false
-hinting=3
+hinting=0
 subpixel_positioning=4
 keep_rounding_remainders=true
 oversampling=0.0

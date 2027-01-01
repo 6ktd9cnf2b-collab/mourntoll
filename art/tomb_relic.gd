@@ -50,6 +50,7 @@ func _tablet(at: Vector3, angle: float, copy: bool) -> void:
 	_place(Vector2(at.x, at.z), angle)
 	Models.place(self, KIT, "Print" if copy else "Tablet", at, _frame.basis)
 	inscription = Label3D.new()
+	inscription.font = preload("res://art/fonts/Mourntoll-Nachtdorn.ttf")
 	inscription.name = "Inscription"
 	inscription.text = INSCRIPTION.replace(", ", ",\n")
 	inscription.font_size = 48

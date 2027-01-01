@@ -24,7 +24,7 @@ class Probe extends "res://art/hud.gd":
 		super._map_link(from, to, accessible)
 
 	func _text(center: Vector2, content: String, height: int, color: Color,
-			font: Font = ThemeDB.fallback_font) -> void:
+			font: Font = Dialog.BODY) -> void:
 		var extent := font.get_string_size(content, HORIZONTAL_ALIGNMENT_LEFT, -1, height)
 		var baseline := Vector2(extent.x * 0.5, font.get_ascent(height))
 		lines[content] = Rect2(center - baseline, extent)
@@ -542,7 +542,7 @@ func _readiness(hud: Probe, viewport: SubViewport, camera: Camera3D, check: Call
 		skill.energy = 0
 		for state in skill.State.values():
 			hud._action_status(frame, "Q", id, state)
-			var width := ThemeDB.fallback_font.get_string_size(frame.caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+			var width := hud.Dialog.BODY.get_string_size(frame.caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 			check.call(width <= 180, "Name und Hinweis passen zwischen die Beschläge · " + frame.caption)
 
 

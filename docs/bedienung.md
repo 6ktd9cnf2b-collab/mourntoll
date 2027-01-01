@@ -3,25 +3,25 @@
 ## Fenster und Fokus
 
 Das [Glockensiegel](../art/tracery.gd) kennzeichnet die Dialoge von der
-Spielauswahl bis zur Niederlage. Messing rahmt Aktionen ein, ein heller
-Doppelstrich zeigt den Tastaturfokus. **Tab** wechselt zwischen Aktionen,
-**Esc** kehrt zurück. Vor dem Überschreiben liegt der Fokus auf „Zurück“.
+Spielauswahl bis zur Niederlage. Eine zweite Linie und größere Rauten
+markieren die fokussierte Aktion. **Tab** wechselt zwischen den Aktionen,
+**Eingabe** führt sie aus und **Esc** kehrt zurück. Vor dem Überschreiben
+liegt der Fokus auf „Zurück“. Bei Odo führt **Eingabe** direkt zu den
+Erzählungen. **Esc** bringt den Fokus dorthin zurück.
 
-Im [Dialogtest](../tests/test_dialogs.gd) zeigten sich zunächst zehn
-abweichende Schaltflächenzustände und vier verlorene Tastaturfokusse.
-Mit dem gemeinsamen Rahmen bestanden alle 187 ursprünglichen Prüfungen.
-Auch die Aktionen im Spiel verwenden diese Gestaltung.
-Zum Wiederholen den Testlauf aus der [README](../README.md) verwenden.
-Die Ansichten wurden mit Godot 4.8 und Metal bei 1280 × 800 und
-960 × 540 verglichen. Der lokale Testläufer misst keine Zeilenabdeckung.
+### Nebelsilber prüfen
 
-### Gotische Oberfläche prüfen
+Die [Galerie](galerien/Nebelsilber/README.md) enthält den Vergleich mit
+dem Konzeptbild, die Aufnahmen der Dialoge und eine Anleitung zum Wiederholen.
+[Nachtdorn und Glockenguss](../art/fonts/README.md) gehören zum Spiel.
+Die Titelformen von Nachtdorn erscheinen nur in MOURNTOLL. Inschriften
+und Namen besonderer Gegenstände verwenden die Grundformen. Die Zahlen,
+Dialoge, Werte und Beschreibungen stehen in Glockenguss.
 
 Drücke im frischen Spiel **2**. Der Hinweis zum Belegen erscheint über der
 Aktionsleiste. Bleibe mit dem Mauszeiger über einem Zauber, um die Erklärung
-im Messingrahmen zu lesen. Die Überschriften verwenden
-[Grenze Gotisch](../art/fonts/README.md). Für Hinweise und Zahlen bleiben
-die vertrauten Systemschriften und Godots Standardschrift erhalten.
+zu lesen. Der [Dialogtest](../tests/test_dialogs.gd) prüft die Schriftformen,
+die Kontraste und den Fokuswechsel.
 
 Öffne mit **I** das Inventar. Der doppelte Rahmen markiert die Auswahl,
 die Krone kennzeichnet seltene Stücke. Im Spitzbogenfenster trägt die Figur
@@ -91,9 +91,12 @@ und verrät die Auflösung.
 ## Inventar und Schnellauswahl prüfen
 
 Die [Schnellauswahl](beute.md#schnellauswahl) zeigt zehn Ziffern von **1**
-bis **0**. Ein goldener Doppelrahmen mit Spitzen markiert die Auswahl.
-Der Tastaturfokus ist rechteckig, der Mauszeiger hellt den Hintergrund auf.
-Ein Häkchen zeigt, was die Figur trägt.
+bis **0**. Ein heller Doppelring mit Raute markiert die Auswahl.
+Ein Innenring und ein gestrichelter Strich unter der Ziffer zeigen den
+Tastaturfokus. Unter dem Mauszeiger erscheinen seitliche Rauten.
+Ein Häkchen zeigt, was die Figur trägt. Während eines Gesprächs bleiben
+die zehn Symbole und ihre Tasten sichtbar. Erst danach erscheinen die
+kleinen Zusatzangaben zum Vorrat, zur Ausrüstung und zu den Manakosten wieder.
 
 1. Kaufe bei Raban den Grabdolch für 14 Gold. Öffne mit **I** das Inventar,
    wähle den Dolch und drücke **0**. Schließe das Inventar. **0** legt ihn
@@ -106,9 +109,11 @@ Ein Häkchen zeigt, was die Figur trägt.
    Die übrigen Flaschen bleiben im Rucksack. Über **Grundwaffe** kannst du
    die Startwaffe auf jeden Platz legen.
 
-[Das Blender-Skript](../tools/quick_bar.py) erzeugt die Leiste mit zehn
-Fassungen (4960 × 500), die Auswahl (320 × 250) und die acht Zaubersymbole
-(2400 × 300). Die Gegenstände verwenden die [Inventarbilder](beute.md#eisen-und-rost).
+[Das Blender-Skript](../tools/quick_bar.py) erzeugt eine runde Fassung
+(480 × 480) und den Doppelring mit Raute (600 × 740). Die Option
+`-- --icons` rendert zusätzlich die acht Zaubersymbole (2400 × 300).
+Die Zuordnung der [gemalten Symbole](../art/nebelsilber/README.md) und
+[Inventarbilder](beute.md#eisen-und-rost) folgt der Belegung.
 Zum Neurendern mit Blender 5.3.1 aus dem Projektordner ausführen und
 anschließend mit Godot importieren.
 
@@ -117,8 +122,8 @@ anschließend mit Godot importieren.
 ```
 
 Godot zeichnet Ziffern, Vorrat und Manakosten über die Renderbilder.
-Die Sichtprüfung unter Metal umfasste 960 × 540, 1280 × 800 und
-2560 × 1600 mit elf Heiltränken auf Platz 3 und ausgewähltem Feuerball.
+Die [Referenzaufnahme](galerien/Nebelsilber/Odo-1586x992.png) zeigt das
+Schwert auf Platz 1, den Heiltrank auf Platz 5 und den Feuerball auf Platz 7.
 
 | Prüfung | Beobachtung |
 | --- | --- |
@@ -171,7 +176,8 @@ die vier Buchzauber, Heilung und Tor bei 1280 × 800 geprüft, der Flammenring z
 
 Die rote Kugel links zeigt das Leben, die blaue rechts das Mana. Beide
 nennen auch den aktuellen und den maximalen Wert. Dazwischen liegen die
-Tasten in einer Reihe. Der goldene Balken links darüber zeigt die Kraft.
+zehn Plätze. Der helle Balken links darüber zeigt die Kraft.
+Die zusätzlichen Tasten stehen in einer eigenen Zeile darunter.
 
 Klicke auf eine Fähigkeit oder drücke **Q**. Ab Stufe 2 kommt **W** hinzu.
 Über der Reihe stehen die Namen und die Kraftkosten. Während der Wartezeit

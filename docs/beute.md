@@ -65,7 +65,7 @@ Türen, Hebel und Auftragsobjekte bedienst du weiter selbst.
 
 Du kannst alle zehn Plätze von **1** bis **0** frei belegen. Im Spiel
 aktivierst du einen Platz per Klick oder mit seiner Ziffer. Der helle
-Doppelrahmen mit Spitzen zeigt die Auswahl, ein Häkchen die getragene
+Doppelring mit Raute zeigt die Auswahl, ein Häkchen die getragene
 Ausrüstung. In der Pause sind die Plätze gesperrt.
 
 - **Tränke** wählst du im Inventar mit **I** aus. Drücke
@@ -112,8 +112,8 @@ zeichnet Rost, blank gescheuerte Stellen und abgenutztes Leder.
 Die teuflischen Magier hinterlassen beim Tod ein aufgeschlagenes Buch,
 solange du den jeweiligen Zauber noch nicht beherrschst. Laufe über das
 Buch oder klicke es an. Beim Aufheben lernt deine Figur den Zauber
-sofort, auch bei vollem Rucksack. Ein Schloss auf der Leiste kennzeichnet
-noch fehlende Bücher.
+sofort, auch bei vollem Rucksack. Unter **K → Kampfzauber** erkennst du noch fehlende Bücher
+an der Beschriftung „Buch fehlt“.
 
 | Fundort | Buch | Stammplatz |
 | --- | --- | --- |

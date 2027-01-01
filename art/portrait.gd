@@ -1,15 +1,18 @@
 extends RefCounted
 
-const Resident = preload("res://art/resident.gd")
+const ODO = preload("res://art/nebelsilber/odo.png")
+const PEOPLE = preload("res://art/nebelsilber/residents.png")
+const REGIONS := {
+	"Jara": Rect2(0, 0, 627, 627), "Ivo": Rect2(627, 0, 627, 627),
+	"Raban": Rect2(0, 627, 627, 627), "Enna": Rect2(627, 627, 627, 627),
+}
 const Figure = preload("res://art/figure.gd")
 const Loot = preload("res://game/loot.gd")
 const Models = preload("res://art/models.gd")
 const Pouch = preload("res://art/pouch.gd")
-const RIM := [Color("ff9454"), Color("8ed6ab"), Color("9abdef"), Color("9ee8bf"), Color("cdb8ff")]
 
 
-# Nur eine Aufnahme pro Figur und Spielszene. Das Modell teilt seine Netze
-# mit der Welt, dreht sich aber unabhängig von der Person auf dem Dorfplatz.
+# Anprobe und Einzelansicht teilen ihre Netze mit der Welt.
 static func render(host: Control, model: Node3D, size: Vector2i, tint: Color,
 		height: float, focus: float, elevation: float) -> SubViewport:
 	var view := SubViewport.new()
@@ -33,18 +36,6 @@ static func render(host: Control, model: Node3D, size: Vector2i, tint: Color,
 		light.light_energy = 4.0 if back else 2.5
 		light.rotation_degrees = Vector3(-28, 144 if back else -32, 0)
 		view.add_child(light)
-	return view
-
-
-static func resident(host: Control, role: Resident.Role) -> SubViewport:
-	var title: String = "Portrait" + Resident.Role.keys()[role].capitalize()
-	var cached := host.get_node_or_null(NodePath(title)) as SubViewport
-	if cached:
-		return cached
-	var model := Resident.new().model(role)
-	model.rotation.y = 0.39 if role != Resident.Role.SEXTON else 0.29
-	var view := render(host, model, Vector2i(336, 336), RIM[role], 0.55, 1.569, 0.24)
-	view.name = title
 	return view
 
 
@@ -82,16 +73,26 @@ static func item(host: Control, id: String, grip: String, resolution: int) -> Su
 	return view
 
 
-static func draw(canvas: Control, view: SubViewport, at: Vector2, radius: float) -> void:
-	var points := PackedVector2Array()
-	var uv := PackedVector2Array()
-	canvas.draw_circle(at, radius + 5.0, Color("0d141a"))
-	for i in 12:
-		canvas.draw_circle(at, radius - i * radius / 12, Color("89b2a313"))
-	for i in 80:
-		var ray := Vector2.from_angle(TAU * i / 80.0)
-		points.append(at + ray * radius)
-		uv.append(Vector2.ONE * 0.5 + ray * 0.5)
-	canvas.draw_polygon(points, PackedColorArray([Color.WHITE]), uv, view.get_texture())
-	canvas.draw_circle(at, radius, Color("d7b17d"), false, 1.5, true)
-	canvas.draw_circle(at, radius + 4, Color("896642"), false, 1.0, true)
+static func draw_story(canvas: Control, speaker: String, height: float) -> void:
+	var box := Rect2(83, height - 371, 455, 452)
+	if speaker == "Odo":
+		_fade(canvas, ODO, Rect2(Vector2.ZERO, ODO.get_size()), box)
+	else:
+		_fade(canvas, PEOPLE, REGIONS[speaker], Rect2(100, height - 360, 419, 419))
+
+
+static func merchant(canvas: Control, speaker: String) -> void:
+	_fade(canvas, PEOPLE, REGIONS[speaker], Rect2(24, 4, 107, 107))
+
+
+static func _fade(canvas: Control, texture: Texture2D, region: Rect2, box: Rect2) -> void:
+	var clear := Color(1, 1, 1, 0)
+	var rows := [0.0, 0.71, 0.84, 0.96]
+	var colors := [Color.WHITE, Color.WHITE, Color(1, 1, 1, 0.85), clear]
+	var target := Transform2D(0, box.size, 0, box.position)
+	var uv := Transform2D(0, region.size / texture.get_size(), 0, region.position / texture.get_size())
+	for i in rows.size() - 1:
+		var strip := PackedVector2Array([Vector2(0, rows[i]), Vector2(1, rows[i]),
+			Vector2(1, rows[i + 1]), Vector2(0, rows[i + 1])])
+		canvas.draw_polygon(target * strip, PackedColorArray([colors[i], colors[i],
+			colors[i + 1], colors[i + 1]]), uv * strip, texture)

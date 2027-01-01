@@ -214,6 +214,7 @@ func _plaque() -> void:
 		var at := Vector3(0.962 if i % 2 else -0.962, 0.151 if i < 2 else -0.151, 0.075)
 		Models.place(plate, TombRelic.KIT, id.capitalize(), at, Basis.from_scale(Vector3.ONE * 0.29), letters)
 	var names := Label3D.new()
+	names.font = preload("res://art/fonts/Mourntoll-Nachtdorn.ttf")
 	names.text = "%s  ·  %s\n%s  ·  %s" % people
 	names.font_size = 34
 	names.pixel_size = 0.008

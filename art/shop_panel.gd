@@ -7,7 +7,6 @@ const NAMES := ["Schmied Raban", "Krämerin Enna"]
 const ROWS := 6
 enum Mode { BUY, SELL, GRIPS }
 
-var _portrait: SubViewport
 var _merchant: int
 var _shop: Shop
 var _mode := Mode.BUY
@@ -45,8 +44,6 @@ func open(inventory: Inventory, merchant: int, returned := false, completed := f
 	_pack = inventory
 	_merchant = merchant
 	$Conversation.accessibility_name = "Gespräch mit " + NAMES[merchant]
-	var role := Portrait.Resident.Role.SMITH if merchant == Shop.SMITH else Portrait.Resident.Role.MERCHANT
-	_portrait = Portrait.resident(self, role)
 	_shop = Shop.new(merchant, returned, completed, layers)
 	$Grips.visible = merchant == Shop.SMITH
 	$Grips.disabled = not _shop.grips_unlocked
@@ -192,7 +189,7 @@ func _draw() -> void:
 		return
 	_window(NAMES[_merchant], 133)
 	draw_line(Vector2(536, 142), Vector2(536, 625), EDGE)
-	Portrait.draw(self, _portrait, Vector2(78, 61), 33.0)
+	Portrait.merchant(self, "Raban" if _merchant == Shop.SMITH else "Enna")
 	var tab: Button = [$Buy, $Sell, $Grips][_mode]
 	var x := _positions[tab].x
 	draw_line(Vector2(x, 183), Vector2(x + tab.size.x, 183), MINT, 3)
@@ -213,8 +210,8 @@ func _draw() -> void:
 			_text(128, y + 19, _location(item), 16, MUTED)
 			_text(365, y + 6, Loot.GRIPS[item.grip].name, 17, GOLD)
 		else:
-			var title := item.description() + ("  ◆" if item.rare else "")
-			_text(128, y + 6, title, 17 if item.grip != "base" else 19, PAPER)
+			var suffix := item.description().trim_prefix(item.title) + ("  ◆" if item.rare else "")
+			_item_line(Vector2(128, y + 6), item, suffix, 17 if item.grip != "base" else 19, PAPER)
 			_text(391, y + 6, "%d Gold" % _price(item), 17, GOLD)
 	if _pages() > 1:
 		_text(251, 634, "%d / %d" % [_page + 1, _pages()], 18, PAPER)
@@ -263,7 +260,7 @@ func _details() -> void:
 		return
 	var item := _selected
 	_icons.paint(item.id, Vector2(633, 237), Vector2(110, 96))
-	_text(708, 225, item.title, 31, PAPER, _heading)
+	_text(708, 225, item.title, 31, PAPER, item_font(item))
 	if item.slot == Loot.WEAPON:
 		_text(708, 265, _footprint(item) + "  ·  +%d Schaden" % item.damage, 18, MUTED)
 		_comparison(314, "Beim Anlegen", _weapon_values(item), item.slot)

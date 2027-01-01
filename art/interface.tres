@@ -1,40 +1,40 @@
 [gd_resource type="Theme" format=3]
 
-[ext_resource type="FontFile" path="res://art/fonts/GrenzeGotisch.ttf" id="1_grenze"]
-[ext_resource type="Texture2D" path="res://art/slider_grip.svg" id="2_grip"]
+[ext_resource type="FontFile" path="res://art/fonts/Mourntoll-Glockenguss.ttf" id="1_body"]
+[ext_resource type="FontFile" path="res://art/fonts/Mourntoll-Nachtdorn.ttf" id="2_display"]
+[ext_resource type="Texture2D" path="res://art/slider_grip.svg" id="3_grip"]
 
-[sub_resource type="FontVariation" id="Heading"]
-base_font = ExtResource("1_grenze")
-variation_opentype = {2003265652: 550.0}
+[sub_resource type="FontVariation" id="Title"]
+base_font = ExtResource("2_display")
+opentype_features = {1936928817: 1}
 
-[sub_resource type="SystemFont" id="Serif"]
-font_names = PackedStringArray("Palatino", "Georgia", "Liberation Serif", "DejaVu Serif")
+[sub_resource type="FontVariation" id="Speaker"]
+base_font = ExtResource("1_body")
+spacing_glyph = 9
 
 [sub_resource type="StyleBoxFlat" id="Tooltip"]
 content_margin_left = 16.0
 content_margin_top = 9.0
 content_margin_right = 16.0
 content_margin_bottom = 9.0
-bg_color = Color(0.09412, 0.07843, 0.0902, 0.98039)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.76863, 0.60392, 0.37647, 1.0)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
-corner_detail = 1
-shadow_color = Color(0.0, 0.0, 0.0, 0.6)
+bg_color = Color(0.047, 0.086, 0.118, 0.98)
+border_width_top = 1
+border_width_bottom = 1
+border_width_left = 1
+border_width_right = 1
+border_color = Color(0.63, 0.735, 0.78, 1)
+shadow_color = Color(0, 0, 0, 0.6)
 shadow_size = 5
 
 [resource]
-Button/fonts/font = SubResource("Serif")
-Gothic/fonts/heading = SubResource("Heading")
-HSlider/icons/grabber = ExtResource("2_grip")
-HSlider/icons/grabber_highlight = ExtResource("2_grip")
-TooltipLabel/colors/font_color = Color(1.0, 0.94118, 0.83922, 1.0)
-TooltipLabel/fonts/font = SubResource("Serif")
+default_font = ExtResource("1_body")
+Button/fonts/font = ExtResource("1_body")
+Mourntoll/fonts/title = SubResource("Title")
+Mourntoll/fonts/speaker = SubResource("Speaker")
+Mourntoll/fonts/inscription = ExtResource("2_display")
+HSlider/icons/grabber = ExtResource("3_grip")
+HSlider/icons/grabber_highlight = ExtResource("3_grip")
+TooltipLabel/colors/font_color = Color(0.95, 0.94, 0.91, 1)
+TooltipLabel/fonts/font = ExtResource("1_body")
 TooltipLabel/font_sizes/font_size = 18
 TooltipPanel/styles/panel = SubResource("Tooltip")

@@ -10,6 +10,11 @@ func run(check: Callable) -> void:
 	scene.set_physics_process(false)
 	var reference: Button = scene.pause_menu.get_node("Resume")
 	_typography(check, scene.panel, reference)
+	for area: Button in [scene.shop.get_node("Offer0"), scene.panel.get_node("Cell00")]:
+		for state in ["hover", "pressed", "focus"]:
+			var style := area.get_theme_stylebox(state) as StyleBoxFlat
+			check.call(style.bg_color.a == 0 and style.border_width_left >= 2,
+				"Preise und Gegenstände bleiben unter der Markierung sichtbar · " + state)
 	for button: Button in [scene.menu.get_node("New"), scene.menu.get_node("Back"),
 			scene.panel.get_node("Close"), scene.shop.get_node("Trade"), scene.skills.get_node("Close"),
 			scene.mixer.get_node("Mute"), scene.get_node("HUD/Restart"), scene.get_node("HUD/Bag"),
@@ -38,8 +43,20 @@ func run(check: Callable) -> void:
 		var slot: Button = scene.get_node("HUD/Quick%d" % ((i + 1) % 10))
 		var at := (slot.get_rect().get_center() - bottom) / scale
 		check.call(absf(at.x + 480 - i * 108.5) <= 3 and absf(at.y + 122) <= 2
-			and slot.size.x == slot.size.y and slot.disabled, "Runde Fassung am Referenzpunkt %d" % i)
-	scene.menu.close()
+			and is_equal_approx(slot.size.x, slot.size.y) and slot.disabled, "Runde Fassung am Referenzpunkt %d" % i)
+	for window in [scene.skills, scene.callings, scene.shop, scene.weir, scene.contracts]:
+		var origin: Vector2 = window._panel_origin(window.FRAME)
+		check.call(origin.y > 20 and origin.y + window.FRAME.y <= window.size.y - 96,
+			"Glocke und Auswahlraute haben Platz in " + str(window.get_script().resource_path))
+	_key(tree.root, KEY_TAB)
+	check.call(back.has_focus(), "Tab wählt Zurück")
+	_key(tree.root, KEY_TAB)
+	_key(tree.root, KEY_ENTER)
+	check.call(scene.reader.visible, "Eingabe öffnet die Erzählungen")
+	_key(tree.root, KEY_ESCAPE)
+	check.call(not scene.reader.visible and stories.has_focus(), "Esc führt zu Erzählungen zurück")
+	_key(tree.root, KEY_ESCAPE)
+	check.call(not scene.menu.visible, "Esc beendet das Gespräch")
 	var trigger: Button = scene.get_node("HUD/Bag")
 	for window: Control in [scene.panel, scene.skills, scene.shop, scene.menu, scene.contracts]:
 		trigger.grab_focus()
@@ -100,6 +117,25 @@ func run(check: Callable) -> void:
 	await tree.process_frame
 
 
+func _key(root: Window, key: Key) -> void:
+	for down in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = key
+		event.pressed = down
+		root.push_input(event)
+
+
+func _glyphs(font: Font, text: String) -> Array[int]:
+	var server := TextServerManager.get_primary_interface()
+	var line := server.create_shaped_text()
+	server.shaped_text_add_string(line, text, font.get_rids(), 40, font.get_opentype_features())
+	var result: Array[int] = []
+	for glyph in server.shaped_text_get_glyphs(line):
+		result.append(glyph.index)
+	server.free_rid(line)
+	return result
+
+
 func _typography(check: Callable, inventory: Control, button: Button) -> void:
 	var title := inventory.get_theme_font("title", "Mourntoll")
 	var inscription := inventory.get_theme_font("inscription", "Mourntoll")
@@ -110,6 +146,12 @@ func _typography(check: Callable, inventory: Control, button: Button) -> void:
 		"Inschriften tragen die Grundformen von Nachtdorn")
 	check.call(body.get_font_name() == "Mourntoll Glockenguss" and body == inventory._heading
 		and body == button.get_theme_font("font", "TooltipLabel"), "Glockenguss für Menü, Aktionen und Hinweise")
+	var plain := _glyphs(inscription, "MOURNTOLL")
+	var logo := _glyphs(title, "MOURNTOLL")
+	check.call(plain.size() == 9 and logo.size() == 8 and logo[0] != plain[0] and logo[1] != plain[1]
+		and logo[1] == logo[6] and logo[7] != plain[7], "Glockenstuhl, Glockenriss und LL-Treppe im Titel")
+	check.call(_glyphs(title, "S s SS ß ẞ") == _glyphs(inscription, "S s SS ß ẞ"),
+		"Die Titelformen lassen S, s und das scharfe S unverändert")
 	for font in [body, inscription]:
 		for glyph in "ÄÖÜäöüSsßẞ„“":
 			check.call(font.has_char(glyph.unicode_at(0)), "Die Schrift enthält " + glyph)
@@ -141,5 +183,6 @@ func _same_style(check: Callable, reference: Button, button: Button) -> void:
 			and panel.border_color == sample.border_color and panel.border_width_left == sample.border_width_left,
 			"%s hat den gleichen Rahmen wie die Pause bei %s" % [button.name, state])
 	var focus := button.get_theme_stylebox("focus") as StyleBoxFlat
-	check.call(focus and focus.border_width_top >= 2 and focus.bg_color.a == 0,
+	check.call(focus and focus.border_width_bottom >= 2 and focus.bg_color.a == 0
+		and focus.border_color.a == 1 and _contrast(focus.border_color, Color("253844")) >= 4.5,
 		"Tastaturfokus bleibt deutlich sichtbar und lässt die Beschriftung frei")

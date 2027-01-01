@@ -34,7 +34,7 @@ func _ready() -> void:
 
 
 func _layout() -> void:
-	var start := ((size - FRAME) * 0.5).round()
+	var start := _panel_origin(FRAME)
 	$Back.position = start + Vector2(718, 34)
 	$Recover.position = start + Vector2(664, 196)
 	$Defend.position = start + Vector2(664, 350)
@@ -72,25 +72,28 @@ func _choose(kind: String, risk: bool) -> void:
 
 
 func _draw() -> void:
-	_draw_dialog(Rect2(((size - FRAME) * 0.5).round(), FRAME), "Aufträge aus dem Dorf")
+	_draw_dialog(Rect2(_panel_origin(FRAME), FRAME), "Aufträge aus dem Dorf")
 	_line(138, "Bei Heimkehr nach erfülltem Auftrag erhältst du %d Gold und mit etwas Glück eine Waffe." % Contract.GOLD, 18, PAPER)
 	for kind: String in ROWS:
 		var y := 164 if kind == Contract.RECOVER else 334
 		var lines: Array = ROWS[kind]
 		var item := Contract.reward(kind)
 		inset(self, Rect2(44, y, 850, 150))
-		draw_string(_heading, Vector2(66, y + 34), lines[0], HORIZONTAL_ALIGNMENT_LEFT, 570, 30, GOLD)
+		draw_string(_heading, Vector2(66, y + 34), lines[0], HORIZONTAL_ALIGNMENT_LEFT, 570, 25, GOLD)
 		_line(y + 65, lines[1], 19, PAPER)
 		_line(y + 93, lines[2], 18, PAPER)
-		_line(y + 128, "%d %% %s · %s" % [Contract.BASE_CHANCE, item.title, item.effect()], 17, MINT)
-	_line(523, "Wer vorher heimkehrt, gibt den Auftrag auf. Das Zaubertor erlaubt eine Pause.", 18, MUTED)
+		var chance := "%d %% " % Contract.BASE_CHANCE
+		_line(y + 128, chance, 17, MINT)
+		var x := 66 + BODY.get_string_size(chance, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+		_item_line(Vector2(x, y + 128), item, " · " + item.effect(), 17, MINT)
+	_line(531, "Wer vorher heimkehrt, gibt den Auftrag auf. Das Zaubertor erlaubt eine Pause.", 18, MUTED)
 	if $Shaft.visible:
-		_line(523 - 28, $Shaft.tooltip_text, 18, GOLD)
+		_line(506, $Shaft.tooltip_text, 18, GOLD)
 	elif _pending:
-		_line(579, "%s liegt bereit. Schaffe Platz." % Contract.reward(_pending).title, 17, GOLD)
+		_item_line(Vector2(66, 579), Contract.reward(_pending), " liegt bereit. Schaffe Platz.", 17, GOLD)
 	else:
 		_line(579, "Beim freien Abstieg bleibt die Glocke still.", 19, GOLD)
 
 
 func _line(y: int, text: String, height: int, ink: Color) -> void:
-	draw_string(ThemeDB.fallback_font, Vector2(66, y), text, HORIZONTAL_ALIGNMENT_LEFT, 820, height, ink)
+	draw_string(BODY, Vector2(66, y), text, HORIZONTAL_ALIGNMENT_LEFT, 820, height, ink)

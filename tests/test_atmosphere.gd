@@ -64,9 +64,9 @@ func _instruments(scene: Duel, check: Callable) -> void:
 			"Keine Taste liegt unter einer Kugel")
 	for id in ["Bag", "Skills", "Cast", "Sound", "Pause"]:
 		var button := hud.get_node(id) as Button
-		check.call(button.position.y == hud.get_node("Quick1").position.y
+		check.call(button.position.y >= hud.get_node("Quick1").get_rect().end.y
 			and button.size.y >= 44 and not button.accessibility_name.is_empty(),
-			"Eine gemeinsame, beschriftete Tastenreihe für " + id)
+			"Eigene Aktionszeile unter der Schnellauswahl für " + id)
 	var plate := Duel.Loot.make("plate")
 	scene.journey.inventory.pickup(plate)
 	scene.panel.open(scene.journey.inventory)

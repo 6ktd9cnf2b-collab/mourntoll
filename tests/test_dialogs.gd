@@ -23,6 +23,23 @@ func run(check: Callable) -> void:
 		"Beim Ersetzen beginnt der Fokus auf Zurück und bleibt in der Frage")
 	scene.menu.close()
 	scene._begin()
+	scene.menu.talk(false)
+	var stories: Button = scene.menu.get_node("Stories")
+	check.call(stories.has_focus() and stories.find_next_valid_focus() == back
+		and back.find_next_valid_focus() == stories, "Tab bleibt bei Odos beiden Aktionen")
+	check.call(scene.menu._lines == ["„Am Mühlweg hängt eine Laterne.", "Zähl mal die Lichter in der Pfütze.“"],
+		"Odos Hinweis steht in zwei Zeilen wie in der Vorlage")
+	var scale: float = minf(scene.menu.size.x / 1586, scene.menu.size.y / 992)
+	var bottom := Vector2(scene.menu.size.x * 0.5, scene.menu.size.y)
+	var bounds: Rect2 = scene.menu._story_box()
+	check.call(absf((bottom.y - bounds.position.y) / scale - 520) < 2
+		and absf((bottom.y - bounds.end.y) / scale - 227) < 2, "Silberlinien bei 472 und 765")
+	for i in 10:
+		var slot: Button = scene.get_node("HUD/Quick%d" % ((i + 1) % 10))
+		var at := (slot.get_rect().get_center() - bottom) / scale
+		check.call(absf(at.x + 480 - i * 108.5) <= 3 and absf(at.y + 122) <= 2
+			and slot.size.x == slot.size.y and slot.disabled, "Runde Fassung am Referenzpunkt %d" % i)
+	scene.menu.close()
 	var trigger: Button = scene.get_node("HUD/Bag")
 	for window: Control in [scene.panel, scene.skills, scene.shop, scene.menu, scene.contracts]:
 		trigger.grab_focus()
@@ -84,12 +101,23 @@ func run(check: Callable) -> void:
 
 
 func _typography(check: Callable, inventory: Control, button: Button) -> void:
-	var title := inventory.get_theme_font("heading", "Gothic")
+	var title := inventory.get_theme_font("title", "Mourntoll")
+	var inscription := inventory.get_theme_font("inscription", "Mourntoll")
 	var body := button.get_theme_font("font")
-	check.call(title.get_font_name() == "Grenze Gotisch" and title != body,
-		"Die gotische Titelschrift bleibt von der Bedienschrift getrennt")
-	for glyph in "ÄÖÜäöüß":
-		check.call(title.has_char(glyph.unicode_at(0)), "Die Überschriften enthalten " + glyph)
+	check.call(title.get_font_name() == "Mourntoll Nachtdorn" and title is FontVariation
+		and title.opentype_features.get(0x73733031) == 1, "Nur der Spieltitel verwendet Nachtdorn mit ss01")
+	check.call(inscription.get_font_name() == "Mourntoll Nachtdorn" and inscription is FontFile,
+		"Inschriften tragen die Grundformen von Nachtdorn")
+	check.call(body.get_font_name() == "Mourntoll Glockenguss" and body == inventory._heading
+		and body == button.get_theme_font("font", "TooltipLabel"), "Glockenguss für Menü, Aktionen und Hinweise")
+	for font in [body, inscription]:
+		for glyph in "ÄÖÜäöüSsßẞ„“":
+			check.call(font.has_char(glyph.unicode_at(0)), "Die Schrift enthält " + glyph)
+		check.call(not font.has_char(0x16ca), "Die Sig-Rune ersetzt kein S")
+	for digit in "1234567890":
+		check.call(body.get_string_size(digit).x == body.get_string_size("0").x, "Tabellenziffer " + digit)
+	for color in [inventory.GOLD, inventory.MUTED, inventory.PAPER, inventory.MINT]:
+		check.call(_contrast(color, inventory.HEADER) >= 4.5, "Kontrast zum hellsten Dialoggrund")
 	var tooltip := button.get_theme_stylebox("panel", "TooltipPanel") as StyleBoxFlat
 	var ink := button.get_theme_color("font_color", "TooltipLabel")
 	check.call(tooltip and tooltip.border_width_left > 0 and tooltip.bg_color.a >= 0.9

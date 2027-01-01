@@ -46,7 +46,9 @@ zum Ausgang folgende Zeiten.
 
 Mit dem Mausrad lässt sich die ganze Halle überblicken. Die äußersten
 Ecken bleiben zwischen Gegneranzeige und Aktionsleiste sichtbar. Die
-Kampfansicht behält ihren Maßstab.
+Kampfansicht behält ihren Maßstab. Wenn du am Schacht die Wache noch
+nicht siehst, zeigt der Pfeil am Lebensbalken ihre Richtung an. Klicke
+auf den Balken, um sie anzugreifen.
 
 An den kamerafernen Mauern stehen die hohen Bauten. Vorne lassen niedrige
 Sockel den Blick auf die Wege frei. Verdeckt ein Hindernis eine Figur,

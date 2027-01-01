@@ -205,7 +205,7 @@ func enemy(index: int) -> Vector2:
 	if not expedition.is_empty():
 		return Vector2(cells[HUB] - cells[index]) * 2.45
 	if version >= 3:
-		# Vom Eingang der Ausgangshalle aus bleiben die Wachen in Sichtweite.
+		# Die Wachen bleiben auf der Eingangsseite des Hallenkerns, auch wenn die Tür weiter nach außen rückt.
 		return Vector2(cells[HUB] - cells[EXIT]) * Vector2(6.5, 5.9)
 	return Vector2(cells[EXIT] - cells[HUB]) * 2.85
 

@@ -214,11 +214,15 @@ func _narrow_site(run: Descent, point: Vector2, check: Callable) -> void:
 
 func _scene(check: Callable) -> void:
 	var tree: SceneTree = Engine.get_main_loop()
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(1280, 800)
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	tree.root.add_child(viewport)
 	var scene := preload("res://game/duel.tscn").instantiate()
 	var path := "user://test-patrol-%d.json" % Time.get_ticks_usec()
 	scene.store.path = path
 	scene.sound.levels.path = path + ".audio"
-	tree.root.add_child(scene)
+	viewport.add_child(scene)
 	scene.set_physics_process(false)
 	scene.sound.muted = true
 	scene.journey = _junction()
@@ -241,9 +245,35 @@ func _scene(check: Callable) -> void:
 		and scene.warden.position.y < 0 and hud._targets.has(Dungeon.EXIT)
 		and not before.is_empty() and FileAccess.get_file_as_string(path) == before,
 		"Figuren steigen sichtbar auf, der Wegweiser und der sichere Spielstand bleiben erhalten")
+	if hud._targets.has(Dungeon.EXIT):
+		_click(viewport, hud._targets[Dungeon.EXIT].get_center())
+		for tick in 600:
+			scene._physics_process(Pilgrim.STEP)
+			if scene.descent.current == Dungeon.EXIT:
+				break
+		await tree.process_frame
+		await tree.process_frame
+		var saved := Checkpoint.decode(JSON.parse_string(FileAccess.get_file_as_string(path)))
+		check.call(saved and saved.run and saved.run.current == Dungeon.EXIT and saved.run.guarded()
+			and not saved.run.fighting() and not saved.run.patrol.active,
+			"Nach der Flucht ist der Schacht mit seiner regulären Wache gespeichert")
+		if hud._distant_enemies.has(0):
+			_click(viewport, hud._distant_enemies[0].get_center())
+		check.call(scene.game.attacking and scene.game.target_index == 0,
+			"Ein Klick auf den Lebensbalken erreicht die Wache außerhalb des Bildes")
 	scene.sound.stop()
-	scene.free()
+	viewport.queue_free()
 	await tree.process_frame
 	for suffix in ["", ".bak"]:
 		if FileAccess.file_exists(path + suffix):
 			DirAccess.remove_absolute(path + suffix)
+
+
+func _click(viewport: SubViewport, point: Vector2) -> void:
+	var event := InputEventMouseButton.new()
+	event.position = point
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = true
+	viewport.push_input(event, true)
+	event.pressed = false
+	viewport.push_input(event, true)

@@ -175,5 +175,17 @@ func _duel(check: Callable) -> void:
 	foe.fighter.take_damage(5)
 	scene._hit(1, &"hit", false)
 	check.call(spray.multimesh.visible_instance_count == 2, "Kein Bluten oder Splittern ohne Schaden")
+	scene.descent.restore(Duel.Dungeon.HUB, [0], false, 100)
+	var surface := spray.get_node("Stains").material_override as ShaderMaterial
+	var top := Vector2(0, -84)
+	scene.bursts.impact("hound", scene._world(top), Vector3.RIGHT, true)
+	game.hero_pos = Vector2(0, -44)
+	scene._update_view(2.0)
+	check.call(not scene.road.deck.visible and surface.get_shader_parameter("hide_deck") == true,
+		"Die Spuren auf der Brücke verschwinden mit dem Brückendeck")
+	game.hero_pos = top
+	scene._update_view(DT)
+	check.call(scene.road.deck.visible and surface.get_shader_parameter("hide_deck") == false,
+		"Beim Aufstieg sind die Spuren auf der Brücke wieder sichtbar")
 	scene.queue_free()
 	await tree.process_frame

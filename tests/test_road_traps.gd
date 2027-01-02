@@ -14,6 +14,7 @@ func run(check: Callable) -> void:
 	check.call(chain != null, "Gezielte Auslöser in den sechs Bezirken")
 	if not chain:
 		return
+	_command(check)
 	var small := _trial(check, 0.02)
 	var large := _trial(check, 9.0)
 	check.call(small == large, "Gleiche Schäden, Reihenfolge und Durchbrüche")
@@ -63,3 +64,34 @@ func _trial(check: Callable, delta: float) -> Array:
 	check.call(health.slice(0, 6).all(func(hp): return hp < 100), "Streifen, Fall, Öl, beide Fässer, Lore und Lava")
 	check.call(game.enemies[3].pos.x > 16, "Die Lore stößt Gegner zurück")
 	return [health, game.hero.hp, chain.used]
+
+func _command(check: Callable) -> void:
+	var run := D.new(1874)
+	run.restore(1, [0], false, 100)
+	var game := run.game
+	var chain := game.room.reach.chain
+	var grip: Vector2 = chain.HANDLES[chain.LAMP]
+	game.hero_pos = grip + Vector2.UP
+	game.container = grip
+	game.advance(0.01)
+	run.move_to(grip + Vector2.LEFT)
+	run.advance(1.0)
+	check.call(not chain.busy() and not chain.used, "Neuer Laufbefehl bricht den Hieb ab")
+	game.hero_pos = grip + Vector2.UP
+	game.container = grip
+	for i in 200:
+		run.advance(0.02)
+		if chain.busy():
+			break
+	check.call(chain.busy() and run.fighting(), "Waffenhieb löst Leuchter aus und schützt den letzten Stand")
+	chain.advance(run, 6)
+	check.call(chain.spent(chain.KEG) and game.hero.hp == 100, "Sicher an der Haltekette")
+	var spells := D.Magic.new(1874)
+	var aim: Vector2 = chain.START[chain.POWDER]
+	game.hero_pos = aim + Vector2.LEFT * 5
+	game.setup(["archer"], aim, [aim])
+	run.skills.spells.append("fireball")
+	check.call(spells.cast("fireball", game, run.skills).is_empty(), "Gezielter Feuerball am Fass")
+	spells.advance(1.0, game)
+	chain.advance(run, 2)
+	check.call(chain.spent(chain.WALL) and not chain.spent(chain.CART), "Fass öffnet Mauer auch ohne Lore")

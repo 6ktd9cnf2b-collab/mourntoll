@@ -674,6 +674,8 @@ func _enter_room() -> void:
 		road = Road.new()
 		$Crypt.add_child(road)
 		road.build(descent.hunt)
+		if not game.room.reach.chain.impact.is_connected(_blast):
+			game.room.reach.chain.impact.connect(_blast)
 		if not descent.raid.notice.is_connected(_raid_notice):
 			descent.raid.notice.connect(_raid_notice)
 	_show_devices()
@@ -762,6 +764,7 @@ func _raid_notice(message: String, at: Vector2, bell: bool) -> void:
 
 
 func _charted() -> void:
+	wall_preview.fit_floor(game.room)
 	$Crypt.sync_road(game.room.reach)
 	threat.fit_floor(game.room, halo.mesh, goal.mesh)
 	volley.fit_floor(game.room, halo.mesh, goal.mesh)

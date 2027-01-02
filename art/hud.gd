@@ -719,7 +719,43 @@ func _invasion(raid: Descent.Raid) -> void:
 			draw_line(_screen(at - Vector2(0.35, 1.3)), _screen(at + Vector2(0.35, 1.3)), PAPER, 2)
 
 
+func _traps(chain: Descent.Dungeon.Room.Reach.Chain) -> void:
+	for i in chain.START.size():
+		if chain.spent(i):
+			continue
+		if not is_finite(chain.due[i]):
+			if i < chain.HANDLES.size() and _game.hero_pos.distance_to(chain.HANDLES[i]) < 9:
+				var tag := _screen(chain.HANDLES[i], 1.75)
+				_text(tag, chain.TITLES[i], 15, PAPER)
+			continue
+		if i == chain.WALL:
+			continue
+		var shape := chain.footprint(i)
+		var radial := i in [chain.KEG, chain.POWDER, chain.LAMP]
+		var progress := chain.progress(i)
+		var edge := PackedVector2Array()
+		for j in 32:
+			var axis := Vector2.from_angle(j * TAU / 32)
+			if not radial:
+				axis /= maxf(absf(axis.x), absf(axis.y))
+			edge.append(_screen(shape.get_center() + axis * shape.size * 0.5, 0.1))
+		draw_colored_polygon(edge, Color(GOLD, 0.23 + progress * 0.3))
+		edge.append(edge[0])
+		draw_polyline(edge, INK, 5)
+		draw_polyline(edge, PAPER, 2)
+		for j in range(1, 16, 2):
+			draw_line(edge[j], edge[32 - j], PAPER if j < progress * 16 else INK, 2)
+		if i in [chain.CART, chain.LAVA]:
+			var end: Vector2 = Vector2(34, 10) if i == chain.LAVA else chain.START[chain.POWDER]
+			var tip := _screen(end)
+			var start := _screen(shape.get_center())
+			var ray := start.direction_to(tip) * 9
+			draw_line(start, tip, GOLD, 3)
+			draw_polyline(PackedVector2Array([tip - ray + ray.orthogonal(), tip, tip - ray - ray.orthogonal()]), PAPER, 3)
+
+
 func _road_warnings() -> void:
+	_traps(_game.room.reach.chain)
 	if _run.raid.slot >= 0:
 		_invasion(_run.raid)
 	var road := _game.room.reach
@@ -781,6 +817,8 @@ func _road_map() -> void:
 				continue
 			draw_line(origin, _road_point(center, road.centers[other]), PAPER, 1.5)
 		draw_circle(origin, 4, GOLD)
+	if road.chain.spent(road.Chain.WALL):
+		draw_line(_road_point(center, Vector2(13, 42)), _road_point(center, Vector2(35, 42)), MINT, 3)
 	if road.seen & 2:
 		var west := _road_point(center, Encounter.Room.Bridge.WEST)
 		var east := _road_point(center, Encounter.Room.Bridge.EAST)

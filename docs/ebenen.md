@@ -493,3 +493,28 @@ Schützen und Feuerbälle können durch die Lücken in der Brüstung
 treffen. Die Flammenwand brennt auf dem angewählten Boden.
 Der Glockenzorn geht durch Pfeiler, bleibt aber im eigenen Stockwerk.
 Beute und Tor behalten die Höhe auch beim Laden.
+
+### Mit der Umgebung kämpfen
+
+Ein heller Keil zeigt eine Schwachstelle. Klicke den Keil an, um
+hinzulaufen und zuzuschlagen. Ein neuer Laufbefehl bricht den Anlauf ab.
+Die Schraffur zeigt die Gefahrenfläche und den zeitlichen Verlauf.
+Ein Pfeil weist bei Lore und Lava in Laufrichtung. Geh quer dazu aus
+der Bahn. Das funktioniert auch ohne Zauber und bei gedämpftem Licht.
+
+| Stelle | Wirkung nach dem Schlag | Schaden an Gegnern / an dir |
+| --- | --- | --- |
+| Sockel im Nordwesten | Nach 1,35 s fällt die Säule 9 m nach Osten. Die Bahn ist 2,5 m breit. | 52 / 12 |
+| Haltekette im Südwesten | Nach 1,2 s fällt der Leuchter 4 m östlich der Kette in einen Kreis von 2 m Radius. | 48 / 10 |
+| Bremskeil an der Südschiene | Nach 1 s rollt die Lore in sechs Schritten zu je 2,1 m nach Osten. Sie stößt jedes getroffene Monster einmal zurück. | 36 / 7 je Treffer |
+| Verschluss im Südosten | Nach 1,65 s läuft Lava in fünf 2 m langen Abschnitten nach Westen. Alle 0,55 s kühlt ein Abschnitt ab. | 19 / 9 je Abschnitt |
+| Mauerriss hinter der Lore | Nach 0,3 s öffnet sich ein 4 m breiter Durchgang. Auch das Pulverfass kann die Mauer sprengen. | 0 / 0 |
+
+An der Südschiene kannst du nach dem Lösen der Bremse einen Schritt
+nach Süden gehen und die Lore ins Pulverfass rollen lassen. Im Südwesten
+bleibst du an der Haltekette, während der Leuchter das Öl entzündet.
+Öl trifft sechsmal im Abstand von 0,5 s für 4 / 2 Schaden. Ein Fass
+explodiert nach 1 s im Umkreis von 2 m für 24 / 8 Schaden. Feuerbälle
+zünden Öl und Pulver ebenfalls. Deckung unterbricht die Zündfolge.
+Alle Auslöser lassen sich einmal nutzen. Der Durchbruch erscheint
+als kurzer Querstrich auf der Karte und bleibt im Spielstand erhalten.

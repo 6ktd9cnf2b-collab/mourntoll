@@ -55,6 +55,24 @@ func _ready() -> void:
 		game.hero_pos = point
 		game.move_to(point + Vector2(0, 26))
 		await _measure("Rudel%d" % count)
+	# Bei gedämpftem Kampflicht beide Zündfolgen im laufenden Gedränge prüfen.
+	scene.sound.levels.bright = false
+	scene.bursts.bright = false
+	scene.get_node("Crypt").bright = false
+	var chain := game.room.reach.chain
+	game.stop_actions()
+	game.hero_pos = Vector2(11, 44)
+	for i in game.enemies.size():
+		var foe := game.enemies[i]
+		var point := Vector2(10 + i % 12, 41 + floori(i / 12.0))
+		if game.room.walkable(point):
+			foe.pos = point
+	chain.trigger(chain.CART)
+	chain.trigger(chain.LAMP)
+	await _measure("Zündfolgen")
+	if not chain.spent(chain.WALL) or not chain.spent(chain.KEG):
+		get_tree().quit(1)
+		return
 	scene.queue_free()
 	await get_tree().create_timer(0.55).timeout
 	get_tree().quit()

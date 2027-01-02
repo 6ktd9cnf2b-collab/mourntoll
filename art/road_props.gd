@@ -76,3 +76,56 @@ func gallery(stone: bool, timber: bool, deck: bool) -> void:
 				_box(Vector3(side * 9.3, 4.28, z), Vector3(0.24, 0.2, 0.23), EMBER, Basis.IDENTITY, true)
 	_finish()
 	position.z = -44
+
+func hazard_piece(id: int) -> void:
+	_place(Vector2.ZERO)
+	match id:
+		0:
+			_post(Vector3.ZERO, 0.62, 0.47, 4.1, SILVER, 8)
+			for y in [0.18, 3.9]:
+				_box(Vector3.UP * y, Vector3(1.34, 0.33, 1.34), DARK)
+			_box(Vector3(0, 0.73, 0.54), Vector3(0.12, 0.87, 0.13), EMBER, Basis(Vector3.BACK, -0.5), true)
+		1:
+			for i in 12:
+				var p := Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 12) * 1.64
+				_beam(p, Vector3.UP * 0.48, 0.08, LINEN)
+				_post(p, 0.068, 0.068, 0.38, IVORY, 6)
+				_box(p + Vector3.UP * 0.42, Vector3(0.12, 0.23, 0.12), EMBER, Basis.IDENTITY, true)
+		2:
+			_box(Vector3.UP * 0.74, Vector3(1.8, 0.85, 1.3), OAK)
+			for x in [-0.62, 0.62]:
+				_box(Vector3(x, 0.8, 0), Vector3(0.15, 0.83, 1.4), IRON)
+				for z in [-0.67, 0.67]:
+					_box(Vector3(x, 0.29, z), Vector3(0.53, 0.53, 0.16), DARK, Basis(Vector3.BACK, 0.65))
+			for j in 7:
+				_box(Vector3(j * 0.2 - 0.6, 1.2, sin(j) * 0.3), Vector3(0.37, 0.38, 0.45), SILVER, Basis(Vector3.BACK, j))
+		3:
+			_post(Vector3.ZERO, 0.81, 1, 0.88, IRON, 12)
+			_post(Vector3.UP * 0.88, 0.89, 0.9, 0.045, EMBER, 12)
+		4:
+			for z in 4:
+				for y in 4:
+					_box(Vector3(1.5, 0.3 + y * 0.6, z - 1.5), Vector3(1.98, 0.58, 0.98), SILVER.darkened(0.09 * ((y + z) % 4)))
+		5:
+			_box(Vector3.UP * 0.02, Vector3(1.5, 0.04, 1.5), DARK)
+		6, 7:
+			_post(Vector3.ZERO, 0.46, 0.47, 1.12, OAK, 10)
+			for y in [0.17, 0.98]:
+				_post(Vector3.UP * y, 0.48, 0.48, 0.08, IRON, 10)
+			_box(Vector3.UP * 1.15, Vector3(0.62, 0.07, 0.09), EMBER, Basis.IDENTITY, true)
+		8:
+			for z in [-0.48, 0.48]:
+				_box(Vector3(6, 0.07, z), Vector3(14, 0.08, 0.09), SILVER)
+			for j in 14:
+				_box(Vector3(j, 0.025, 0), Vector3(0.21, 0.05, 1.39), PINE)
+		9:
+			for z in [-1.25, 1.25]:
+				_box(Vector3(-5, 0.08, z), Vector3(10, 0.16, 0.2), IRON)
+		10:
+			_beam(Vector3.ZERO, Vector3.UP * 3.7, 0.08, SILVER)
+			_beam(Vector3.UP * 3.7, Vector3(4, 3.7, 0), 0.08, SILVER)
+	if id in [0, 2, 3, 4, 10]:
+		var grip := Vector3(1.46 if id == 0 else 0, 0.72, 0.09)
+		for side in [-1, 1]:
+			_box(grip + Vector3(0, 0.25 * side, 0), Vector3(0.12, 0.69, 0.13), EMBER, Basis(Vector3.BACK, side * 0.58), true)
+	_finish()

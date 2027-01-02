@@ -1,6 +1,7 @@
 extends RefCounted
 
 # Sechs fest adressierbare Bezirke im selben Koordinatensystem.
+const Chain = preload("res://game/road_traps.gd")
 const Brood = preload("res://game/brood.gd")
 const Land = preload("res://game/road_land.gd")
 const AREA := Rect2(-72, -54, 144, 108)
@@ -9,6 +10,7 @@ const CENTERS := [Vector2(-48, -27), Vector2(0, -27), Vector2(48, -27),
 const BOLT := Rect2(23, -4, 2, 8)
 const ALL := 63
 
+var chain := Chain.new()
 var nest: Brood
 var land: Land
 var centers: Array[Vector2] = []
@@ -46,7 +48,11 @@ func _init(value: int, floor_no: int, biome: String, layer: int, fallback: bool)
 			var crossing := 27 if fallback else rng.randi_range(20, 34)
 			for span: Vector2 in [Vector2(4, crossing - 4), Vector2(crossing + 4, 54)]:
 				var z := span.x if side == 1 else -span.y
-				walls.append(Rect2(x - 1, z, 2, span.y - span.x))
+				if x == 24 and side == 1 and span.y == 54:
+					walls.append(Rect2(23, z, 2, 40 - z))
+					walls.append(Rect2(23, 44, 2, 10))
+				else:
+					walls.append(Rect2(x - 1, z, 2, span.y - span.x))
 	for x in [-68, -43, 29, 53]:
 		walls.append(Rect2(x, -1, 14, 2))
 	land = Land.new(self)
@@ -72,6 +78,10 @@ func discover(point: Vector2) -> bool:
 
 func obstacles() -> Array[Rect2]:
 	var result := walls + land.blocks
+	if not chain.spent(Chain.WALL):
+		result.append(Chain.CRACK)
+	if not chain.spent(Chain.PILLAR):
+		result.append(Chain.BASE)
 	if not opened:
 		result.append(BOLT)
 	return result
@@ -86,7 +96,7 @@ func elites() -> int:
 
 
 func save() -> Dictionary:
-	var result := {"seen": seen, "cleared": cleared, "prizes": prizes, "events": events.duplicate()}
+	var result := {"seen": seen, "chain": chain.used, "cleared": cleared, "prizes": prizes, "events": events.duplicate()}
 	if nest:
 		result.nest = [nest.hp, nest.paid]
 	return result
@@ -95,6 +105,9 @@ func save() -> Dictionary:
 func restore(data: Variant) -> bool:
 	if not data is Dictionary or not integer(data.get("seen"), ALL):
 		return false
+	if not integer(data.get("chain", 0), 255):
+		return false
+	chain.used = int(data.get("chain", 0))
 	var limit := (1 << (14 + elites())) - 1
 	if not integer(data.get("cleared", 0), limit * 2 + 1) or not integer(data.get("prizes", 0), limit):
 		return false

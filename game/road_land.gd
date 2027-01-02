@@ -52,5 +52,8 @@ func _reserved(area: Rect2) -> bool:
 	for p in [Vector2(-36, -15), Vector2(36, -15), Vector2(-36, 15), Vector2(36, 15)]:
 		if area.has_point(p):
 			return true
+	for strip in [Rect2(-47, -12, 13, 4), Rect2(-41, 6, 11, 6), Rect2(32, 8, 14, 4), Rect2(8, 40, 20, 4)]:
+		if area.intersects(strip):
+			return true
 	# Freier Streifen für die beiden Aufgänge am nördlichen Rand.
 	return area.position.y < -39

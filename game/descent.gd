@@ -195,8 +195,8 @@ func _enter(index: int, spawn: Vector2, hero: Fighter, previous := NONE) -> void
 	game = Encounter.new(plan.room(index), hero)
 	hunt = Hunt.new(game.room) if game.room.reach else null
 	raid = Raid.new(game.room.reach) if hunt else null
-	if hunt and game.room.reach.nest:
-		game.container_hit.connect(_strike_nest)
+	if hunt:
+		game.container_hit.connect(_strike_road)
 	containers.clear()
 	mold = Vector2.INF
 	if index == Dungeon.CACHE and seeking_mold():
@@ -373,6 +373,8 @@ func _drop_book() -> void:
 
 
 func fighting() -> bool:
+	if hunt and game.room.reach.chain.busy():
+		return true
 	if raid and raid.slot >= 0:
 		return true
 	if arena:
@@ -944,9 +946,16 @@ func advance(delta: float) -> void:
 		_arrive()
 
 
-func _strike_nest(point: Vector2) -> void:
-	var nest := game.room.reach.nest
-	if point == nest.at and game.room.clear(game.hero_pos, point):
+func _strike_road(point: Vector2) -> void:
+	var road := game.room.reach
+	if not game.room.clear(game.hero_pos, point):
+		return
+	var id := road.Chain.HANDLES.find(point)
+	if id >= 0:
+		road.chain.trigger(id)
+		return
+	var nest := road.nest
+	if nest and point == nest.at:
 		nest.hit(maxi(24, game.hero.damage))
 
 
@@ -962,6 +971,8 @@ func _combat_step(delta: float) -> void:
 		game.powder.advance(delta, game)
 	if game.hero.hp > 0:
 		magic.advance(delta, game)
+	if hunt and game.hero.hp > 0:
+		game.room.reach.chain.advance(self, delta)
 	if hunt and game.room.reach.nest and game.hero.hp > 0:
 		var nest := game.room.reach.nest
 		if before < wave.DURATION and wave.origin.distance_to(nest.at) <= wave.RANGE * wave.elapsed / wave.DURATION:

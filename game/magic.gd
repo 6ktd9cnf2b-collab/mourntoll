@@ -313,6 +313,12 @@ func _fireball(spell: Effect, game: Encounter) -> void:
 			var site: Vector2 = Encounter.Powder.POINTS[i]
 			if point.distance_to(site) <= BLAST and game.room.clear(point, site):
 				game.powder.light(i)
+	if game.room.reach:
+		var chain := game.room.reach.chain
+		for i in [chain.KEG, chain.OIL, chain.POWDER]:
+			var site: Vector2 = chain.START[i]
+			if point.distance_to(site) <= BLAST and game.room.clear(point, site):
+				chain.trigger(i)
 	if game.room.reach and game.room.reach.nest:
 		var nest := game.room.reach.nest
 		if point.distance_to(nest.at) <= BLAST and game.room.clear(point, nest.at):

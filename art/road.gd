@@ -1,5 +1,7 @@
 extends Node3D
 
+const Chain = preload("res://game/road_traps.gd")
+var pieces: Array[Props] = []
 const Hunt = preload("res://game/hunt.gd")
 const Figure = preload("res://art/figure.gd")
 
@@ -14,6 +16,7 @@ var sentries: Dictionary[int, Figure] = {}
 
 func build(hunt: Hunt) -> void:
 	var region := hunt.room.reach
+	_rig(region.chain)
 	deck = Props.new()
 	var ramps := Props.new()
 	for part: Props in [deck, ramps]:
@@ -43,6 +46,7 @@ func build(hunt: Hunt) -> void:
 
 
 func sync(run, delta: float) -> void:
+	_sync_chain(run.game.room.reach.chain)
 	deck.visible = not Hunt.Room.Bridge.covered(run.game.hero_pos)
 	if nest:
 		var brood = run.game.room.reach.nest
@@ -61,6 +65,13 @@ func over(camera: Camera3D, cursor: Vector2, at: Vector3, height: float) -> bool
 
 
 func object_at(camera: Camera3D, cursor: Vector2) -> Vector2:
+	for i in Chain.HANDLES.size():
+		if not pieces[i].visible:
+			continue
+		var point: Vector2 = Chain.HANDLES[i]
+		var grip := Vector3(point.x, 0, point.y)
+		if over(camera, cursor, grip, 1.45) or (i == Chain.WALL and over(camera, cursor, pieces[i].position + Vector3.RIGHT * 1.5, 2.4)):
+			return point
 	if nest and nest.visible and over(camera, cursor, nest.position, 1.3):
 		return Vector2(nest.position.x, nest.position.z)
 	return Vector2.INF
@@ -89,3 +100,24 @@ func select(scene, cursor: Vector2) -> bool:
 					return true
 		return scene.descent.move_to(p)
 	return false
+
+func _rig(chain: Chain) -> void:
+	for i in 11:
+		var part := Props.new()
+		add_child(part)
+		part.hazard_piece(i)
+		var point: Vector2 = chain.START[i] if i < 8 else chain.HANDLES[[2, 3, 1][i - 8]]
+		if i == Chain.PILLAR:
+			point = Chain.BASE.get_center()
+		part.position = Vector3(point.x, 0, point.y)
+		pieces.append(part)
+	_sync_chain(chain)
+
+
+func _sync_chain(chain: Chain) -> void:
+	for i in chain.START.size():
+		pieces[i].visible = not chain.spent(i)
+	pieces[10].visible = pieces[Chain.LAMP].visible
+	pieces[Chain.PILLAR].rotation.z = -1.5 * pow(chain.progress(Chain.PILLAR), 3)
+	pieces[Chain.LAMP].position.y = 3.4 * (1.0 - pow(chain.progress(Chain.LAMP), 4))
+	pieces[Chain.CART].position.x = 9 + 2.1 * (chain.tick[Chain.CART] + chain.progress(Chain.CART))

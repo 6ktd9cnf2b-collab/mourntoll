@@ -1,0 +1,65 @@
+extends RefCounted
+
+const D = preload("res://game/descent.gd")
+const Journey = preload("res://game/journey.gd")
+const Checkpoint = preload("res://game/checkpoint.gd")
+
+
+func run(check: Callable) -> void:
+	var trip := Journey.new(1873)
+	trip.depart()
+	trip.run.restore(1, [0], false, 100)
+	var room := trip.run.game.room
+	var chain = room.reach.get("chain")
+	check.call(chain != null, "Gezielte Auslöser in den sechs Bezirken")
+	if not chain:
+		return
+	var small := _trial(check, 0.02)
+	var large := _trial(check, 9.0)
+	check.call(small == large, "Gleiche Schäden, Reihenfolge und Durchbrüche")
+	var game := trip.run.game
+	game.hero_pos = Vector2(9, 43)
+	game.container_hit.emit(Vector2(9, 42))
+	check.call(not room.can_step(Vector2(22, 42), Vector2(27, 42)), "Der Durchbruch beginnt geschlossen")
+	chain.advance(trip.run, 4)
+	check.call(room.can_step(Vector2(22, 42), Vector2(27, 42)) and game.hero.hp == 100,
+		"Lore sprengt die Wand und lässt einen seitlichen Fluchtweg")
+	var loaded := Checkpoint.decode(Checkpoint.encode(trip))
+	check.call(loaded and loaded.run.game.room.clear(Vector2(22, 42), Vector2(27, 42)),
+		"Nach Laden bleibt der Durchbruch passierbar")
+	var plan := D.Dungeon.new(1873, 1)
+	var blocked := plan.room(1)
+	blocked.reach.walls.append(Rect2(-35.5, 7, 0.5, 4))
+	blocked.rebuild()
+	trip.run.game.room = blocked
+	chain = blocked.reach.get("chain")
+	chain.trigger(1)
+	chain.advance(trip.run, 9)
+	check.call(not chain.spent(5), "Kein Überspringen auf das Öl durch Deckung")
+
+
+func _trial(check: Callable, delta: float) -> Array:
+	var run := D.new(1873)
+	run.restore(1, [0], false, 100)
+	var game := run.game
+	var chain = game.room.reach.get("chain")
+	var targets: Array[Vector2] = [Vector2(-39,-10), Vector2(-36,9), Vector2(-33,9),
+		Vector2(16,42), Vector2(21.5,42), Vector2(40,10), Vector2(0,-84)]
+	var kinds := []
+	kinds.resize(targets.size())
+	kinds.fill("archer")
+	game.setup(kinds, Vector2.ZERO, targets)
+	for foe in game.enemies:
+		foe.fighter.hp = 100
+	game.hero_pos = Vector2(40, 10)
+	for id in 4:
+		check.call(chain.trigger(id) and not chain.trigger(id), "Ein Auslöser pro Objekt")
+	chain.advance(run, 0)
+	check.call(not chain.used and game.hero.hp == 100, "Pause während der Warnung")
+	for i in ceili(9 / delta):
+		chain.advance(run, delta)
+	var health := game.enemies.map(func(foe): return foe.fighter.hp)
+	check.call(chain.used == 255 and game.hero.hp < 100 and health[6] == 100, "Alle fünf Reaktionen und Ketten")
+	check.call(health.slice(0, 6).all(func(hp): return hp < 100), "Streifen, Fall, Öl, beide Fässer, Lore und Lava")
+	check.call(game.enemies[3].pos.x > 16, "Die Lore stößt Gegner zurück")
+	return [health, game.hero.hp, chain.used]

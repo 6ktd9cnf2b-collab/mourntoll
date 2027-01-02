@@ -22,6 +22,8 @@ function updateFrame() {
 
 function seek(frame) {
     video.pause();
+    // Chromium springt sonst beim erneuten Anwählen des letzten Bilds auf Bild 0.
+    video.loop = false;
     const target = Math.max(0, Math.min(Number(slider.max), frame));
     // In die Bildmitte springen, damit Rundung an der Grenze kein Nachbarbild zeigt.
     video.currentTime = (target + 0.5) / fps;
@@ -39,10 +41,12 @@ function trackPlayback() {
 }
 
 video.addEventListener("play", () => {
+    video.loop = true;
     play.textContent = "Pause";
     trackPlayback();
 });
 video.addEventListener("pause", () => {
+    video.loop = false;
     cancelAnimationFrame(animation);
     play.textContent = "Abspielen";
     updateFrame();

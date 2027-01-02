@@ -47,6 +47,9 @@ Einzellauf bestanden. Der Test läuft auch mit `--headless --path . --script tes
 Die Lichtreflexe, Flugbahnen und Bodenspuren wurden in den Metal-Aufnahmen
 geprüft. WebKit und Chromium spielten den Film lokal ab. Geprüft wurden
 auch die vier Bildausschnitte, Zeitlupe, Einzelbild und der pausierte Start.
+Für den Grenztest den Regler mit der Ende-Taste ans Filmende setzen und
+ein Bild weiterschalten. Beide Browser bleiben im letzten Bild. Erst
+„Abspielen“ startet die Schleife wieder.
 Die vielen einzelnen Tropfen sind für Nahaufnahmen gedacht. Die Leistung
 in großen Gegnergruppen wurde nicht gemessen.
 

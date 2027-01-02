@@ -169,8 +169,31 @@ func _travel(target: Variant) -> bool:
 	for frame in 2200:
 		await get_tree().physics_frame
 		if before != duel.game:
+			if duel.descent and duel.descent.finale and not await _breakthrough():
+				return false
 			print("Ziel ", target)
 			return true
+	return false
+
+
+func _breakthrough() -> bool:
+	for frame in 7200:
+		await get_tree().physics_frame
+		if not duel.descent.finale:
+			return duel.descent.guarded()
+		if duel.descent.finished():
+			return false
+		var game := duel.game
+		if game.warden.hp and not game.attacking:
+			duel.descent.attack()
+			game.hold(game.warden_pos - game.hero_pos)
+		var slot := game.parry_target()
+		if slot >= 0 and game.enemies[slot].parry_open(0.16):
+			duel.descent.parry()
+		if game.warden.hp and duel.descent.skills.cooldown <= 0 and frame % 12 == 0:
+			duel.descent.cast()
+		if game.wrath.charge >= 8:
+			duel._ring()
 	return false
 
 

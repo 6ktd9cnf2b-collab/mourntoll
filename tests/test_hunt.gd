@@ -17,12 +17,12 @@ func run(check: Callable) -> void:
 		var a = hunt.get_script().new(hall)
 		var b = hunt.get_script().new(hall)
 		check.call(a.packs == b.packs, "Gleiche Ausgangspositionen und Arten %d" % n)
-		var total := 45 + n * 3
+		var total := 45 + n * 3 + Descent.Finale.new(hall.reach, Vector2.ZERO).total
 		for pack in a.packs:
 			total += pack.kinds.size()
 			check.call(hall.walkable(pack.at), "Erreichbarer Posten %d" % n)
 		if n in [1, 20, 40]:
-			print("Ebene ", n, " · ", total, " feste Wachen und Rudel")
+			print("Ebene ", n, " · ", total, " feste Wachen, Rudel und Finale")
 		check.call(total <= 600 and (n < 20 or total >= 200), "Besetzung der Ebene %d" % n)
 	var game := run.game
 	game.hero_pos = hunt.packs[0].at
@@ -51,10 +51,12 @@ func run(check: Callable) -> void:
 	game.hero_pos = hunt.packs[0].at
 	run.advance(0.1)
 	check.call(not run.guarded() and hp_after == game.hero.hp, "Rückkehr zahlt nicht noch einmal")
-	_load_test(run, check)
+	_load_test(check)
 
 
-func _load_test(run: Descent, check: Callable) -> void:
+func _load_test(check: Callable) -> void:
+	var run := Descent.new(1873)
+	run.restore(Dungeon.HUB, [0], false, 70)
 	var hunt = run.get("hunt")
 	var game := run.game
 	hunt.packs.clear()
@@ -70,12 +72,13 @@ func _load_test(run: Descent, check: Callable) -> void:
 		run.advance(0.5)
 		var alive := 0
 		for foe in game.enemies:
+			# Der große Schlag kann Nachrücker bereits im ersten Takt treffen.
+			ids[foe.serial] = true
 			if not foe.fighter.hp:
 				continue
 			alive += 1
-			ids[foe.get("serial")] = true
 			foe.fighter.take_damage(999)
 		check.call(alive <= 18, "Gemeinsame Grenze")
 		if ids.size() == 600:
 			break
-	check.call(ids.size() == 600, "600 verschiedene besiegbare Gegner")
+	check.call(ids.size() == 600 and game.scored_ids.size() == 600 and not game.living(), "600 verschiedene besiegbare Gegner")

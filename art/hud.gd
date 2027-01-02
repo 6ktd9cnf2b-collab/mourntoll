@@ -756,6 +756,15 @@ func _traps(chain: Descent.Dungeon.Room.Reach.Chain) -> void:
 
 func _road_warnings() -> void:
 	_traps(_game.room.reach.chain)
+	if _run.finale:
+		var battle := _run.finale
+		var title := "%s · %d" % [battle.NAMES[battle.mode], battle.wave + 1]
+		var origin := Vector2(size.x * 0.5, 136 if save_failed else 96)
+		_text(origin, title, 19, GOLD)
+		_text(origin + Vector2.DOWN * 22, battle.AIM[battle.mode], 16, PAPER)
+		if battle.timer > 0.32:
+			_arrival_marks([battle.point], 1.0 - battle.timer / battle.WARNING)
+		return
 	for vault in _game.room.reach.secrets:
 		if vault.state == vault.HIDDEN or _game.hero_pos.distance_to(vault.chest) > 14:
 			continue
@@ -866,7 +875,9 @@ func _road_map() -> void:
 	var here := _road_point(center, _game.hero_pos)
 	draw_circle(here, 6, INK)
 	draw_arc(here, 6, 0, TAU, 20, PAPER, 2)
-	if _run.hunt:
+	if _run.finale:
+		_diamond(_road_point(center, _run.finale.point), 6, GOLD)
+	elif _run.hunt:
 		for i in _run.hunt.packs.size():
 			var pack := _run.hunt.packs[i]
 			if _run.hunt.asleep(i) and pack.role in ["line", "elite"] and road.seen & (1 << road.zone(pack.at)):
@@ -879,6 +890,8 @@ func _road_map() -> void:
 	if _run.hunt and _run.guarded():
 		var reserve := _run.hunt.reserves()
 		var raid := _run.raid
+		if _run.finale:
+			reserve = _run.finale.total - _run.finale.sent
 		if raid.slot >= 0:
 			reserve += raid.sites[raid.slot].total - raid.sent
 		status = "%d aktiv · %d rücken nach" % [_game.living(), reserve]
@@ -1208,8 +1221,14 @@ func _resource(orb: Globe, title: String, current: int, maximum: int) -> void:
 
 func _wrath_status(combat: bool) -> void:
 	var wrath := _game.wrath
-	var nest := _game.room.reach and _game.room.reach.nest and _game.room.reach.nest.hp > 0
+	var nest := _game.room.reach and not _run.finale and _game.room.reach.nest and _game.room.reach.nest.hp > 0
 	_wrath.visible = (combat or nest) and wrath.charge == wrath.REQUIRED
+	if _game.room.reach and _game.streak:
+		var at := _wrath.position + Vector2(115, -54)
+		# Ein bereits ausgelöster Schlag behält seine Stärke bis zum Ende.
+		var radius := wrath.radius if wrath.power == 120 else wrath.reach()
+		var damage := wrath.power if wrath.power == 120 else wrath.damage()
+		_text(at, "%d Siege · %d m · %d Schaden" % [_game.streak, radius, damage], 16, GOLD)
 	if combat and _game.rush_bonus() > 0:
 		var rush := Rect2(_wrath.position - Vector2(0, 38), Vector2(_wrath.size.x, 36))
 		Dialog.inset(self, rush)
@@ -1653,7 +1672,10 @@ func _horde() -> void:
 	if _run.arena:
 		count += _game.reserve
 	var title := "Verlieshorde" if _game.enemies[0].kind.begins_with("skeleton") else "Ansturm"
-	if _run.shaft_waves:
+	if _run.finale:
+		count += _run.finale.total - _run.finale.sent
+		title = "Ansturm"
+	elif _run.shaft_waves:
 		title = "Gruppe %d/%d" % [_run._wave + 1, _run.shaft_waves.groups.size()]
 	if _game.ambushed:
 		title = "Hinterhalt"

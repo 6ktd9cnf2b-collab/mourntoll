@@ -11,6 +11,7 @@ const CENTERS := [Vector2(-48, -27), Vector2(0, -27), Vector2(48, -27),
 const BOLT := Rect2(23, -4, 2, 8)
 const ALL := 63
 
+var siege := false
 var secrets: Array[Vault] = []
 var chain := Chain.new()
 var nest: Brood
@@ -108,6 +109,8 @@ func elites() -> int:
 
 func save() -> Dictionary:
 	var result := {"seen": seen, "chain": chain.used, "cleared": cleared, "prizes": prizes, "events": events.duplicate()}
+	if siege:
+		result.siege = true
 	result.vaults = secrets.map(func(vault): return vault.state)
 	if nest:
 		result.nest = [nest.hp, nest.paid]
@@ -117,6 +120,9 @@ func save() -> Dictionary:
 func restore(data: Variant) -> bool:
 	if not data is Dictionary or not integer(data.get("seen"), ALL):
 		return false
+	if not data.get("siege", false) is bool:
+		return false
+	siege = data.get("siege", false)
 	if data.has("vaults"):
 		if not data.vaults is Array or data.vaults.size() != secrets.size():
 			return false

@@ -77,7 +77,7 @@ static func encode(trip: Journey) -> Dictionary:
 			result.level.contract = {"id": run.contract.id, "risk": run.contract.risk, "done": run.contract.done}
 		if story:
 			result.level.tomb = {"id": story.id, "progress": story.progress, "solved": story.solved()}
-		if run.game.room.reach:
+		if run.game.room.reach and not run.finale:
 			result.level.position = [run.game.hero_pos.x, run.game.hero_pos.y]
 		if trip.visiting:
 			var point := run.game.hero_pos
@@ -124,6 +124,11 @@ static func _load_reach(state: FloorState, data: Dictionary) -> bool:
 		return false
 	room.rebuild()
 	return true
+
+
+static func _valid_siege(state: FloorState, at_gate: bool) -> bool:
+	var index := state.plan.reach_index()
+	return index not in state.visited or not state.plan.room(index).reach.siege or at_gate
 
 
 static func _item(item: Loot, place: String, point: Vector2, quick := -1) -> Dictionary:
@@ -288,8 +293,9 @@ static func _encode_shaft(run: Descent, visiting: bool) -> Dictionary:
 				ground.append(_item(item, id, state.items[index][item]))
 		floors.append({"visited": visits, "corners": corners, "ground": ground})
 		_save_reach(state, floors.back())
+	var point := run.finale.entry if run.finale else run.game.hero_pos
 	return {"generator": run.plan.version, "level": run.shaft_story.level, "depth": run.depth, "room": ShaftPlan.IDS[run.current],
-		"guarded": run.guarded(), "visiting": visiting, "x": run.game.hero_pos.x, "y": run.game.hero_pos.y,
+		"guarded": run.guarded(), "visiting": visiting, "x": point.x, "y": point.y,
 		"hp": run.game.hero.hp, "floors": floors, "work": run.shaft_story.save(), "fallback": run.plan.fallback}
 
 
@@ -322,6 +328,9 @@ static func _restore_shaft(trip: Journey, saved: Variant, version: int) -> bool:
 		if not _restore_shaft_floor(state, saved.floors[depth], version):
 			return false
 		if not reachable and not state.visited.is_empty():
+			return false
+		var at_gate: bool = depth == run.depth and index == ShaftPlan.LAST and saved.guarded and not saved.visiting
+		if not _valid_siege(state, at_gate):
 			return false
 		var cleared := state.visited.duplicate()
 		if depth == run.depth and saved.guarded:
@@ -601,6 +610,9 @@ static func _restore_level(trip: Journey, level: Variant, version: int, grips: b
 		var state := run.floors[i]
 		var has_chamber := version >= 4 and i == Descent.DEPTHS - 1
 		if not _restore_floor(state, floors[i], has_chamber, version, grips):
+			return false
+		var at_gate: bool = i == depth and level.room == ROOMS[Dungeon.EXIT] and level.guarded
+		if not _valid_siege(state, at_gate and not level.has("portal") and not level.has("position")):
 			return false
 		if not _books_valid(trip, i, version):
 			return false

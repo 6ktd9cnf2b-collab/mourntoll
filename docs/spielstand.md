@@ -370,3 +370,11 @@ Bitmaske fest. `reach.vaults` enthält je Zugang einen Wert für verborgen
 (0), entdeckt (1), geräumt (2) oder geborgen (3). Beim Laden werden
 die Laufwege aus diesen Änderungen neu berechnet. Ältere Karten ohne
 diese Felder starten mit intakten Auslösern und verborgenen Kammern.
+
+Beim ersten Betreten des bewachten Ausgangs markiert `reach.siege` den
+sicheren Stand vor dem Ansturm. Das Feld ist nur auf der aktuellen Ebene
+am bewachten Tor zulässig. Im Schacht bleibt die Ankunftsposition in CT
+für die anschließende Wache erhalten. Der Ansturm beginnt beim Laden
+mit der ersten Reihe, voller Gesundheit und ohne Serie. Nach dem Sieg
+verschwindet die Markierung. Der nächste sichere Stand gilt bereits
+für die Torwache. Ältere Stände vor dieser Wache bleiben dort gültig.

@@ -93,6 +93,59 @@ static func visit(run: Descent, destination: int) -> bool:
 	var steps := ceili(length / (previous.HERO_SPEED * previous.hero.pace * STEP))
 	for tick in maxi(600, steps + 60):
 		run.advance(STEP)
+		if run.finale:
+			return breakthrough(run, 0.05)
 		if run.game != previous or run.returned:
 			return true
 	return false
+
+
+# Dieselben Eingaben wie in der Schachtprobe, mit Ausweichschritt
+# gegen die nicht parierbaren Flächenangriffe.
+static func breakthrough(run: Descent, interval := STEP, interrupt := false) -> bool:
+	for tick in ceili(150.0 / interval):
+		if not run.finale:
+			return run.guarded() and run.game.hero.hp > 0
+		if run.finished():
+			return false
+		if interrupt and run.game.streak >= 25:
+			interrupt = false
+			run.game.release()
+			run.move_to(Vector2(-15, 9))
+			for step in ceili(4.5 / interval):
+				run.advance(interval)
+			run.game.stop_actions()
+			if run.game.streak:
+				return false
+		press(run, tick)
+		run.advance(interval)
+	return false
+
+
+static func press(run: Descent, tick: int) -> void:
+	var game := run.game
+	for foe in game.enemies:
+		if foe.kind not in ["mage", "vampire"] or foe.fighter.phase != Fighter.Phase.WINDUP:
+			continue
+		if foe.fighter.progress() > 0.3:
+			if foe.contains(game.hero_pos) and game.route.is_empty():
+				_evade(run, foe)
+			break
+	if game.warden.hp and not game.attacking and game.route.is_empty():
+		var target := game.target_index
+		var distance := INF
+		for i in game.enemies.size():
+			var foe := game.enemies[i]
+			var gap := foe.pos.distance_to(game.hero_pos)
+			if foe.fighter.hp and gap < distance:
+				target = i
+				distance = gap
+		run.attack(target)
+		game.hold(game.warden_pos - game.hero_pos)
+	var incoming := game.parry_target()
+	if incoming >= 0 and game.enemies[incoming].parry_open(0.16):
+		run.parry()
+	if game.warden.hp and run.skills.cooldown <= 0.0 and tick % 6 == 0:
+		run.cast()
+	if game.wrath.charge == 8:
+		game.ring()

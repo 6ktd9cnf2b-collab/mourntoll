@@ -426,7 +426,8 @@ im Osten in den Boden. Der Querweg bleibt beim nächsten Besuch offen.
 Die [Wegprobe](../tests/test_routes.gd) vergleicht ein Raster mit zwei
 Metern Abstand. Für Seed 1873 wuchs beim ersten Ausbau die begehbare
 Fläche der Wegscheide in der Vorkrypta von 1.800 auf rund 14.456 m²,
-in den Mäusegängen von 1.816 auf 14.488 m². Der erste Test scheiterte
+in den Mäusegängen von 1.816 auf 14.488 m². Nach Einbau von Deckung,
+Fallen und Kammern bleiben 13.588 und 13.576 m² begehbar. Der erste Test scheiterte
 an der kleinen Halle. Mit Generator 12 bestehen auch die Wegproben
 für alle 40 Schachtebenen, drei Hauptgebiete und vier Ausflüge bei
 1873, 1874 und 2828. Die älteren Pläne behalten ihre eigenen Tests.
@@ -442,8 +443,9 @@ gesamten Begegnung erhältst du einmal zwölf Leben und die übliche
 Manarückgabe. Festes Raumgold und Erfahrung bleiben an ihren Wachen.
 
 Bei Seed 1873 zählen die [Revierproben](../tests/test_hunt.gd) in den
-Schachtebenen 1, 20 und 40 zunächst 214, 314 und 414 Gegner inklusive
-der bisherigen Wachen. Die Belastungsprobe zählt 600 einzelne Ankünfte.
+Schachtebenen 1, 20 und 40 insgesamt 325, 461 und 580 fest eingeplante
+Gegner einschließlich Elitegruppen, Vorhof und Raumwachen. Invasionen,
+Geheimkammern und Brutstätten kommen je nach Spielweise hinzu. Die Belastungsprobe zählt 600 einzelne Ankünfte.
 Der erste Test scheiterte am fehlenden Revier. Auch zwei verbundene
 Gruppen und erneutes Betreten sind jetzt abgedeckt.
 
@@ -545,3 +547,48 @@ simulierten Spielprobe die erste Gruppe in der
 Vorkrypta, in den Mäusegängen und auf Ebene 40 mit Startausrüstung.
 Die getrennte [Zählprobe](../tests/test_hidden_vaults.gd) erfasste in der Krypta 81 Gegner und einen
 zusätzlichen Totenruf.
+
+### Der Ansturm am Tor
+
+Wenn du das letzte bewachte Tor zum ersten Mal erreichst, beginnt auf
+der Wegscheide der Ansturm. Das Ziel steht unter der Lebensleiste.
+Die Gesamtzahl oben schließt den Nachschub ein. Auf der Karte siehst
+du getrennt, wie viele Angreifer schon da sind und wie viele noch kommen.
+Invasionen, Späher und Brutstätten setzen aus. Heb dir den Auslöser
+am Kampfplatz auf, wenn du ihn im Ansturm nutzen willst.
+
+| Gebiet | Kampfplatz | Angriff | Gegner samt Torhauptmann |
+| --- | --- | --- | --- |
+| Vorkrypta | Säulenhof | Festungssturm | 24 mit Schwarzem Ritter |
+| Salzstollen | Südgleis | Brückendurchbruch | 32 mit Steintroll |
+| Glutgießerei | Lavarinne | Boss mit Gefolge | 40 mit Vampir |
+| Erlenbruch | Säulenhof | Festungssturm | 24 mit Wurzelgreis |
+| Frostchor | Südgleis | Brückendurchbruch | 24 mit Dunkelwolf |
+| Nachtwald | Ölkeller | Boss mit Gefolge | 24 mit Hetzer |
+| Schöpfwerk | Südgleis | Brückendurchbruch | 24 mit Riesenratte |
+
+* **Brückendurchbruch.** Folge den drei Angriffen auf dem Holzsteg nach
+  Osten. Schick die Lore durch die Speerreihe und geh an den Schützen
+  vorbei zum Hauptmann. Verlass die Schiene vor dem Aufprall.
+* **Festungssturm.** Erst nach der letzten Wache der ersten Reihe greift
+  die zweite an. Lauf seitlich um den Sockel oder lass die Säule fallen.
+  Der Hauptmann springt nach der Warnung an deine Flanke.
+* **Boss mit Gefolge.** Der Hauptmann kommt zur Mitte des Ansturms.
+  Lock ihn aus der Gruppe. Unterbrich seinen Lebensraub oder löse dich
+  vor dem Treffer um mehr als sieben Meter. Nutze die Haltekette im
+  Ölkeller oder den Verschluss an der Lavarinne gegen die Verfolger.
+
+Nach dem letzten Sieg beginnt die bisherige Wache mit eigenem sicheren
+Stand. Nur sie bringt das Raumgold und öffnet den weiteren Weg. **R**
+startet während des Ansturms vor der ersten Reihe und danach vor der
+Wache. Die [40 Schachtebenen](zweiter-schacht.md#kampfplätze-an-der-wegscheide)
+wechseln zwischen den drei Angriffen.
+
+Die erste [Spielprobe](../tests/test_road_finale.gd) scheiterte am
+fehlenden Ansturm vor dem Tor der Vorkrypta. In den Mäusegängen gewannen Pilger, Eisenwacht und Dornläufer
+mit Startausrüstung einmal mit 112 Siegen in Folge und einmal mit
+einer Laufpause von 4,5 Sekunden. Nur im ersten Fall ertönte der
+[große Glockenschlag](faehigkeiten.md#glockenzorn). In der Metal-Probe
+mit gedämpftem Licht bei 960 × 540 waren auch die Stufen 25, 50 und 100
+sichtbar. Beide Zündfolgen liefen beim vorherigen Messlauf auf dem
+M2 Pro mit 60,0 FPS, 16,70 ms im 95. Perzentil und 17,32 ms im Maximum.

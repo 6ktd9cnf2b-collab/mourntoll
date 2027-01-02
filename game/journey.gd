@@ -194,7 +194,7 @@ func portal() -> String:
 		run.apply_gear()
 		visiting = false
 		return ""
-	if run.fighting():
+	if run.fighting() or run.finale:
 		return "Beende zuerst den Kampf."
 	if skills.mana < Spells.COST.portal:
 		return "Du brauchst %d Mana für das Tor." % Spells.COST.portal

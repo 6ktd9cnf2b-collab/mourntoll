@@ -175,6 +175,10 @@ func run(check: Callable) -> void:
 	check.call(resumed.descent.current == Dungeon.EXIT and resumed.journey.inventory.gold == 38
 		and resumed.journey.skills.xp == 100 and resumed.descent.room_items(Dungeon.ENTRY).size() == 1,
 		"Neustart am Schacht ohne Verdopplung von Münzen, EP und Bodenfund")
+	check.call(resumed.descent.finale != null and Pilgrim.breakthrough(resumed.descent),
+		"Neustart am Vorhof und Durchbruch bis zur ersten Torwache")
+	check.call(not resumed.store.read().run.finale and resumed.store.read().run.guarded(),
+		"Vor dem Skelett beginnt der nächste sichere Stand")
 	resumed.game.warden.hp = 1
 	resumed.game.warden_pos = resumed.game.hero_pos + Vector2.UP
 	resumed._cast()

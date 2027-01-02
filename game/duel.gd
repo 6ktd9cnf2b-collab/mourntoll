@@ -639,7 +639,7 @@ func _show_devices() -> void:
 	if shaft_props:
 		shaft_props.free()
 	shaft_props = null
-	if not descent.shaft_story:
+	if not descent.shaft_story or descent.finale:
 		return
 	var guarded := descent.guarded()
 	if guarded and (descent.shaft_story.level != 8 or descent.current != Descent.ShaftPlan.LAST):
@@ -662,7 +662,7 @@ func _enter_room() -> void:
 	var index := descent.current
 	var plan := descent.plan
 	var chamber := not plan.shaft and index == Dungeon.CHAMBER
-	var stairs := Vector2.INF if descent.arena else plan.stairs(index)
+	var stairs := Vector2.INF if descent.arena or descent.finale else plan.stairs(index)
 	var room_seed := journey.seed_value if descent.arena else plan.seed_value + index
 	var number := descent.shaft_floor()
 	var material_depth := VaultLight.material_depth(number) if number else descent.depth
@@ -674,6 +674,8 @@ func _enter_room() -> void:
 		road = Road.new()
 		$Crypt.add_child(road)
 		road.build(descent.hunt)
+		if not game.wrath.thunder.is_connected(_thunder):
+			game.wrath.thunder.connect(_thunder)
 		if not game.room.reach.chain.impact.is_connected(_blast):
 			game.room.reach.chain.impact.connect(_blast)
 		if not descent.raid.notice.is_connected(_raid_notice):
@@ -693,7 +695,7 @@ func _enter_room() -> void:
 	if descent.channel:
 		sluice = Sluice.new($Crypt)
 		$Crypt.add_child(sluice)
-	if descent.arena or descent.shaft_story:
+	if descent.arena or descent.shaft_story or descent.finale:
 		props.reset()
 	elif plan.mill:
 		props.reset()
@@ -1311,6 +1313,15 @@ func _toggle_sound() -> void:
 	sound.levels.muted = not sound.muted
 	_mix_changed()
 	_save_levels()
+
+
+func _thunder() -> void:
+	# Auch ein Klassenangriff zwischen zwei Physiktakten kann die Serie voll machen.
+	var wave := game.wrath
+	sound.strike(wave.origin)
+	bursts.toll(_world(wave.origin), wave)
+	_impact(_world(wave.origin))
+	$HUD.notice("100 Siege · Großer Glockenschlag")
 
 
 func _ring() -> void:

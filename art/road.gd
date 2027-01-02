@@ -18,6 +18,9 @@ var sentries: Dictionary[int, Figure] = {}
 func build(hunt: Hunt) -> void:
 	var region := hunt.room.reach
 	_rig(region.chain)
+	var bridge := Props.new()
+	add_child(bridge)
+	bridge.crossing()
 	for vault in region.secrets:
 		var parts: Array[Props] = []
 		for i in 5:
@@ -26,12 +29,15 @@ func build(hunt: Hunt) -> void:
 			mesh.secret_room(vault, i)
 			parts.append(mesh)
 			mesh.visible = i == 0 or i == 1 + vault.state
-		pockets[vault] = parts
+		if not region.siege:
+			pockets[vault] = parts
 	deck = Props.new()
 	var ramps := Props.new()
 	for part: Props in [deck, ramps]:
 		add_child(part)
 		part.gallery(not region.number and region.depth == 0, not region.number and region.depth == 1, part == deck)
+	if region.siege:
+		return
 	var brood := region.nest
 	if brood:
 		nest = Props.new()

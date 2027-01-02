@@ -177,11 +177,11 @@ func _resonate(t: float) -> void:
 	bell.bronze.emission_energy_multiplier = (1.85 if bright else 0.42) * fade
 	var origin := _origin + Vector3.UP * 0.15
 	for i in 3:
-		var radius := maxf(0.01, t * Wrath.RANGE - i * 0.29)
+		var radius := maxf(0.01, t * _wave.radius - i * 0.29)
 		ring(origin, radius, 0.072 - i * 0.024, Color(OCHRE, fade * (1.0 - i * 0.25)))
 	for i in 52:
 		var ray := Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 52)
-		var foot := origin + ray * Wrath.RANGE * t
+		var foot := origin + ray * _wave.radius * t
 		var height := 0.2 + 0.62 * sin(7 * i + t * 11) ** 2
 		_soft(foot, SIDE, HIGH, 0.44, Color(OCHRE, 0.51 * fade))
 		stroke(foot, foot + Vector3.UP * height, 0.016, Color(Sigils.GOLD, fade))

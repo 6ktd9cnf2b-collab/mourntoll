@@ -8,6 +8,7 @@ const Descent = preload("res://game/descent.gd")
 const Dungeon = preload("res://game/dungeon.gd")
 const Encounter = preload("res://game/encounter.gd")
 const Fighter = preload("res://game/fighter.gd")
+const Finale = preload("res://game/road_finale.gd")
 const Raid = preload("res://game/raid.gd")
 const Hunt = preload("res://game/hunt.gd")
 const Hazard = preload("res://game/hazard.gd")
@@ -93,6 +94,7 @@ var visited: Array[int]:
 	get: return floors[depth].visited
 var game: Encounter
 var arena: Arena
+var finale: Finale
 var raid: Raid
 var hunt: Hunt
 var patrol: Patrol
@@ -192,7 +194,14 @@ func _enter(index: int, spawn: Vector2, hero: Fighter, previous := NONE) -> void
 	_skipped.clear()
 	arrived_from = previous if shaft_story or (plan.passages and current != Dungeon.ENTRY) else NONE
 	hazard = null
-	game = Encounter.new(plan.room(index), hero)
+	var room := plan.room(index)
+	finale = null
+	if index == _last_gate() and index not in visited and plan.reach_index() in visited:
+		var approach := plan.room(plan.reach_index())
+		if approach.reach.siege:
+			finale = Finale.new(approach.reach, spawn)
+			room = approach
+	game = Encounter.new(room, hero)
 	hunt = Hunt.new(game.room) if game.room.reach else null
 	raid = Raid.new(game.room.reach) if hunt else null
 	if hunt:
@@ -233,7 +242,10 @@ func _enter(index: int, spawn: Vector2, hero: Fighter, previous := NONE) -> void
 		# In Sichtweite der Tür, auch in gedrehten und älteren Grundrissen.
 		ground()[Loot.make(Loot.CROSSROADS[depth])] = _drop_point(spawn)
 	guardian_bonus = 0
-	if not cleared and plan.guarded(index):
+	if finale:
+		finale.begin(game)
+		skills.reset()
+	elif not cleared and plan.guarded(index):
 		if index == Dungeon.EXIT and plan.expedition in Expedition.IDS:
 			guardian_bonus = clampi(Inventory.MAX_GOLD - inventory.gold - ROOM_GOLD, 0, GUARDIAN_BONUS)
 		if channel:
@@ -255,7 +267,7 @@ func _enter(index: int, spawn: Vector2, hero: Fighter, previous := NONE) -> void
 		visited.append(index)
 	if game.room.reach:
 		patrol = null
-		game.room.reach.discover(spawn)
+		game.room.reach.discover(game.hero_pos)
 		game.room.rebuild()
 	entered.emit()
 
@@ -419,6 +431,8 @@ func guarded() -> bool:
 
 
 func exits_open() -> bool:
+	if finale:
+		return false
 	return hunt != null or not guarded() or (patrol != null and patrol.active)
 
 
@@ -485,7 +499,7 @@ func forward() -> int:
 
 
 func connections() -> Array[int]:
-	if arena:
+	if arena or finale:
 		return []
 	if shaft_story:
 		var links := plan.neighbors(current)
@@ -866,7 +880,9 @@ func advance(delta: float) -> void:
 	if finished():
 		magic.end_wave()
 		return
-	if game.room.reach:
+	if finale:
+		finale.advance(self, delta)
+	elif game.room.reach:
 		var road := game.room.reach
 		hunt.advance(self, delta)
 		raid.advance(self, delta)
@@ -908,7 +924,7 @@ func advance(delta: float) -> void:
 		_discover_corner()
 		return
 	skills.advance(delta)
-	var fighting := guarded() or _ambush_only or (arena != null and not arena.resting)
+	var fighting := finale != null or guarded() or _ambush_only or (arena != null and not arena.resting)
 	var before := game.hero.hp
 	var deadline := channel.remaining if channel and channel.warning else game.enemies[0].aftershock
 	if game.toll and game.toll.remaining > 0.0:
@@ -929,6 +945,9 @@ func advance(delta: float) -> void:
 		ended.emit()
 		return
 	if fighting and not guarded():
+		if finale:
+			_finish_wave()
+			return
 		# Die Szene verarbeitet zuerst noch die Treffer der bisherigen Gruppe.
 		_discover_corner(true)
 		_finish_wave()
@@ -950,15 +969,16 @@ func _strike_road(point: Vector2) -> void:
 	var road := game.room.reach
 	if not game.room.clear(game.hero_pos, point):
 		return
-	for vault in road.secrets:
-		if vault.strike(self, point):
-			return
+	if not finale:
+		for vault in road.secrets:
+			if vault.strike(self, point):
+				return
 	var id := road.Chain.HANDLES.find(point)
 	if id >= 0:
 		road.chain.trigger(id)
 		return
 	var nest := road.nest
-	if nest and point == nest.at:
+	if not finale and nest and point == nest.at:
 		nest.hit(maxi(24, game.hero.damage))
 
 
@@ -976,10 +996,10 @@ func _combat_step(delta: float) -> void:
 		magic.advance(delta, game)
 	if hunt and game.hero.hp > 0:
 		game.room.reach.chain.advance(self, delta)
-	if hunt and game.room.reach.nest and game.hero.hp > 0:
+	if hunt and not finale and game.room.reach.nest and game.hero.hp > 0:
 		var nest := game.room.reach.nest
-		if before < wave.DURATION and wave.origin.distance_to(nest.at) <= wave.RANGE * wave.elapsed / wave.DURATION:
-			nest.hit(wave.POWER)
+		if before < wave.DURATION and wave.origin.distance_to(nest.at) <= wave.radius * wave.elapsed / wave.DURATION:
+			nest.hit(wave.power)
 		nest.advance(self, delta)
 	if hazard and hazard.advance(delta, game, warded):
 		eruption.emit(hazard)
@@ -1045,6 +1065,12 @@ func _warn_shaft() -> void:
 func _finish_wave() -> void:
 	skills.clear_mark()
 	magic.end_wave()
+	if finale:
+		# Auch ein tödlicher Klassenangriff öffnet nur das Tor zur eigentlichen Wache.
+		game.room.reach.siege = false
+		visited.erase(current)
+		_enter(current, finale.entry, game.hero, arrived_from)
+		return
 	if arena:
 		_win_arena()
 		return
@@ -1156,6 +1182,10 @@ func _gather(origin: Vector2) -> void:
 		bag_full.emit()
 
 
+func _last_gate() -> int:
+	return ShaftPlan.LAST if shaft_story else Dungeon.EXIT
+
+
 func _arrive() -> void:
 	if _target != null:
 		var item := _target
@@ -1229,5 +1259,7 @@ func _arrive() -> void:
 		elif not shaft_story and current == Dungeon.CHAMBER:
 			_enter(index, plan.stairs(index), game.hero)
 		else:
+			if index == _last_gate() and index not in visited and plan.reach_index() in visited:
+				plan.room(plan.reach_index()).reach.siege = true
 			var direction := plan.cell(current) - plan.cell(index)
 			_enter(index, plan.room(index).arrival(direction), game.hero, current)

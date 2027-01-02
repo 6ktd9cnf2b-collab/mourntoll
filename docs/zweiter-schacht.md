@@ -226,49 +226,52 @@ Die Tabelle beschreibt den nordwestlichen Kampfplatz jeder Ebene.
 Auf dem Rundweg wechselt die Anordnung der Deckung von Bezirk zu Bezirk.
 Feuerschalen, Siebe und hölzerne Aufbauten markieren die Flanken.
 Die Werkstücke der Geschichte bleiben an ihren bisherigen Orten.
+Die letzte Spalte nennt [Angriff und Gelände](ebenen.md#der-ansturm-am-tor),
+die Art des Torhauptmanns und die gesamte Zahl der Angreifer einschließlich
+des Hauptmanns. Die Wache in CT folgt als eigener Kampf.
 
-| Ebene | Wahrzeichen | Wege | Taktik |
-| --- | --- | --- | --- |
-| 01 · Kellerstiege | Waschkeller · Pfahlbauten | Geteilte Mauer | Fernkämpfer durch die Lücke überraschen |
-| 02 · Die schiefe Gasse | Querbalken · Pfahlbauten | Säulenfeld | Schützen von Säule zu Säule angehen |
-| 03 · Häuser ohne Boden | Bettstatt · Pfahlbauten | Querbahnen | Nachrücker an den Enden abfangen |
-| 04 · Die Tür ohne Schlüssel | Hakenboden · Pfahlbauten | Gabelung | Gefolge am langen Arm abtrennen |
-| 05 · Die Garbenrinne | Dreschplatz · Kornspeicher | Doppeldamm | Durch die Mitte brechen oder außen umgehen |
-| 06 · Mäusegänge | Siebhaus · Kornspeicher | Dreieck | Zum Scheitel locken und seitlich ausbrechen |
-| 07 · Der blinde Aufzug | Kettenrad · Kornspeicher | Offener Hof | Den Rücken an der Stirnseite decken |
-| 08 · Die letzte Metze | Abgabenbank · Kornspeicher | Geteilte Mauer | Fernkämpfer durch die Lücke überraschen |
-| 09 · Der zerlegte Stall | Zapfenlager · Formerei | Querbahnen | Nachrücker an den Enden abfangen |
-| 10 · Die Vogelprobe | Messbank · Formerei | Gabelung | Gefolge am langen Arm abtrennen |
-| 11 · Verlorene Form | Darrkammer · Formerei | Schikane | Eine Reihe im Knick aufstauen |
-| 12 · Der leere Antrieb | Gussbett · Formerei | Doppeldamm | Durch die Mitte brechen oder außen umgehen |
-| 13 · Das Bärensiegel | Knöchelsteg · Hammerwerk | Offener Hof | Den Rücken an der Stirnseite decken |
-| 14 · Die stehenden Hämmer | Oberhammer · Hammerwerk | Geteilte Mauer | Fernkämpfer durch die Lücke überraschen |
-| 15 · Die Hörwand | Tropfbank · Hammerwerk | Säulenfeld | Schützen von Säule zu Säule angehen |
-| 16 · Die Messe unter Tage | Jochstube · Hammerwerk | Querbahnen | Nachrücker an den Enden abfangen |
-| 17 · Die kurzen Stufen | Fersenstiege · Wehrbögen | Schikane | Eine Reihe im Knick aufstauen |
-| 18 · Das umgestürzte Lager | Deckenstapel · Wehrbögen | Doppeldamm | Durch die Mitte brechen oder außen umgehen |
-| 19 · Die hohle Straße | Bruchbogen · Wehrbögen | Dreieck | Zum Scheitel locken und seitlich ausbrechen |
-| 20 · Die beiden Hände | Widerlager · Wehrbögen | Offener Hof | Den Rücken an der Stirnseite decken |
-| 21 · Der Kiel im Fels | Kielgang · Schiffsrumpf | Säulenfeld | Schützen von Säule zu Säule angehen |
-| 22 · Zwanzig an Backbord | Riemengasse · Schiffsrumpf | Querbahnen | Nachrücker an den Enden abfangen |
-| 23 · Zwanzig an Steuerbord | Löffelbord · Schiffsrumpf | Gabelung | Gefolge am langen Arm abtrennen |
-| 24 · Das Ruderhaus | Pinnenlager · Schiffsrumpf | Schikane | Eine Reihe im Knick aufstauen |
-| 25 · Die Lochmünze | Münztisch · Zollhaus | Dreieck | Zum Scheitel locken und seitlich ausbrechen |
-| 26 · Die Rückseite | Falzkammer · Zollhaus | Offener Hof | Den Rücken an der Stirnseite decken |
-| 27 · Der Preis einer Bank | Händlerloge · Zollhaus | Geteilte Mauer | Fernkämpfer durch die Lücke überraschen |
-| 28 · Der letzte Abdruck | Siegelpresse · Zollhaus | Säulenfeld | Schützen von Säule zu Säule angehen |
-| 29 · Die erste Bank | Leinentür · Gericht | Gabelung | Gefolge am langen Arm abtrennen |
-| 30 · Die Schuhe des Priesters | Korbsteg · Gericht | Schikane | Eine Reihe im Knick aufstauen |
-| 31 · Die geliehene Hand | Kerbholz · Gericht | Doppeldamm | Durch die Mitte brechen oder außen umgehen |
-| 32 · Die Tür zur See | Löschtrog · Gericht | Dreieck | Zum Scheitel locken und seitlich ausbrechen |
-| 33 · Die roten Bojen | Messschnur · Apfelbäume | Geteilte Mauer | Fernkämpfer durch die Lücke überraschen |
-| 34 · Maras Bierfleck | Messwand · Apfelbäume | Säulenfeld | Schützen von Säule zu Säule angehen |
-| 35 · Die einseitige Tür | Zapfensteg · Apfelbäume | Querbahnen | Nachrücker an den Enden abfangen |
-| 36 · Die zwei Ellen | Hochstein · Apfelbäume | Gabelung | Gefolge am langen Arm abtrennen |
-| 37 · Die abgezogene Welle | Kupplungssteg · Maschinenhalle | Doppeldamm | Durch die Mitte brechen oder außen umgehen |
-| 38 · Vier freie Plätze | Kellenmulde · Maschinenhalle | Dreieck | Zum Scheitel locken und seitlich ausbrechen |
-| 39 · Das Lager der alten See | Rücklauf · Maschinenhalle | Offener Hof | Den Rücken an der Stirnseite decken |
-| 40 · Die letzte Speiche | Schichtbank · Maschinenhalle | Geteilte Mauer | Fernkämpfer durch die Lücke überraschen |
+| Ebene | Wahrzeichen | Wege | Taktik | Finale vor CT |
+| --- | --- | --- | --- | --- |
+| 01 · Kellerstiege | Waschkeller · Pfahlbauten | Geteilte Mauer | Fernkämpfer durch die Lücke überraschen | Brückendurchbruch am Südgleis · Speerwache · 44 |
+| 02 · Die schiefe Gasse | Querbalken · Pfahlbauten | Säulenfeld | Schützen von Säule zu Säule angehen | Festungssturm im Säulenhof · Knochenwache · 46 |
+| 03 · Häuser ohne Boden | Bettstatt · Pfahlbauten | Querbahnen | Nachrücker an den Enden abfangen | Boss mit Gefolge an der Lavarinne · Speerwache · 48 |
+| 04 · Die Tür ohne Schlüssel | Hakenboden · Pfahlbauten | Gabelung | Gefolge am langen Arm abtrennen | Brückendurchbruch am Südgleis · Gratspieß · 50 |
+| 05 · Die Garbenrinne | Dreschplatz · Kornspeicher | Doppeldamm | Durch die Mitte brechen oder außen umgehen | Festungssturm im Säulenhof · Knochenwache · 52 |
+| 06 · Mäusegänge | Siebhaus · Kornspeicher | Dreieck | Zum Scheitel locken und seitlich ausbrechen | Boss mit Gefolge im Ölkeller · Riesenratte · 112 |
+| 07 · Der blinde Aufzug | Kettenrad · Kornspeicher | Offener Hof | Den Rücken an der Stirnseite decken | Brückendurchbruch am Südgleis · Ascheschütze · 56 |
+| 08 · Die letzte Metze | Abgabenbank · Kornspeicher | Geteilte Mauer | Fernkämpfer durch die Lücke überraschen | Festungssturm im Säulenhof · Speerwache · 58 |
+| 09 · Der zerlegte Stall | Zapfenlager · Formerei | Querbahnen | Nachrücker an den Enden abfangen | Boss mit Gefolge im Ölkeller · Knochenwache · 60 |
+| 10 · Die Vogelprobe | Messbank · Formerei | Gabelung | Gefolge am langen Arm abtrennen | Brückendurchbruch am Südgleis · Grubengnom · 62 |
+| 11 · Verlorene Form | Darrkammer · Formerei | Schikane | Eine Reihe im Knick aufstauen | Festungssturm im Säulenhof · Knochenwache · 64 |
+| 12 · Der leere Antrieb | Gussbett · Formerei | Doppeldamm | Durch die Mitte brechen oder außen umgehen | Boss mit Gefolge im Ölkeller · Grubengnom · 66 |
+| 13 · Das Bärensiegel | Knöchelsteg · Hammerwerk | Offener Hof | Den Rücken an der Stirnseite decken | Brückendurchbruch am Südgleis · Grubengnom · 68 |
+| 14 · Die stehenden Hämmer | Oberhammer · Hammerwerk | Geteilte Mauer | Fernkämpfer durch die Lücke überraschen | Festungssturm im Säulenhof · Grubengnom · 70 |
+| 15 · Die Hörwand | Tropfbank · Hammerwerk | Säulenfeld | Schützen von Säule zu Säule angehen | Boss mit Gefolge an der Lavarinne · Grubengnom · 72 |
+| 16 · Die Messe unter Tage | Jochstube · Hammerwerk | Querbahnen | Nachrücker an den Enden abfangen | Brückendurchbruch am Südgleis · Kantor · 74 |
+| 17 · Die kurzen Stufen | Fersenstiege · Wehrbögen | Schikane | Eine Reihe im Knick aufstauen | Festungssturm im Säulenhof · Grubengnom · 76 |
+| 18 · Das umgestürzte Lager | Deckenstapel · Wehrbögen | Doppeldamm | Durch die Mitte brechen oder außen umgehen | Boss mit Gefolge im Ölkeller · Knochenwache · 78 |
+| 19 · Die hohle Straße | Bruchbogen · Wehrbögen | Dreieck | Zum Scheitel locken und seitlich ausbrechen | Brückendurchbruch am Südgleis · Hetzer · 80 |
+| 20 · Die beiden Hände | Widerlager · Wehrbögen | Offener Hof | Den Rücken an der Stirnseite decken | Festungssturm im Säulenhof · Grubengnom · 82 |
+| 21 · Der Kiel im Fels | Kielgang · Schiffsrumpf | Säulenfeld | Schützen von Säule zu Säule angehen | Boss mit Gefolge im Ölkeller · Knochenwache · 84 |
+| 22 · Zwanzig an Backbord | Riemengasse · Schiffsrumpf | Querbahnen | Nachrücker an den Enden abfangen | Brückendurchbruch am Südgleis · Speerwache · 86 |
+| 23 · Zwanzig an Steuerbord | Löffelbord · Schiffsrumpf | Gabelung | Gefolge am langen Arm abtrennen | Festungssturm im Säulenhof · Knochenwache · 88 |
+| 24 · Das Ruderhaus | Pinnenlager · Schiffsrumpf | Schikane | Eine Reihe im Knick aufstauen | Boss mit Gefolge im Ölkeller · Knochenwache · 90 |
+| 25 · Die Lochmünze | Münztisch · Zollhaus | Dreieck | Zum Scheitel locken und seitlich ausbrechen | Brückendurchbruch am Südgleis · Grubengnom · 92 |
+| 26 · Die Rückseite | Falzkammer · Zollhaus | Offener Hof | Den Rücken an der Stirnseite decken | Festungssturm im Säulenhof · Grubengnom · 94 |
+| 27 · Der Preis einer Bank | Händlerloge · Zollhaus | Geteilte Mauer | Fernkämpfer durch die Lücke überraschen | Boss mit Gefolge an der Lavarinne · Hetzer · 96 |
+| 28 · Der letzte Abdruck | Siegelpresse · Zollhaus | Säulenfeld | Schützen von Säule zu Säule angehen | Brückendurchbruch am Südgleis · Knochenwache · 98 |
+| 29 · Die erste Bank | Leinentür · Gericht | Gabelung | Gefolge am langen Arm abtrennen | Festungssturm im Säulenhof · Gratspieß · 100 |
+| 30 · Die Schuhe des Priesters | Korbsteg · Gericht | Schikane | Eine Reihe im Knick aufstauen | Boss mit Gefolge im Ölkeller · Hetzer · 102 |
+| 31 · Die geliehene Hand | Kerbholz · Gericht | Doppeldamm | Durch die Mitte brechen oder außen umgehen | Brückendurchbruch am Südgleis · Speerwache · 102 |
+| 32 · Die Tür zur See | Löschtrog · Gericht | Dreieck | Zum Scheitel locken und seitlich ausbrechen | Festungssturm im Säulenhof · Speerwache · 102 |
+| 33 · Die roten Bojen | Messschnur · Apfelbäume | Geteilte Mauer | Fernkämpfer durch die Lücke überraschen | Boss mit Gefolge im Ölkeller · Speerwache · 102 |
+| 34 · Maras Bierfleck | Messwand · Apfelbäume | Säulenfeld | Schützen von Säule zu Säule angehen | Brückendurchbruch am Südgleis · Grubengnom · 102 |
+| 35 · Die einseitige Tür | Zapfensteg · Apfelbäume | Querbahnen | Nachrücker an den Enden abfangen | Festungssturm im Säulenhof · Knochenwache · 102 |
+| 36 · Die zwei Ellen | Hochstein · Apfelbäume | Gabelung | Gefolge am langen Arm abtrennen | Boss mit Gefolge im Ölkeller · Hetzer · 102 |
+| 37 · Die abgezogene Welle | Kupplungssteg · Maschinenhalle | Doppeldamm | Durch die Mitte brechen oder außen umgehen | Brückendurchbruch am Südgleis · Knochenwache · 102 |
+| 38 · Vier freie Plätze | Kellenmulde · Maschinenhalle | Dreieck | Zum Scheitel locken und seitlich ausbrechen | Festungssturm im Säulenhof · Grubengnom · 102 |
+| 39 · Das Lager der alten See | Rücklauf · Maschinenhalle | Offener Hof | Den Rücken an der Stirnseite decken | Boss mit Gefolge an der Lavarinne · Speerwache · 102 |
+| 40 · Die letzte Speiche | Schichtbank · Maschinenhalle | Geteilte Mauer | Fernkämpfer durch die Lücke überraschen | Brückendurchbruch am Südgleis · Gratspieß · 102 |
 
 Die [Geländeprobe](../tests/test_road_land.gd) scheiterte zunächst am
 fehlenden Gelände. Sie prüft nun alle 47 Pläne bei drei Seeds und
@@ -276,3 +279,13 @@ die vier verschiedenen Grundrisse je Schicht. Die Metal-Probe bei
 1280 × 800 umfasste beide Zoomstufen mit 1873 und 1874. Beim vierten
 Stock einer Schicht fehlte das passende Material für die Bodenklappe.
 Die Klappe nutzt jetzt wie die Halle das Material der Schicht.
+
+### Spielprobe mit den neuen Vorhöfen
+
+Die [Schachtprobe](../tests/shaft_play.gd) spielt jede Schicht bei 1873,
+1874 und im Ersatzplan 2828 mit allen drei Klassen direkt und über die
+Seitenkammern. Jeder Seed ergab 1.680 Kämpfe und 45.168 feste Gegner
+auf den sechs Wegen durch alle 40 Ebenen. Die Probe lud den Spielstand
+vor und nach dem Durchbruch und an den Werkstücken insgesamt 2.464,
+2.463 und 2.465 Mal. Freiwillige Monstergruppen zählen hier nicht mit.
+Die Zahlen unter „Schlussprobe“ beziehen sich auf die frühere Fassung.

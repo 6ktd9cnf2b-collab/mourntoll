@@ -1,7 +1,7 @@
 extends RefCounted
 
 const Journey = preload("res://game/journey.gd")
-const D = Journey.Descent
+const Pilgrim = preload("res://tests/pilgrim.gd")
 const Checkpoint = preload("res://game/checkpoint.gd")
 
 
@@ -13,18 +13,24 @@ func run(check: Callable) -> void:
 	run.game.hero_pos = run.threshold(2)
 	run.travel(2)
 	run.advance(0.01)
-	check.call(run.get("finale") != null, "Vor der Torwache beginnt der Ansturm")
-	if not run.get("finale"):
+	check.call(run.finale != null, "Vor der Torwache beginnt der Ansturm")
+	if not run.finale:
 		return
 	var before := Checkpoint.encode(trip)
 	var gold := run.inventory.gold
 	var start := run.game.hero_pos
 	check.call(not run.exits_open() and run.guarded(), "Nur die Ziele des Finales öffnen das Tor")
 	var loaded := Checkpoint.decode(before)
-	check.call(loaded and loaded.run.get("finale") and loaded.run.game.hero_pos == start, "Sicherer Startpunkt")
+	check.call(loaded and loaded.run.finale and loaded.run.game.hero_pos == start, "Sicherer Startpunkt")
+	var invalid := before.duplicate(true)
+	invalid.level.guarded = false
+	check.call(not Checkpoint.decode(invalid), "Ansturm ohne bewachtes Tor ablehnen")
+	invalid = before.duplicate(true)
+	invalid.level.floors[0].reach.siege = 1
+	check.call(not Checkpoint.decode(invalid), "Ungültige Phase ablehnen")
 	var ids := {}
 	for step in 320:
-		if not run.get("finale"):
+		if not run.finale:
 			break
 		for foe in run.game.enemies:
 			if foe.fighter.hp:
@@ -32,35 +38,47 @@ func run(check: Callable) -> void:
 				ids[foe.serial] = true
 				foe.fighter.take_damage(999)
 		run.advance(0.25)
-	check.call(not run.get("finale") and run.current == 2 and run.guarded() and run.inventory.gold == gold,
+	check.call(not run.finale and run.current == 2 and run.guarded() and run.inventory.gold == gold,
 		"Tor offen, Raumprämie bleibt bei der bisherigen Wache")
+	check.call(ids.size() == 24, "Festungssturm umfasst beide Verteidigungslinien")
 	loaded = Checkpoint.decode(Checkpoint.encode(trip))
-	check.call(loaded and not loaded.run.get("finale") and loaded.run.guarded(), "Neustart direkt vor der Wache")
-	_series(check)
+	check.call(loaded and not loaded.run.finale and loaded.run.guarded(), "Neustart direkt vor der Wache")
+	_retry(before, check)
+	for calling: String in Journey.Calling.PROFILES:
+		_rats(calling, false, check)
+		_rats(calling, true, check)
 
 
-func _series(check: Callable) -> void:
-	var run := D.new(1873)
-	run.restore(1, [0], false, 100)
+func _retry(before: Dictionary, check: Callable) -> void:
+	var trip := Checkpoint.decode(before)
+	var run := trip.run
+	for tick in 3600:
+		if run.finale.wave == 1:
+			break
+		Pilgrim.press(run, tick)
+		run.advance(Pilgrim.STEP)
+	check.call(run.finale.wave == 1 and run.game.streak >= 1, "Übergang zur zweiten Linie")
+	run.game.hero.take_damage(999)
+	var retry := Checkpoint.decode(before).run
+	check.call(run.finished() and retry.finale.wave == 0 and retry.finale.sent == 1
+		and not retry.game.streak and not retry.fighting(), "Nach dem Phasenwechsel wieder am sicheren Anfang")
+
+
+func _rats(calling: String, interrupt: bool, check: Callable) -> void:
+	var trip := Journey.new(1873)
+	trip.choose_calling(calling)
+	trip.returned = true
+	trip.completed = true
+	trip.shaft_cleared = 1
+	trip.enter_shaft()
+	var run := trip.run
+	run.depth = 1
+	var idx := run.plan.reach_index()
+	run.visited.append(idx)
+	run.plan.room(idx).reach.siege = true
+	run._enter(run.ShaftPlan.LAST, Vector2.ZERO, run.game.hero)
 	var game := run.game
-	game.hero_pos = Vector2(0, 43)
-	game.start_patrol(["archer"], [Vector2(1, 43)])
-	game.road_pending = true
-	for i in range(1, 105):
-		game._add_enemy("archer", Vector2(1,43), true)
-		game.enemies[i].serial = i
-	for i in 99:
-		game.enemies[i].fighter.take_damage(999)
-		if i + 1 in [24, 25, 49, 50]:
-			var expected := 14 if i < 24 else (16 if i < 49 else 18)
-			check.call(game.wrath.get("radius") == expected and game.wrath.get("power") == (60 if i < 49 else 80),
-				"Reichweite und Schaden am Übergang %d" % [i + 1])
-	check.call(game.ring() and game.streak == 99, "G erhält die Serie")
-	game.enemies[99].fighter.take_damage(999)
-	game.enemies[100].fighter.take_damage(999)
-	check.call(game.streak == 101 and game.wrath.get("radius") == 22 and game.wrath.get("power") == 120,
-		"Ein großer Schlag beim Sprung von 99 auf 101")
-	game.advance(1.2)
-	check.call(game.wrath.charge == 0 and game.wrath.hits.size() == 4, "Kein Selbstaufladen oder Doppelkontakt")
-	game.advance(3.1)
-	check.call(not game.streak and game.wrath.get("radius") == 14, "Alle Boni nach drei Sekunden zurückgesetzt")
+	check.call(Pilgrim.breakthrough(run, Pilgrim.STEP, interrupt), "Mäusegänge mit Grundausstattung · " + calling)
+	check.call(game.scored_ids.size() == 112 and game.wrath.automatic == (0 if interrupt else 1)
+		and (interrupt or game.streak == 112) and not run.game.streak,
+		"112 Siege mit und ohne automatischen Schlag · " + calling)

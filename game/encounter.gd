@@ -36,6 +36,7 @@ var hits: Array[int] = []
 var weapon_hit := -1
 var effects := Afflictions.new()
 var wrath := Wrath.new()
+var scored_ids := {}
 var streak := 0
 var rush_remaining := 0.0
 var combo := 0
@@ -94,8 +95,12 @@ func setup(kinds: Array, spawn: Vector2, formation: Array = [], posted := false,
 	_next_attacker = 0
 	enemies.clear()
 	effects = Afflictions.new()
-	wrath = Wrath.new()
-	_clear_rush()
+	if not (room.reach and keep_moving):
+		wrath = Wrath.new()
+		_clear_rush()
+		scored_ids.clear()
+	else:
+		wrath.next_group()
 	if not keep_moving:
 		release()
 	combo = 0
@@ -237,15 +242,19 @@ func rush_bonus() -> int:
 func _clear_rush() -> void:
 	streak = 0
 	rush_remaining = 0.0
+	wrath.reset_bonus(hero.hp == 0)
 
 
 func _enemy_defeated(slot: int) -> void:
-	var scored := not enemies[slot].revived
-	if scored:
-		wrath.record()
+	var foe := enemies[slot]
+	var key := Vector2i(foe.pack, foe.serial)
+	var scored := not foe.revived and (foe.serial == -1 or not scored_ids.has(key))
+	if scored and foe.serial != -1:
+		scored_ids[key] = true
 	if hero.hp > 0 and scored:
 		streak += 1
 		rush_remaining = RUSH_TIME
+		wrath.record(streak, hero_pos)
 	if ambushed:
 		ambushed = enemies.any(func(foe: Enemy): return foe.from_corner and foe.fighter.hp > 0)
 	if warden.hp > 0:
@@ -267,7 +276,8 @@ func retarget() -> void:
 			alert = true
 	if not alert:
 		effects = Afflictions.new()
-		_clear_rush()
+		if not room.reach:
+			_clear_rush()
 
 
 func living() -> int:
@@ -427,7 +437,7 @@ func parry() -> bool:
 
 
 func ring() -> bool:
-	var nest := room.reach and room.reach.nest and room.reach.nest.hp > 0
+	var nest := room.reach and not room.reach.siege and room.reach.nest and room.reach.nest.hp > 0
 	return hero.hp > 0 and (warden.hp > 0 or nest) and wrath.ring(hero_pos)
 
 

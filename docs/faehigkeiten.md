@@ -159,8 +159,10 @@ Glockenzorn während seines Nachhalls.
 Das Tempo gilt ab dem nächsten normalen Hieb für Ausholen und Erholung.
 Mit dem unveränderten Spalter sinkt der Abstand von 0,800 auf 0,696 und
 dann 0,615 Sekunden. Konter, Schaden und Fähigkeiten bleiben gleich.
-Nachrücker gehören zur selben Welle. Am Wellenende, bei Niederlage oder
-nach mehr als drei Sekunden ohne Sieg endet die Serie. Menüs halten sie an.
+An der Wegscheide und im Ansturm zählen auch direkt aufeinanderfolgende
+Gruppen zur selben Serie. Nach mehr als drei Sekunden ohne Sieg, bei
+Niederlage oder beim Verlassen des Kampfplatzes endet sie. Menüs halten
+die Zeit an. Im regulären Duell endet die Serie mit der Welle.
 
 ## Glockenzorn
 
@@ -171,7 +173,19 @@ Drücke **G** oder klicke auf **Glockenzorn**. Der Schlag kostet keine Kraft.
 Die Schallwelle breitet sich vom Standort des Pilgers in 1,15 Sekunden
 über 14 Meter aus. Sie trifft auch hinter Säulen und verursacht pro Gegner
 einmal 60 Schaden. Während des Nachhalls laden Siege die Glocke nicht auf.
-Ein Neustart beginnt bei null.
+**G** verbraucht die Ladung und lässt deine Serie bestehen. Ein Neustart
+beginnt bei null. Dieselbe Wache zählt auch nach einem Totenruf nur einmal.
+
+| Siege in Folge | Reichweite | Schaden | Auslösung |
+| --- | --- | --- | --- |
+| 8 bis 24 | 14 m | 60 | Bei voller Ladung mit G |
+| 25 bis 49 | 16 m | 60 | Bei voller Ladung mit G |
+| Ab 50 | 18 m | 80 | Bei voller Ladung mit G |
+| Beim 100. Sieg | 22 m | 120 | Einmal automatisch, ersetzt den laufenden Nachhall |
+
+Die Zahlen über dem Blutrausch zeigen die Stärke deines nächsten Schlags.
+Während des großen Glockenschlags siehst du seine Reichweite und seinen
+Schaden. Danach gelten wieder 18 m und 80 Schaden, solange die Serie hält.
 
 ## Parade und Konter
 

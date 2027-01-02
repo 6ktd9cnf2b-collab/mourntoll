@@ -5,6 +5,7 @@ const Descent = preload("res://game/descent.gd")
 
 func run(check: Callable) -> void:
 	_rush(check)
+	_series(check)
 	var run := Descent.new(1873)
 	var game := run.game
 	var wrath = game.get("wrath")
@@ -95,3 +96,45 @@ func _rush(check: Callable) -> void:
 	game.warden.take_damage(999)
 	game.hero.take_damage(999)
 	check.call(game.streak == 0, "Eine Niederlage beendet die Serie sofort")
+
+
+func _series(check: Callable) -> void:
+	var run := Descent.new(1873)
+	run.restore(1, [0], false, 100)
+	var game := run.game
+	game.hero_pos = Vector2(0, 43)
+	game.start_patrol(["archer"], [Vector2(1, 43)])
+	game.road_pending = true
+	for i in range(1, 105):
+		game._add_enemy("archer", Vector2(1 if i <= 100 else 6, 43), true)
+		game.enemies[i].serial = i
+	for i in 99:
+		game.enemies[i].fighter.take_damage(999)
+		if i + 1 in [24, 25, 49, 50]:
+			var expected := 14 if i < 24 else (16 if i < 49 else 18)
+			check.call(game.wrath.radius == expected and game.wrath.power == (60 if i < 49 else 80),
+				"Reichweite und Schaden am Übergang %d" % [i + 1])
+	check.call(game.ring() and game.streak == 99, "G erhält die Serie")
+	var bells := []
+	game.wrath.thunder.connect(func(): bells.append(game.wrath.power), CONNECT_ONE_SHOT)
+	game.enemies[99].fighter.hp = 1
+	game.enemies[100].fighter.hp = 1
+	check.call(run.cast().is_empty() and game.hits.size() == 2, "Ein Wuchtstoß erfasst beide Wachen")
+	check.call(bells == [120] and game.streak == 101 and game.wrath.radius == 22 and game.wrath.power == 120,
+		"Ein großer Schlag beim Sprung von 99 auf 101")
+	game.advance(1.2)
+	check.call(game.wrath.automatic == 1 and game.wrath.charge == 0 and game.wrath.hits.size() == 4,
+		"Kein Selbstaufladen oder Doppelkontakt")
+	game.advance(3.1)
+	check.call(not game.streak and game.wrath.radius == 14, "Alle Boni nach drei Sekunden zurückgesetzt")
+	game.start_patrol(["archer"], [Vector2(1, 43)])
+	game.enemies[0].serial = 102
+	game.warden.take_damage(999)
+	check.call(not game.streak, "Eine bereits erfasste Kennung zählt kein zweites Mal")
+	for i in 2:
+		game.start_patrol(["archer"], [Vector2(1, 43)])
+		game.enemies[0].serial = 200 + i
+		game.warden.take_damage(999)
+	check.call(game.streak == 2, "Auch der Übergang zwischen zwei Rudeln erhält die Serie")
+	game.hero.take_damage(999)
+	check.call(not game.streak and not game.wrath.charge, "Tod löscht die Serie und die Ladung")

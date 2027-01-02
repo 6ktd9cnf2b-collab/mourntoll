@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Pilgrim = preload("res://tests/pilgrim.gd")
 const Journey = preload("res://game/journey.gd")
 const Descent = Journey.Descent
 const Checkpoint = preload("res://game/checkpoint.gd")
@@ -191,6 +192,13 @@ func _walk(target: int) -> bool:
 	if run.travel(target):
 		for step in 2400:
 			run.advance(STEP)
+			if run.finale:
+				battles += 1
+				guards += run.finale.total
+				if not _reload() or not run.finale or not Pilgrim.breakthrough(run):
+					failure = "Finale am Tor %d" % target
+					return false
+				return _reload()
 			if run.returned or run.game != before:
 				return true
 	failure = "Weg zu %d" % target

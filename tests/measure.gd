@@ -73,6 +73,17 @@ func _ready() -> void:
 	if not chain.spent(chain.WALL) or not chain.spent(chain.KEG):
 		get_tree().quit(1)
 		return
+	scene.descent.restore(Duel.Dungeon.HUB, [0], false, 100)
+	scene.game.hero_pos = scene.descent.threshold(Duel.Dungeon.EXIT)
+	scene.descent.travel(Duel.Dungeon.EXIT)
+	scene.descent.advance(0.01)
+	if not scene.descent.finale:
+		get_tree().quit(1)
+		return
+	scene.game.hero.health_floor = 1
+	scene.descent.attack()
+	scene.game.hold(scene.game.warden_pos - scene.game.hero_pos)
+	await _measure("Finale")
 	scene.queue_free()
 	await get_tree().create_timer(0.55).timeout
 	get_tree().quit()

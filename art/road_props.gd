@@ -77,6 +77,21 @@ func gallery(stone: bool, timber: bool, deck: bool) -> void:
 	_finish()
 	position.z = -44
 
+func crossing() -> void:
+	_place(Vector2.ZERO)
+	_box(Vector3(0, 0.006, 0), Vector3(12, 0.01, 4.1), DARK)
+	for j in 24:
+		var tint := OAK.lightened(0.04 * (j % 4))
+		_box(Vector3(j * 0.5 - 5.75, 0.018, 0), Vector3(0.47, 0.012, 4), tint)
+	for side in [-1, 1]:
+		_box(Vector3(0, 0.044, side * 0.62), Vector3(13.5, 0.04, 0.095), SILVER)
+		_box(Vector3(0, 0.05, side * 1.94), Vector3(12.1, 0.08, 0.15), IRON)
+		for j in 7:
+			_box(Vector3(2 * j - 6, 0.095, side * 1.94), Vector3(0.14, 0.02, 0.14), LINEN)
+	_finish()
+	position = Vector3(15, 0, 42)
+
+
 func hazard_piece(id: int) -> void:
 	_place(Vector2.ZERO)
 	match id:

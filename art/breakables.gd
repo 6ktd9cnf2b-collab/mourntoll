@@ -193,7 +193,7 @@ func clear_loot(points: PackedVector2Array) -> void:
 
 func resonate(wave: Wrath, previous: float) -> void:
 	if previous < wave.elapsed:
-		var speed := Wrath.RANGE / Wrath.DURATION
+		var speed := wave.radius / Wrath.DURATION
 		strike(wave.origin, speed * wave.elapsed, speed * previous)
 
 

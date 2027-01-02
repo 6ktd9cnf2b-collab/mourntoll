@@ -1,6 +1,6 @@
 extends MeshInstance3D
 
-# Ein gemeinsamer Zeichenaufruf für alle Splitter, Spuren und Nebelfahnen.
+# Gemeinsame Geometrie für Spuren, Zauber und Nebelfahnen.
 const Models = preload("res://art/models.gd")
 const PARTICLES = preload("res://art/particles.glb")
 const SIDE := Vector3(0.7071, 0, -0.7071)
@@ -20,10 +20,12 @@ static var _forms := {}
 var active: Array[Dictionary] = []
 var bright := true
 var marks: Array[Dictionary] = []
+var _marks_dirty := false
 var _view := SIDE.cross(HIGH)
 var _batch := ImmediateMesh.new()
 var bell := Bell.new(Ashlar.grain())
 var _hatches := preload("res://art/hatches.gd").new()
+var _impacts := preload("res://art/hit_particles.gd").new()
 var _wave: Wrath
 var _origin := Vector3.ZERO
 var _fire := SpellEffects.new()
@@ -64,11 +66,13 @@ func _init() -> void:
 	bell.clapper.cast_shadow = SHADOW_CASTING_SETTING_OFF
 	add_child(bell)
 	add_child(_hatches)
+	add_child(_impacts)
 	add_child(_fire)
 
 
 func reset() -> void:
 	_hatches.reset()
+	_impacts.reset()
 	_fire.prepare()
 	_magical = false
 	_gate_time = 0.0
@@ -76,6 +80,7 @@ func reset() -> void:
 	bell.hide()
 	active.clear()
 	marks.clear()
+	_marks_dirty = false
 	_batch.clear_surfaces()
 
 
@@ -106,23 +111,27 @@ func cast(id: String, origin: Vector3, target: Vector3, points: Array[Vector3], 
 	spell.target = target
 
 
-func impact(kind: String, origin: Vector3, direction: Vector3, killed: bool) -> void:
-	if not killed or kind.begins_with("skeleton"):
-		add("shards", origin, direction, 0.31)
+func impact(kind: String, origin: Vector3, direction: Vector3, killed: bool,
+		height := 1.1, power := 1.0) -> void:
+	_impacts.emit_hit(kind, origin, direction, height, power)
+	if not killed:
 		return
 	if kind in ["stag", "owl", "moth"]:
 		var particles := "scales" if kind == "moth" else ("feathers" if kind == "owl" else "leaves")
 		add(particles, origin, direction, 1.53)
 		add("soul", origin, Vector3.ZERO, 1.87)
-	if kind in ["vampire", "troll", "gnome", "hound"]:
+	if kind in ["vampire", "troll", "gnome"]:
 		add(kind, origin, direction, 1.15)
 		mark(origin, Color("51473c") if kind == "troll" else Color("590e19"))
+	elif kind == "hound":
+		mark(origin, Color("590e19"))
 
 
 func mark(origin: Vector3, color: Color) -> void:
 	if marks.size() >= LIMIT:
 		marks.pop_front()
 	marks.append({"origin": origin + Vector3.UP * 0.028, "color": color})
+	_marks_dirty = true
 
 
 func breach(origin: Vector3, depth: int) -> void:
@@ -133,10 +142,12 @@ func breach(origin: Vector3, depth: int) -> void:
 func advance(delta: float, magic: Magic = null, room: Room = null,
 		world := Callable(), gate := Vector3.INF) -> void:
 	_hatches.advance(delta)
+	_impacts.advance(delta, bright)
 	material_override.albedo_color = Color.WHITE if bright else Color(0.65, 0.65, 0.65, 0.68)
 	var casting := gate.is_finite() or (magic != null and not magic.active.is_empty())
-	if active.is_empty() and not _wave and not _magical and not casting:
+	if active.is_empty() and not _marks_dirty and not _wave and not _magical and not casting:
 		return
+	_marks_dirty = false
 	if casting or _magical:
 		_fire.prepare(magic, room, world, gate, bright)
 	_magical = casting
@@ -303,45 +314,22 @@ func _draw_event(event: Dictionary, t: float) -> void:
 	if event.kind == "vampire":
 		_bats(origin, t)
 		return
-	if event.kind == "shards":
-		_sparks(origin + Vector3.UP * 1.08, direction, event.age, t)
+	if event.kind == "gnome":
+		var point := origin + (Vector3.RIGHT * 0.9 + direction * 0.85) * t
+		point.y += maxf(0.065, 1.1 + 1.4 * t - 4.0 * t * t)
+		var edge := SIDE.rotated(_view, 8.0 * t)
+		stamp(&"Dirk", point, Basis(edge, -edge.cross(_view), _view), Color("ded2b5"), OCHRE)
 		return
-	var stone: bool = event.kind == "troll"
-	var color := Color("9b8973") if stone else BLOOD
-	var radius := 0.19 if stone else 0.055
-	for i in 19:
-		var ray := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4)
-		var spread := 0.9 + 0.4 * sin(7.0 * i)
-		var drift := (ray * spread + direction * 0.85) * t
-		var point := origin + drift
-		point.y += maxf(0.065, 1.1 + (0.5 + spread) * t - 4.0 * t * t)
-		var edge := SIDE.rotated(_view, i + 8.0 * t) * radius * (1.0 - t)
-		var tip := edge.cross(_view)
-		if stone:
-			stamp(&"Chip", point, Basis(edge, tip * 1.8, _view * edge.length()), color, color.darkened(0.45))
-			continue
-		_tri(point + edge, point - edge, point + tip * 1.8, color)
-		_tri(point + edge, point - edge, point - tip, color.darkened(0.45))
-		if i == 0 and event.kind == "gnome":
-			var blade := Basis(edge.normalized(), -tip.normalized(), _view)
-			stamp(&"Dirk", point, blade, Color("ded2b5"), OCHRE)
-
-
-func _sparks(origin: Vector3, direction: Vector3, age: float, t: float) -> void:
-	# Die Funken fliegen in Schlagrichtung. Die Spur folgt der Flugbahn
-	# und erkaltet von Weißglut zu Kupferrot.
-	var gravity := Vector3.DOWN * 9.81
-	var tint := Color(2.2, 1.52, 0.74).lerp(Color(1.0, 0.21, 0.04), t)
-	var fade := 1.0 - t
-	if t < 0.32 and bright:
-		_soft(origin, SIDE, HIGH, 0.53, Color(tint, 0.57 * (1.0 - t / 0.32)))
-	for i in 12:
-		var ray := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4)
-		var velocity := direction * 2.2 + ray * (2.9 + sin(i * 7.0)) + Vector3.UP * (1.0 + 2.6 * cos(i * 5.0))
-		var tip := origin + velocity * age + gravity * (age * age * 0.5)
-		var trail := (velocity + gravity * age) * minf(age, 0.055 * fade)
-		stroke(tip - trail, tip, 0.026 * fade, Color(tint, fade))
-		_soft(tip, SIDE, HIGH, 0.091 * fade, Color(tint, fade))
+	if event.kind == "troll":
+		var stone := Color("9b8973")
+		for i in 19:
+			var ray := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4)
+			var spread := 0.9 + 0.4 * sin(7.0 * i)
+			var point := origin + (ray * spread + direction * 0.85) * t
+			point.y += maxf(0.065, 1.1 + (0.5 + spread) * t - 4.0 * t * t)
+			var edge := SIDE.rotated(_view, i + 8.0 * t) * 0.19 * (1.0 - t)
+			var basis := Basis(edge, edge.cross(_view) * 1.8, _view * edge.length())
+			stamp(&"Chip", point, basis, stone, stone.darkened(0.45))
 
 
 func _spike(base: Vector3, ray: Vector3, t: float, ice: bool) -> void:

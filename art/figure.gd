@@ -109,6 +109,8 @@ var _interrupted := false
 var _relax := 0.0
 var _impulse := Vector3.ZERO
 var _recoil := 0.0
+var _response := preload("res://art/hit_response.gd").new()
+var wounded := false
 var _cloth_time := 0.4
 var _fill := -1.0
 var _shaft_guard := false
@@ -321,12 +323,19 @@ func _salt(part: Node3D, amount: float) -> void:
 			_salt(child, amount)
 
 
+func wound() -> void:
+	# Mehrere Teiltreffer im selben Physiktakt ergeben eine Reaktion.
+	wounded = true
+
+
 func hit(direction := Vector3.ZERO, cue: StringName = &"hit") -> void:
+	wounded = false
 	var push := direction.normalized() if not direction.is_zero_approx() else basis.z.normalized()
 	var strength := 0.29 if cue == &"heavy" else 0.15 if cue == &"thrust" else 0.21
 	_impulse = push * strength
 	_recoil = 1.0
 	_cloth_time = 0.0
+	_response.start(kind, cue, anatomy and anatomy.grouped)
 
 
 func light_silhouette(distance: float, attacking: bool) -> void:
@@ -346,21 +355,6 @@ func light_silhouette(distance: float, attacking: bool) -> void:
 
 func interrupt() -> void:
 	_interrupted = true
-
-
-func _flinch() -> Vector3:
-	if _recoil <= 0.0:
-		return Vector3.ZERO
-	# Der Lichtblitz beginnt beim Kontakt. Der Oberkörper weicht erst
-	# über mehrere Bilder zurück, selbst wenn der Angreifer seitlich steht.
-	var t := 1.0 - _recoil
-	var pulse := (0.09 + 0.91 * smoothstep(0.0, 0.24, t)) * (1.0 - smoothstep(0.24, 1.0, t))
-	var local := basis.orthonormalized().transposed() * _impulse
-	# Bei einem Stoß in den Rücken fangen die Arme den Oberkörper ab,
-	# damit der Kopf beim Ausholen hinter dem Griff bleibt.
-	if kind == "hero" and local.z < 0.0:
-		local.z *= 0.32
-	return Vector3(local.z, 0.48 * local.x, -local.x) * pulse
 
 
 func shatter(mode: int, seed_value: int, floor_height := Callable(), room: Collapse.Room = null) -> Collapse:
@@ -414,6 +408,8 @@ func reset(peaceful := false) -> void:
 	_relax = 0.0
 	_impulse = Vector3.ZERO
 	_recoil = 0.0
+	_response.reset()
+	wounded = false
 	_cloth_time = 0.4
 	_fall = 0.0
 
@@ -488,6 +484,8 @@ func pose(delta: float, walking: bool, windup: float, recovery: float, dead: boo
 		_flash = flash
 		_material.set_shader_parameter("flash", flash)
 	var moving := walking and not dead
+	if _response.active:
+		_response.advance(self, delta, moving, windup >= 0.0 or recovery >= 0.0 or guard > 0.0)
 	if _interrupted and recovery >= 0.0 and not dead:
 		# Beim Bannschlag die letzte Pose direkt in die Deckung überblenden.
 		# Rückwärts abgespielt würde z. B. der Schütze erneut spannen.
@@ -567,7 +565,7 @@ func pose(delta: float, walking: bool, windup: float, recovery: float, dead: boo
 		turn = turn.lerp(Vector3(-0.15, 0.26, 0.12), guard)
 	turn += Vector3(0.0, 0.19, 0.13) * _bank
 	turn += Vector3(0.18, 0.25, -0.13) * deflection
-	_chest.rotation = (run + turn + _idle.torso + _flinch()) * (1.0 - _fall)
+	_chest.rotation = (run + turn + _idle.torso + _response.turn) * (1.0 - _fall)
 	if _head:
 		_head.rotation = _gaze() + Vector3(-0.74 * _chest.rotation.x, -0.82 * _chest.rotation.y, 0.0)
 	if _stance:
@@ -593,7 +591,7 @@ func pose(delta: float, walking: bool, windup: float, recovery: float, dead: boo
 
 
 func _gaze() -> Vector3:
-	return _idle.gaze + Vector3(0, 0.38 * _bank - 0.82 * _gait.twist, -0.38 * _gait.roll)
+	return _idle.gaze + _response.gaze + Vector3(0, 0.38 * _bank - 0.82 * _gait.twist, -0.38 * _gait.roll)
 
 
 func _enemy_pose(stride: float, lift: float, fatigue: float) -> void:
@@ -767,6 +765,7 @@ func _gallop(delta: float, moving: bool, distance: float, lift: float, fatigue: 
 	var stride := sin(TAU * _bound) * _pace
 	var arch := -0.041 * sin(2.0 * TAU * _bound) * _pace
 	var hips := Vector3(0, 0.61 + arch - 0.12 * lift - 0.065 * fatigue, 0.22 * lift - 0.32 * fatigue)
+	hips += _response.shift
 	var pads: Array[Vector3] = []
 	for i in 4:
 		# Versetzte Bodenkontakte der beiden Laufpaare mit zwei Flugphasen pro Galoppsprung.
@@ -775,6 +774,8 @@ func _gallop(delta: float, moving: bool, distance: float, lift: float, fatigue: 
 		var reach := CYCLE * (phase - CONTACT * 0.5 - smoothstep(0.0, 1.0, swing))
 		var rise := sin(PI * swing) ** 2 * 0.19
 		var pad := Vector3(0, 0.073 + rise * _pace, reach * _pace)
+		if _response.active:
+			pad += _response.paw(i)
 		# Vor dem Biss schieben nur die Vorderläufe vor, die Hinterpfoten stoßen ab.
 		if i % 2 == 0:
 			pad.z -= fatigue * 0.18
@@ -792,11 +793,11 @@ func _gallop(delta: float, moving: bool, distance: float, lift: float, fatigue: 
 	hips.y = maxf(lerpf(hips.y, 0.27, _fall), hips.y * cos(roll) + 0.25 * sin(roll))
 	_hips.position = hips
 	_hips.rotation.z = roll
-	_chest.rotation.x = sin(_time * 4.0) * 0.04 + _recoil * 0.35 + lift * 0.21 - fatigue * 0.14
-	_head.rotation.x = -0.13 * lift + 0.08 * fatigue - (0.045 if moving else 0.0)
-	_jaw.rotation.x = -(0.08 + lift * 0.85 + absf(stride) * 0.12) * (1.0 - fatigue)
+	_chest.rotation = Vector3(sin(_time * 4.0) * 0.04 + lift * 0.21 - fatigue * 0.14, 0, 0) + _response.turn
+	_head.rotation = Vector3(-0.13 * lift + 0.08 * fatigue - (0.045 if moving else 0.0), 0, 0) + _response.gaze
+	_jaw.rotation.x = -(0.08 + lift * 0.85 + absf(stride) * 0.12 + 0.62 * _response.hop) * (1.0 - fatigue)
 	_tail.rotation.y = sin(_time * 5.0) * 0.29
-	_tail.rotation.x = 0.16 + stride * 0.29 - lift * 0.26
+	_tail.rotation.x = 0.16 + stride * 0.29 - lift * 0.26 - 0.57 * _response.land
 
 
 func _bend_paw(i: int, target: Vector3) -> void:

@@ -47,7 +47,7 @@ def report(game):
                 completed += 1
             else:
                 print(line.rstrip(), flush=True)
-        if game.wait() or completed != 10:
+        if game.wait() or completed != 11:
             raise SystemExit("Messlauf unvollständig. Das Spielfenster muss sichtbar bleiben.")
     finally:
         stop.set()

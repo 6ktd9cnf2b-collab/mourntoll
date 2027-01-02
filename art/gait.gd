@@ -74,7 +74,8 @@ func move(f, delta: float, walking: bool, distance: float, lift: float, fatigue:
 	# Zauberer verschieben ihr Becken nach jedem Aufruf erneut.
 	var resting: bool = (not walking and _stop == 2.0 and f._fall == 0.0
 		and windup < 0.0 and recovery < 0.0 and lift == 0.0 and fatigue == 0.0
-		and f.kind != "mage" and f.kind != "cantor")
+		and f.kind != "mage" and f.kind != "cantor"
+		and f._response.shift == Vector3.ZERO and f._response.step == Vector3.ZERO)
 	if resting:
 		var wide: bool = f._stance and f._stance.two_handed
 		if _resting and wide == _wide_stance:
@@ -135,6 +136,14 @@ func move(f, delta: float, walking: bool, distance: float, lift: float, fatigue:
 	_plant_feet(f, left, right, delta)
 	left = _ankles[0]
 	right = _ankles[1]
+	if f._response.active:
+		hips += f._response.shift
+		# Nur der Fuß auf der Ausweichseite löst sich vom Boden.
+		var step: Vector3 = f._response.step
+		if step.x + step.z < 0.0:
+			left += step
+		else:
+			right += step
 	if f.ground_height.is_valid():
 		left.y += _ground_offset(f, left)
 		right.y += _ground_offset(f, right)

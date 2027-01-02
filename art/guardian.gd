@@ -64,6 +64,7 @@ func pose(f, delta: float, moving: bool, distance: float, lift: float, strike: f
 		_trot(f, lift, strike)
 	else:
 		_flight(f, lift, strike)
+	f._head.rotation += f._response.gaze
 	if f._peaceful:
 		_watch(f)
 
@@ -88,10 +89,10 @@ func _trot(f, lift: float, strike: float) -> void:
 	var bow := 0.0 if f.follow_up else lift
 	var bob := 0.043 * sin(TAU * _step * 2.0) * _drive
 	var h := 1.276 + bob - 0.12 * bow - 0.102 * strike
-	f._hips.position.y = lerpf(h, 0.36, fall)
+	f._hips.position = Vector3.UP * lerpf(h, 0.36, fall) + f._response.shift
 	f._chest.position.y = 0.09 + 0.14 * stomp
 	f._chest.rotation = Vector3(0.35 * stomp - 0.18 * bow - 0.21 * strike, 0.0, fall * 1.39)
-	f._chest.rotation += f._flinch()
+	f._chest.rotation += f._response.turn
 	f._head.rotation = Vector3(-0.02 + 0.043 * sin(3 * f._time) - bow * 0.84 + strike * 0.19,
 		0.113 * sin(1.47 * f._time) + 0.25 * strike, 0.065 * sin(1.87 * f._time))
 	for i in 4:
@@ -108,7 +109,9 @@ func _trot(f, lift: float, strike: float) -> void:
 			z = STRIDE * 0.21 * cos(PI * swing)
 			rise += 0.232 * sin(PI * swing) * _drive
 		z *= _drive
+		z -= f._response.shift.z
 		var drop := lerpf(h, 0.379, fall) - 0.157 - rise
+		drop += f._response.shift.y
 		var length := HIND if rear else FORE
 		var bend := acos(clampf(Vector2(drop, z).length() / (2 * length), 0.0, 1.0))
 		bend *= 1.0 if rear else -1.0
@@ -123,9 +126,9 @@ func _flight(f, lift: float, strike: float) -> void:
 	var beat := sin(9.0 * f._time)
 	var glide := _drive * (1.0 - fall)
 	var h := 1.083 + 0.019 * sin(f._time * 3.0) + (0.41 - 0.097 * beat) * glide + 0.49 * lift
-	f._hips.position.y = lerpf(h, 0.32, fall)
+	f._hips.position = Vector3.UP * lerpf(h, 0.32, fall) + f._response.shift
 	f._chest.rotation = Vector3(-0.37 * glide + 0.18 * lift - 0.32 * strike, 0, -fall * 1.42)
-	f._chest.rotation += f._flinch()
+	f._chest.rotation += f._response.turn
 	f._head.rotation = Vector3(0.22 * glide + 0.128 * strike, sin(f._time * 2.3) * 0.24,
 		sin(1.7 * f._time) * 0.14 * (1.0 - lift))
 	var spread := maxf(glide, minf(1, lift + strike))

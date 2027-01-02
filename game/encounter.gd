@@ -31,6 +31,7 @@ var container := Vector2.INF
 var room: Room
 var powder: Powder
 var hero: Fighter
+var last_attacker: Enemy
 var enemies: Array[Enemy] = []
 var hits: Array[int] = []
 var weapon_hit := -1
@@ -93,6 +94,7 @@ func setup(kinds: Array, spawn: Vector2, formation: Array = [], posted := false,
 	var coordinated := not horde and not sentries and Squad.matches(kinds)
 	assert(kinds.size() == formation.size() if horde or sentries else kinds.size() in [1, 2] or coordinated)
 	_next_attacker = 0
+	last_attacker = null
 	enemies.clear()
 	effects = Afflictions.new()
 	if not (room.reach and keep_moving):
@@ -446,6 +448,7 @@ func reflecting() -> bool:
 
 
 func advance(delta: float) -> void:
+	last_attacker = null
 	hits.clear()
 	weapon_hit = -1
 	counter_stepped = false
@@ -505,6 +508,8 @@ func advance(delta: float) -> void:
 				hero_pos = pushed
 				if not route.is_empty():
 					route = room.path(hero_pos, route[-1])
+		if hero.hp < hp:
+			last_attacker = enemy
 		if defended and enemy.fighter.phase != Fighter.Phase.WINDUP:
 			guarding = false
 	if ringing and warden.hp > 0:

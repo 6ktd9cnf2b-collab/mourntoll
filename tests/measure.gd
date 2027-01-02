@@ -55,6 +55,7 @@ func _ready() -> void:
 		game.hero_pos = point
 		game.move_to(point + Vector2(0, 26))
 		await _measure("Rudel%d" % count)
+	await _measure("Rudel60-Treffer")
 	# Bei gedämpftem Kampflicht beide Zündfolgen im laufenden Gedränge prüfen.
 	scene.sound.levels.bright = false
 	scene.bursts.bright = false
@@ -99,11 +100,25 @@ func _measure(place: String) -> void:
 	var late := 0
 	var visible_max := 0
 	var attackers := 0
+	var duel := get_tree().current_scene as Duel
+	var contacts := 0
+	var next_hit := 0
 	# stderr liefert die Zeitmarken auch im Release ohne gepufferte Ausgabe.
 	printerr("BEGIN ", place)
 	var start := Time.get_ticks_usec()
 	var elapsed := 0
 	while elapsed < SAMPLE_US:
+		if place == "Rudel60-Treffer" and elapsed >= next_hit:
+			# Zehn gemeinsame Treffer, davon jeder dritte schwer. Das Rudel
+			# bleibt für die gesamte Probe und die anschließende Zündung erhalten.
+			var cue := &"heavy" if next_hit % 1_200_000 == 0 else &"blade"
+			for i in duel.game.enemies.size():
+				var fighter := duel.game.enemies[i].fighter
+				if fighter.hp > 1 and fighter.take_damage(1) > 0:
+					duel._hit(i, cue, false)
+					fighter.hp += 1
+					contacts += 1
+			next_hit += 400_000
 		await RenderingServer.frame_post_draw
 		var previous := elapsed
 		elapsed = Time.get_ticks_usec() - start
@@ -112,7 +127,6 @@ func _measure(place: String) -> void:
 			late += 1
 		gpu_ms += RenderingServer.viewport_get_measured_render_time_gpu(viewport)
 		if place.begins_with("Rudel"):
-			var duel := get_tree().current_scene as Duel
 			var in_view := 0
 			var windups := 0
 			for enemy in duel.game.enemies:
@@ -125,6 +139,11 @@ func _measure(place: String) -> void:
 	# Lange Einzelbilder bleiben im Mittelwert fast unsichtbar.
 	if place.begins_with("Rudel"):
 		printerr("Maximal sichtbar ", visible_max, " · gleichzeitig im Angriff ", attackers)
+	if place == "Rudel60-Treffer":
+		printerr("Treffer ", contacts)
+		if contacts != 600:
+			get_tree().quit(1)
+			return
 	intervals.sort()
 	var frames := intervals.size()
 	var p95 := intervals[ceili(0.95 * frames) - 1] / 1000.0

@@ -842,6 +842,8 @@ func _ambush(standalone: bool) -> void:
 func _spawn() -> void:
 	_cancel_aim()
 	bursts.silence()
+	if not game.hero.damaged.is_connected(hero.wound):
+		game.hero.damaged.connect(hero.wound)
 	if descent.hazard and not descent.hazard.primed.is_connected(_warn_trap):
 		descent.hazard.primed.connect(_warn_trap)
 	for figure in _figures:
@@ -870,6 +872,7 @@ func _add_figures() -> void:
 		if not foe.resonance.is_empty() and not foe.ground_breaks.is_connected(_ground_breaks):
 			foe.ground_breaks.connect(_ground_breaks)
 		var figure := Figure.new(true, foe.kind, game.horde)
+		foe.fighter.damaged.connect(figure.wound)
 		figure.encrust(descent.shaft_floor())
 		if foe.chief:
 			figure.scale = Vector3.ONE * (1.55 if foe.chief.secondary >= 0 else 1.28)
@@ -1376,11 +1379,30 @@ func _impact(at: Vector3) -> void:
 	bursts.add("dust", at, Vector3.ZERO, 0.55)
 
 
+func _react(figure: Figure, push: Vector3, cue: StringName, foe: Enemy = null) -> void:
+	if not figure.wounded:
+		return
+	if not figure.visible:
+		figure.wounded = false
+		return
+	figure.hit(push, cue)
+	var killed := foe.fighter.hp == 0 if foe else game.hero.hp == 0
+	var origin := figure.position
+	var height := figure.height * figure.scale.y * (0.72 if figure == hero else 0.62)
+	# Bei einem Sprung beginnt der Ausstoß am Körper und endet am Boden.
+	if foe and (foe.leap > 0.0 or foe.emergence > 0.0 or foe.launched_from.is_finite()):
+		origin.y = $Crypt.floor_height(foe.pos)
+		height = maxf(0.08, height + figure.position.y - origin.y)
+	var power := 1.14 if cue == &"heavy" else 0.76 if cue == &"thrust" else 0.92
+	bursts.impact(figure.kind, origin, figure._impulse.normalized(), killed, height, power)
+	if killed and figure.kind == "gnome":
+		figure._weapon.hide()
+
+
 func _hit(index: int, cue: StringName = &"hit", audible := true) -> void:
 	var push := game.enemies[index].pos - game.hero_pos
 	var forceful := cue == &"heavy" or (cue != &"hit" and game.combo == 4)
 	props.strike(game.enemies[index].pos, 2.15 if forceful else 1.24)
-	_figures[index].hit(Vector3(push.x, 0.0, push.y), cue)
 	var figure := _figures[index]
 	if audible and forceful:
 		_impact(figure.position)
@@ -1390,11 +1412,9 @@ func _hit(index: int, cue: StringName = &"hit", audible := true) -> void:
 		var landing := _world(foe.pos)
 		bursts.add("dust", landing, Vector3.ZERO, 0.42)
 		bursts.add("arc", _world(foe.launched_from), landing - _world(foe.launched_from), 0.18)
-	var killed := foe.fighter.hp == 0
-	bursts.impact(figure.kind, figure.position, figure._impulse.normalized(), killed)
-	if killed and figure.kind == "gnome":
-		figure._weapon.hide()
-	if killed and cue != &"hit":
+	var heavy := forceful or foe.launched_from.is_finite()
+	_react(figure, Vector3(push.x, 0.0, push.y), &"heavy" if heavy else cue, foe)
+	if foe.fighter.hp == 0 and cue != &"hit":
 		match game.hero.technique:
 			Loot.Move.LEAP: figure.death_mode = Collapse.Mode.BURST
 			Loot.Move.SWEEP: figure.death_mode = Collapse.Mode.HURL
@@ -1659,8 +1679,6 @@ func _physics_process(delta: float) -> void:
 		return
 	var before := game
 	_shock = maxf(0.0, _shock - delta)
-	var hp := game.hero.hp
-	var selected := game.target_index
 	var swinging := game.hero.phase == Fighter.Phase.WINDUP
 	var defending := game.guarding
 	if in_village():
@@ -1687,12 +1705,12 @@ func _physics_process(delta: float) -> void:
 		hero.trail.clash(hero.position, warden.position)
 	elif not swinging and game.hero.phase == Fighter.Phase.WINDUP:
 		sound.play(&"attack", game.hero_pos)
-	if game.hero.hp < hp:
-		var attacker := _warning if _warning else game.enemies[selected]
-		var push := game.hero_pos - attacker.pos
-		var heavy := attacker.kind in ["boss", "warden", "troll", "skeleton_sword", "stag"]
+	if hero.wounded:
+		var attacker := game.last_attacker
+		var push := game.hero_pos - attacker.pos if attacker else Vector2.ZERO
+		var heavy := attacker and attacker.kind in ["boss", "warden", "troll", "skeleton_sword", "stag"]
 		var cue: StringName = &"heavy" if heavy else &"hit"
-		hero.hit(Vector3(push.x, 0.0, push.y), cue)
+		_react(hero, Vector3(push.x, 0.0, push.y), cue)
 		if descent:
 			props.strike(game.hero_pos, 1.85 if heavy else 1.0)
 		if heavy:
@@ -1705,11 +1723,10 @@ func _physics_process(delta: float) -> void:
 		descent.magic.hits.clear()
 		for i in game.wrath.hits:
 			var figure := _figures[i]
-			figure.hit((figure.position - bursts.bell.position).slide(Vector3.UP), &"heavy")
+			_react(figure, (figure.position - bursts.bell.position).slide(Vector3.UP), &"heavy", game.enemies[i])
 			if game.enemies[i].fighter.hp == 0:
 				figure.death_mode = Collapse.Mode.BURST
 				bursts.add("soul", figure.position, Vector3.ZERO, 1.36)
-				bursts.impact(figure.kind, figure.position, Vector3.ZERO, true)
 		game.wrath.hits.clear()
 	if descent and not game.hits.is_empty():
 		var cue: StringName = journey.inventory.strike().get("impact", &"blade")
@@ -1778,6 +1795,9 @@ func _update_view(delta: float) -> void:
 			var foe := game.enemies[i]
 			if game.room.reach and foe.fighter.hp:
 				_figures[i].visible = not Encounter.Room.Bridge.hidden(foe.pos, game.hero_pos)
+			# Fallen und Schachtprüfungen verursachen auch ohne Waffenliste Schaden.
+			if _figures[i].wounded:
+				_react(_figures[i], Vector3.ZERO, &"hit", foe)
 			if not _figures[i].visible:
 				continue
 			if foe.fighter.hp == 0:

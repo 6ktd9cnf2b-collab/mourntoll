@@ -20,6 +20,17 @@ Gegen ein Paar markiert eine Raute unter dem Lebensbalken dein Ziel.
 Klicke zum Wechseln oder nach einem Sieg auf den anderen Gegner.
 Du kannst jederzeit auf den Boden klicken, um auszuweichen.
 
+Wenn du Leben verlierst, weicht dein Pilger in Schlagrichtung aus und
+fängt das Gewicht wieder ab. Auch die Gegner wanken. Ein Steintroll
+federt schwere Treffer langsamer ab als eine Knochenwache. Der Hetzer
+setzt mit den Pfoten nach. Du kannst währenddessen weiterlaufen,
+parieren und zum nächsten Schlag ansetzen. Das Wanken verändert weder
+die Reichweite noch das Zeitfenster für den Konter.
+
+Blut zieht kurze Fäden, löst sich in Tropfen auf und hinterlässt kurz
+feuchte Spuren am Boden. Bei Skeletten springen Knochensplitter ab,
+beim Glockengolem Metallstücke und beim Wurzelgreis Holzsplitter.
+
 Am Eingang zum **Salzstollen** stehen Ascheschütze und Gratspieß in den
 großen Hallen gemeinsam Wache. **Wartet** und **Alarm** zeigen dir über
 jedem Lebensbalken, wer dich bemerkt hat. Eine Wache reagiert bei freier

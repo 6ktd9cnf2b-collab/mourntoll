@@ -24,6 +24,7 @@ var _stride := 0.0
 var _angle := 0.21
 var _flying := false
 var _hops := false
+var _bracing := false
 
 
 func _init(f) -> void:
@@ -86,7 +87,14 @@ func pose(f, delta: float, walking: bool, distance: float, lift: float, impact: 
 		bob += 0.11 + sin(f._time * 5.5) * 0.085 + lift * 0.51 - impact * 0.07
 	var fall: float = smoothstep(0.0, 1.0, f._fall)
 	var offset := Vector3(step * 0.039, bob + lift * 0.073, 0.09 * lift - 0.32 * impact)
-	f._hips.position = (offset + f._flinch()) * (1.0 - fall)
+	f._hips.position = (offset + f._response.shift) * (1.0 - fall)
 	f._hips.rotation = Vector3(0.013 * breath + 0.15 * lift - 0.22 * impact, 0.07 * step, step * 0.03)
+	if f._response.active or _bracing:
+		_bracing = f._response.active
+		var turn: Vector3 = f._response.turn
+		# Bei den einteiligen Modellen halten wir die unteren Gelenke im Shader fest.
+		var anchor: Vector3 = Vector3.ZERO if _flying else f._response.shift
+		f._material.set_shader_parameter("brace", Vector4(anchor.x, anchor.y, anchor.z, turn.y))
+		f._hips.rotation += turn * (0.32 if _flying else 0.2)
 	f._hips.rotation.z += fall * 1.35
 	f._hips.scale = Vector3.ONE * (1.0 - fall * 0.78)

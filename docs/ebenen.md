@@ -464,6 +464,15 @@ Im Spiel bleiben 18 gleichzeitig aktiv. Diese Stufe lässt für weitere
 Effekte den meisten Spielraum und hält die Angriffszeichen übersichtlich.
 Die Messung betrifft die laufende Verfolgung, ohne den Aufbau der Szene.
 
+Die zusätzliche Probe `Rudel60-Treffer` im selben Messlauf trifft alle
+60 Gegner alle 0,4 Sekunden. Sie zählt 600 Kontakte in vier Sekunden.
+Der [Test der Trefferreaktionen](../tests/test_hit_response.gd) prüft
+außerdem alle Gegnertypen, den Pilger und 200 gleichzeitige Treffer.
+Das Spiel bündelt die Flugbahnen in einem gemeinsamen Zeichenaufruf
+für höchstens 64 Einschläge. Bei Überlauf bleibt der jüngste Treffer
+des Pilgers sichtbar. Die Körperbewegung jeder Figur läuft unabhängig
+von diesem Limit weiter.
+
 ### Wie schnell beginnt der nächste Kampf?
 
 In der Vorkrypta bewachen vier Fünfertrupps die Zugänge. Beim Ankommen

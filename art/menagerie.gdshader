@@ -2,6 +2,7 @@ shader_type spatial;
 
 // Gelenkmaske aus Blender. Alle Instanzen einer Art teilen sich ein Netz.
 uniform vec4 motion;
+uniform vec4 brace;
 uniform vec3 pivot;
 uniform float height;
 uniform int gait;
@@ -21,6 +22,8 @@ void articulate(inout vec3 p, inout vec3 n, float mask) {
 	vec3 q = p / height;
 	float side = sign(q.x);
 	float base = 1.0 - smoothstep(0.0, 0.41, q.y);
+	p -= brace.xyz * base;
+	p.xz += vec2(p.z, -p.x) * brace.w * (1.0 - base);
 	if (gait == 1) {
 		// Diagonale Beinpaare. Die Vorderpfoten setzen gegenüber den Hinterpfoten auf.
 		float diagonal = side * sign(q.z);

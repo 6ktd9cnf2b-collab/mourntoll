@@ -33,11 +33,11 @@ func pose(f, delta: float, moving: bool, lift: float, strike: float) -> void:
 	var fall: float = smoothstep(0, 1, f._fall)
 	var flight := sin(13.3 * t + sin(t * 0.87))
 	var hover := 1.24 + 0.042 * sin(t * 3.2) + (0.32 - 0.088 * flight) * _drive
-	f._hips.position.y = lerpf(hover + 0.29 * lift - 0.18 * strike, 0.34, fall)
+	f._hips.position = Vector3.UP * lerpf(hover + 0.29 * lift - 0.18 * strike, 0.34, fall) + f._response.shift
 	f._chest.rotation = Vector3(-0.15 * _drive - 0.035 * flight + 0.32 * lift - 0.28 * strike,
 		0.04 * sin(t * 1.83), 0.089 * sin(t * 3.5) * _drive)
-	f._chest.rotation = f._chest.rotation.lerp(Vector3(-0.16, 0, 0.064), fall) + f._flinch()
-	f._head.rotation = Vector3(-0.15 * lift + 0.09 * strike, sin(t * 2.0) * 0.16, 0)
+	f._chest.rotation = f._chest.rotation.lerp(Vector3(-0.16, 0, 0.064), fall) + f._response.turn
+	f._head.rotation = Vector3(-0.15 * lift + 0.09 * strike, sin(t * 2.0) * 0.16, 0) + f._response.gaze
 	# Die hinteren Flügel schlagen leicht verzögert. Beim Ausholen
 	# richten sich zuerst die Vorderflügel mit den Augenflecken auf.
 	var ripple := 0.084 + _drive * 0.39

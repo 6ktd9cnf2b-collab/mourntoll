@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Trefferreaktionen · Mourntoll</title>
+  <link rel="stylesheet" href="treffer.css">
+  <script defer src="treffer.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 42 48" width="32" height="38" aria-hidden="true">
+        <path d="M21 2 39 15v20L21 46 3 35V15Z M21 7 35 17v16L21 41 7 33V17Z"/>
+        <path d="M21 11v4m-9 15h18q-3-2-3-9a6 6 0 0 0-12 0q0 7-3 9Zm6 2q3 6 6 0"/>
+      </svg>Mourntoll
+    </div>
+    <a href="Treffer.mp4" download>Film laden ↓</a>
+  </header>
+  <main>
+    <section aria-label="Film und Wiedergabe">
+      <div id="stage">
+        <video src="Treffer.mp4" poster="Einschlag.jpg" loop muted playsinline controls
+          aria-label="Leichter Stich, schwerer Hieb und Gegenangriff" aria-describedby="description"></video>
+      </div>
+      <div id="player" hidden>
+        <input type="range" min="0" max="335" value="0" aria-label="Einzelbild">
+        <div class="controls">
+          <button id="play">Abspielen</button>
+          <button id="back" aria-label="Ein Bild zurück" title="Ein Bild zurück">‹</button>
+          <button id="next" aria-label="Ein Bild vor" title="Ein Bild vor">›</button>
+          <span id="time">0,00 s</span>
+          <select aria-label="Wiedergabetempo">
+            <option value="1">Echtzeit</option>
+            <option value="0.5" selected>½ Tempo</option>
+            <option value="0.25">¼ Tempo</option>
+          </select>
+        </div>
+      </div>
+      <p role="alert" hidden>Der Film konnte nicht abgespielt werden. Öffne die MP4-Datei direkt.</p>
+    </section>
+    <aside>
+      <p class="label">Kampfstudie · Vorkrypta</p>
+      <h1>Trefferreaktionen</h1>
+      <div class="views" role="group" aria-label="Ansicht">
+        <button data-view="all" aria-pressed="true">Alle vier</button>
+        <button data-view="hero" aria-pressed="false">Pilger</button>
+        <button data-view="skeleton" aria-pressed="false">Knochenwache</button>
+        <button data-view="hound" aria-pressed="false">Hetzer</button>
+        <button data-view="troll" aria-pressed="false">Steintroll</button>
+      </div>
+      <p id="description" aria-live="polite">Der Pilger und drei Gegner fangen denselben Hieb ab. Bei der Knochenwache fliegen Knochensplitter, bei den anderen spritzt Blut.</p>
+      <h2 class="label">Zum Moment springen</h2>
+      <div class="beats">
+        <button data-frame="36">Leichter Stich <span>0,60 s</span></button>
+        <button data-frame="114">Schwerer Hieb <span>1,90 s</span></button>
+        <button data-frame="186">Gegenangriff <span>3,10 s</span></button>
+      </div>
+    </aside>
+  </main>
+  <footer>
+    <span>Vorschau mit den 3D-Modellen des Spiels</span>
+    <a href="Einschlag.jpg">Standbild öffnen</a>
+  </footer>
+</body>
+</html>

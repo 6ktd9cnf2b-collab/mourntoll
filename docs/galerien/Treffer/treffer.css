@@ -1,0 +1,98 @@
+@font-face {
+    font-family: Nachtdorn;
+    src: url("../../../art/fonts/Mourntoll-Nachtdorn.ttf");
+    font-display: swap;
+}
+@font-face {
+    font-family: Glockenguss;
+    src: url("../../../art/fonts/Mourntoll-Glockenguss.ttf");
+    font-display: swap;
+}
+* { box-sizing: border-box }
+:root {
+    --gold: #efc788;
+    --text: #f7ecdb;
+    --stone: #c2bbb3;
+    --edge: #6f5c41;
+    background: radial-gradient(ellipse at 30% 2%, #212430, transparent 70%), #0d0e12;
+    min-height: 100%;
+    color: var(--text);
+    font: 18px/1.45 Glockenguss, Georgia, serif;
+}
+body { width: min(94%, 1580px, 162vh + 36px); margin: auto }
+header, footer, .brand, .controls, .beats button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+header { padding: 18px 0; border-bottom: 1px solid var(--edge) }
+.brand { font: 32px Nachtdorn, Georgia, serif; color: var(--gold); font-feature-settings: "ss01" }
+svg { fill: none; stroke: currentColor; stroke-width: 1.5 }
+a { color: var(--gold); text-underline-offset: 4px }
+main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(315px, 26vw, 390px);
+    align-items: center;
+    gap: clamp(24px, 3vw, 56px);
+    padding-block: clamp(18px, 3vh, 42px);
+}
+#stage {
+    aspect-ratio: 8 / 5;
+    overflow: hidden;
+    outline: 1px solid var(--edge);
+    background: #070808;
+    box-shadow: 0 14px 44px #0007;
+}
+video { display: block; width: 100% }
+#stage[data-view]:not([data-view="all"]) video { width: 200% }
+[data-view="skeleton"] video { transform: translateX(-50%) }
+[data-view="hound"] video { transform: translateY(-50%) }
+[data-view="troll"] video { transform: translate(-50%, -50%) }
+button, select {
+    font: inherit;
+    color: inherit;
+    border: 1px solid var(--edge);
+    background: #18191de6;
+    padding: 6px 12px;
+    min-height: 42px;
+    cursor: pointer;
+}
+button:hover, select:hover { background: #36302b; border-color: var(--gold) }
+button[aria-pressed="true"], #play {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #14100e;
+}
+#play:hover, button[aria-pressed="true"]:hover { background: #ffe4b9 }
+:focus-visible { outline: 3px solid #fff; outline-offset: 3px }
+input { width: 100%; margin: 8px 0; height: 24px; accent-color: var(--gold); cursor: pointer }
+.controls { justify-content: flex-start; flex-wrap: wrap }
+#play { min-width: 108px }
+#next, #back { font: 26px/1 Georgia, serif; width: 44px }
+select { margin-left: auto }
+#time, .beats span { font-variant-numeric: tabular-nums; color: var(--stone) }
+.label { color: var(--gold); margin: 0; letter-spacing: 0.13em; text-transform: uppercase; font: 14px/1.5 Glockenguss, serif }
+h1 { margin: 6px 0 22px; font: clamp(32px, 2.8vw, 48px)/1.1 Nachtdorn, Georgia, serif }
+.views { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px }
+.views button:first-child { grid-column: 1 / -1 }
+#description { margin: 19px 0 24px; min-height: 5.8em; color: var(--stone) }
+.beats { margin-top: 6px; border-top: 1px solid var(--edge) }
+.beats button { width: 100%; padding: 10px 4px; border: 0; border-bottom: 1px solid var(--edge); background: transparent }
+.beats button:hover { color: var(--gold); background: #efc7880d }
+footer { color: var(--stone); font-size: 16px; padding: 14px 0; border-top: 1px solid var(--edge); flex-wrap: wrap }
+@media (max-width: 960px) {
+    body { width: min(92%, 760px) }
+    main { grid-template-columns: 100% }
+    #description { min-height: 0 }
+}
+@media (max-width: 520px) {
+    :root { font-size: 16px }
+    .brand { font-size: 24px }
+    .controls { gap: 6px }
+    #play { min-width: 90px }
+    #next, #back { width: 36px; padding: 4px }
+    #time { order: 4 }
+    button, select { padding: 5px 7px }
+    .views { grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)) }
+}

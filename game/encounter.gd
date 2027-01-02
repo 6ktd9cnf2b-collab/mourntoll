@@ -354,20 +354,20 @@ func _continue_chain() -> void:
 			continue
 		if steering and not _on_course(foe.pos):
 			continue
-		var offset := foe.pos - hero_pos
+		var offset := Room.Bridge.flat(foe.pos) - Room.Bridge.flat(hero_pos)
 		var distance := offset.length()
 		var preference := offset.normalized().dot(_direction) * 1.5
 		# Nur Kandidaten mit günstiger Luftlinie brauchen die teurere Wegsuche.
 		if distance - preference >= best:
 			continue
-		if not (hero.in_reach(distance) and room.clear(hero_pos, foe.pos)):
+		if not (hero.in_reach(hero_pos.distance_to(foe.pos)) and room.clear(hero_pos, foe.pos)):
 			var path := room.path(hero_pos, foe.pos)
 			if path.is_empty():
 				continue
 			distance = 0.0
 			var previous := hero_pos
 			for point in path:
-				distance += previous.distance_to(point)
+				distance += Room.Bridge.flat(previous).distance_to(Room.Bridge.flat(point))
 				previous = point
 		var score := distance - preference
 		if score < best:
@@ -703,7 +703,10 @@ func _prepare_enemies(delta: float) -> void:
 				_clear_lane(enemy, delta)
 			if _rush(enemy, delta):
 				continue
-		if enemy.pos.distance_to(hero_pos) > enemy.fighter.reach or not room.clear(enemy.pos, hero_pos):
+		var gap := enemy.pos.distance_to(hero_pos)
+		if room.reach and enemy.kind in Enemy.BOWS:
+			gap = Room.Bridge.flat(enemy.pos).distance_to(Room.Bridge.flat(hero_pos))
+		if gap > enemy.fighter.reach or not room.clear(enemy.pos, hero_pos):
 			enemy.pos = _pursue(enemy, delta)
 		elif can_attack:
 			var goal := hero_pos if route.is_empty() else route[0]
@@ -853,6 +856,8 @@ func _pursue(enemy: Enemy, delta: float) -> Vector2:
 			return enemy.pos
 	# Bei freier Bahn direkt laufen. Eine Ecke bleibt gültig, solange sie
 	# nach einem Ausweichschritt noch erreichbar ist.
+	if room.reach and Room.Bridge.join(enemy.pos, goal):
+		return goal
 	if room.can_step(enemy.pos, goal):
 		enemy.waypoint = goal
 		if not enemy.echo.is_finite() and enemy.flank != 0 and enemy.pos.distance_to(goal) > 2.5:
@@ -866,6 +871,8 @@ func _pursue(enemy: Enemy, delta: float) -> Vector2:
 		if path.is_empty():
 			return enemy.pos
 		enemy.waypoint = path[0]
+	if room.reach and Room.Bridge.join(enemy.pos, enemy.waypoint):
+		return enemy.waypoint
 	var point := enemy.pos.move_toward(enemy.waypoint, speed * delta)
 	if (not horde and not squad and not ambushed) or _spaced(enemy, point):
 		return point
@@ -964,6 +971,10 @@ func _spaced(enemy: Enemy, point: Vector2) -> bool:
 # Die restliche Strecke bestimmt, wie viel Zeit nach dem letzten Schritt noch bleibt.
 func _follow(path: PackedVector2Array, remaining: float) -> float:
 	while remaining > 0.0 and not path.is_empty():
+		if room.reach and Room.Bridge.join(hero_pos, path[0]):
+			hero_pos = path[0]
+			path.remove_at(0)
+			continue
 		var length := hero_pos.distance_to(path[0])
 		hero_pos = hero_pos.move_toward(path[0], remaining)
 		remaining -= length

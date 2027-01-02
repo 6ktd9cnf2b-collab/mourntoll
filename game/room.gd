@@ -1,9 +1,10 @@
 extends RefCounted
 
+const Bridge = preload("res://game/overpass.gd")
 const Reach = preload("res://game/reach.gd")
 const Hall = preload("res://game/hall.gd")
 
-# Die zweite Koordinate entspricht der Z-Achse der Szene.
+# Am Boden entspricht die zweite Koordinate der Z-Achse. Bridge.flat projiziert den Steg.
 const BOUNDS := Rect2(-8, -7, 16, 14)
 const PILLAR := Rect2(-1.75, -1.75, 1.5, 1.5)
 const WALLS := [Rect2(3.2, -7, 0.6, 7), Rect2(3.2, 2, 0.6, 5)]
@@ -59,6 +60,7 @@ func widen(road: Reach) -> void:
 	reach = road
 	bounds = Reach.AREA
 	hall.bounds = bounds
+	hall.bridge = true
 	rebuild()
 
 
@@ -69,7 +71,7 @@ func rebuild() -> void:
 	_walking_blocks.clear()
 	_sight.clear()
 	_feet.clear()
-	# AABB unterstützt Streckenschnitte. Alle Wege liegen in der Ebene y = 0.
+	# AABB unterstützt Streckenschnitte des unteren Wegnetzes.
 	if hall:
 		bounds = hall.bounds
 	for rect in obstacles():
@@ -100,6 +102,7 @@ func obstacles() -> Array[Rect2]:
 		result.append_array(hall.blocks())
 	if reach:
 		result.append_array(reach.obstacles())
+		result.append_array(Bridge.RAMPS)
 	return result
 
 
@@ -156,10 +159,16 @@ func walkable(point: Vector2) -> bool:
 
 
 func clear(from: Vector2, to: Vector2) -> bool:
+	if reach and (Bridge.upper(from) or Bridge.upper(to)):
+		if Bridge.upper(from) and Bridge.upper(to):
+			return Bridge.inside(from) and Bridge.inside(to)
+		return Bridge.shot(from, to) and _unblocked(Bridge.flat(from), Bridge.flat(to), bounds, _blocks)
 	return _unblocked(from, to, bounds, _blocks)
 
 
 func can_step(from: Vector2, to: Vector2) -> bool:
+	if reach and (Bridge.upper(from) or Bridge.upper(to)):
+		return (Bridge.inside(from) and Bridge.inside(to)) or Bridge.join(from, to)
 	return _unblocked(from, to, bounds.grow(-RADIUS), _walking_blocks)
 
 
@@ -169,6 +178,8 @@ func path(from: Vector2, to: Vector2) -> PackedVector2Array:
 	if not walkable(from) or not walkable(to):
 		return PackedVector2Array()
 
+	if reach and Bridge.upper(from) != Bridge.upper(to):
+		return Bridge.path(self, from, to)
 	if reach:
 		var route := _grid_path(from, to)
 		if not route.is_empty():

@@ -475,5 +475,21 @@ Die Messung betrifft die laufende Verfolgung, ohne den Aufbau der Szene.
 
 Die [40 Schachtplätze](zweiter-schacht.md#kampfplätze-an-der-wegscheide)
 wechseln innerhalb jeder Schicht. Bei Seed 1873 verbleiben nach dem
-Einbau der Deckung 14.020 m² in der Vorkrypta und 14.008 m² in den
+Einbau von Deckung und Aufgängen 13.972 m² in der Vorkrypta und 13.960 m² in den
 Mäusegängen auf dem Vergleichsraster.
+
+### Empore, Laufsteg und Mauerkrone
+
+An der Nordseite zeigen zwei Treppensymbole die Aufgänge. In der
+Vorkrypta führen Steinstufen auf die Empore, im Salzstollen kreuzt
+ein Holzsteg den Gang. Im Schacht verbinden zwei Rampen die Grube
+mit der Mauerkrone. Drei Schützen besetzen den Übergang. Unter dem
+Steg verschwindet das Mittelstück aus dem Blick. Klicke neben den
+Aufgang, um unten zu bleiben, oder oben auf die Laufbahn.
+
+Eine Klinge, ein Spurt und ein Stoß bleiben auf der eigenen Fläche.
+Beim Dauerangriff führt der Weg über den kürzeren freien Aufgang.
+Schützen und Feuerbälle können durch die Lücken in der Brüstung
+treffen. Die Flammenwand brennt auf dem angewählten Boden.
+Der Glockenzorn geht durch Pfeiler, bleibt aber im eigenen Stockwerk.
+Beute und Tor behalten die Höhe auch beim Laden.

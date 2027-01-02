@@ -113,7 +113,7 @@ static func _recall_error(game: Encounter, point: Vector2) -> String:
 
 
 static func wall_error(game: Encounter, point: Vector2) -> String:
-	if not point.is_finite() or game.hero_pos.distance_to(point) > REACH:
+	if not point.is_finite() or Room.Bridge.flat(game.hero_pos).distance_to(Room.Bridge.flat(point)) > REACH:
 		return "Außer Reichweite · höchstens %d m" % REACH
 	if not game.room.walkable(point):
 		return "Kein freier Boden"
@@ -123,7 +123,7 @@ static func wall_error(game: Encounter, point: Vector2) -> String:
 
 
 static func direction(origin: Vector2, target: Vector2) -> Vector2:
-	var axis := origin.direction_to(target)
+	var axis := Room.Bridge.flat(origin).direction_to(Room.Bridge.flat(target))
 	return Vector2.RIGHT if axis.is_zero_approx() else axis
 
 
@@ -177,6 +177,9 @@ func cast(id: String, game: Encounter, skills: Skills, point := Vector2.INF) -> 
 				return "Kein freies Ziel in %d m Reichweite." % REACH
 			spell.axis = direction(spell.origin, target)
 			if id == "fireball":
+				if game.room.reach and Room.Bridge.upper(spell.origin) != Room.Bridge.upper(target):
+					spell.origin = Room.Bridge.flat(spell.origin) + (Room.Bridge.SHIFT if Room.Bridge.upper(target) else Vector2.ZERO)
+					spell.center = spell.origin
 				spell.duration = spell.origin.distance_to(target) / BALL_SPEED + 0.32
 			else:
 				spell.center = target
@@ -232,7 +235,7 @@ func _target(game: Encounter) -> Vector2:
 	for foe in game.enemies:
 		if foe.fighter.hp <= 0 or (game.attacking and foe.fighter != game.warden):
 			continue
-		var distance := game.hero_pos.distance_to(foe.pos)
+		var distance := Room.Bridge.flat(game.hero_pos).distance_to(Room.Bridge.flat(foe.pos))
 		if distance <= best and game.room.clear(game.hero_pos, foe.pos):
 			point = foe.pos
 			best = distance

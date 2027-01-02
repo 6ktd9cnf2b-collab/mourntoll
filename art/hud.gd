@@ -376,6 +376,8 @@ func target_at(cursor: Vector2) -> Variant:
 		var distance := clampf(0.65 * size.y / _camera.size, 12, 42)
 		for item: Loot in _run.ground():
 			var point: Vector2 = _run.ground()[item]
+			if _game.room.reach and Encounter.Room.Bridge.hidden(point, _game.hero_pos):
+				continue
 			var center := _screen(point, 0.25)
 			var offset := cursor.distance_to(center)
 			if offset < distance:
@@ -419,6 +421,8 @@ func target_at(cursor: Vector2) -> Variant:
 
 func distant_enemy_at(cursor: Vector2) -> int:
 	for index in _distant_enemies:
+		if _game.room.reach and Encounter.Room.Bridge.hidden(_game.enemies[index].pos, _game.hero_pos):
+			continue
 		if _distant_enemies[index].has_point(cursor):
 			return index
 	return -1
@@ -427,6 +431,8 @@ func distant_enemy_at(cursor: Vector2) -> int:
 func _screen(point: Vector2, height := 0.0) -> Vector2:
 	if _run and _game.room.hall:
 		height += _game.room.hall.floor_height(point)
+		if _game.room.reach:
+			point = Encounter.Room.Bridge.flat(point)
 	return _camera.unproject_position(Vector3(point.x, height, point.y))
 
 
@@ -775,6 +781,14 @@ func _road_map() -> void:
 				continue
 			draw_line(origin, _road_point(center, road.centers[other]), PAPER, 1.5)
 		draw_circle(origin, 4, GOLD)
+	if road.seen & 2:
+		var west := _road_point(center, Encounter.Room.Bridge.WEST)
+		var east := _road_point(center, Encounter.Room.Bridge.EAST)
+		draw_line(west, east, INK, 5)
+		draw_line(west, east, GOLD, 2)
+		for end in [west, east]:
+			for step in 3:
+				draw_line(end + Vector2(step * 2 - 3, 1 - step), end + Vector2(step * 2 - 3, -3 - step), MINT, 1.5)
 	if road.opened:
 		draw_line(_road_point(center, Vector2(-40, 0)), _road_point(center, Vector2(40, 0)), MINT, 2)
 	for dest in _run.connections():
@@ -815,6 +829,7 @@ func _road_map() -> void:
 
 
 func _road_point(center: Vector2, point: Vector2) -> Vector2:
+	point = Encounter.Room.Bridge.flat(point)
 	return center + Vector2(point.x - point.y, (point.x + point.y) * 0.5) * 0.86
 
 

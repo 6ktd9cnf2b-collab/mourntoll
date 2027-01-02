@@ -58,6 +58,7 @@ func _init(value: int, floor_no: int, biome: String, layer: int, fallback: bool)
 
 
 func zone(at: Vector2) -> int:
+	at = preload("res://game/overpass.gd").flat(at)
 	return clampi(floori((at.x + 72) / 48), 0, 2) + (3 if at.y >= 0 else 0)
 
 
@@ -95,7 +96,7 @@ func restore(data: Variant) -> bool:
 	if not data is Dictionary or not integer(data.get("seen"), ALL):
 		return false
 	var limit := (1 << (14 + elites())) - 1
-	if not integer(data.get("cleared", 0), limit) or not integer(data.get("prizes", 0), limit):
+	if not integer(data.get("cleared", 0), limit * 2 + 1) or not integer(data.get("prizes", 0), limit):
 		return false
 	prizes = int(data.get("prizes", 0))
 	if prizes & 16383 or (prizes & int(data.get("cleared", 0))) != prizes:

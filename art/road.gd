@@ -5,6 +5,7 @@ const Figure = preload("res://art/figure.gd")
 
 const Props = preload("res://art/road_props.gd")
 
+var deck: Props
 var nest: Props
 var ruin: Props
 var age := 0.0
@@ -12,7 +13,13 @@ var sentries: Dictionary[int, Figure] = {}
 
 
 func build(hunt: Hunt) -> void:
-	var brood := hunt.room.reach.nest
+	var region := hunt.room.reach
+	deck = Props.new()
+	var ramps := Props.new()
+	for part: Props in [deck, ramps]:
+		add_child(part)
+		part.gallery(not region.number and region.depth == 0, not region.number and region.depth == 1, part == deck)
+	var brood := region.nest
 	if brood:
 		nest = Props.new()
 		ruin = Props.new()
@@ -24,11 +31,11 @@ func build(hunt: Hunt) -> void:
 		ruin.position = nest.position
 	for i in hunt.packs.size():
 		var pack := hunt.packs[i]
-		if pack.role not in ["line", "elite"] or not hunt.asleep(i):
+		if pack.role not in ["line", "elite", "gallery"] or not hunt.asleep(i):
 			continue
 		var sentry := Figure.new(true, pack.kinds[0], true)
 		add_child(sentry)
-		sentry.position = Vector3(pack.at.x, hunt.room.hall.floor_height(pack.at), pack.at.y)
+		sentry.position = Vector3(pack.at.x, hunt.room.hall.floor_height(pack.at), Hunt.Room.Bridge.flat(pack.at).y)
 		sentry.rotation.y = (hunt.room.reach.seed_value + i) * 0.53
 		if pack.role == "elite":
 			sentry.scale = Vector3.ONE * 1.32
@@ -36,6 +43,7 @@ func build(hunt: Hunt) -> void:
 
 
 func sync(run, delta: float) -> void:
+	deck.visible = not Hunt.Room.Bridge.covered(run.game.hero_pos)
 	if nest:
 		var brood = run.game.room.reach.nest
 		nest.visible = brood.hp > 0
@@ -43,7 +51,7 @@ func sync(run, delta: float) -> void:
 		age += delta
 		nest.scale.y = 1.0 + 0.08 * sin(age * 8) if brood.awake else 1.0
 	for i in sentries:
-		sentries[i].visible = run.hunt.asleep(i)
+		sentries[i].visible = run.hunt.asleep(i) and (deck.visible or not Hunt.Room.Bridge.upper(run.hunt.packs[i].at))
 
 
 func over(camera: Camera3D, cursor: Vector2, at: Vector3, height: float) -> bool:
@@ -72,7 +80,7 @@ func select(scene, cursor: Vector2) -> bool:
 		if cursor.distance_to(Geometry2D.get_closest_point_to_segment(cursor, head, feet)) > maxf(8, feet.distance_to(head) * 0.35):
 			continue
 		var p: Vector2 = hunt.packs[i].at
-		if scene.game.hero_pos.distance_to(p) <= 21 and hunt.room.clear(scene.game.hero_pos, p):
+		if Hunt.Room.Bridge.flat(scene.game.hero_pos).distance_to(Hunt.Room.Bridge.flat(p)) <= 21 and hunt.room.clear(scene.game.hero_pos, p):
 			hunt.wake(i)
 			hunt.advance(scene.descent, 0)
 			for k in scene.game.enemies.size():

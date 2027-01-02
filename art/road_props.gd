@@ -47,3 +47,32 @@ func ruin() -> void:
 		var frame := Basis(Vector3.UP, i * 2.4)
 		_box(frame.x * 0.6 + Vector3.UP * 0.1, Vector3(0.58, 0.19, 0.37), DARK, frame)
 	_finish()
+
+func gallery(stone: bool, timber: bool, deck: bool) -> void:
+	_place(Vector2.ZERO)
+	var surface := OAK if timber else SILVER if stone else DARK
+	if deck:
+		_box(Vector3(0, 3.03, 0), Vector3(18, 0.53, 3.98), IRON)
+		for j in 36:
+			_box(Vector3(j * 0.5 - 8.75, 3.34, 0), Vector3(0.48, 0.12, 4), surface.lightened((j % 4) * 0.045))
+		for x in [-5, 5]:
+			for z in [-1.9, 1.9]:
+				_box(Vector3(x, 3.83, z), Vector3(4, 0.86, 0.23), DARK if stone else PINE)
+				_box(Vector3(x, 4.29, z), Vector3(4, 0.09, 0.29), LINEN)
+				for k in [-1.89, 0, 1.89]:
+					_box(Vector3(x + k, 3.98, z), Vector3(0.25, 1.16, 0.32), IRON)
+					_box(Vector3(x + k, 4.61, z), Vector3(0.18, 0.11, 0.23), EMBER, Basis.IDENTITY, true)
+	else:
+		for side in [-1, 1]:
+			var incline := Basis(Vector3.BACK, -side * atan(3.4 / 6))
+			for j in 18:
+				var p := Vector3(side * (14.8333 - j / 3.0), (j + 0.5) * 3.4 / 18, 0)
+				var h := p.y if stone else maxf(0.01, p.y - 0.12)
+				_box(p + Vector3.DOWN * (p.y - h * 0.5), Vector3(0.33, h, 3.98), DARK)
+				_box(p + Vector3.DOWN * 0.06, Vector3(0.36, 0.12, 4), surface, Basis.IDENTITY if stone else incline)
+			for z in [-1.95, 1.95]:
+				_box(Vector3(side * 12, 1.76, z), Vector3(6.9, 0.16, 0.12), LINEN, incline)
+				_box(Vector3(side * 9.3, 3.66, z), Vector3(0.32, 1.15, 0.27), IRON)
+				_box(Vector3(side * 9.3, 4.28, z), Vector3(0.24, 0.2, 0.23), EMBER, Basis.IDENTITY, true)
+	_finish()
+	position.z = -44

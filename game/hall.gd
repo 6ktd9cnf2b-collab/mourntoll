@@ -10,6 +10,8 @@ const STEPS := 7
 const PIER_SIZE := Vector2(1.48, 1.48)
 const WELL_SIZE := Vector2(2.9, 2.9)
 
+const Bridge = preload("res://game/overpass.gd")
+var bridge := false
 var bounds: Rect2
 var offset: int
 var expedition := ""
@@ -140,6 +142,8 @@ func blocks() -> Array[Rect2]:
 
 
 func floor_height(point: Vector2) -> float:
+	if bridge and Bridge.upper(point):
+		return Bridge.height(point)
 	var height := 0.0
 	for step in treads:
 		if not step.has_point(Vector3(point.x, step.position.y, point.y)):

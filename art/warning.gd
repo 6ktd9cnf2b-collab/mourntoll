@@ -22,6 +22,7 @@ uniform vec2 half_room;
 uniform vec4 blocks[MAX_BLOCKS];
 uniform int block_count;
 uniform bool trap;
+uniform bool balcony;
 uniform bool warded;
 uniform bool delayed;
 uniform float wall_margin;
@@ -33,12 +34,15 @@ void vertex() {
 	point = VERTEX.xz;
 	vec3 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world = p.xz;
-	VERTEX.y += floor_offset(p);
+	VERTEX.y += balcony ? 3.4 * clamp((15.0 - abs(p.x)) / 6.0, 0.0, 1.0) : floor_offset(p);
 }
 
 // Strecke gegen Rechteck auf beiden Raumachsen und der Streckennormalen.
 // Bei Fallen zählt nur der Boden am Punkt selbst.
 bool blocked(vec2 p) {
+	if (balcony) {
+		return abs(p.x) > 15.0 || abs(p.y + 44.0) > 2.0;
+	}
 	if (any(greaterThanEqual(abs(p), half_room - vec2(wall_margin)))) {
 		return true;
 	}
@@ -162,7 +166,7 @@ func fit_floor(room: Room, halo: PlaneMesh = null, goal: PlaneMesh = null) -> vo
 		if not plane:
 			continue
 		var divisions := 63 if plane == _plane else 15
-		plane.subdivide_width = divisions if stairs else 0
+		plane.subdivide_width = divisions if stairs or (plane == _plane and hall and hall.bridge) else 0
 		plane.subdivide_depth = plane.subdivide_width
 		var surface := plane.material as ShaderMaterial
 		if not stairs:
@@ -176,6 +180,8 @@ func fit_floor(room: Room, halo: PlaneMesh = null, goal: PlaneMesh = null) -> vo
 
 
 func preview_wall(center: Vector2, axis: Vector2) -> void:
+	_material.set_shader_parameter("balcony", Room.Bridge.upper(center))
+	center = Room.Bridge.flat(center)
 	position = Vector3(center.x, 0.035, center.y)
 	rotation.y = -axis.angle()
 	var extent := Vector2(Magic.WALL_HALF_DEPTH, Magic.WALL_HALF_WIDTH)
@@ -196,6 +202,8 @@ func update_area(center: Vector2, radius: float, inner: float, line: bool, end: 
 	_material.set_shader_parameter("delayed", delayed)
 	var span := end - center if line else Vector2.ZERO
 	var middle := center + span * 0.5
+	_material.set_shader_parameter("balcony", Room.Bridge.upper(center))
+	middle = Room.Bridge.flat(middle)
 	position = Vector3(middle.x, height + (0.12 if height > 0 else 0.025), middle.y)
 	rotation.y = -span.angle()
 	var length := span.length()

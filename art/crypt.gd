@@ -46,6 +46,15 @@ const FADE_IN := 0.22
 const SECTION_SIZE := 4.0
 enum Brazier { LIT, MARKER, COLD }
 
+var under_bridge := false:
+	set(value):
+		if value == under_bridge:
+			return
+		under_bridge = value
+		if _loot:
+			for pouch in _loot.get_children():
+				if pouch.get_meta(&"deck", false):
+					pouch.visible = not value
 var _barrier: MultiMeshInstance3D
 var barrels: Array[Shapes.Cask] = []
 # Die Shader selbst halten, solange die Räume für die Reise bereitstehen.
@@ -435,7 +444,11 @@ func set_loot(points: PackedVector2Array, items: Array = []) -> void:
 	for i in points.size():
 		var point := points[i]
 		var pouch := Pouch.new(items[i] if i < items.size() else null)
-		pouch.position = Vector3(point.x, floor_height(point), point.y)
+		var ground := Room.Bridge.flat(point) if _hall and _hall.bridge else point
+		pouch.position = Vector3(point.x, floor_height(point), ground.y)
+		if point != ground and absf(point.x) < 9:
+			pouch.set_meta(&"deck", true)
+			pouch.visible = not under_bridge
 		_loot.add_child(pouch)
 
 
@@ -453,6 +466,10 @@ func pick_floor(ground: Vector2, direction: Vector3) -> Vector2:
 	# Vom Schnitt mit y = 0 aus den Blickstrahl bis zur jeweiligen Oberseite
 	# zurückverfolgen. Die höchste getroffene Fläche liegt der Kamera am nächsten.
 	var slope := Vector2(direction.x, direction.z) / direction.y
+	if _hall and _hall.bridge:
+		var point := Room.Bridge.pick(ground, slope, under_bridge)
+		if point != ground:
+			return point
 	for i in range(_treads.size() - 1, -1, -1):
 		var height := _treads[i].end.y
 		var point := ground + slope * height

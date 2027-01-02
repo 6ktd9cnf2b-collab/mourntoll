@@ -51,12 +51,13 @@ func _init(site: Room) -> void:
 			add(Vector2(x, z), [kinds[0], kinds[1], kinds[0], kinds[1], kinds[0]], "line")
 
 	_companies(kinds, rng)
+	add(Room.Bridge.DECK.get_center(), ["archer", "skeleton_axe", "archer"], "gallery")
 
 
 func _companies(kinds: Array, rng: RandomNumberGenerator) -> void:
 	var road := room.reach
 	var places := [Vector2(-45, 46), Vector2(42, -46), Vector2(-14, 45),
-		Vector2(14, -46), Vector2(44, 46)]
+		Vector2(18, -47), Vector2(44, 46)]
 	for i in road.elites():
 		var second := road.elites() >= 5 and i in [0, 3]
 		var first := int(rng.randi() % 4) if road.elites() > 1 else 0
@@ -86,7 +87,13 @@ func wake(i: int) -> void:
 
 func spot(point: Vector2, radius: float) -> int:
 	for i in packs.size():
-		if asleep(i) and packs[i].role in ["line", "elite"] and point.distance_to(packs[i].at) <= radius and room.clear(point, packs[i].at):
+		if not asleep(i):
+			continue
+		var at: Vector2 = packs[i].at
+		if packs[i].role == "gallery":
+			if Room.Bridge.flat(point).distance_to(Room.Bridge.flat(at)) <= minf(radius, 7) and room.clear(point, at):
+				return i
+		elif packs[i].role in ["line", "elite"] and point.distance_to(at) <= radius and room.clear(point, at):
 			return i
 	return -1
 

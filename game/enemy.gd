@@ -288,7 +288,11 @@ func begin_attack(target: Vector2, goal: Vector2, room: Room) -> void:
 			length -= radius
 		if wall_wave:
 			length = room.bounds.size.length()
-		end = _line_end(room, length)
+		if room.reach and kind in BOWS and Room.Bridge.upper(pos) != Room.Bridge.upper(target):
+			center = Room.Bridge.flat(pos) + (Room.Bridge.SHIFT if Room.Bridge.upper(target) else Vector2.ZERO)
+			end = target
+		else:
+			end = _line_end(room, length)
 	elif kind == "stalker":
 		center = target.move_toward(goal, 3.25)
 		aim = center

@@ -1624,6 +1624,8 @@ func _enemy_at(cursor: Vector2) -> int:
 		if game.enemies[i].fighter.hp == 0:
 			continue
 		var figure := _figures[i]
+		if not figure.visible:
+			continue
 		var feet := camera.unproject_position(figure.position)
 		var head := camera.unproject_position(figure.position + Vector3.UP * figure.height)
 		var nearest := Geometry2D.get_closest_point_to_segment(cursor, head, feet)
@@ -1718,6 +1720,8 @@ func _position_camera(cut: bool) -> Vector3:
 		# zu verkleinern. Am Rand blicken wir ein Stück zur Hallenmitte zurück.
 		var ground := Vector3(hero.position.x, 0, hero.position.z)
 		# In der Grabkammer sollen Zulauf und Ziel beim Betreten gemeinsam ins Bild passen.
+		if game.room.reach:
+			ground.y = hero.position.y
 		var margin := 6.4 if descent.current == Dungeon.CACHE and descent.plan.story else 2.8
 		focus += (ground - (ground * (1.0 - _follow_weight)).limit_length(margin)) * (1.0 - _overview)
 	elif descent:
@@ -1750,6 +1754,7 @@ func _position_camera(cut: bool) -> Vector3:
 func _update_view(delta: float) -> void:
 	if descent and descent.hunt and is_instance_valid(road):
 		road.sync(descent, delta)
+		$Crypt.under_bridge = not road.deck.visible
 	props.advance(delta)
 	var gate := _world(Village.STAIRS) if journey.visiting else Vector3.INF
 	bursts.advance(delta, descent.magic if descent else null, game.room, _world, gate)
@@ -1757,6 +1762,8 @@ func _update_view(delta: float) -> void:
 	if descent:
 		for i in game.enemies.size():
 			var foe := game.enemies[i]
+			if game.room.reach and foe.fighter.hp:
+				_figures[i].visible = not Encounter.Room.Bridge.hidden(foe.pos, game.hero_pos)
 			if not _figures[i].visible:
 				continue
 			if foe.fighter.hp == 0:
@@ -1914,7 +1921,10 @@ func _pose(figure: Figure, actor: Fighter, point: Vector2, rival: Vector2, delta
 
 
 func _world(point: Vector2) -> Vector3:
-	return Vector3(point.x, Village.floor_height(point) if in_village() else $Crypt.floor_height(point), point.y)
+	if in_village():
+		return Vector3(point.x, Village.floor_height(point), point.y)
+	var floor_point := Encounter.Room.Bridge.flat(point) if game.room.reach else point
+	return Vector3(floor_point.x, $Crypt.floor_height(point), floor_point.y)
 
 
 func _mark(radius: float, color: Color, pilgrim := false) -> MeshInstance3D:
@@ -1992,7 +2002,7 @@ func _update_marks() -> void:
 		_squad_warning(threat, active)
 		return
 	if threat.visible:
-		var floor_y := maxf(_world(active.center).y, hero.position.y)
+		var floor_y := 0.0 if game.room.reach else maxf(_world(active.center).y, hero.position.y)
 		if active.kind == "moth":
 			volley.show()
 			volley.update_area(active.end, active.radius, 0, false, active.end,

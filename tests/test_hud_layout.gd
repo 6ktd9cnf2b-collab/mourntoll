@@ -274,7 +274,7 @@ func _volley(hud: Probe, camera: Camera3D, check: Callable) -> void:
 func _patrol(hud: Probe, viewport: SubViewport, camera: Camera3D, check: Callable) -> void:
 	var saved := camera.position
 	var trip := Journey.new(1877)
-	trip.depart()
+	trip.depart(Dungeon.LARGE_ROOMS)
 	var run := trip.run
 	run.restore(Dungeon.HUB, [Dungeon.ENTRY], false, 100)
 	run.travel(Dungeon.EXIT)

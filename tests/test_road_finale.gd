@@ -44,6 +44,7 @@ func run(check: Callable) -> void:
 	loaded = Checkpoint.decode(Checkpoint.encode(trip))
 	check.call(loaded and not loaded.run.finale and loaded.run.guarded(), "Neustart direkt vor der Wache")
 	_retry(before, check)
+	_spear(check)
 	for calling: String in Journey.Calling.PROFILES:
 		_rats(calling, false, check)
 		_rats(calling, true, check)
@@ -62,6 +63,26 @@ func _retry(before: Dictionary, check: Callable) -> void:
 	var retry := Checkpoint.decode(before).run
 	check.call(run.finished() and retry.finale.wave == 0 and retry.finale.sent == 1
 		and not retry.game.streak and not retry.fighting(), "Nach dem Phasenwechsel wieder am sicheren Anfang")
+
+
+func _spear(check: Callable) -> void:
+	var trip := Journey.new(1873)
+	trip.returned = true
+	trip.completed = true
+	trip.shaft_cleared = 7
+	trip.enter_shaft()
+	var spear := Journey.Descent.Loot.make("pelias")
+	trip.inventory.pickup(spear)
+	trip.inventory.equip(spear)
+	var run := trip.run
+	run.depth = 1
+	var idx := run.plan.reach_index()
+	run.visited.append(idx)
+	run.plan.room(idx).reach.siege = true
+	run._enter(run.ShaftPlan.LAST, Vector2.ZERO, run.game.hero)
+	check.call(run.game.hero.weapon == spear and run.shaft_floor() == 30, "Achills Speer vor dem Ansturm")
+	check.call(Pilgrim.breakthrough(run) and run.game.hero.weapon == spear and run.game.hero.hp > 0,
+		"Der Pilger erreicht auch mit Achills Speer die Wache auf Ebene 30")
 
 
 func _rats(calling: String, interrupt: bool, check: Callable) -> void:

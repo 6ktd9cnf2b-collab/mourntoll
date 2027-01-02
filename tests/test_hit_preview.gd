@@ -4,7 +4,7 @@ const Preview = preload("res://tools/hit_reaction.gd")
 
 
 func run(check: Callable) -> void:
-	for kind in ["hero", "skeleton_sword", "hound", "troll"]:
+	for kind: String in ["hero", "skeleton_sword", "hound", "troll"]:
 		var scene := Preview.new(kind)
 		var f := scene.actor
 		var light := 0.0
@@ -14,8 +14,10 @@ func run(check: Callable) -> void:
 		var head := f._head if f._head else f._wardrobe.neck
 		var start := _point(f, head)
 		var counter := 0.0
+		var turn := 0.0
 		for frame in Preview.FRAMES:
 			scene.pose_frame(frame)
+			turn = maxf(turn, absf(head.rotation.y))
 			var shift := _point(f, head).z - start.z
 			if frame < Preview.HEAVY:
 				light = maxf(light, shift)
@@ -29,9 +31,13 @@ func run(check: Callable) -> void:
 			if frame in [Preview.LIGHT + 6, Preview.HEAVY + 6]:
 				check.call(scene.spray.visible and scene.spray.get_child_count() > 0,
 					"%s zeigt bei beiden Treffern Splitter oder Tropfen" % kind)
+				var bone := kind == "skeleton_sword"
+				var correct := true
 				for part in scene.spray.get_children():
-					check.call((part.mesh is BoxMesh) == (kind == "skeleton_sword"),
-						"Nur die Knochenwache wirft Splitter statt Blut ab")
+					var color: Color = part.material_override.albedo_color
+					correct = correct and ((part.mesh is ArrayMesh) == bone) and ((color.g > 0.4) == bone)
+				check.call(correct, "Nur die Knochenwache wirft helle Splitter statt Blut ab")
+		check.call(turn < 1.0, "%s verdreht den Kopf beim Wanken nicht" % kind)
 		check.call(light > 0.045 and heavy > light + 0.08,
 			"%s weicht beim schweren Treffer weiter zurück" % kind)
 		check.call(lowest >= 0.06 and rear > (0.50 if kind == "hound" else 0.21),

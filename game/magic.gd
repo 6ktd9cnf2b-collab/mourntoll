@@ -89,7 +89,8 @@ func unavailable(id: String, game: Encounter, skills: Skills) -> String:
 		return "Dieser Zauber ist hier nicht verfügbar."
 	if active.any(func(spell): return spell.id == id):
 		return "Dieser Zauber wirkt noch."
-	if id != "heal" and game.finished():
+	var nest := game.room.reach and game.room.reach.nest and game.room.reach.nest.hp > 0
+	if id != "heal" and game.finished() and not (nest and id in ["ring", "wall", "fireball"]):
 		return "Kein Gegner in diesem Raum."
 	return ""
 
@@ -168,6 +169,10 @@ func cast(id: String, game: Encounter, skills: Skills, point := Vector2.INF) -> 
 				if failure:
 					return failure
 			var target := point if aimed else _target(game)
+			if id == "fireball" and not target.is_finite() and game.room.reach and game.room.reach.nest:
+				var nest := game.room.reach.nest
+				if nest.hp and game.hero_pos.distance_to(nest.at) <= REACH and game.room.clear(game.hero_pos, nest.at):
+					target = nest.at
 			if not target.is_finite():
 				return "Kein freies Ziel in %d m Reichweite." % REACH
 			spell.axis = direction(spell.origin, target)
@@ -305,6 +310,10 @@ func _fireball(spell: Effect, game: Encounter) -> void:
 			var site: Vector2 = Encounter.Powder.POINTS[i]
 			if point.distance_to(site) <= BLAST and game.room.clear(point, site):
 				game.powder.light(i)
+	if game.room.reach and game.room.reach.nest:
+		var nest := game.room.reach.nest
+		if point.distance_to(nest.at) <= BLAST and game.room.clear(point, nest.at):
+			nest.hit(34)
 	spell.steam = frost.impact(direct, game, point, BLAST)
 	for i in game.enemies.size():
 		var foe := game.enemies[i]
@@ -326,6 +335,12 @@ func _burn(spell: Effect, game: Encounter) -> void:
 				game.powder.light(i)
 	while spell.ticks * INTERVAL < spell.age:
 		spell.ticks += 1
+		if game.room.reach and game.room.reach.nest:
+			var nest := game.room.reach.nest
+			if spell.id == "wall" and wall_contains(spell, nest.at, game.room):
+				nest.hit(12)
+			elif spell.id == "ring" and spell.center.distance_to(nest.at) <= RADIUS and game.room.clear(spell.center, nest.at):
+				nest.hit(9)
 		var ward := game.chant_target()
 		for i in game.enemies.size():
 			var foe := game.enemies[i]

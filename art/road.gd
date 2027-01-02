@@ -3,10 +3,25 @@ extends Node3D
 const Hunt = preload("res://game/hunt.gd")
 const Figure = preload("res://art/figure.gd")
 
+const Props = preload("res://art/road_props.gd")
+
+var nest: Props
+var ruin: Props
+var age := 0.0
 var sentries: Dictionary[int, Figure] = {}
 
 
 func build(hunt: Hunt) -> void:
+	var brood := hunt.room.reach.nest
+	if brood:
+		nest = Props.new()
+		ruin = Props.new()
+		add_child(nest)
+		add_child(ruin)
+		nest.brood(brood.kind)
+		ruin.ruin()
+		nest.position = Vector3(brood.at.x, hunt.room.hall.floor_height(brood.at), brood.at.y)
+		ruin.position = nest.position
 	for i in hunt.packs.size():
 		var pack := hunt.packs[i]
 		if pack.role != "line" or not hunt.asleep(i):
@@ -18,12 +33,33 @@ func build(hunt: Hunt) -> void:
 		sentries[i] = sentry
 
 
-func sync(run, _delta: float) -> void:
+func sync(run, delta: float) -> void:
+	if nest:
+		var brood = run.game.room.reach.nest
+		nest.visible = brood.hp > 0
+		ruin.visible = not nest.visible
+		age += delta
+		nest.scale.y = 1.0 + 0.08 * sin(age * 8) if brood.awake else 1.0
 	for i in sentries:
 		sentries[i].visible = run.hunt.asleep(i)
 
 
+func over(camera: Camera3D, cursor: Vector2, at: Vector3, height: float) -> bool:
+	var a := camera.unproject_position(at)
+	var b := camera.unproject_position(at + Vector3.UP * height)
+	return cursor.distance_to(Geometry2D.get_closest_point_to_segment(cursor, a, b)) <= maxf(8, a.distance_to(b) * 0.66)
+
+
+func object_at(camera: Camera3D, cursor: Vector2) -> Vector2:
+	if nest and nest.visible and over(camera, cursor, nest.position, 1.3):
+		return Vector2(nest.position.x, nest.position.z)
+	return Vector2.INF
+
+
 func select(scene, cursor: Vector2) -> bool:
+	var target := object_at(scene.camera, cursor)
+	if target.is_finite():
+		return scene._approach_container(target)
 	var hunt: Hunt = scene.descent.hunt
 	for i in sentries:
 		var sentry := sentries[i]

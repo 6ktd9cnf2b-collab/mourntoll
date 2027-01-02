@@ -1,6 +1,7 @@
 extends RefCounted
 
 # Sechs fest adressierbare Bezirke im selben Koordinatensystem.
+const Brood = preload("res://game/brood.gd")
 const Land = preload("res://game/road_land.gd")
 const AREA := Rect2(-72, -54, 144, 108)
 const CENTERS := [Vector2(-48, -27), Vector2(0, -27), Vector2(48, -27),
@@ -8,6 +9,7 @@ const CENTERS := [Vector2(-48, -27), Vector2(0, -27), Vector2(48, -27),
 const BOLT := Rect2(23, -4, 2, 8)
 const ALL := 63
 
+var nest: Brood
 var land: Land
 var centers: Array[Vector2] = []
 var walls: Array[Rect2] = []
@@ -46,6 +48,9 @@ func _init(value: int, floor_no: int, biome: String, layer: int, fallback: bool)
 	for x in [-68, -43, 29, 53]:
 		walls.append(Rect2(x, -1, 14, 2))
 	land = Land.new(self)
+	var kind := Brood.type_for(self)
+	if kind >= 0:
+		nest = Brood.new(self, kind)
 
 
 func zone(at: Vector2) -> int:
@@ -68,7 +73,10 @@ func obstacles() -> Array[Rect2]:
 
 
 func save() -> Dictionary:
-	return {"seen": seen, "cleared": cleared}
+	var result := {"seen": seen, "cleared": cleared}
+	if nest:
+		result.nest = [nest.hp, nest.paid]
+	return result
 
 
 func restore(data: Variant) -> bool:
@@ -76,6 +84,14 @@ func restore(data: Variant) -> bool:
 		return false
 	if not integer(data.get("cleared", 0), 16383):
 		return false
+	if data.has("nest"):
+		var state: Variant = data.nest
+		if not nest or not state is Array or state.size() != 2 or not integer(state[0], Brood.HEALTH):
+			return false
+		if not state[1] is bool or (state[1] and state[0] != 0):
+			return false
+		nest.hp = int(state[0])
+		nest.paid = state[1]
 	cleared = int(data.get("cleared", 0))
 	seen = int(data.seen)
 	return true

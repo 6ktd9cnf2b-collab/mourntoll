@@ -134,12 +134,35 @@ func advance(run, delta: float) -> void:
 		run.ambush_started.emit(fresh)
 
 
+func summon(run, kinds: Array, points: Array[Vector2], wave: int) -> void:
+	var game: Encounter = run.game
+	var fresh := _fresh
+	if fresh:
+		run._start_extra_fight()
+		game.start_patrol(kinds, points)
+		_fresh = false
+	else:
+		for i in kinds.size():
+			game._add_enemy(kinds[i], points[i], true)
+		if game.warden.hp == 0:
+			game.target_index = game.enemies.size() - 1
+		game.alert = true
+	for i in kinds.size():
+		var foe := game.enemies[game.enemies.size() - kinds.size() + i]
+		foe.pack = -2
+		foe.serial = -2 - 8 * wave - i
+	run.ambush_started.emit(fresh)
+
+
 func finish(run) -> void:
+	var reward := not active.is_empty()
 	for i in active:
 		room.reach.cleared |= 1 << i
 	active.clear()
 	_fresh = true
 	_delay = 0
+	if not reward:
+		return
 	var game: Encounter = run.game
 	game.hero.hp = mini(game.hero.max_hp, game.hero.hp + 12)
 	run.skills.restore_mana(run.Spells.ROOM_MANA)

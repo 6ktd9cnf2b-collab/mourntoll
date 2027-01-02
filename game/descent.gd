@@ -190,6 +190,8 @@ func _enter(index: int, spawn: Vector2, hero: Fighter, previous := NONE) -> void
 	hazard = null
 	game = Encounter.new(plan.room(index), hero)
 	hunt = Hunt.new(game.room) if game.room.reach else null
+	if hunt and game.room.reach.nest:
+		game.container_hit.connect(_strike_nest)
 	containers.clear()
 	mold = Vector2.INF
 	if index == Dungeon.CACHE and seeking_mold():
@@ -931,8 +933,16 @@ func advance(delta: float) -> void:
 		_arrive()
 
 
+func _strike_nest(point: Vector2) -> void:
+	var nest := game.room.reach.nest
+	if point == nest.at and game.room.clear(game.hero_pos, point):
+		nest.hit(maxi(24, game.hero.damage))
+
+
 func _combat_step(delta: float) -> void:
 	var was_pending := game.extra_attack
+	var wave := game.wrath
+	var before := wave.elapsed
 	game.advance(delta)
 	if shaft_combat and game.hero.hp > 0:
 		# Der gerade gelandete Treffer setzt die Folge erst am Ende dieses Takts in Gang.
@@ -941,6 +951,11 @@ func _combat_step(delta: float) -> void:
 		game.powder.advance(delta, game)
 	if game.hero.hp > 0:
 		magic.advance(delta, game)
+	if hunt and game.room.reach.nest and game.hero.hp > 0:
+		var nest := game.room.reach.nest
+		if before < wave.DURATION and wave.origin.distance_to(nest.at) <= wave.RANGE * wave.elapsed / wave.DURATION:
+			nest.hit(wave.POWER)
+		nest.advance(self, delta)
 	if hazard and hazard.advance(delta, game, warded):
 		eruption.emit(hazard)
 	if channel:

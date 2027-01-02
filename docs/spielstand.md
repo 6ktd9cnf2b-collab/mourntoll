@@ -347,3 +347,7 @@ Inventarplatz und erzeugt beim Blättern keine weiteren Einträge.
 Bei Generator 12 kennzeichnet `reach.cleared` geräumte Reviere.
 Fehlt das Feld, gilt noch kein Revier als besiegt. Laufende Reserven
 gehören zum ungesicherten Kampf.
+
+Brutstätten verwenden `reach.nest` mit Haltbarkeit von 0 bis 48 und
+einem Wahrheitswert für die Ausgabe des Fundes. Eine intakte Brutstätte
+mit ausgezahltem Fund ist ungültig. Ausstehende Wellen werden verworfen.

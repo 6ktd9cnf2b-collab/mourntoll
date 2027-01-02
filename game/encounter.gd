@@ -421,7 +421,8 @@ func parry() -> bool:
 
 
 func ring() -> bool:
-	return not finished() and wrath.ring(hero_pos)
+	var nest := room.reach and room.reach.nest and room.reach.nest.hp > 0
+	return hero.hp > 0 and (warden.hp > 0 or nest) and wrath.ring(hero_pos)
 
 
 func reflecting() -> bool:

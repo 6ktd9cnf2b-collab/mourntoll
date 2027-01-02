@@ -485,3 +485,29 @@ Korrektur schlagen die Waffen aller vier Nahkämpfer vor dem Konter zur
 Seite aus. Beim Klingenwirbel mit Startklinge, Bronzeklinge und Zweihänder
 bleibt der vordere Fuß in der Drehung am Boden. Der gemessene Versatz des
 Knöchels sank von 8,5 cm auf unter 1 mm.
+
+## Brutstätten
+
+Auf der Wegscheide verrät ein Lebensbalken das Nest. Klicke auf den Sockel
+und schlage zweimal zu. Auch Feuerring, Feuerball, Flammenwand und
+Glockenzorn erreichen das Nest. Ab 14 Metern Entfernung schläft es
+wieder ein. Bereits geschlüpfte Gegner verfolgen dich weiter.
+
+| Ort | Erkennungszeichen | Gegner |
+| --- | --- | --- |
+| Vorkrypta | Steinplatte mit Kreuz | Knochen- und Speerwachen |
+| Nachtwald | Heller Kokon im Fadennetz | Dornwitwen |
+| Speicher 05–08 | Geflickte Säcke am ersten Kampfplatz | Riesenratten |
+| Glutgießerei | Glutgitter | Hetzer, jede dritte Gruppe mit Magier |
+| Schacht 25–40 | Sarg mit Fangzähnen | Ein Vampir, danach Fledermäuse |
+
+Alle sechs Sekunden melden Bodenzeichen drei bis sechs Ankünfte
+mindestens 1,15 Sekunden vorher an. Blockierte Plätze werden neu
+angekündigt. Der letzte Hieb stoppt die gesamte ausstehende Gruppe.
+An der Ruine liegt einmalig eine Waffe oder ein großer Heiltrank.
+Bei belegtem Schachtboden bleibt der Fund ausstehend.
+
+Die [Brutprobe](../tests/test_broods.gd) erfasst Auslastung, Angriffe,
+Rückzug, Zaubertor und die gemeinsame Rückkehr von Nest und Fund.
+Sie deckte auch eine zunächst fehlende Auslösung des Glockenzorns
+am letzten Nest auf.

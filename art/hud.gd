@@ -487,6 +487,8 @@ func _draw() -> void:
 		_village()
 	else:
 		_map()
+		if _run.hunt:
+			_road_warnings()
 		if _run.shaft_waves and not _run.shaft_waves.arrivals.is_empty():
 			_arrival_marks(_run.shaft_waves.arrivals, 1.0 - _run._delay / Descent.ShaftWaves.WARNING)
 		if _run.patrol and not _run.patrol.arrivals.is_empty():
@@ -668,6 +670,18 @@ func _arrival_marks(points: Array[Vector2], progress: float) -> void:
 			draw_arc(Vector2.ZERO, r, 0, TAU, 28, GOLD, 2, true)
 		draw_set_transform(Vector2.ZERO)
 		_text(center + Vector2.DOWN * 6, "!", 18, PAPER)
+
+
+func _road_warnings() -> void:
+	var road := _game.room.reach
+	var nest := road.nest
+	if nest and nest.hp > 0 and nest.at.distance_to(_game.hero_pos) < 21:
+		var p := _screen(nest.at, 1.9)
+		var hp := "%s · %d" % [nest.title, nest.hp]
+		_text(p, hp, 16, PAPER)
+		_meter(p + Vector2.DOWN * 7, 114, 4, float(nest.hp) / nest.HEALTH, GOLD)
+		if not nest.points.is_empty():
+			_arrival_marks(nest.points, 1.0 - nest.remaining / nest.WARNING)
 
 
 func _road_map() -> void:
@@ -1031,7 +1045,8 @@ func _resource(orb: Globe, title: String, current: int, maximum: int) -> void:
 
 func _wrath_status(combat: bool) -> void:
 	var wrath := _game.wrath
-	_wrath.visible = combat and wrath.charge == wrath.REQUIRED
+	var nest := _game.room.reach and _game.room.reach.nest and _game.room.reach.nest.hp > 0
+	_wrath.visible = (combat or nest) and wrath.charge == wrath.REQUIRED
 	if combat and _game.rush_bonus() > 0:
 		var rush := Rect2(_wrath.position - Vector2(0, 38), Vector2(_wrath.size.x, 36))
 		Dialog.inset(self, rush)

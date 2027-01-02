@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Journey = preload("res://game/journey.gd")
+const Checkpoint = preload("res://game/checkpoint.gd")
 const D = preload("res://game/descent.gd")
 
 
@@ -23,6 +25,7 @@ func run(check: Callable) -> void:
 		magic.advance(3.0, game)
 		check.call(nest.hp == 0, "Flächentreffer zerstören " + site[2])
 	_test_clock(check)
+	_checkpoint(check)
 
 
 func _test_clock(check: Callable) -> void:
@@ -64,3 +67,27 @@ func _test_clock(check: Callable) -> void:
 	var copy := D.Dungeon.new(1873, 0).room(1).reach
 	check.call(copy.restore(road.save()) and copy.get("nest").hp == 0 and copy.get("nest").paid,
 		"Ruine und Ausgabe bleiben erhalten")
+
+
+func _checkpoint(check: Callable) -> void:
+	var trip := Journey.new(1873)
+	trip.depart()
+	var run := trip.run
+	run.restore(1, [0], false, 100)
+	var room := run.game.room
+	var nest := room.reach.nest
+	room.reach.cleared = 16383
+	run.game.hero_pos = nest.at
+	var safe := Checkpoint.encode(trip)
+	run.game.wrath.charge = run.game.wrath.REQUIRED
+	check.call(run.game.ring(), "Glockenschlag bereit")
+	run.advance(0.1)
+	check.call(not nest.hp and nest.paid, "Glockenzorn erreicht das Nest")
+	var before := Checkpoint.decode(safe)
+	check.call(before and before.run.game.room.reach.nest.hp == 48, "R vor dem Sieg")
+	check.call(trip.portal().is_empty(), "Tor nach dem Kampf")
+	var copy := Checkpoint.decode(JSON.parse_string(JSON.stringify(Checkpoint.encode(trip))))
+	check.call(copy and copy.portal().is_empty() and not copy.run.game.room.reach.nest.hp
+		and copy.run.ground().size() == run.ground().size(), "Ruine nach der Torreise")
+	safe.level.floors[0].reach.nest = [48, true]
+	check.call(Checkpoint.decode(safe) == null, "Keine Prämie für ein unzerstörtes Nest")

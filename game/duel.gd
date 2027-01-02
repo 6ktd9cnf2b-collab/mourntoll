@@ -1823,6 +1823,8 @@ func _update_view(delta: float) -> void:
 		Input.set_default_cursor_shape(Input.CURSOR_CROSS)
 		return
 	var hover := _enemy_at(mouse) >= 0 or $HUD.target_at(mouse) != null or props.container_at(camera, mouse).is_finite()
+	if descent and descent.hunt:
+		hover = hover or road.object_at(camera, mouse).is_finite()
 	var hand := (in_village() or not descent.finished()) and hover
 	Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if hand else Input.CURSOR_ARROW)
 

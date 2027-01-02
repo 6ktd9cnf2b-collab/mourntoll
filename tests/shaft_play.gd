@@ -189,7 +189,7 @@ func _operate() -> bool:
 func _walk(target: int) -> bool:
 	var before := run.game
 	if run.travel(target):
-		for step in 1350:
+		for step in 2400:
 			run.advance(STEP)
 			if run.returned or run.game != before:
 				return true

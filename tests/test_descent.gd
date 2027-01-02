@@ -255,7 +255,6 @@ func _wait(run: Descent) -> void:
 
 
 func _visit(run: Descent, destination: int, check: Callable) -> void:
-	run.travel(destination)
-	_wait(run)
+	Pilgrim.visit(run, destination)
 	check.call(run.returned if destination == Descent.HOME else run.current == destination,
 		"Reise zum Ziel %d" % destination)

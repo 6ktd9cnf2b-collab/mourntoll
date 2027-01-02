@@ -166,7 +166,7 @@ func _travel(target: Variant) -> bool:
 		_click(hud._targets[target].get_center())
 	elif not await _click_model(target, duel.descent.threshold(target), 0.0):
 		return false
-	for frame in 600:
+	for frame in 2200:
 		await get_tree().physics_frame
 		if before != duel.game:
 			print("Ziel ", target)

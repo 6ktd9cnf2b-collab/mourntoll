@@ -409,3 +409,24 @@ die Eisenwacht mit Grundausrüstung erst zum Hebel, dann zur Rostmitte.
 
 In allen vier Durchgängen gewann die Eisenwacht den anschließenden Kampf
 mit den Angriffen und Ausweichbewegungen des [Testpilgers](../tests/pilgrim.gd).
+
+## Sechs Bezirke
+
+Ab Generator 12 liegt auf dem Hauptweg eine 144 × 108 Meter große,
+zusammenhängende Wegscheide. Im Schöpfwerk beginnt sie am Einstieg.
+Im zweiten Schacht liegt sie in A, bei der Abkürzung durch AK in B.
+Die Kamera folgt der Figur durch alle sechs Bezirke. Ein offener Bogen
+unterbricht weder die Verfolgung noch einen laufenden Angriff.
+Erst die äußeren Tore führen weiter zu den Aufträgen.
+
+Die Karte zeigt deinen Standring und aufgedeckte Verbindungen. Sobald
+du drei verschiedene Bezirke betreten hast, sinkt der bronzene Riegel
+im Osten in den Boden. Der Querweg bleibt beim nächsten Besuch offen.
+
+Die [Wegprobe](../tests/test_routes.gd) vergleicht ein Raster mit zwei
+Metern Abstand. Für Seed 1873 wuchs beim ersten Ausbau die begehbare
+Fläche der Wegscheide in der Vorkrypta von 1.800 auf rund 14.456 m²,
+in den Mäusegängen von 1.816 auf 14.488 m². Der erste Test scheiterte
+an der kleinen Halle. Mit Generator 12 bestehen auch die Wegproben
+für alle 40 Schachtebenen, drei Hauptgebiete und vier Ausflüge bei
+1873, 1874 und 2828. Die älteren Pläne behalten ihre eigenen Tests.

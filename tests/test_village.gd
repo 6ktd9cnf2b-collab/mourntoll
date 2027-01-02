@@ -239,7 +239,7 @@ func _rill(tree: SceneTree, scene: Duel, check: Callable) -> void:
 
 
 func _walk(scene: Duel) -> void:
-	for tick in 360:
+	for tick in 2200:
 		scene._physics_process(1.0 / 60)
 		if scene.game.route.is_empty():
 			break

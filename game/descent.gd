@@ -60,6 +60,7 @@ const HORDE := {
 	Vector2(0.9, -6.15): "skeleton_axe",
 }
 
+signal explored
 signal shaft_changed(message: String)
 signal entered
 signal reinforcements
@@ -242,6 +243,10 @@ func _enter(index: int, spawn: Vector2, hero: Fighter, previous := NONE) -> void
 		game.warden.hp = 0
 	if index not in visited:
 		visited.append(index)
+	if game.room.reach:
+		patrol = null
+		game.room.reach.discover(spawn)
+		game.room.rebuild()
 	entered.emit()
 
 
@@ -845,6 +850,13 @@ func advance(delta: float) -> void:
 	if finished():
 		magic.end_wave()
 		return
+	if game.room.reach:
+		var road := game.room.reach
+		var open := road.opened
+		if road.discover(game.hero_pos):
+			if open != road.opened:
+				game.room.rebuild()
+			explored.emit()
 	if shaft_story:
 		shaft_story.advance(delta)
 	var origin := game.hero_pos

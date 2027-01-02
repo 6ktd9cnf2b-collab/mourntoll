@@ -9,7 +9,8 @@ const TombStory = preload("res://game/tomb_story.gd")
 const Passages = preload("res://game/passages.gd")
 const FINAL_ARENA := 10
 const LARGE_ROOMS := 11
-const VERSION := LARGE_ROOMS
+const OPEN := 12
+const VERSION := OPEN
 const EXPEDITION_VERSION := 3
 const MAX_SEED := 999999999
 const ATTEMPTS := 16
@@ -148,9 +149,24 @@ func doors(index: int) -> Array[Vector2i]:
 	return result
 
 
+func reach_index() -> int:
+	if version < OPEN:
+		return -1
+	if mill:
+		return ENTRY
+	# Auch beim Umweg über AK liegt die zweite Wegscheide auf dem Pflichtweg.
+	return 5 if shaft and shaft.bypass == 3 else HUB
+
+
 func room(index: int) -> Room:
-	if _rooms.has(index):
-		return _rooms[index]
+	if not _rooms.has(index):
+		var place := _create_room(index)
+		if index == reach_index():
+			place.widen(Room.Reach.new(seed_value, shaft_floor, expedition, _depth, fallback))
+	return _rooms[index]
+
+
+func _create_room(index: int) -> Room:
 	if shaft:
 		_rooms[index] = shaft.room(index)
 		return _rooms[index]

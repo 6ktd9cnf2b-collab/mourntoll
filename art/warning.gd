@@ -3,7 +3,7 @@ extends Node3D
 const Hall = preload("res://game/hall.gd")
 const Magic = preload("res://game/magic.gd")
 const Room = preload("res://game/room.gd")
-const MAX_BLOCKS := 32
+const MAX_BLOCKS := 96
 const CODE := """
 shader_type spatial;
 render_mode unshaded, shadows_disabled, cull_disabled;

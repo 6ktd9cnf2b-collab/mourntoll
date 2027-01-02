@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Reach = preload("res://game/reach.gd")
 const Hall = preload("res://game/hall.gd")
 
 # Die zweite Koordinate entspricht der Z-Achse der Szene.
@@ -30,6 +31,7 @@ const FOUNDRY_FURNACES := [
 
 var variant: int
 var hall: Hall
+var reach: Reach
 var bounds := BOUNDS
 var pillars: Array[Rect2] = []
 var walls: Array[Rect2] = []
@@ -37,6 +39,7 @@ var doors: Array[Vector2i]
 var _blocks: Array[AABB] = []
 var _walking_blocks: Array[AABB] = []
 var _graph := AStar2D.new()
+var _grid: AStarGrid2D
 
 
 func _init(layout := 0, passages: Array[Vector2i] = [], depth := 0, extension: Hall = null, open_center := false) -> void:
@@ -45,6 +48,21 @@ func _init(layout := 0, passages: Array[Vector2i] = [], depth := 0, extension: H
 	hall = extension
 	if not open_center and (not hall or hall.expedition.is_empty()):
 		_crypt(depth)
+	rebuild()
+
+
+func widen(road: Reach) -> void:
+	reach = road
+	bounds = Reach.AREA
+	hall.bounds = bounds
+	rebuild()
+
+
+func rebuild() -> void:
+	_grid = null
+	_graph.clear()
+	_blocks.clear()
+	_walking_blocks.clear()
 	# AABB unterstützt Streckenschnitte. Alle Wege liegen in der Ebene y = 0.
 	if hall:
 		bounds = hall.bounds
@@ -59,6 +77,8 @@ func obstacles() -> Array[Rect2]:
 	var result := pillars + walls
 	if hall:
 		result.append_array(hall.blocks())
+	if reach:
+		result.append_array(reach.obstacles())
 	return result
 
 
@@ -128,6 +148,10 @@ func path(from: Vector2, to: Vector2) -> PackedVector2Array:
 	if not walkable(from) or not walkable(to):
 		return PackedVector2Array()
 
+	if reach:
+		var route := _grid_path(from, to)
+		if not route.is_empty():
+			return route
 	if _graph.get_point_count() == 0:
 		_build_graph()
 	var start := _connect_visible(from)
@@ -136,6 +160,41 @@ func path(from: Vector2, to: Vector2) -> PackedVector2Array:
 	_graph.remove_point(goal)
 	_graph.remove_point(start)
 	return route.slice(1)
+
+
+# Große Freiflächen am Meterraster vorplanen. Die verbindliche Prüfung
+# jedes Segments und enge Restwege bleiben beim exakten Kollisionsmodell.
+func _grid_path(from: Vector2, to: Vector2) -> PackedVector2Array:
+	if not _grid:
+		_grid = AStarGrid2D.new()
+		_grid.region = Rect2i(bounds)
+		_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+		_grid.update()
+		for obstacle in obstacles():
+			var padded := obstacle.grow(RADIUS)
+			var corner := Vector2i(padded.position.ceil())
+			_grid.fill_solid_region(Rect2i(corner, Vector2i(padded.end.floor()) - corner + Vector2i.ONE))
+	var a := Vector2i(from.round())
+	var b := Vector2i(to.round())
+	if not _grid.region.has_point(a) or not _grid.region.has_point(b) or _grid.is_point_solid(a) or _grid.is_point_solid(b):
+		return PackedVector2Array()
+	var raw := _grid.get_point_path(a, b)
+	var result := PackedVector2Array()
+	var here := from
+	var last := from
+	for p in raw:
+		if not can_step(here, p):
+			if here == last or not can_step(last, p):
+				return PackedVector2Array()
+			result.append(last)
+			here = last
+		last = p
+	if not can_step(here, to):
+		if not can_step(last, to):
+			return PackedVector2Array()
+		result.append(last)
+	result.append(to)
+	return result
 
 
 func _connect_visible(point: Vector2) -> int:

@@ -670,7 +670,39 @@ func _arrival_marks(points: Array[Vector2], progress: float) -> void:
 		_text(center + Vector2.DOWN * 6, "!", 18, PAPER)
 
 
+func _road_map() -> void:
+	var road := _game.room.reach
+	var center := Vector2(size.x - 137, 65)
+	Tracery.bevel(self, Rect2(center.x - 123, 6, 246, 139), 12, INK, Color(Dialog.BASE, 0.95), Dialog.EDGE)
+	for i in road.centers.size():
+		if not road.seen & (1 << i):
+			continue
+		var origin := _road_point(center, road.centers[i])
+		for other: int in [i - 3, i + 3, i - 1, i + 1]:
+			if other < 0 or other > 5 or (i + other == 5 and abs(i - other) == 1):
+				continue
+			_map_link(origin, _road_point(center, road.centers[other]), true)
+		draw_circle(origin, 4, GOLD)
+	if road.opened:
+		draw_line(_road_point(center, Vector2(-40, 0)), _road_point(center, Vector2(40, 0)), MINT, 2)
+	for dest in _run.connections():
+		var p := _road_point(center, _run.threshold(dest))
+		_text(p + Vector2.DOWN * 5, "▲" if dest >= Descent.HOME else "◇", 15, PAPER)
+	var here := _road_point(center, _game.hero_pos)
+	draw_circle(here, 6, INK)
+	draw_arc(here, 6, 0, TAU, 20, PAPER, 2)
+	var status := "Querweg offen" if road.opened else "3 Bezirke öffnen den Querweg"
+	_text(center + Vector2.DOWN * 68, status, 15, PAPER)
+
+
+func _road_point(center: Vector2, point: Vector2) -> Vector2:
+	return center + Vector2(point.x - point.y, (point.x + point.y) * 0.5) * 0.86
+
+
 func _map() -> void:
+	if _game.room.reach:
+		_road_map()
+		return
 	if _run.arena:
 		_arena_status()
 		return

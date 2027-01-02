@@ -163,10 +163,10 @@ func shaft_open() -> bool:
 	return not run and completed and returned and shaft_cleared < Descent.ShaftBook.TITLES.size()
 
 
-func enter_shaft(force_fallback := false) -> bool:
+func enter_shaft(force_fallback := false, generator := Dungeon.VERSION) -> bool:
 	if not shaft_open():
 		return false
-	run = Descent.new(seed_value, inventory, skills, Dungeon.VERSION, "", null, shaft_cleared + 1, force_fallback)
+	run = Descent.new(seed_value, inventory, skills, generator, "", null, shaft_cleared + 1, force_fallback)
 	run.completed = true
 	run.shaft_story.contracts = preparations
 	run.inscriptions = inscriptions

@@ -177,7 +177,7 @@ func _routes(check: Callable) -> void:
 
 func _corners(check: Callable) -> void:
 	var trip := Journey.new(42)
-	trip.depart()
+	trip.depart(Dungeon.LARGE_ROOMS)
 	var data := Checkpoint.encode(trip)
 	check.call(data.version >= 21 and data.level.floors[0].get("corners") == {},
 		"Ein neuer Abstieg beginnt ohne erkundete Ecken")

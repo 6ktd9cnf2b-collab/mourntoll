@@ -22,7 +22,7 @@ func run(check: Callable) -> void:
 		for region in ["fen", "frost", "grove", "mill"]:
 			_plan(Dungeon.new(value, 0, Dungeon.VERSION, region), check)
 	run.restore(Dungeon.HUB, [0], false, 77)
-	var road = hall.get("reach")
+	var road := hall.reach
 	var hero := run.game.hero
 	for zone in [0, 1, 2, 1, 0]:
 		run.game.hero_pos = road.centers[zone]
@@ -35,6 +35,10 @@ func run(check: Callable) -> void:
 		and restored.run.game.room.get("reach").opened, "Sicherer Ort und geöffnete Abkürzung")
 	saved.level.floors[0].reach.seen = 255
 	check.call(not Checkpoint.decode(saved), "Unbekanntes Gebiet abweisen")
+	check.call(trip.portal().is_empty(), "Rückweg durch das Tor")
+	var guest := Checkpoint.decode(Checkpoint.encode(trip))
+	check.call(guest and guest.visiting and guest.portal().is_empty()
+		and guest.run.game.hero_pos == run.game.hero_pos, "Genauer Torpunkt im neuen Bezirk")
 	var prior := Journey.new(1873)
 	prior.depart(11)
 	check.call(not Checkpoint.decode(Checkpoint.encode(prior)).run.plan.room(1).get("reach"),
@@ -42,13 +46,29 @@ func run(check: Callable) -> void:
 
 
 func _plan(plan: Dungeon, check: Callable) -> void:
-	var index: int = plan.call("reach_index")
+	var index := plan.reach_index()
 	var room := plan.room(index)
-	var road = room.get("reach")
+	var road := room.reach
 	var start: Vector2 = road.centers[0]
+	if plan.seed_value == 1873:
+		var old := Dungeon.new(1873, road.depth, 11, road.region, road.number).room(index)
+		var before := _surface(old)
+		var after := _surface(room)
+		check.call(after > before and after >= 13440, "Mehr begehbare Fläche auf demselben Raster")
+		if plan.expedition.is_empty() and (road.number == 6 or (not road.number and not road.depth)):
+			print("Fläche ", road.number, " · ", before, " → ", after, " m²")
 	var ok: bool = road.centers.size() == 6 and room.bounds.get_area() > 13440
 	for target in road.centers:
 		ok = ok and not room.path(start, target).is_empty() and not room.path(target, start).is_empty()
 	for door in room.doors:
 		ok = ok and not room.path(start, room.door_point(door)).is_empty()
 	check.call(ok, "Alle Gebiete und Tore bei %d / %d" % [plan.seed_value, plan.shaft_floor])
+
+
+func _surface(room: Dungeon.Room) -> int:
+	var total := 0
+	for x in range(-72, 72, 2):
+		for z in range(-54, 54, 2):
+			if room.walkable(Vector2(x + 1, z + 1)):
+				total += 4
+	return total

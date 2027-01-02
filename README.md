@@ -186,6 +186,11 @@ Der Unterricht bei Jara bleibt freiwillig.
 
 ## In den Hallen
 
+In neuen Abstiegen führt die [große Wegscheide](docs/ebenen.md#sechs-bezirke)
+durch sechs Bezirke. Du kannst mit gehaltener Maustaste durch die offenen
+Bögen kämpfen. Nach drei entdeckten Bezirken öffnet sich der Querweg.
+Zum nächsten Abschnitt führt das Tor am äußeren Rand.
+
 Im Gewölbe folgt die Kamera deiner Figur durch die Hallen. **Drehe das
 Mausrad nach unten**, um die ganze Halle zu sehen, und nach oben für
 den Nahkampf. Orte, Wege und Funde tragen keine Schilder. Achte auf den

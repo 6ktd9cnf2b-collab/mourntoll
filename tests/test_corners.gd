@@ -20,7 +20,7 @@ func run(check: Callable) -> void:
 
 func _explore(check: Callable) -> void:
 	var trip := Journey.new(1873)
-	trip.depart()
+	trip.depart(Dungeon.LARGE_ROOMS)
 	var run := trip.run
 	run.restore(Dungeon.HUB, [Dungeon.ENTRY, Dungeon.HUB], false, 100)
 	var room := run.game.room

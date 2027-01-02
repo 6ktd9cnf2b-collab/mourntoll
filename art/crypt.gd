@@ -46,6 +46,7 @@ const FADE_IN := 0.22
 const SECTION_SIZE := 4.0
 enum Brazier { LIT, MARKER, COLD }
 
+var _barrier: MultiMeshInstance3D
 var barrels: Array[Shapes.Cask] = []
 # Die Shader selbst halten, solange die Räume für die Reise bereitstehen.
 var _shaders: Dictionary[Shader, RID] = {}
@@ -130,6 +131,7 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 	_area = room.bounds
 	_hall = room.hall
 	_land = null
+	_barrier = null
 	lighting = VaultLight.new(depth, floor_no, arena or (_hall and not _hall.expedition.is_empty()))
 	var wet_vault := depth == 0 and not floor_no and not lighting.original
 	_slate = Ashlar.material(preload("res://art/slate.gdshader")) if wet_vault else null
@@ -184,6 +186,7 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 			_: _land = Wilderness.new()
 		add_child(_land)
 		_land.build(self, room, room_seed)
+		_dividers(room)
 		if _hall.gate.has_area():
 			for step in _hall.treads:
 				Gallery._step(self, step)
@@ -211,6 +214,7 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 		preload("res://art/shaft_glint.gd").build(self, floor_no, room)
 	_static_batches()
 	_obstacle_models(room)
+	_dividers(room)
 	if _hall:
 		Gallery.build(self, _hall, is_exit)
 		_attack_light = SpotLight3D.new()
@@ -230,6 +234,35 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 		_casting_channels()
 		if not _hall and is_exit and stairs.is_finite() and not chamber:
 			_bell(EXIT_YOKE + Vector3.RIGHT * stairs.x)
+
+
+func _dividers(room: Room) -> void:
+	if not room.reach:
+		return
+	for wall in room.reach.obstacles():
+		var length := maxi(int(wall.size.x), int(wall.size.y))
+		var axis := Vector3.RIGHT if wall.size.x > wall.size.y else Vector3.BACK
+		var crosspiece := Vector3.ONE - axis - Vector3.UP
+		var at := Vector3(wall.get_center().x, 0, wall.get_center().y)
+		var bar := wall == Room.Reach.BOLT
+		for i in length:
+			var p := at + axis * (i - length * 0.5 + 0.5)
+			for j in 3:
+				var tint := SLATE.lightened(_weather.randf_range(0, 0.14))
+				_box(p + Vector3.UP * (0.18 + j * 0.36),
+					axis * 0.98 + Vector3.UP * 0.345 + crosspiece * 1.94, BRASS if bar else tint)
+			if i in [0, length - 1]:
+				_box(p + Vector3.UP * 1.4, Vector3(1, 0.7, 1), TRIM)
+				_box(p + Vector3.UP * 1.8, Vector3(1.13, 0.1, 1.13), BRASS)
+		var part := _obstacle(wall)
+		_obstacles.append(part)
+		if bar:
+			_barrier = part
+
+
+func sync_road(road: Room.Reach) -> void:
+	if _barrier and road.opened:
+		_barrier.position.y = -4
 
 
 func work_done(done: bool) -> void:

@@ -88,7 +88,7 @@ passende Spielfassung. **Ohne Speichern spielen** lässt die Dateien unberührt.
 
 ## Datenformat
 
-[Version 26](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
+[Version 27](../game/checkpoint.gd) ist JSON. `hero` bezeichnet die Klasse
 (`pilgrim`, `sentinel` oder `ranger`). Spielstände bis Version 4 führen
 den Pilger fort. Die Klassenfähigkeit und die maximale Lebenszahl müssen
 zur Klasse passen. `quest` bezeichnet den Auftrag (`find_bell`). `completed` hält den Sieg
@@ -97,6 +97,13 @@ Gespräch. `xp` bestimmt die freigeschalteten Fähigkeiten. `active` ist die
 Fähigkeit auf **Q**. `gold` enthält den Goldbestand. Jeder Gegenstand
 speichert Vorlage, Zusatz und Bonus sowie
 Ausrüstungsplatz oder Rasterposition. Kampfwerte werden daraus berechnet.
+
+Version 27 speichert den Generator auch im zweiten Schacht. Frühere
+Schachtstände behalten Plan 11. Generator 12 merkt sich die entdeckten
+Bezirke pro Ebene in `reach.seen` und die sichere Position auf der
+Wegscheide. Die sechs Bits bestimmen auch den Zustand des Querriegels.
+Der Übergang zwischen Bezirken während eines Kampfes speichert keinen
+Zwischenstand.
 
 Seit Version 26 gibt es je zwei Größen für [Heilung und Mana](beute.md#katalog-und-würfe).
 Beim Laden älterer Spielstände werden Rucksack, Bodenfunde und Schnellplätze
@@ -255,14 +262,14 @@ Raumkennungen bleiben erhalten.
 Auf den [Nebenpfaden](ebenen.md#nebenpfade) enthält `level.expedition`
 ab Version 6 den Wert `fen` oder `frost`. Ab Version 8 ist auch `grove`
 möglich, wenn `freed` bereits `fen` und `frost` enthält. Jeder Nebenpfad
-hat genau eine Ebene auf Tiefe 0 mit Generator 3 oder 11.
+hat genau eine Ebene auf Tiefe 0 mit Generator 3, 11 oder 12.
 Die Glockenkammer ist ausgeschlossen. Ist der
 Schrein besucht und seine Wache besiegt, gilt der Schutz bis zur Rückkehr.
 Ein geladener Kampf beginnt vor der ersten Fallenwarnung. Version 5
 übernimmt die gespeicherte Klasse im Dorf oder in der Hauptgeschichte.
 
 Für den [Ausflug ins Schöpfwerk](ebenen.md#das-schöpfwerk) gilt ab Version 15
-`level.expedition = "mill"` mit Generator 4 oder 11 und einer Ebene auf Tiefe 0.
+`level.expedition = "mill"` mit Generator 4, 11 oder 12 und einer Ebene auf Tiefe 0.
 Der Moorhirsch muss bereits im Dorf sein. `level.mill.bank` bleibt bis zur
 Bestätigung leer und hält danach `west` oder `east` fest. Vor Betreten des
 Maschinenraums muss die Wahl gefallen sein. `level.mill.released` wird erst

@@ -129,7 +129,7 @@ func run(check: Callable) -> void:
 		check.call(beam != null and beam.position.direction_to(direction).is_equal_approx(-beam.basis.z),
 			"Die Lichtführung weist wie die Glocke zur nächsten Schwelle")
 		duel.descent.travel(destination)
-		for i in 600:
+		for i in 2200:
 			duel._physics_process(1.0 / 60)
 			if duel.descent.current == destination:
 				break

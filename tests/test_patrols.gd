@@ -21,7 +21,7 @@ func run(check: Callable) -> void:
 
 func _junction(value := 1873) -> Journey:
 	var trip := Journey.new(value)
-	trip.depart()
+	trip.depart(Dungeon.LARGE_ROOMS)
 	trip.run.restore(Dungeon.HUB, [Dungeon.ENTRY, Dungeon.HUB], false, 100)
 	return trip
 
@@ -182,7 +182,7 @@ func _quiet(check: Callable) -> void:
 
 func _regions(check: Callable) -> void:
 	for region: String in ["fen", "frost", "grove", "mill"]:
-		var run := Descent.new(13, Descent.Inventory.new(), Descent.Skills.new(), Dungeon.VERSION, region)
+		var run := Descent.new(13, Descent.Inventory.new(), Descent.Skills.new(), Dungeon.LARGE_ROOMS, region)
 		run.restore(Dungeon.HUB, [Dungeon.ENTRY, Dungeon.HUB], false, 100)
 		_wait(run, 4.2)
 		check.call(run.fighting() and run.game.enemies.all(func(foe):

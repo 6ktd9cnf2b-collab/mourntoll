@@ -224,7 +224,7 @@ func _warnings(check: Callable) -> void:
 func _read(trial: Descent) -> bool:
 	if not trial.read_inscription():
 		return false
-	for tick in 600:
+	for tick in 1800:
 		trial.advance(Pilgrim.STEP)
 		if trial.game.route.is_empty():
 			break

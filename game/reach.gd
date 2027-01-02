@@ -1,0 +1,78 @@
+extends RefCounted
+
+# Sechs fest adressierbare Bezirke im selben Koordinatensystem.
+const AREA := Rect2(-72, -54, 144, 108)
+const CENTERS := [Vector2(-48, -27), Vector2(0, -27), Vector2(48, -27),
+	Vector2(-48, 27), Vector2(0, 27), Vector2(48, 27)]
+const BOLT := Rect2(23, -4, 2, 8)
+const ALL := 63
+
+var centers: Array[Vector2] = []
+var walls: Array[Rect2] = []
+var seen := 0
+var opened: bool:
+	get:
+		var remaining := seen
+		for i in 2:
+			remaining &= remaining - 1
+		return remaining != 0
+var seed_value: int
+var number: int
+var region: String
+var depth: int
+
+
+func _init(value: int, floor_no: int, biome: String, layer: int, fallback: bool) -> void:
+	number = floor_no
+	depth = layer
+	region = biome
+	seed_value = value * 131 + number * 17 + layer
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	for p: Vector2 in CENTERS:
+		var offset := Vector2.ZERO if fallback else Vector2(rng.randi_range(-4, 4), rng.randi_range(-4, 4))
+		centers.append(p + offset)
+	# Die äußeren Bögen bilden einen Rundweg. Erst drei entdeckte Bezirke öffnen
+	# den Riegel der kurzen Querung in der Mitte.
+	for x in [-24, 24]:
+		for side in [-1, 1]:
+			var crossing := 27 if fallback else rng.randi_range(20, 34)
+			for span: Vector2 in [Vector2(4, crossing - 4), Vector2(crossing + 4, 54)]:
+				var z := span.x if side == 1 else -span.y
+				walls.append(Rect2(x - 1, z, 2, span.y - span.x))
+	for x in [-68, -43, 29, 53]:
+		walls.append(Rect2(x, -1, 14, 2))
+
+
+func zone(at: Vector2) -> int:
+	return clampi(floori((at.x + 72) / 48), 0, 2) + (3 if at.y >= 0 else 0)
+
+
+func discover(point: Vector2) -> bool:
+	var bit := 1 << zone(point)
+	if seen & bit:
+		return false
+	seen |= bit
+	return true
+
+
+func obstacles() -> Array[Rect2]:
+	var result := walls.duplicate()
+	if not opened:
+		result.append(BOLT)
+	return result
+
+
+func save() -> Dictionary:
+	return {"seen": seen}
+
+
+func restore(data: Variant) -> bool:
+	if not data is Dictionary or not integer(data.get("seen"), ALL):
+		return false
+	seen = int(data.seen)
+	return true
+
+
+static func integer(n: Variant, limit: int) -> bool:
+	return (n is int or n is float) and n >= 0 and n <= limit and int(n) == n

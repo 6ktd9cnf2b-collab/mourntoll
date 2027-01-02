@@ -487,6 +487,7 @@ func _start() -> void:
 		return
 	descent.entered.connect(_enter_room)
 	descent.entered.connect(_save)
+	descent.explored.connect(_charted)
 	descent.weir_requested.connect(func(): weir.open(descent))
 	descent.mill_changed.connect(_mill_changed)
 	descent.recovered.connect(_recovered)
@@ -742,6 +743,13 @@ func _enter_room() -> void:
 	sound.listen(game.hero_pos)
 	_resize()
 	_update_view(0.0)
+
+
+func _charted() -> void:
+	$Crypt.sync_road(game.room.reach)
+	threat.fit_floor(game.room, halo.mesh, goal.mesh)
+	volley.fit_floor(game.room, halo.mesh, goal.mesh)
+	_save()
 
 
 func _waymarks() -> void:
@@ -1702,7 +1710,8 @@ func _position_camera(cut: bool) -> Vector3:
 	var offset := VAULT_OFFSET if descent else CAMERA_OFFSET
 	if _shock > 0 and sound.levels.shake:
 		focus += Vector3(sin(125 * _shock), cos(86 * _shock), 0) * 0.11 * (_shock / 0.18) ** 2
-	var eye := focus + offset * (1.0 + _overview)
+	var distance := 6.0 if descent and game.room.reach else 1.0
+	var eye := focus + offset * (1.0 + _overview * distance)
 	if cut or camera.position != eye:
 		camera.position = eye
 		camera.look_at(focus)

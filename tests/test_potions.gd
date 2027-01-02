@@ -79,7 +79,7 @@ func _legacy(check: Callable) -> void:
 		and data == before, "Alte Vorräte, Bodenfunde und zusammenfallende Tasten ohne Datenverlust laden")
 	if restored:
 		var upgraded := Checkpoint.encode(restored)
-		check.call(upgraded.version == 26 and Checkpoint.decode(upgraded) != null,
+		check.call(upgraded.version == Checkpoint.VERSION and Checkpoint.decode(upgraded) != null,
 			"Die Migration lässt sich im neuen Format erneut laden")
 	data.version = 26
 	check.call(not Checkpoint.decode(data), "Alte IDs sind im neuen Format ungültig")

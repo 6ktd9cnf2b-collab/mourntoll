@@ -10,7 +10,7 @@ const Journey = preload("res://game/journey.gd")
 const Loot = preload("res://game/loot.gd")
 const Skills = preload("res://game/skills.gd")
 const Spells = preload("res://game/spells.gd")
-const VERSION := 26
+const VERSION := 27
 # Bis Version 25 gab es sechs Heilmittel. Bei der Übernahme bleibt jede Portion
 # mindestens so wirksam und passt an ihre bisherige Position im Rucksack.
 const OLD_REMEDIES := {
@@ -77,6 +77,8 @@ static func encode(trip: Journey) -> Dictionary:
 			result.level.contract = {"id": run.contract.id, "risk": run.contract.risk, "done": run.contract.done}
 		if story:
 			result.level.tomb = {"id": story.id, "progress": story.progress, "solved": story.solved()}
+		if run.game.room.reach:
+			result.level.position = [run.game.hero_pos.x, run.game.hero_pos.y]
 		if trip.visiting:
 			var point := run.game.hero_pos
 			result.level.portal = {"x": point.x, "y": point.y}
@@ -102,7 +104,26 @@ static func _encode_floor(state: FloorState) -> Dictionary:
 		var items := state.items[index]
 		for item in items:
 			ground.append(_item(item, ROOMS[index], items[item]))
-	return {"visited": visited, "corners": corners, "broken": broken, "ground": ground}
+	var data := {"visited": visited, "corners": corners, "broken": broken, "ground": ground}
+	_save_reach(state, data)
+	return data
+
+
+static func _save_reach(state: FloorState, data: Dictionary) -> void:
+	var index := state.plan.reach_index()
+	if index in state.visited:
+		data.reach = state.plan.room(index).reach.save()
+
+
+static func _load_reach(state: FloorState, data: Dictionary) -> bool:
+	var index := state.plan.reach_index()
+	if index not in state.visited:
+		return not data.has("reach")
+	var room := state.plan.room(index)
+	if not room.reach.restore(data.get("reach")):
+		return false
+	room.rebuild()
+	return true
 
 
 static func _item(item: Loot, place: String, point: Vector2, quick := -1) -> Dictionary:
@@ -266,7 +287,8 @@ static func _encode_shaft(run: Descent, visiting: bool) -> Dictionary:
 			for item in state.items[index]:
 				ground.append(_item(item, id, state.items[index][item]))
 		floors.append({"visited": visits, "corners": corners, "ground": ground})
-	return {"level": run.shaft_story.level, "depth": run.depth, "room": ShaftPlan.IDS[run.current],
+		_save_reach(state, floors.back())
+	return {"generator": run.plan.version, "level": run.shaft_story.level, "depth": run.depth, "room": ShaftPlan.IDS[run.current],
 		"guarded": run.guarded(), "visiting": visiting, "x": run.game.hero_pos.x, "y": run.game.hero_pos.y,
 		"hp": run.game.hero.hp, "floors": floors, "work": run.shaft_story.save(), "fallback": run.plan.fallback}
 
@@ -284,7 +306,10 @@ static func _restore_shaft(trip: Journey, saved: Variant, version: int) -> bool:
 		return false
 	if not _number(saved.get("x")) or not _number(saved.get("y")) or not _int_in(saved.get("hp"), 1, trip.inventory.max_hp()):
 		return false
-	if not trip.enter_shaft(saved.fallback):
+	var generator: Variant = saved.get("generator") if version >= 27 else Dungeon.LARGE_ROOMS
+	if not _int_in(generator, Dungeon.LARGE_ROOMS, Dungeon.VERSION):
+		return false
+	if not trip.enter_shaft(saved.fallback, int(generator)):
 		return false
 	var run := trip.run
 	if not run.shaft_story.restore(saved.get("work")):
@@ -345,6 +370,8 @@ static func _restore_shaft_floor(state: FloorState, data: Variant, version: int)
 		elif not state.plan.neighbors(index).any(func(other): return other in state.visited):
 			return false
 		state.visited.append(index)
+	if not _load_reach(state, data):
+		return false
 	for id in data.corners:
 		if not id is String or id not in data.visited or not _int_in(data.corners[id], 1, FloorState.ALL_CORNERS):
 			return false
@@ -542,11 +569,11 @@ static func _restore_level(trip: Journey, level: Variant, version: int, grips: b
 		if version < 6 or not level.expedition is String:
 			return false
 		if mill:
-			if version < 15 or generator not in [Dungeon.Mill.GENERATOR, Dungeon.LARGE_ROOMS] or not level.mill is Dictionary:
+			if version < 15 or generator not in [Dungeon.Mill.GENERATOR, Dungeon.LARGE_ROOMS, Dungeon.OPEN] or not level.mill is Dictionary:
 				return false
 			if not level.mill.get("bank") is String or not level.mill.get("released") is bool:
 				return false
-		elif (generator not in [Dungeon.EXPEDITION_VERSION, Dungeon.LARGE_ROOMS]
+		elif (generator not in [Dungeon.EXPEDITION_VERSION, Dungeon.LARGE_ROOMS, Dungeon.OPEN]
 				or level.expedition not in Dungeon.Expedition.IDS):
 			return false
 		count = 1
@@ -611,6 +638,16 @@ static func _restore_level(trip: Journey, level: Variant, version: int, grips: b
 		if previous not in run.visited or previous not in run.plan.neighbors(index):
 			return false
 	run.restore(index, run.visited, level.guarded, int(level.hp), previous)
+	if level.has("position"):
+		var position: Variant = level.position
+		if not run.game.room.reach or not position is Array or position.size() != 2:
+			return false
+		if not _number(position[0]) or not _number(position[1]):
+			return false
+		var safe := Vector2(position[0], position[1])
+		if not run.game.room.walkable(safe):
+			return false
+		run.game.hero_pos = safe
 	if level.has("portal"):
 		var point: Variant = level.portal
 		if version < 10 or not point is Dictionary or not _number(point.get("x")) or not _number(point.get("y")):
@@ -696,6 +733,8 @@ static func _restore_floor(state: FloorState, data: Variant, has_chamber: bool, 
 		if Dungeon.SECRET in state.visited:
 			state.plan.open_seam()
 	elif state.visited.any(func(index): return index > Dungeon.CHAMBER):
+		return false
+	if not _load_reach(state, data):
 		return false
 	if version >= 21 and not _restore_masks(state, data.get("corners")):
 		return false

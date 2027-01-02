@@ -28,7 +28,7 @@ func run(check: Callable) -> void:
 					"Der Aufbau bei %s liegt in der Halle und sperrt den Weg" % block.get_center())
 		_entrance(run.plan, depth, check)
 	_crossings(check, 10, 306)
-	_crossings(check, Dungeon.VERSION, 540)
+	_crossings(check, Dungeon.LARGE_ROOMS, 540)
 	_salt_approaches(check)
 	_foundry_paths(check)
 	await _camera(check)

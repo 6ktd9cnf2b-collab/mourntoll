@@ -132,7 +132,7 @@ func _plates(scene, read: Button, check: Callable) -> void:
 	scene.journey = Journey.new(1873)
 	scene.journey.completed = true
 	scene.journey.returned = true
-	scene.journey.depart()
+	scene.journey.depart(Dungeon.LARGE_ROOMS)
 	var run: Journey.Descent = scene.descent
 	for depth in 2:
 		run.floors[depth].visited.assign([Dungeon.ENTRY, Dungeon.HUB, Dungeon.EXIT])

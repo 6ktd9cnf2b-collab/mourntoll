@@ -23,7 +23,7 @@ func run(check: Callable) -> void:
 
 func _compare(value: int, depth: int, region: String, previous: int, check: Callable) -> void:
 	var old := Dungeon.new(value, depth, previous, region)
-	var plan := Dungeon.new(value, depth, Dungeon.VERSION, region)
+	var plan := Dungeon.new(value, depth, Dungeon.LARGE_ROOMS, region)
 	var indices := range(plan.cells.size())
 	if plan.passages:
 		old.open_seam()
@@ -55,9 +55,9 @@ func _saves(check: Callable) -> void:
 		trip.returned = true
 		trip.freed.assign(["fen", "frost"])
 		if region.is_empty():
-			trip.depart()
+			trip.depart(11)
 		else:
-			trip.explore(region)
+			trip.explore(region, 11)
 		var state := Checkpoint.encode(trip)
 		var old := state.duplicate(true)
 		old.level.generator = 10 if region.is_empty() else (4 if region == Mill.ID else 3)

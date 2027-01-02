@@ -66,6 +66,7 @@ func run(check: Callable) -> void:
 	trip.skills.learn("wall")
 	await _waiting(hud, viewport, camera, check)
 	await _horde(hud, trip, viewport, camera, check)
+	await _gate(hud, viewport, camera, check)
 	trip.run.game.setup(["hound"], Vector2(7.4, 6.3))
 	hud.reset(trip, trip.run.game, camera)
 	var pause: Button = hud.get_node_or_null("Pause")
@@ -357,6 +358,33 @@ func _horde(hud: Probe, trip: Journey, viewport: SubViewport, camera: Camera3D,
 			game.warden.take_damage(game.warden.hp)
 			game.attack(2)
 	check.call(hud.lines.has("Speerwache"), "Die Anzeige folgt der ausgewählten Waffe")
+
+
+func _gate(hud: Probe, viewport: SubViewport, camera: Camera3D, check: Callable) -> void:
+	var trip := Journey.new(1873)
+	trip.depart()
+	var run := trip.run
+	run.restore(Dungeon.HUB, [Dungeon.ENTRY], false, 100)
+	run.game.hero_pos = run.threshold(Dungeon.EXIT)
+	run.travel(Dungeon.EXIT)
+	run.advance(0.01)
+	hud.reset(trip, run.game, camera)
+	for stage in [[25, 16, 60], [50, 18, 80], [100, 22, 120]]:
+		run.game.streak = stage[0]
+		run.game.wrath.record(stage[0], run.game.hero_pos)
+		hud.lines.clear()
+		hud.queue_redraw()
+		await viewport.get_tree().process_frame
+		await viewport.get_tree().process_frame
+		check.call(hud.lines.has("%d Siege · %d m · %d Schaden" % stage), "Serienstufe %d sichtbar" % stage[0])
+	# Nur noch eine Wache in der Reserve und eine auf dem Feld.
+	run.finale.sent = run.finale.total - 1
+	hud.lines.clear()
+	hud.queue_redraw()
+	await viewport.get_tree().process_frame
+	await viewport.get_tree().process_frame
+	check.call(hud.lines.has("1 aktiv · 1 rückt nach") and hud.lines.has("Ansturm   ·   2 übrig"),
+		"Die Gesamtzahl enthält auch den letzten Nachrücker")
 
 
 func _pair(hud: Probe, game: Duel.Encounter, viewport: SubViewport, camera: Camera3D,

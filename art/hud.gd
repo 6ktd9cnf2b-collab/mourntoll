@@ -674,6 +674,9 @@ func _arrival_marks(points: Array[Vector2], progress: float) -> void:
 
 func _road_warnings() -> void:
 	var road := _game.room.reach
+	for foe in _game.enemies:
+		if foe.chief and foe.fighter.hp:
+			_chief(foe)
 	var nest := road.nest
 	if nest and nest.hp > 0 and nest.at.distance_to(_game.hero_pos) < 21:
 		var p := _screen(nest.at, 1.9)
@@ -682,6 +685,38 @@ func _road_warnings() -> void:
 		_meter(p + Vector2.DOWN * 7, 114, 4, float(nest.hp) / nest.HEALTH, GOLD)
 		if not nest.points.is_empty():
 			_arrival_marks(nest.points, 1.0 - nest.remaining / nest.WARNING)
+
+
+func _chief(foe: Enemy) -> void:
+	var chief := foe.chief
+	var badge := _screen(foe.pos, 3.6)
+	var crown := PackedVector2Array([badge + Vector2(-12, -6), badge + Vector2(-6, 0),
+		badge + Vector2(0, -11), badge + Vector2(6, 0), badge + Vector2(12, -6),
+		badge + Vector2(9, 5), badge + Vector2(-9, 5), badge + Vector2(-12, -6)])
+	draw_colored_polygon(crown, INK)
+	draw_polyline(crown, GOLD, 2, true)
+	if not chief.remaining:
+		return
+	var p := _screen(chief.point)
+	if chief.current == 2:
+		var end := _screen(_game.hero_pos, 0.9)
+		draw_line(p, end, INK, 7)
+		draw_dashed_line(p, end, PAPER, 3, 10)
+	if chief.current == 3:
+		draw_line(p + Vector2.LEFT * 11, p + Vector2.RIGHT * 11, PAPER, 3)
+		draw_line(p + Vector2.UP * 14, p + Vector2.DOWN * 8, PAPER, 3)
+	_text(badge + Vector2.UP * 21, chief.ACTIONS[chief.current], 17, PAPER)
+	_ground_ring(chief.point, chief.FIRE if chief.current == 0 else 0.9, 1.0 - chief.remaining / chief.WARNING)
+
+
+func _ground_ring(at: Vector2, width: float, progress: float) -> void:
+	var last := _screen(at + Vector2.RIGHT * width)
+	for i in range(1, 41):
+		var next := _screen(at + Vector2.from_angle(i * TAU / 40) * width)
+		if i % 2 or i <= progress * 40:
+			draw_line(last, next, INK, 6, true)
+			draw_line(last, next, PAPER if i > progress * 40 else GOLD, 3, true)
+		last = next
 
 
 func _road_map() -> void:
@@ -713,8 +748,10 @@ func _road_map() -> void:
 	if _run.hunt:
 		for i in _run.hunt.packs.size():
 			var pack := _run.hunt.packs[i]
-			if _run.hunt.asleep(i) and pack.role == "line" and road.seen & (1 << road.zone(pack.at)):
+			if _run.hunt.asleep(i) and pack.role in ["line", "elite"] and road.seen & (1 << road.zone(pack.at)):
 				var mark := _road_point(center, pack.at)
+				if pack.role == "elite":
+					_diamond(mark, 7, GOLD)
 				draw_circle(mark, 3, INK)
 				draw_arc(mark, 3, 0, TAU, 8, PAPER, 1)
 	var status := "Querweg offen" if road.opened else "3 Bezirke öffnen den Querweg"
@@ -1498,7 +1535,12 @@ func _horde() -> void:
 		title = "Streiftrupp"
 	elif _run.arena:
 		title = "Welle %d" % _run.arena.wave
-	_text(center + Vector2.UP * 8, "%s   ·   %d übrig" % [title, count], 22, GOLD, _heading)
+	if target.chief:
+		var chief := target.chief
+		var active := chief.current if chief.remaining > 0 else chief.power(target)
+		_text(center + Vector2.UP * 8, chief.ACTIONS[active], 21, GOLD, _heading)
+	else:
+		_text(center + Vector2.UP * 8, "%s   ·   %d übrig" % [title, count], 22, GOLD, _heading)
 	_health(center + Vector2.DOWN * 3, 248, 6, target.fighter, BLOOD)
 	_text(center + Vector2(-60, 28), _enemy_name(target), 16, PAPER)
 	_text(center + Vector2(82, 28), _score(target.fighter), 15, PAPER)
@@ -1550,6 +1592,8 @@ func _squad() -> void:
 
 
 func _enemy_name(foe: Enemy) -> String:
+	if foe.chief:
+		return foe.chief.name
 	if _run.shaft_combat:
 		return _run.shaft_combat.name_of(_game.enemies.find(foe))
 	return "Gießerschatten" if _run.arena and foe.kind == "boss" else Enemy.NAMES[foe.kind]

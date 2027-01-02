@@ -2,6 +2,7 @@ extends RefCounted
 
 signal damaged
 signal died
+signal disrupted
 
 enum Phase { IDLE, WINDUP, RECOVERY }
 
@@ -104,6 +105,7 @@ func counter_factor() -> float:
 
 
 func interrupt() -> void:
+	disrupted.emit()
 	if phase == Phase.WINDUP:
 		interrupted = true
 		phase = Phase.RECOVERY

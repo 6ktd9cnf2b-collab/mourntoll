@@ -161,7 +161,7 @@ func _add_enemy(kind: String, spawn: Vector2, from_reserve := false) -> void:
 		enemy.flank = 1 if enemies.size() % 2 else -1
 	elif horde and kind == "skeleton_sword":
 		enemy.flank = enemies.size() % 3 - 1
-	enemy.fighter.died.connect(_enemy_defeated)
+	enemy.fighter.died.connect(_enemy_defeated.bind(enemies.size()))
 	enemies.append(enemy)
 
 
@@ -239,9 +239,11 @@ func _clear_rush() -> void:
 	rush_remaining = 0.0
 
 
-func _enemy_defeated() -> void:
-	wrath.record()
-	if hero.hp > 0:
+func _enemy_defeated(slot: int) -> void:
+	var scored := not enemies[slot].revived
+	if scored:
+		wrath.record()
+	if hero.hp > 0 and scored:
 		streak += 1
 		rush_remaining = RUSH_TIME
 	if ambushed:
@@ -641,6 +643,11 @@ func _approach_target(step: float) -> void:
 func _prepare_enemies(delta: float) -> void:
 	# Nur ein Angriff oder eine gemeinsame Salve zur selben Zeit.
 	var can_attack := not extra_attack
+	if room.reach:
+		for enemy in enemies:
+			if enemy.chief and enemy.chief.remaining > 0:
+				can_attack = false
+				break
 	for i in enemies.size():
 		var enemy := enemies[i]
 		if enemy.fighter.hp == 0:

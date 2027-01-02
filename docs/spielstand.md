@@ -351,3 +351,7 @@ gehören zum ungesicherten Kampf.
 Brutstätten verwenden `reach.nest` mit Haltbarkeit von 0 bis 48 und
 einem Wahrheitswert für die Ausgabe des Fundes. Eine intakte Brutstätte
 mit ausgezahltem Fund ist ungültig. Ausstehende Wellen werden verworfen.
+
+Ab Bit 14 von `reach.cleared` folgen die Eliteposten. Nur bereits
+besiegte Posten dürfen das entsprechende Bit in `reach.prizes`
+für den ausgegebenen Fund tragen.

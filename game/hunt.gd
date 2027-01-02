@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Loot = preload("res://game/loot.gd")
 const Encounter = preload("res://game/encounter.gd")
 const Room = preload("res://game/room.gd")
 const Waves = preload("res://game/shaft_waves.gd")
@@ -49,6 +50,25 @@ func _init(site: Room) -> void:
 		for z in [-47, 47]:
 			add(Vector2(x, z), [kinds[0], kinds[1], kinds[0], kinds[1], kinds[0]], "line")
 
+	_companies(kinds, rng)
+
+
+func _companies(kinds: Array, rng: RandomNumberGenerator) -> void:
+	var road := room.reach
+	var places := [Vector2(-45, 46), Vector2(42, -46), Vector2(-14, 45),
+		Vector2(14, -46), Vector2(44, 46)]
+	for i in road.elites():
+		var second := road.elites() >= 5 and i in [0, 3]
+		var first := int(rng.randi() % 4) if road.elites() > 1 else 0
+		var captain := "black_knight" if i % 2 == 0 else str(kinds[0])
+		var company := [captain]
+		for j in rng.randi_range(10, 13):
+			company.append(kinds[rng.randi() % kinds.size()])
+		var id := add(places[i], company, "elite")
+		packs[id].first = first
+		packs[id].second = (first + 1 + rng.randi() % 3) % 4 if second else -1
+		packs[id].title = Encounter.Enemy.Chief.TITLES[i] if second else "Hauptmann"
+
 
 func add(point: Vector2, kinds: Array, role: String) -> int:
 	packs.append({"at": point, "kinds": kinds, "role": role})
@@ -66,7 +86,7 @@ func wake(i: int) -> void:
 
 func spot(point: Vector2, radius: float) -> int:
 	for i in packs.size():
-		if asleep(i) and packs[i].role == "line" and point.distance_to(packs[i].at) <= radius and room.clear(point, packs[i].at):
+		if asleep(i) and packs[i].role in ["line", "elite"] and point.distance_to(packs[i].at) <= radius and room.clear(point, packs[i].at):
 			return i
 	return -1
 
@@ -92,6 +112,8 @@ func _free(game: Encounter, at: Vector2) -> Vector2:
 
 func advance(run, delta: float) -> void:
 	var game: Encounter = run.game
+	_officers(game, delta)
+	_pay(run)
 	var nearby := spot(game.hero_pos, 12.0)
 	if nearby >= 0:
 		wake(nearby)
@@ -127,11 +149,52 @@ func advance(run, delta: float) -> void:
 			var foe := game.enemies.back() as Encounter.Enemy
 			foe.pack = i
 			foe.serial = i * 1024 + cursor
+			if cursor == 0 and packs[i].has("first"):
+				lead(foe, packs[i])
 			added += 1
 			active[i] += 1
 	game.road_pending = reserves() > 0
 	if added:
 		run.ambush_started.emit(fresh)
+
+
+func lead(foe: Encounter.Enemy, pack: Dictionary) -> void:
+	foe.chief = Encounter.Enemy.Chief.new(pack.title, pack.first, pack.second)
+	foe.fighter.max_hp = 118 if pack.second >= 0 else 68
+	foe.fighter.hp = foe.fighter.max_hp
+	foe.fighter.disrupted.connect(foe.chief.cancel)
+
+
+func _officers(game: Encounter, delta: float) -> void:
+	var reserved := false
+	for foe in game.enemies:
+		if foe.chief:
+			foe.chief.advance(game, foe, delta)
+			if foe.chief.remaining > 0:
+				reserved = true
+		if foe.fighter.phase == Encounter.Fighter.Phase.WINDUP:
+			reserved = true
+	if reserved:
+		return
+	for foe in game.enemies:
+		if not foe.chief or not foe.fighter.hp or foe.chief.rest > 0 or foe.stagger > 0:
+			continue
+		if foe.fighter.phase != Encounter.Fighter.Phase.IDLE:
+			continue
+		if foe.pos.distance_to(game.hero_pos) <= 7 and room.clear(foe.pos, game.hero_pos):
+			foe.chief.prepare(game, foe)
+			return
+
+
+func _pay(run) -> void:
+	var road := room.reach
+	if road.cleared >> 14 == 0:
+		return
+	for i in range(14, 14 + road.elites()):
+		var bit := 1 << i
+		if road.cleared & bit and not road.prizes & bit and run.can_drop():
+			road.prizes |= bit
+			run._place(Loot.roll(road.seed_value + i * 31, Loot.WEAPON), packs[i].at)
 
 
 func summon(run, kinds: Array, points: Array[Vector2], wave: int) -> void:
@@ -159,6 +222,7 @@ func finish(run) -> void:
 	for i in active:
 		room.reach.cleared |= 1 << i
 	active.clear()
+	_pay(run)
 	_fresh = true
 	_delay = 0
 	if not reward:

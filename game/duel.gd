@@ -857,6 +857,8 @@ func _add_figures() -> void:
 			foe.ground_breaks.connect(_ground_breaks)
 		var figure := Figure.new(true, foe.kind, game.horde)
 		figure.encrust(descent.shaft_floor())
+		if foe.chief:
+			figure.scale = Vector3.ONE * (1.55 if foe.chief.secondary >= 0 else 1.28)
 		figure.set_rest_slot(_figures.size())
 		figure.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_ON
 		if foe.emergence > 0.0:

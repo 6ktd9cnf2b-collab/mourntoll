@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Chief = preload("res://game/road_chief.gd")
 const Enemy = preload("res://game/enemy.gd")
 const Menagerie = preload("res://game/menagerie.gd")
 const Fighter = preload("res://game/fighter.gd")
@@ -89,6 +90,8 @@ signal struck(attacker)
 signal ground_breaks(attacker)
 
 var chase_time := 0.0
+var chief: Chief
+var revived := false
 var serial := -1
 var pack := -1
 var kind: String

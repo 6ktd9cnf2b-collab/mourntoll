@@ -24,12 +24,14 @@ func build(hunt: Hunt) -> void:
 		ruin.position = nest.position
 	for i in hunt.packs.size():
 		var pack := hunt.packs[i]
-		if pack.role != "line" or not hunt.asleep(i):
+		if pack.role not in ["line", "elite"] or not hunt.asleep(i):
 			continue
 		var sentry := Figure.new(true, pack.kinds[0], true)
 		add_child(sentry)
 		sentry.position = Vector3(pack.at.x, hunt.room.hall.floor_height(pack.at), pack.at.y)
 		sentry.rotation.y = (hunt.room.reach.seed_value + i) * 0.53
+		if pack.role == "elite":
+			sentry.scale = Vector3.ONE * 1.32
 		sentries[i] = sentry
 
 

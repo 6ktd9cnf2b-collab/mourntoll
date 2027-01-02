@@ -13,6 +13,7 @@ var nest: Brood
 var land: Land
 var centers: Array[Vector2] = []
 var walls: Array[Rect2] = []
+var prizes := 0
 var cleared := 0
 var seen := 0
 var opened: bool:
@@ -72,8 +73,12 @@ func obstacles() -> Array[Rect2]:
 	return result
 
 
+func elites() -> int:
+	return 5 if number or depth == 2 or not region.is_empty() else 1 + depth * 2
+
+
 func save() -> Dictionary:
-	var result := {"seen": seen, "cleared": cleared}
+	var result := {"seen": seen, "cleared": cleared, "prizes": prizes}
 	if nest:
 		result.nest = [nest.hp, nest.paid]
 	return result
@@ -82,7 +87,11 @@ func save() -> Dictionary:
 func restore(data: Variant) -> bool:
 	if not data is Dictionary or not integer(data.get("seen"), ALL):
 		return false
-	if not integer(data.get("cleared", 0), 16383):
+	var limit := (1 << (14 + elites())) - 1
+	if not integer(data.get("cleared", 0), limit) or not integer(data.get("prizes", 0), limit):
+		return false
+	prizes = int(data.get("prizes", 0))
+	if prizes & 16383 or (prizes & int(data.get("cleared", 0))) != prizes:
 		return false
 	if data.has("nest"):
 		var state: Variant = data.nest

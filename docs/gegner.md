@@ -511,3 +511,34 @@ Die [Brutprobe](../tests/test_broods.gd) erfasst Auslastung, Angriffe,
 Rückzug, Zaubertor und die gemeinsame Rückkehr von Nest und Fund.
 Sie deckte auch eine zunächst fehlende Auslösung des Glockenzorns
 am letzten Nest auf.
+
+## Hauptleute und Zwischenbosse
+
+Eine Krone und die größere Silhouette kennzeichnen den Anführer.
+Seine Fähigkeit steht über dem Lebensbalken. Sobald die Warnung
+erscheint, bleiben dir 1,4 Sekunden zum Reagieren. Währenddessen
+beginnt kein normaler Angriff. Ein Bannschlag bricht die Warnung ab.
+
+| Angriff | Zeichen und Gegenmittel |
+| --- | --- |
+| Feuerausbruch | Den sich schließenden Kreis mit 3,4 m Radius verlassen oder hinter Deckung gehen. |
+| Schattensprung | Den zweiten Ring verlassen. Nach dem Wechsel ist der Anführer 0,75 Sekunden angreifbar, bevor er wieder ausholt. |
+| Lebensraub | Die gestrichelte Verbindung durch Deckung oder mehr als sieben Meter Abstand lösen. Nur verlorenes Leben heilt ihn. |
+| Totenruf | Das Kreuz auf einer gefallenen Wache unterbrechen. Jede Wache kann nur einmal zurückkehren und zählt einmal. |
+
+In der Vorkrypta beginnt ein Hauptmann mit Feuer. Im Salzstollen
+warten drei Gruppen. Ab der Gießerei, auf den Ausflügen und im Schacht
+gibt es fünf Gruppen mit je zehn bis dreizehn Begleitern. Zwei benannte
+Anführer wechseln bei halber Kraft zur zweiten Fähigkeit. Feste
+Schichtbosse behalten ihre eigenen Angriffe. Nach dem gemeinsamen
+Sieg liegt an jedem geräumten Eliteposten einmal eine Waffe.
+
+Die [Hauptmannsprobe](../tests/test_captains.gd) erfasst alle zwölf
+geordneten Paare, echte Heilung, Unterbrechung und den zweiten Tod.
+Der Seed 1873 ergibt inklusive Elitegruppen 278, 376 und 475 feste
+Gegner auf Ebene 1, 20 und 40 vor den Finalkämpfen.
+
+Im Spieltest mit Klassenwaffe, gehaltener Maustaste, Startfähigkeit,
+Parade und Glockenzorn überstanden Pilger, Eisenwacht und Dornläufer
+das erste Eliterudel in der Vorkrypta und auf 06 und 40. Die neun
+Kämpfe dauerten bei 1873 rund 3,4 bis 6,7 Sekunden.

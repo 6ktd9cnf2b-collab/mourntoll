@@ -195,8 +195,8 @@ func _grid_path(from: Vector2, to: Vector2) -> PackedVector2Array:
 			var padded := obstacle.grow(RADIUS)
 			var corner := Vector2i(padded.position.ceil())
 			_grid.fill_solid_region(Rect2i(corner, Vector2i(padded.end.floor()) - corner + Vector2i.ONE))
-	var a := Vector2i(from.round())
-	var b := Vector2i(to.round())
+	var a := _entry_cell(from)
+	var b := _entry_cell(to)
 	if not _grid.region.has_point(a) or not _grid.region.has_point(b) or _grid.is_point_solid(a) or _grid.is_point_solid(b):
 		return PackedVector2Array()
 	var raw := _grid.get_point_path(a, b)
@@ -216,6 +216,20 @@ func _grid_path(from: Vector2, to: Vector2) -> PackedVector2Array:
 		result.append(last)
 	result.append(to)
 	return result
+
+
+# Besonders beim Umrunden von Deckung kann der nächste Rasterpunkt im
+# Stein liegen. Der erste freie Nachbar braucht eine begehbare Zuleitung.
+func _entry_cell(point: Vector2) -> Vector2i:
+	var cell := Vector2i(point.round())
+	if _grid.region.has_point(cell) and not _grid.is_point_solid(cell):
+		return cell
+	for x in range(-1, 2):
+		for z in range(-1, 2):
+			var other := cell + Vector2i(x, z)
+			if _grid.region.has_point(other) and not _grid.is_point_solid(other) and can_step(point, Vector2(other)):
+				return other
+	return cell
 
 
 func _connect_visible(point: Vector2) -> int:

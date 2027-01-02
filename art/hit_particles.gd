@@ -10,6 +10,8 @@ const DRY_SECONDS := 30.0
 const SIDES := 5
 const SPRAY = preload("res://art/hit_particles.gdshader")
 const BLOOD_STAINS = preload("res://art/blood_stains.gdshader")
+const Crypt = preload("res://art/crypt.gd")
+const Hall = preload("res://game/hall.gd")
 static var _mesh: ArrayMesh
 static var _spots: ArrayMesh
 var _clock := 0.0
@@ -60,6 +62,31 @@ func reset() -> void:
 	_hero_slot = -1
 	multimesh.visible_instance_count = 0
 	hide()
+
+
+func fit_floor(hall: Hall, stairs: Vector2, deck: Node3D) -> void:
+	var surface := _stains.material_override as ShaderMaterial
+	var bounds := Vector4.ZERO
+	var step := Vector3.ZERO
+	if hall and not hall.treads.is_empty():
+		var base := hall.treads[0]
+		var center := base.get_center()
+		bounds = Vector4(center.x, center.z, base.size.x / 2, base.size.z / 2)
+		step = Vector3(Hall.RUN, Hall.RISE, hall.treads.size())
+	elif not hall and stairs.is_finite():
+		bounds = Vector4(stairs.x, stairs.y, Crypt.STEP.x / 2, Crypt.STEP.z * Crypt.STEPS / 2)
+		step = Vector3(Crypt.STEP.z, Crypt.STEP.y, Crypt.STEPS)
+	surface.set_shader_parameter("stairs", bounds)
+	surface.set_shader_parameter("step_shape", step)
+	surface.set_shader_parameter("terrace", hall != null)
+	var bridge := Vector4.ZERO
+	if deck:
+		bridge = Vector4(Hall.Bridge.WEST.y, Hall.Bridge.DECK.size.y / 2,
+			Hall.Bridge.EAST.x, Hall.Bridge.RISE)
+		deck.visibility_changed.connect(func():
+			surface.set_shader_parameter("hide_deck", not deck.visible))
+	surface.set_shader_parameter("bridge", bridge)
+	surface.set_shader_parameter("hide_deck", deck != null and not deck.visible)
 
 
 static func medium(kind: String) -> Medium:
@@ -169,7 +196,7 @@ static func _fan() -> ArrayMesh:
 	var result := mesh_data.commit()
 	result.custom_aabb = AABB(Vector3(-7, -1, -7), Vector3(14, 8, 14))
 	_spots = spots.commit()
-	_spots.custom_aabb = AABB(Vector3(-7, 0, -7), Vector3(14, 0.1, 14))
+	_spots.custom_aabb = AABB(Vector3(-7, -4, -7), Vector3(14, 8, 14))
 	return result
 
 

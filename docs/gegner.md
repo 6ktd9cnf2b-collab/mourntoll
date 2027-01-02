@@ -251,8 +251,9 @@ in Bewegung. Du kannst weiterhin zwischen den Gegnern hindurchlaufen.
 
 Bei einem Treffer fliegen Splitter in Schlagrichtung. Vampire lösen sich
 in Blutnebel und Fledermäuse auf, Steintrolle in Felsstücke. Gnome
-verlieren ihre Klinge. Bis zum Raumwechsel bleiben die Blutspuren der
-letzten 128 blutenden Treffer am Boden.
+verlieren ihre Klinge. Blutspuren bleiben bis zum Raumwechsel am Boden.
+Haben bereits 128 Treffer Blut hinterlassen, ersetzt die nächste Spur
+die älteste.
 
 ## Lockgeläut
 

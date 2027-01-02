@@ -111,6 +111,10 @@ func cast(id: String, origin: Vector3, target: Vector3, points: Array[Vector3], 
 	spell.target = target
 
 
+func fit_floor(room: Room, stairs: Vector2, deck: Node3D) -> void:
+	_impacts.fit_floor(room.hall, stairs, deck)
+
+
 func impact(kind: String, origin: Vector3, direction: Vector3, killed: bool,
 		height := 1.1, power := 1.0) -> void:
 	var pool := killed and kind in ["vampire", "gnome", "hound"]

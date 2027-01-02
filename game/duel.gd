@@ -720,6 +720,7 @@ func _enter_room() -> void:
 	if descent.has_inscription():
 		props.clear_loot([descent.inscription_point()])
 	_show_inscription()
+	bursts.fit_floor(game.room, stairs, road.deck if road else null)
 	threat.fit_floor(game.room, halo.mesh, goal.mesh)
 	volley.fit_floor(game.room, halo.mesh, goal.mesh)
 	if plan.expedition in Dungeon.Expedition.IDS:

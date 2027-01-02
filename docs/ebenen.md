@@ -475,7 +475,8 @@ Die Messung betrifft die laufende Verfolgung, ohne den Aufbau der Szene.
 
 Die [40 Schachtplätze](zweiter-schacht.md#kampfplätze-an-der-wegscheide)
 wechseln innerhalb jeder Schicht. Bei Seed 1873 verbleiben nach dem
-Einbau von Deckung und Aufgängen 13.972 m² in der Vorkrypta und 13.960 m² in den
+Einbau von Deckung, Aufgängen und verschlossenen Kammern
+13.588 m² in der Vorkrypta und 13.576 m² in den
 Mäusegängen auf dem Vergleichsraster.
 
 ### Empore, Laufsteg und Mauerkrone
@@ -518,3 +519,29 @@ explodiert nach 1 s im Umkreis von 2 m für 24 / 8 Schaden. Feuerbälle
 zünden Öl und Pulver ebenfalls. Deckung unterbricht die Zündfolge.
 Alle Auslöser lassen sich einmal nutzen. Der Durchbruch erscheint
 als kurzer Querstrich auf der Karte und bleibt im Spielstand erhalten.
+
+### Freiwillige Kammern
+
+An den Außenwänden der Bezirke liegen zwei bis vier Zugänge. Auf den
+Nebenpfaden und am Wehr gibt es jeweils zwei. Der Seed bestimmt ihre Lage.
+Klicke auf den Riss im Mauerbogen. Erst nach dem Durchbruch erscheint
+eine Raute auf der Karte. Die Treppe zum nächsten Abschnitt lässt sich
+auch ohne diese Kämpfe erreichen.
+
+| Hinweis | Hinter der Mauer | Wachen |
+| --- | --- | --- |
+| Helles Kreuz im Stein | Vergessene Krypta | 80 Untote und ein Nekromant mit Totenruf |
+| Abgebrochene Schienen | Schatzmine | 29 Skorpione und Gnome unter Salzstachel |
+| Angenagte Säcke | Rattenkeller | 39 Ratten und Gnome unter dem Münzfresser |
+
+Über der Truhe steht, wie viele Wachen samt Nachschub noch leben. Die
+Truhe öffnet sich erst nach dem letzten Sieg in dieser Kammer. Klicke
+sie an, um [die Waffe zu bergen](beute.md#schätze-hinter-der-mauer).
+Wenn du dich weiter als 22 m vom Mittelpunkt entfernst, sammeln sich
+die Wachen für einen neuen Versuch. Der Durchbruch bleibt erhalten.
+
+Mit Seed 1873 besiegten Pilger, Eisenwacht und Dornläufer in der
+simulierten Spielprobe die erste Gruppe in der
+Vorkrypta, in den Mäusegängen und auf Ebene 40 mit Startausrüstung.
+Die getrennte [Zählprobe](../tests/test_hidden_vaults.gd) erfasste in der Krypta 81 Gegner und einen
+zusätzlichen Totenruf.

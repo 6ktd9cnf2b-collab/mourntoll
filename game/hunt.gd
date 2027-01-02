@@ -29,6 +29,8 @@ func _init(site: Room) -> void:
 	var road := room.reach
 	var rng := RandomNumberGenerator.new()
 	rng.seed = road.seed_value
+	for secret in road.secrets:
+		secret.slot = -1
 	var level := road.number
 	var kinds: Array = SIGNS.get(road.region, LOCAL[mini(2, road.depth)])
 	if level:
@@ -119,6 +121,8 @@ func _free(game: Encounter, at: Vector2) -> Vector2:
 
 func advance(run, delta: float) -> void:
 	var game: Encounter = run.game
+	for secret in room.reach.secrets:
+		secret.advance(run)
 	_officers(game, delta)
 	_pay(run)
 	var nearby := spot(game.hero_pos, 12.0)
@@ -225,9 +229,12 @@ func summon(run, kinds: Array, points: Array[Vector2], wave: int) -> void:
 
 
 func finish(run) -> void:
+	for secret in room.reach.secrets:
+		secret.settle(run)
 	var reward := not active.is_empty()
 	for i in active:
-		room.reach.cleared |= 1 << i
+		if packs[i].role != "secret":
+			room.reach.cleared |= 1 << i
 	active.clear()
 	_pay(run)
 	_fresh = true

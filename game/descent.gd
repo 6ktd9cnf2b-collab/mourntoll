@@ -950,6 +950,9 @@ func _strike_road(point: Vector2) -> void:
 	var road := game.room.reach
 	if not game.room.clear(game.hero_pos, point):
 		return
+	for vault in road.secrets:
+		if vault.strike(self, point):
+			return
 	var id := road.Chain.HANDLES.find(point)
 	if id >= 0:
 		road.chain.trigger(id)

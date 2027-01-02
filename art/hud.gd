@@ -756,6 +756,18 @@ func _traps(chain: Descent.Dungeon.Room.Reach.Chain) -> void:
 
 func _road_warnings() -> void:
 	_traps(_game.room.reach.chain)
+	for vault in _game.room.reach.secrets:
+		if vault.state == vault.HIDDEN or _game.hero_pos.distance_to(vault.chest) > 14:
+			continue
+		var text: String = ["", "Verriegelt", "Truhe öffnen", "Geborgen"][vault.state]
+		if vault.state == vault.OPEN and _run.hunt.active.has(vault.slot):
+			var count: int = _run.hunt.packs[vault.slot].kinds.size() - _run.hunt.active[vault.slot]
+			for enemy in _game.enemies:
+				if enemy.fighter.hp and enemy.pack == vault.slot:
+					count += 1
+			text = "%d Wachen" % count
+		var tag := _screen(vault.chest, 1.6).clamp(Vector2(143, 125), size - Vector2(143, 152))
+		_text(tag, vault.NAMES[vault.kind] + " · " + text, 15, PAPER)
 	if _run.raid.slot >= 0:
 		_invasion(_run.raid)
 	var road := _game.room.reach
@@ -817,6 +829,13 @@ func _road_map() -> void:
 				continue
 			draw_line(origin, _road_point(center, road.centers[other]), PAPER, 1.5)
 		draw_circle(origin, 4, GOLD)
+	for vault in road.secrets:
+		if vault.state:
+			var p := _road_point(center, vault.grip)
+			draw_line(_road_point(center, road.centers[road.zone(vault.at)]), p, GOLD, 1.5)
+			_diamond(p, 5, MINT if vault.state >= vault.WON else PAPER)
+			if vault.state == vault.TAKEN:
+				draw_line(p - Vector2.ONE * 4, p + Vector2.ONE * 4, INK, 2)
 	if road.chain.spent(road.Chain.WALL):
 		draw_line(_road_point(center, Vector2(13, 42)), _road_point(center, Vector2(35, 42)), MINT, 3)
 	if road.seen & 2:

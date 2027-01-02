@@ -129,3 +129,53 @@ func hazard_piece(id: int) -> void:
 		for side in [-1, 1]:
 			_box(grip + Vector3(0, 0.25 * side, 0), Vector3(0.12, 0.69, 0.13), EMBER, Basis(Vector3.BACK, side * 0.58), true)
 	_finish()
+
+func secret_room(vault, part: int) -> void:
+	_place(Vector2.ZERO)
+	var side := signf(vault.at.x)
+	var door := Vector3(-3.55 * side, 0, 0)
+	match part:
+		0:
+			for rect in vault.blocks:
+				var p: Vector2 = rect.get_center() - vault.at
+				for y in 4:
+					_box(Vector3(p.x, 0.19 + y * 0.38, p.y), Vector3(rect.size.x, 0.36, rect.size.y), DARK if y < 3 else SILVER)
+			for z in [-2, 2]:
+				_post(door + Vector3.BACK * z, 0.57, 0.46, 2.45, IRON)
+				_box(door + Vector3(0, 2.45, z), Vector3(0.82, 0.22, 0.82), LINEN)
+		1:
+			_box(Vector3.UP * 0.5, Vector3(6, 1.0, 9.94), DARK)
+			for i in 5:
+				_box(door + Vector3.UP * (0.25 + 0.5 * i), Vector3(1, 0.48, 4), SILVER.darkened(i % 2 * 0.18))
+			var grip := door - Vector3.RIGHT * side * 0.67
+			for i in 5:
+				var angle := 0.55 if i % 2 else -0.55
+				_box(grip + Vector3.UP * (0.22 + 0.4 * i), Vector3(0.13, 0.49, 0.065), LINEN, Basis(Vector3.RIGHT, angle))
+			match vault.kind:
+				0:
+					_box(grip + Vector3.UP * 1.49, Vector3(0.15, 0.12, 0.94), IVORY)
+				1:
+					for z in [-0.62, 0.62]:
+						_box(grip + Vector3(-1.2 * side, 0.11, z), Vector3(2.6, 0.19, 0.11), SILVER)
+					for i in 4:
+						_box(grip + Vector3(-i * side * 0.7, 0.05, 0), Vector3(0.17, 0.1, 1.52), PINE)
+				2:
+					for i in 3:
+						var p := grip + Vector3(-0.54 * side, 0, i * 0.86 - 0.86)
+						_post(p, 0.39, 0.24, 0.63, LINEN, 8)
+						_box(p + Vector3(0, 0.49, 0.2), Vector3(0.27, 0.31, 0.22), DARK)
+		2, 3, 4:
+			var chest := Vector3(vault.chest.x - vault.at.x, 0, vault.chest.y - vault.at.y)
+			_box(chest + Vector3.UP * 0.39, Vector3(1.46, 0.76, 0.95), OAK)
+			var open := part == 4
+			_box(chest + Vector3(0, 1.14 if open else 0.87, -0.42 if open else 0.0),
+				Vector3(1.57, 0.24, 1.0), LINEN, Basis(Vector3.RIGHT, 1.24 if open else 0.0))
+			for x in [-0.53, 0.53]:
+				_box(chest + Vector3(x, 0.4, 0), Vector3(0.12, 0.82, 1.02), IRON)
+			if not open:
+				_box(chest + Vector3(0, 0.73, 0.53), Vector3(0.27, 0.44, 0.14), IVORY if part == 3 else IRON, Basis.IDENTITY, part == 3)
+			for i in 6:
+				var p := Vector3(-1.5 + i % 3 * 1.5, 0.09, -3.4 if i < 3 else 3.4)
+				_box(p, Vector3(0.98, 0.16, 1.6), [SILVER, IRON, PINE][vault.kind])
+	_finish()
+	position = Vector3(vault.at.x, 0, vault.at.y)

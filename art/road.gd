@@ -2,6 +2,7 @@ extends Node3D
 
 const Chain = preload("res://game/road_traps.gd")
 var pieces: Array[Props] = []
+var pockets := {}
 const Hunt = preload("res://game/hunt.gd")
 const Figure = preload("res://art/figure.gd")
 
@@ -17,6 +18,15 @@ var sentries: Dictionary[int, Figure] = {}
 func build(hunt: Hunt) -> void:
 	var region := hunt.room.reach
 	_rig(region.chain)
+	for vault in region.secrets:
+		var parts: Array[Props] = []
+		for i in 5:
+			var mesh := Props.new()
+			add_child(mesh)
+			mesh.secret_room(vault, i)
+			parts.append(mesh)
+			mesh.visible = i == 0 or i == 1 + vault.state
+		pockets[vault] = parts
 	deck = Props.new()
 	var ramps := Props.new()
 	for part: Props in [deck, ramps]:
@@ -47,6 +57,9 @@ func build(hunt: Hunt) -> void:
 
 func sync(run, delta: float) -> void:
 	_sync_chain(run.game.room.reach.chain)
+	for vault in pockets:
+		for i in range(1, 5):
+			pockets[vault][i].visible = i == 1 + vault.state
 	deck.visible = not Hunt.Room.Bridge.covered(run.game.hero_pos)
 	if nest:
 		var brood = run.game.room.reach.nest
@@ -65,6 +78,10 @@ func over(camera: Camera3D, cursor: Vector2, at: Vector3, height: float) -> bool
 
 
 func object_at(camera: Camera3D, cursor: Vector2) -> Vector2:
+	for vault in pockets:
+		var point: Vector2 = vault.chest if vault.state else vault.grip
+		if vault.state != vault.TAKEN and over(camera, cursor, Vector3(point.x, 0, point.y), 1.5):
+			return point
 	for i in Chain.HANDLES.size():
 		if not pieces[i].visible:
 			continue

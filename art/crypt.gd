@@ -250,6 +250,8 @@ func _dividers(room: Room) -> void:
 		return
 	preload("res://art/road_land.gd").build(self, room.reach)
 	for wall in room.reach.obstacles():
+		if room.reach.secrets.any(func(vault): return wall == vault.lid or wall in vault.blocks):
+			continue
 		if wall in [Room.Reach.Chain.CRACK, Room.Reach.Chain.BASE] or wall in room.reach.land.blocks:
 			continue
 		var length := maxi(int(wall.size.x), int(wall.size.y))

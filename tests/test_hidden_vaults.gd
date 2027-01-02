@@ -23,6 +23,7 @@ func run(check: Callable) -> void:
 			_plan(check, Dungeon.new(value, depth))
 		for region in ["fen", "frost", "grove", "mill"]:
 			_plan(check, Dungeon.new(value, 0, Dungeon.VERSION, region))
+	_retreat(check)
 	_chance(check, secrets[0])
 	_crypt(check, trip, secrets[0])
 
@@ -59,6 +60,7 @@ func _crypt(check: Callable, trip: Journey, secret) -> void:
 	var game := run.game
 	var road := game.room.reach
 	var gold := run.inventory.gold
+	var before := run.ground().size()
 	game.hero_pos = secret.grip
 	game.container_hit.emit(secret.grip)
 	check.call(secret.state == 1 and not secret.claim(run), "Durchbruch und verriegelte Truhe")
@@ -91,9 +93,41 @@ func _crypt(check: Callable, trip: Journey, secret) -> void:
 	while run.inventory.pickup(Loot.make("tonic")):
 		pass
 	game.hero_pos = secret.chest
-	check.call(secret.claim(run) and not secret.claim(run) and run.ground().size() == 1,
+	check.call(secret.claim(run) and not secret.claim(run) and run.ground().size() == before + 1,
 		"Ein erreichbarer Fund bei voller Tasche")
 	check.call(trip.portal().is_empty(), "Torreise mit gefundener Truhe")
 	var loaded := Checkpoint.decode(Checkpoint.encode(trip))
 	check.call(loaded and loaded.portal().is_empty() and loaded.run.game.room.reach.get("secrets")[0].state == 3
-		and loaded.run.ground().size() == 1, "Keine zweite Auszahlung nach Tor und Laden")
+		and loaded.run.ground().size() == before + 1, "Keine zweite Auszahlung nach Tor und Laden")
+
+func _retreat(check: Callable) -> void:
+	var run := D.new(1874)
+	run.restore(1, [0], false, 100)
+	var game := run.game
+	var vault := game.room.reach.secrets[0]
+	game.hero_pos = vault.grip
+	game.container_hit.emit(vault.grip)
+	run.advance(0.1)
+	check.call(run.hunt.active.has(vault.slot), "Nur das betretene Gebiet wird aktiv")
+	game.hero_pos = Vector2.ZERO
+	run.advance(0.1)
+	check.call(not run.hunt.active.has(vault.slot) and vault.state == vault.OPEN and run.exits_open(),
+		"Rückzug lässt Truhe verriegelt und Hauptweg frei")
+	var data := game.room.reach.save()
+	data.vaults[0] = 4
+	check.call(not game.room.reach.restore(data), "Unbekannten Truhenzustand ablehnen")
+	vault.state = vault.WON
+	game.hero_pos = vault.chest
+	while run.inventory.pickup(Loot.make("tonic")):
+		pass
+	while run.ground().size() < run.FloorState.MAX_GROUND:
+		run.ground()[Loot.make("tonic")] = Vector2.ZERO
+	check.call(not vault.claim(run) and vault.state == vault.WON, "Kein Verlust bei vollem Boden")
+	run.ground().clear()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = vault.value + 413731
+	var prize := vault.prize(vault.value, vault.depth, rng.randi_range(0, 99))
+	check.call(vault.claim(run) and run.ground().keys()[0].title == prize.title,
+		"Der ursprüngliche Wurf bleibt verfügbar")
+	var point: Vector2 = run.ground().values()[0]
+	check.call(not game.room.path(vault.chest, point).is_empty(), "Abgelegter Schatz ist erreichbar")

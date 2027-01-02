@@ -1,6 +1,7 @@
 extends RefCounted
 
 # Sechs fest adressierbare Bezirke im selben Koordinatensystem.
+const Vault = preload("res://game/hidden_vault.gd")
 const Chain = preload("res://game/road_traps.gd")
 const Brood = preload("res://game/brood.gd")
 const Land = preload("res://game/road_land.gd")
@@ -10,6 +11,7 @@ const CENTERS := [Vector2(-48, -27), Vector2(0, -27), Vector2(48, -27),
 const BOLT := Rect2(23, -4, 2, 8)
 const ALL := 63
 
+var secrets: Array[Vault] = []
 var chain := Chain.new()
 var nest: Brood
 var land: Land
@@ -56,6 +58,10 @@ func _init(value: int, floor_no: int, biome: String, layer: int, fallback: bool)
 	for x in [-68, -43, 29, 53]:
 		walls.append(Rect2(x, -1, 14, 2))
 	land = Land.new(self)
+	# Auf den Nebenpfaden beanspruchen Wasser und Wehre den Platz der inneren Höfe.
+	var count := 2 if not region.is_empty() else 2 + posmod(seed_value, 3)
+	for i in count:
+		secrets.append(Vault.new(self, i))
 	events.resize(event_count())
 	events.fill(0)
 	var kind := Brood.type_for(self)
@@ -82,6 +88,11 @@ func obstacles() -> Array[Rect2]:
 		result.append(Chain.CRACK)
 	if not chain.spent(Chain.PILLAR):
 		result.append(Chain.BASE)
+	for vault in secrets:
+		if vault.state:
+			result.append_array(vault.blocks)
+		else:
+			result.append(vault.lid)
 	if not opened:
 		result.append(BOLT)
 	return result
@@ -97,6 +108,7 @@ func elites() -> int:
 
 func save() -> Dictionary:
 	var result := {"seen": seen, "chain": chain.used, "cleared": cleared, "prizes": prizes, "events": events.duplicate()}
+	result.vaults = secrets.map(func(vault): return vault.state)
 	if nest:
 		result.nest = [nest.hp, nest.paid]
 	return result
@@ -105,6 +117,13 @@ func save() -> Dictionary:
 func restore(data: Variant) -> bool:
 	if not data is Dictionary or not integer(data.get("seen"), ALL):
 		return false
+	if data.has("vaults"):
+		if not data.vaults is Array or data.vaults.size() != secrets.size():
+			return false
+		for i in secrets.size():
+			if not integer(data.vaults[i], Vault.TAKEN):
+				return false
+			secrets[i].state = int(data.vaults[i])
 	if not integer(data.get("chain", 0), 255):
 		return false
 	chain.used = int(data.get("chain", 0))

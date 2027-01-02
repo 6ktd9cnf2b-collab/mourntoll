@@ -374,3 +374,20 @@ Im [Vergleich gegen denselben Glockenhüter](../tests/test_loot.gd) mit
 45 Kraft, mit dem standhaften Grabdolch (18) genau 65 für Urteil.
 Mit Blutguss (19) brachte der Entzug bei 40 Leben den Pilger auf 73,
 mit dem Glockenbrecher auf 61. Beim Ablegen verschwand der Vorteil.
+
+### Schätze hinter der Mauer
+
+Jede Truhe enthält eine Waffe. Die folgenden Chancen beziehen sich
+jeweils auf eine Waffe, die regulär oder in einer Truhe gefunden wurde.
+
+| Freischaltung | Regulärer Waffenfund | Truhe | Benannte Stücke in der Truhe |
+| --- | ---: | ---: | --- |
+| Vorkrypta und eigenständige Nebenpfade einschließlich Wehr | 0 % | 0 % | Standhaft und Mild als seltene Eigenschaften mit je 10 % |
+| Salzstollen | 5 % | 10 % | Stollenecho 10 % |
+| Glutgießerei und zweiter Schacht | 10 % | 20 % | Stollenecho und Blutguss je 10 % |
+
+Die letzte Zeile vergleicht mit dem regulären Waffenwurf der
+Glutgießerei. Fest vergebene Sagenwaffen sind ausgeschlossen. Der Seed
+und die Kennung der Kammer legen den Wurf fest. Bei voller Tasche
+liegt die Waffe neben der Truhe. Wenn auch der Boden voll ist,
+bleibt derselbe Fund zur Abholung in der Truhe.

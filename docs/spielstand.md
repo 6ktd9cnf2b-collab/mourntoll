@@ -360,3 +360,13 @@ Die Einträge in `reach.events` markieren unbesuchte (0), verlassene (1)
 und gewonnene Invasionen mit ausstehendem (2) oder ausgegebenem Fund (3).
 Die Anzahl ergibt sich aus dem Plan. Ein laufender Angriff hat keinen
 eigenen Speicherpunkt.
+
+Die Schützen der Empore belegen das nächste Bit hinter den Eliteposten.
+Die Oberseite hat eigene Wegkoordinaten, die auf dem Steg und seinen
+beiden Aufgängen gültig sind. Alte Bodenkoordinaten bleiben unverändert.
+
+`reach.chain` hält die acht abgeschlossenen Umgebungsreaktionen als
+Bitmaske fest. `reach.vaults` enthält je Zugang einen Wert für verborgen
+(0), entdeckt (1), geräumt (2) oder geborgen (3). Beim Laden werden
+die Laufwege aus diesen Änderungen neu berechnet. Ältere Karten ohne
+diese Felder starten mit intakten Auslösern und verborgenen Kammern.

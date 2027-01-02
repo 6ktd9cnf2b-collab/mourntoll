@@ -41,6 +41,8 @@ func _init(road) -> void:
 			var offset := Vector2(row[0], row[1])
 			var extent := Vector2(row[2], row[3])
 			var center: Vector2 = road.centers[i] + offset
+			if biome >= 0:
+				extent = extent.min(Vector2(10, 10))
 			var block := Rect2(center - extent * 0.5, extent)
 			if _reserved(block.grow(1.0)):
 				continue
@@ -56,4 +58,4 @@ func _reserved(area: Rect2) -> bool:
 		if area.intersects(strip):
 			return true
 	# Freier Streifen für die beiden Aufgänge am nördlichen Rand.
-	return area.position.y < -39
+	return area.position.y < -39 or area.position.x < -62 or area.end.x > 62

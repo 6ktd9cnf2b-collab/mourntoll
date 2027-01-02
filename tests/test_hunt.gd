@@ -52,6 +52,22 @@ func run(check: Callable) -> void:
 	run.advance(0.1)
 	check.call(not run.guarded() and hp_after == game.hero.hp, "Rückkehr zahlt nicht noch einmal")
 	_load_test(check)
+	_approach(check)
+
+
+func _approach(check: Callable) -> void:
+	# Bis zum Bogen endet der Weg vom letzten Sieg nach knapp sechs Sekunden.
+	# Einschließlich des neuen Abschnitts sollen es weniger als zehn bleiben.
+	for pair in [[Dungeon.ENTRY, Dungeon.EXIT], [Dungeon.ENTRY, Dungeon.CACHE], [Dungeon.CACHE, Dungeon.EXIT]]:
+		var trial := Descent.new(1873)
+		trial.restore(Dungeon.HUB, [Dungeon.ENTRY, Dungeon.CACHE], false, 100, pair[0])
+		check.call(not trial.guarded() and trial.travel(pair[1]), "Sicherer Start am Bogen")
+		for tick in 240:
+			trial.advance(1.0 / 60)
+			if trial.game.alert:
+				break
+		check.call(trial.game.alert and trial.game.living() > 0 and trial.current == Dungeon.HUB,
+			"Feindkontakt binnen vier Laufsekunden an der Wegscheide %s" % [pair])
 
 
 func _load_test(check: Callable) -> void:

@@ -894,7 +894,8 @@ func _road_map() -> void:
 			reserve = _run.finale.total - _run.finale.sent
 		if raid.slot >= 0:
 			reserve += raid.sites[raid.slot].total - raid.sent
-		status = "%d aktiv · %d rücken nach" % [_game.living(), reserve]
+		var action := "rückt nach" if reserve == 1 else "rücken nach"
+		status = "%d aktiv · %d %s" % [_game.living(), reserve, action]
 	_text(center + Vector2.DOWN * 68, status, 15, PAPER)
 
 

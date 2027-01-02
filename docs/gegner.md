@@ -535,8 +535,10 @@ Sieg liegt an jedem geräumten Eliteposten einmal eine Waffe.
 
 Die [Hauptmannsprobe](../tests/test_captains.gd) erfasst alle zwölf
 geordneten Paare, echte Heilung, Unterbrechung und den zweiten Tod.
-Der Seed 1873 ergibt inklusive Elitegruppen 278, 376 und 475 feste
-Gegner auf Ebene 1, 20 und 40 vor den Finalkämpfen.
+Bei Seed 1873 verteilen sich vor dem Ansturm auf Ebene 1, 20 und 40
+insgesamt 281, 376 und 478 feste Gegner auf die Raumwachen, die Rudel
+und die Elitegruppen. Mit den [Angreifern am Tor](ebenen.md#der-ansturm-am-tor)
+sind es 325, 458 und 580.
 
 Im Spieltest mit Klassenwaffe, gehaltener Maustaste, Startfähigkeit,
 Parade und Glockenzorn überstanden Pilger, Eisenwacht und Dornläufer

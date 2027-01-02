@@ -117,6 +117,10 @@ static func breakthrough(run: Descent, interval := STEP, interrupt := false) -> 
 			run.game.stop_actions()
 			if run.game.streak:
 				return false
+		# Bei einem engen Stoß bleiben mehr Angreifer an der Flanke.
+		# Heilung gehört zur Grundausstattung und kostet regulär Mana.
+		if run.game.hero.hp * 2 <= run.game.hero.max_hp and tick % 12 == 0:
+			run.cast_spell("heal")
 		press(run, tick)
 		run.advance(interval)
 	return false

@@ -289,3 +289,10 @@ auf den sechs Wegen durch alle 40 Ebenen. Die Probe lud den Spielstand
 vor und nach dem Durchbruch und an den Werkstücken insgesamt 2.464,
 2.463 und 2.465 Mal. Freiwillige Monstergruppen zählen hier nicht mit.
 Die Zahlen unter „Schlussprobe“ beziehen sich auf die frühere Fassung.
+
+Mit `-- waffen` nimmt der Pilger ab Ebene 29 Achills Speer mit. Der
+Stoß trifft vor allem Gegner direkt vor ihm. Auf Ebene 30 kamen die
+Hetzer an seinen Flanken durch. Mit dem anfänglichen Heilzauber bei
+höchstens halbem Leben erreichte er die Torwache mit demselben Speer.
+Die [Wiederholungsprobe](../tests/test_road_finale.gd) spielt diesen
+Kampf mit den normalen Manakosten.

@@ -65,21 +65,26 @@ func _retry(before: Dictionary, check: Callable) -> void:
 		and not retry.game.streak and not retry.fighting(), "Nach dem Phasenwechsel wieder am sicheren Anfang")
 
 
-func _spear(check: Callable) -> void:
-	var trip := Journey.new(1873)
+func _assault(trip: Journey, level: int) -> Journey.Descent:
 	trip.returned = true
 	trip.completed = true
-	trip.shaft_cleared = 7
+	trip.shaft_cleared = level - 1
 	trip.enter_shaft()
-	var spear := Journey.Descent.Loot.make("pelias")
-	trip.inventory.pickup(spear)
-	trip.inventory.equip(spear)
 	var run := trip.run
 	run.depth = 1
 	var idx := run.plan.reach_index()
 	run.visited.append(idx)
 	run.plan.room(idx).reach.siege = true
 	run._enter(run.ShaftPlan.LAST, Vector2.ZERO, run.game.hero)
+	return run
+
+
+func _spear(check: Callable) -> void:
+	var trip := Journey.new(1873)
+	var spear := Journey.Descent.Loot.make("pelias")
+	trip.inventory.pickup(spear)
+	trip.inventory.equip(spear)
+	var run := _assault(trip, 8)
 	check.call(run.game.hero.weapon == spear and run.shaft_floor() == 30, "Achills Speer vor dem Ansturm")
 	check.call(Pilgrim.breakthrough(run) and run.game.hero.weapon == spear and run.game.hero.hp > 0,
 		"Der Pilger erreicht auch mit Achills Speer die Wache auf Ebene 30")
@@ -88,16 +93,7 @@ func _spear(check: Callable) -> void:
 func _rats(calling: String, interrupt: bool, check: Callable) -> void:
 	var trip := Journey.new(1873)
 	trip.choose_calling(calling)
-	trip.returned = true
-	trip.completed = true
-	trip.shaft_cleared = 1
-	trip.enter_shaft()
-	var run := trip.run
-	run.depth = 1
-	var idx := run.plan.reach_index()
-	run.visited.append(idx)
-	run.plan.room(idx).reach.siege = true
-	run._enter(run.ShaftPlan.LAST, Vector2.ZERO, run.game.hero)
+	var run := _assault(trip, 2)
 	var game := run.game
 	check.call(Pilgrim.breakthrough(run, Pilgrim.STEP, interrupt), "Mäusegänge mit Grundausstattung · " + calling)
 	check.call(game.scored_ids.size() == 112 and game.wrath.automatic == (0 if interrupt else 1)

@@ -32,6 +32,29 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 	await _measure("Pause")
+	scene.pause_menu.hide()
+	scene.descent.restore(Duel.Dungeon.HUB, [0], false, 100)
+	var game := scene.game
+	game.hero.health_floor = 1
+	for count in [18, 30, 60]:
+		game.active_limit = count
+		var point := Vector2(-48, -12)
+		game.hero_pos = point
+		var hunt := scene.descent.hunt
+		for i in 3:
+			hunt.packs[i].at = point
+			hunt.wake(i)
+		hunt.packs[0].kinds.resize(100)
+		hunt.packs[0].kinds.fill("skeleton_sword")
+		for step in 12:
+			hunt.advance(scene.descent, 0.4)
+		printerr("Aktiv ", game.living(), " Reserve ", hunt.reserves())
+		if game.living() != count:
+			get_tree().quit(1)
+			return
+		game.hero_pos = point
+		game.move_to(point + Vector2(0, 26))
+		await _measure("Rudel%d" % count)
 	scene.queue_free()
 	await get_tree().create_timer(0.55).timeout
 	get_tree().quit()
@@ -45,6 +68,8 @@ func _measure(place: String) -> void:
 	var gpu_ms := 0.0
 	var intervals := PackedInt32Array()
 	var late := 0
+	var visible_max := 0
+	var attackers := 0
 	# stderr liefert die Zeitmarken auch im Release ohne gepufferte Ausgabe.
 	printerr("BEGIN ", place)
 	var start := Time.get_ticks_usec()
@@ -57,9 +82,22 @@ func _measure(place: String) -> void:
 		if elapsed - previous > 20_000:
 			late += 1
 		gpu_ms += RenderingServer.viewport_get_measured_render_time_gpu(viewport)
+		if place.begins_with("Rudel"):
+			var duel := get_tree().current_scene as Duel
+			var in_view := 0
+			var windups := 0
+			for enemy in duel.game.enemies:
+				if enemy.fighter.hp and duel.camera.is_position_in_frustum(duel._world(enemy.pos)):
+					in_view += 1
+				if enemy.fighter.phase == enemy.Fighter.Phase.WINDUP:
+					windups += 1
+			visible_max = maxi(visible_max, in_view)
+			attackers = maxi(attackers, windups)
 	# Lange Einzelbilder bleiben im Mittelwert fast unsichtbar.
+	if place.begins_with("Rudel"):
+		printerr("Maximal sichtbar ", visible_max, " · gleichzeitig im Angriff ", attackers)
 	intervals.sort()
 	var frames := intervals.size()
 	var p95 := intervals[ceili(0.95 * frames) - 1] / 1000.0
-	printerr("END %s  %.1f FPS  %.2f GPU-ms/Bild  p95 %.2f ms  >20 ms %d/%d" % [
-		place, frames * 1e6 / elapsed, gpu_ms / frames, p95, late, frames])
+	printerr("END %s  %.1f FPS  %.2f GPU-ms/Bild  p95 %.2f ms  >20 ms %d/%d  max %.2f ms" % [
+		place, frames * 1e6 / elapsed, gpu_ms / frames, p95, late, frames, intervals[-1] / 1000.0])

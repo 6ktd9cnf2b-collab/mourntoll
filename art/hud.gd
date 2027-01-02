@@ -691,7 +691,16 @@ func _road_map() -> void:
 	var here := _road_point(center, _game.hero_pos)
 	draw_circle(here, 6, INK)
 	draw_arc(here, 6, 0, TAU, 20, PAPER, 2)
+	if _run.hunt:
+		for i in _run.hunt.packs.size():
+			var pack := _run.hunt.packs[i]
+			if _run.hunt.asleep(i) and pack.role == "line" and road.seen & (1 << road.zone(pack.at)):
+				var mark := _road_point(center, pack.at)
+				draw_circle(mark, 3, INK)
+				draw_arc(mark, 3, 0, TAU, 8, PAPER, 1)
 	var status := "Querweg offen" if road.opened else "3 Bezirke öffnen den Querweg"
+	if _run.hunt and _run.guarded():
+		status = "%d aktiv · %d rücken nach" % [_game.living(), _run.hunt.reserves()]
 	_text(center + Vector2.DOWN * 68, status, 15, PAPER)
 
 
@@ -1360,6 +1369,8 @@ func _bar_left(y: float) -> float:
 
 
 func _bar_right(y: float) -> float:
+	if _game.room.reach and y < 320:
+		return size.x - 330
 	var top := 124 if not _run.shaft_story and _run.current == Dungeon.CHAMBER else 210
 	return size.x - (330 if y < top else 114)
 

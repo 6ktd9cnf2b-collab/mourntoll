@@ -45,6 +45,8 @@ var descent: Descent:
 var game: Encounter:
 	get: return _town if in_village() else descent.game
 var hero := Figure.new(false)
+const Road = preload("res://art/road.gd")
+var road: Road
 var _figures: Array[Figure] = [Figure.new(true)]
 var warden: Figure:
 	get: return _figures[game.target_index]
@@ -667,6 +669,11 @@ func _enter_room() -> void:
 	shaft_props = null
 	$Crypt.build(game.room, room_seed, stairs, index == (Descent.ShaftPlan.LAST if number else Dungeon.EXIT),
 		material_depth, chamber, number, descent.arena != null)
+	road = null
+	if descent.hunt:
+		road = Road.new()
+		$Crypt.add_child(road)
+		road.build(descent.hunt)
 	_show_devices()
 	if chamber and descent.guarded():
 		$Crypt.illuminate_boss(_world(game.warden_pos), sound.levels.bright)
@@ -1539,6 +1546,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_approach_container(target)
 		return
 	if index < 0 and target == null:
+		if descent and descent.hunt and road.select(self, cursor):
+			return
 		var container := Vector2.INF
 		if descent and game.powder and powder_trail:
 			container = powder_trail.pick(camera, cursor)
@@ -1727,6 +1736,8 @@ func _position_camera(cut: bool) -> Vector3:
 
 
 func _update_view(delta: float) -> void:
+	if descent and descent.hunt and is_instance_valid(road):
+		road.sync(descent, delta)
 	props.advance(delta)
 	var gate := _world(Village.STAIRS) if journey.visiting else Vector3.INF
 	bursts.advance(delta, descent.magic if descent else null, game.room, _world, gate)

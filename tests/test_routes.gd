@@ -24,6 +24,7 @@ func run(check: Callable) -> void:
 	run.restore(Dungeon.HUB, [0], false, 77)
 	var road := hall.reach
 	var hero := run.game.hero
+	hall.reach.cleared = 16383  # Nach dem Räumen die reine Weg- und Torprobe ausführen.
 	for zone in [0, 1, 2, 1, 0]:
 		run.game.hero_pos = road.centers[zone]
 		run.advance(0.01)

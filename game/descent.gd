@@ -8,6 +8,7 @@ const Descent = preload("res://game/descent.gd")
 const Dungeon = preload("res://game/dungeon.gd")
 const Encounter = preload("res://game/encounter.gd")
 const Fighter = preload("res://game/fighter.gd")
+const Hunt = preload("res://game/hunt.gd")
 const Hazard = preload("res://game/hazard.gd")
 const Inventory = preload("res://game/inventory.gd")
 const Loot = preload("res://game/loot.gd")
@@ -91,6 +92,7 @@ var visited: Array[int]:
 	get: return floors[depth].visited
 var game: Encounter
 var arena: Arena
+var hunt: Hunt
 var patrol: Patrol
 var hazard: Hazard
 var channel: Channel
@@ -187,6 +189,7 @@ func _enter(index: int, spawn: Vector2, hero: Fighter, previous := NONE) -> void
 	arrived_from = previous if shaft_story or (plan.passages and current != Dungeon.ENTRY) else NONE
 	hazard = null
 	game = Encounter.new(plan.room(index), hero)
+	hunt = Hunt.new(game.room) if game.room.reach else null
 	containers.clear()
 	mold = Vector2.INF
 	if index == Dungeon.CACHE and seeking_mold():
@@ -316,7 +319,7 @@ func _salt_hall() -> bool:
 
 func _roster() -> Array:
 	if shaft_story:
-		shaft_waves = ShaftWaves.new(shaft_floor(), current)
+		shaft_waves = ShaftWaves.new(shaft_floor(), current, plan.seed_value if plan.version >= Dungeon.OPEN else 0)
 		shaft_combat = ShaftCombat.new(shaft_floor(), game)
 		return shaft_waves.groups
 	if plan.mill:
@@ -405,7 +408,7 @@ func guarded() -> bool:
 
 
 func exits_open() -> bool:
-	return not guarded() or (patrol != null and patrol.active)
+	return hunt != null or not guarded() or (patrol != null and patrol.active)
 
 
 func ground() -> Dictionary:
@@ -552,7 +555,7 @@ func travel(index: int) -> bool:
 
 
 func inscription() -> String:
-	if guarded() or not has_inscription():
+	if (guarded() and not hunt) or not has_inscription():
 		return ""
 	return INSCRIPTIONS[0] if current == Dungeon.ENTRY else INSCRIPTIONS[depth + 1]
 
@@ -745,6 +748,8 @@ func _has_space(point: Vector2, occupied: Array) -> bool:
 
 
 func _discover_corner(wait_for_wave := false) -> void:
+	if hunt:
+		return
 	if shaft_story and (guarded() or wait_for_wave or current == ShaftPlan.LAST):
 		return
 	if arena:
@@ -852,6 +857,7 @@ func advance(delta: float) -> void:
 		return
 	if game.room.reach:
 		var road := game.room.reach
+		hunt.advance(self, delta)
 		var open := road.opened
 		if road.discover(game.hero_pos):
 			if open != road.opened:
@@ -1007,6 +1013,8 @@ func _finish_wave() -> void:
 		patrol.rest()
 	if _ambush_only:
 		_ambush_only = false
+		if hunt:
+			hunt.finish(self)
 		ambush_cleared.emit()
 		return
 	if channel:

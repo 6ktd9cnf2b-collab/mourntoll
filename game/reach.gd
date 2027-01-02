@@ -9,6 +9,7 @@ const ALL := 63
 
 var centers: Array[Vector2] = []
 var walls: Array[Rect2] = []
+var cleared := 0
 var seen := 0
 var opened: bool:
 	get:
@@ -64,12 +65,15 @@ func obstacles() -> Array[Rect2]:
 
 
 func save() -> Dictionary:
-	return {"seen": seen}
+	return {"seen": seen, "cleared": cleared}
 
 
 func restore(data: Variant) -> bool:
 	if not data is Dictionary or not integer(data.get("seen"), ALL):
 		return false
+	if not integer(data.get("cleared", 0), 16383):
+		return false
+	cleared = int(data.get("cleared", 0))
 	seen = int(data.seen)
 	return true
 

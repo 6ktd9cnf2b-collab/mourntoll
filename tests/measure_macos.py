@@ -47,7 +47,7 @@ def report(game):
                 completed += 1
             else:
                 print(line.rstrip(), flush=True)
-        if game.wait() or completed != 5:
+        if game.wait() or completed != 8:
             raise SystemExit("Messlauf unvollständig. Das Spielfenster muss sichtbar bleiben.")
     finally:
         stop.set()
@@ -64,7 +64,7 @@ def measure(source, home):
     env = dict(os.environ, HOME=str(home), CFFIXED_USER_HOME=str(home))
     command = [app / "Contents/MacOS/Mourntoll", "--audio-driver", "Dummy"]
     with subprocess.Popen(command, env=env, stderr=subprocess.PIPE, text=True) as game:
-        timeout = threading.Timer(60, game.terminate)
+        timeout = threading.Timer(105, game.terminate)
         timeout.start()
         try:
             report(game)

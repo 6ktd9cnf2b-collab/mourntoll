@@ -88,6 +88,9 @@ const BLADES := ["skeleton_sword", "gnome"]
 signal struck(attacker)
 signal ground_breaks(attacker)
 
+var chase_time := 0.0
+var serial := -1
+var pack := -1
 var kind: String
 var creature: bool
 var mirror := false

@@ -343,3 +343,7 @@ und ohne Zusatz. Bei voller Ebene bleibt das ausgewählte Stück im Rucksack.
 Das Hafenbuch wird nach der
 siebten Heimkehr aus den festen Banknummern aufgebaut. Es belegt keinen
 Inventarplatz und erzeugt beim Blättern keine weiteren Einträge.
+
+Bei Generator 12 kennzeichnet `reach.cleared` geräumte Reviere.
+Fehlt das Feld, gilt noch kein Revier als besiegt. Laufende Reserven
+gehören zum ungesicherten Kampf.

@@ -430,3 +430,33 @@ in den Mäusegängen von 1.816 auf 14.488 m². Der erste Test scheiterte
 an der kleinen Halle. Mit Generator 12 bestehen auch die Wegproben
 für alle 40 Schachtebenen, drei Hauptgebiete und vier Ausflüge bei
 1873, 1874 und 2828. Die älteren Pläne behalten ihre eigenen Tests.
+
+## Rudel an der Wegscheide
+
+Die hellen Ringe auf der Bezirkskarte markieren bekannte Posten. Gehst
+du auf zwölf Meter heran und hast freie Sicht, greift die Gruppe an.
+Mit einem Klick auf den Späher kannst du sie bis auf 21 Meter anlocken.
+Nahe Gruppen verfolgen dich gemeinsam. Bleibst du in Bewegung, kannst
+du zum nächsten offenen Tor durchbrechen. Nach dem letzten Gegner der
+gesamten Begegnung erhältst du einmal zwölf Leben und die übliche
+Manarückgabe. Festes Raumgold und Erfahrung bleiben an ihren Wachen.
+
+Bei Seed 1873 zählen die [Revierproben](../tests/test_hunt.gd) in den
+Schachtebenen 1, 20 und 40 zunächst 214, 314 und 414 Gegner inklusive
+der bisherigen Wachen. Die Belastungsprobe zählt 600 einzelne Ankünfte.
+Der erste Test scheiterte am fehlenden Revier. Auch zwei verbundene
+Gruppen und erneutes Betreten sind jetzt abgedeckt.
+
+Der [Messlauf](../tests/measure_macos.py) im macOS-Export auf Apple M2 Pro
+mit Metal und 3456 × 2168 Pixeln ergab bei der Fahrt durch den Bogen
+folgende Werte. Die letzte Spalte umfasst die gesamte viersekündige Probe.
+
+| aktiv / maximal sichtbar | Reserve zu Beginn | gleichzeitig im Angriff | FPS | p95 | längstes Bild |
+| --- | --- | --- | --- | --- | --- |
+| 18 / 18 | 92 | 2 | 60,0 | 16,70 ms | 16,80 ms |
+| 30 / 30 | 85 | 1 | 60,0 | 16,73 ms | 16,83 ms |
+| 60 / 60 | 55 | 1 | 60,0 | 16,75 ms | 21,46 ms |
+
+Im Spiel bleiben 18 gleichzeitig aktiv. Diese Stufe lässt für weitere
+Effekte den meisten Spielraum und hält die Angriffszeichen übersichtlich.
+Die Messung betrifft die laufende Verfolgung, ohne den Aufbau der Szene.

@@ -50,6 +50,8 @@ var sentries := false
 var ambushed := false
 var squad: Squad
 var squad_members: Array[Enemy] = []
+var active_limit := 18
+var road_pending := false
 var reserve := 0
 var extra_attack := false
 var arena: Arena
@@ -262,7 +264,17 @@ func _enemy_defeated() -> void:
 		_clear_rush()
 
 
+func living() -> int:
+	var count := 0
+	for foe in enemies:
+		if foe.fighter.hp:
+			count += 1
+	return count
+
+
 func pending_groups() -> bool:
+	if road_pending:
+		return true
 	# Auch wenn eine ganze Reihe gleichzeitig fällt, bleibt ein bereits
 	# laufender Ansturm bis zum letzten Nachzügler aktiv.
 	return reserve > 0 and (arena != null or enemies[0].kind in ["gnome", "vampire"]
@@ -449,7 +461,7 @@ func advance(delta: float) -> void:
 	if warden.hp == 0:
 		if not smashing:
 			hero.advance(delta, warden, INF, false)
-		if pending_groups():
+		if reserve > 0 and pending_groups():
 			_reinforce(delta)
 		return
 
@@ -653,7 +665,7 @@ func _prepare_enemies(delta: float) -> void:
 	for offset in enemies.size():
 		var index := (first + offset) % enemies.size()
 		var enemy := enemies[index]
-		if enemy.waiting or enemy.stationary:
+		if enemy.fighter.hp == 0 or enemy.waiting or enemy.stationary:
 			continue
 		if enemy.stagger > 0.0:
 			enemy.stagger = move_toward(enemy.stagger, 0.0, delta)
@@ -811,6 +823,14 @@ func _follow_echo(enemy: Enemy, delta: float) -> void:
 
 
 func _pursue(enemy: Enemy, delta: float) -> Vector2:
+	# Weit entfernte Verfolger behalten Tempo und Wegpunkt. Sie müssen die
+	# Sicht zum bewegten Ziel nur fünfmal in der Sekunde neu berechnen.
+	if room.reach and enemy.pos.distance_squared_to(hero_pos) > 400:
+		enemy.chase_time += delta
+		if enemy.chase_time < 0.2:
+			return enemy.pos
+		delta = enemy.chase_time
+	enemy.chase_time = 0.0
 	var speed: float = Enemy.SPEED[enemy.kind]
 	if enemy.kind == "giant_rat" and effects.scent > 0.0:
 		speed *= 1.45

@@ -46,7 +46,10 @@ var groups: Array[Dictionary] = []
 var arrivals: Array[Vector2] = []
 
 
-func _init(number: int, index: int) -> void:
+var _axis := Vector2.ZERO
+
+
+func _init(number: int, index: int, value := 0) -> void:
 	var level := ceili(number / 4.0)
 	var section := floori(index / 4.0)
 	var total := 14 + number + section
@@ -95,8 +98,12 @@ func _init(number: int, index: int) -> void:
 		added += 1
 		if added == 2:
 			break
-	for start in range(0, count, 6):
-		groups.append({"kinds": kinds.slice(start, start + 6), "elites": elites.slice(start, start + 6), "boss": false})
+	var width := 6
+	if value:
+		width = 5 + posmod(value + number + index, 2)
+		_axis = Vector2.from_angle(posmod(value + 17 * index + number, 12) * TAU / 12) * 2.8
+	for start in range(0, count, width):
+		groups.append({"kinds": kinds.slice(start, start + width), "elites": elites.slice(start, start + width), "boss": false})
 	if boss:
 		groups.append({"kinds": [Combat.boss_kind(level)], "elites": [0], "boss": true})
 
@@ -123,7 +130,7 @@ func mark(wave: int, room: Room, hero: Vector2) -> void:
 	var angle := (wave * 5 % 12) * TAU / 12
 	for radius: float in [5.0, 3.5, 6.5]:
 		for i in 12:
-			var point := Vector2.from_angle(angle + i * TAU / 12) * radius
+			var point := _axis.rotated(wave * PI * 0.5) + Vector2.from_angle(angle + i * TAU / 12) * radius
 			if hero.distance_to(point) < MIN_DISTANCE or not room.walkable(point):
 				continue
 			arrivals.append(point)

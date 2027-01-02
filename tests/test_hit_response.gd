@@ -12,6 +12,7 @@ func run(check: Callable) -> void:
 		_sway(kind, check)
 	_footwork(check)
 	_storm(check)
+	_stains(check)
 	await _duel(check)
 
 
@@ -67,8 +68,7 @@ func _storm(check: Callable) -> void:
 	check.call(spray._hero_slot == 0 and batch.visible_instance_count == 1,
 		"Nach dem Zerfall der Splitter bleibt der frühere Spielertreffer sichtbar")
 	fx.advance(0.6)
-	check.call(batch.visible_instance_count == 0 and not spray.visible,
-		"Nach dem Ausklingen bleibt keine Zeichenarbeit")
+	check.call(batch.visible_instance_count == 0, "Nach dem Ausklingen endet die Fluganimation")
 	for kind in ["skeleton_sword", "skeleton_pike", "skeleton_axe"]:
 		fx.impact(kind, Vector3.ZERO, Vector3.LEFT, true)
 		check.call(Spray.medium(kind) == Spray.Medium.BONE and fx.marks.is_empty(),
@@ -79,6 +79,52 @@ func _storm(check: Callable) -> void:
 		and Spray.medium("root_elder") == Spray.Medium.WOOD, "Metall und Holz splittern ohne Blut")
 	fx.reset()
 	check.call(batch.visible_instance_count == 0, "Raumwechsel entfernt auch laufende Flugbahnen")
+	fx.free()
+
+
+func _stains(check: Callable) -> void:
+	var fx := Effects.new()
+	var spray := fx._impacts
+	var origin := Vector3(2, 0.4, -3)
+	fx.impact("hound", origin, Vector3.RIGHT, false)
+	fx.advance(2.0)
+	var floor_batch := spray.get_node_or_null("Stains") as MultiMeshInstance3D
+	check.call(floor_batch != null and floor_batch.visible and spray.visible,
+		"Blut bleibt nach dem Flug als eigene Bodenspur liegen")
+	if not floor_batch:
+		fx.free()
+		return
+	var stains := floor_batch.multimesh
+	var material := floor_batch.material_override as ShaderMaterial
+	var start := stains.get_instance_custom_data(0)
+	var wet_time: float = material.get_shader_parameter("elapsed")
+	check.call(stains.visible_instance_count == 1 and spray.multimesh.visible_instance_count == 0
+		and stains.get_instance_transform(0).origin.is_equal_approx(origin),
+		"Die Spur bleibt am Einschlag und gibt den Platz für neue Flugbahnen frei")
+	fx.advance(45.0)
+	var dry_time: float = material.get_shader_parameter("elapsed")
+	check.call(dry_time > wet_time and stains.visible_instance_count == 1,
+		"Die Spielzeit trocknet die Spur, ohne sie zu entfernen")
+	for kind in ["skeleton_sword", "bell_golem", "root_elder"]:
+		fx.impact(kind, Vector3.ZERO, Vector3.LEFT, false)
+	fx.advance(2.0)
+	check.call(stains.visible_instance_count == 1 and stains.get_instance_custom_data(0) == start,
+		"Splitter hinterlassen kein Blut und verdrängen keine trockene Spur")
+	fx.impact("hero", Vector3.ZERO, Vector3.LEFT, false)
+	check.call(stains.visible_instance_count == 2 and stains.get_instance_custom_data(1).r > start.r,
+		"Neues Blut trocknet unabhängig von der alten Spur")
+	var children := spray.get_child_count()
+	for wave in 10:
+		for i in 60:
+			fx.impact("hound", Vector3(i, 0, wave), Vector3.BACK, false)
+		fx.advance(0.4)
+	check.call(stains.visible_instance_count == stains.instance_count and stains.instance_count <= 256
+		and stains.mesh.get_surface_count() == 1 and spray.get_child_count() == children
+		and fx.active.is_empty() and fx.marks.is_empty(),
+		"600 Treffer nutzen einen festen Bodenpuffer ohne Einzelknoten oder CPU-Spuren")
+	fx.reset()
+	check.call(stains.visible_instance_count == 0 and not spray.visible,
+		"Raumwechsel entfernt frische und trockene Spuren")
 	fx.free()
 
 
@@ -112,7 +158,7 @@ func _duel(check: Callable) -> void:
 	var age := spray._clock
 	scene._open_pause()
 	scene._physics_process(2.0)
-	check.call(spray._clock == age, "Die Pause hält auch die Flugbahnen an")
+	check.call(spray._clock == age, "Die Pause hält Flugbahnen und Trocknung an")
 	scene.pause_menu.close()
 	foe.fighter.health_floor = foe.fighter.hp
 	foe.fighter.take_damage(5)

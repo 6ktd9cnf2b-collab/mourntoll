@@ -8,6 +8,7 @@ const Descent = preload("res://game/descent.gd")
 const Dungeon = preload("res://game/dungeon.gd")
 const Encounter = preload("res://game/encounter.gd")
 const Fighter = preload("res://game/fighter.gd")
+const Raid = preload("res://game/raid.gd")
 const Hunt = preload("res://game/hunt.gd")
 const Hazard = preload("res://game/hazard.gd")
 const Inventory = preload("res://game/inventory.gd")
@@ -92,6 +93,7 @@ var visited: Array[int]:
 	get: return floors[depth].visited
 var game: Encounter
 var arena: Arena
+var raid: Raid
 var hunt: Hunt
 var patrol: Patrol
 var hazard: Hazard
@@ -181,6 +183,8 @@ func _win_arena() -> void:
 
 
 func _enter(index: int, spawn: Vector2, hero: Fighter, previous := NONE) -> void:
+	if raid:
+		raid.leave(self)
 	if magic:
 		magic.end_wave()
 		skills.clear_mark()
@@ -190,6 +194,7 @@ func _enter(index: int, spawn: Vector2, hero: Fighter, previous := NONE) -> void
 	hazard = null
 	game = Encounter.new(plan.room(index), hero)
 	hunt = Hunt.new(game.room) if game.room.reach else null
+	raid = Raid.new(game.room.reach) if hunt else null
 	if hunt and game.room.reach.nest:
 		game.container_hit.connect(_strike_nest)
 	containers.clear()
@@ -368,6 +373,8 @@ func _drop_book() -> void:
 
 
 func fighting() -> bool:
+	if raid and raid.slot >= 0:
+		return true
 	if arena:
 		return not arena.resting
 	return guarded() and (game.alert or game.attacking or _wave > 0 or _delay > 0.0)
@@ -860,6 +867,10 @@ func advance(delta: float) -> void:
 	if game.room.reach:
 		var road := game.room.reach
 		hunt.advance(self, delta)
+		raid.advance(self, delta)
+		if game.hero.hp == 0:
+			ended.emit()
+			return
 		var open := road.opened
 		if road.discover(game.hero_pos):
 			if open != road.opened:

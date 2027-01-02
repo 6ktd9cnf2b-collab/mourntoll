@@ -674,6 +674,8 @@ func _enter_room() -> void:
 		road = Road.new()
 		$Crypt.add_child(road)
 		road.build(descent.hunt)
+		if not descent.raid.notice.is_connected(_raid_notice):
+			descent.raid.notice.connect(_raid_notice)
 	_show_devices()
 	if chamber and descent.guarded():
 		$Crypt.illuminate_boss(_world(game.warden_pos), sound.levels.bright)
@@ -750,6 +752,13 @@ func _enter_room() -> void:
 	sound.listen(game.hero_pos)
 	_resize()
 	_update_view(0.0)
+
+
+func _raid_notice(message: String, at: Vector2, bell: bool) -> void:
+	if bell:
+		sound.play(&"bell", at)
+	else:
+		$HUD.notice(message)
 
 
 func _charted() -> void:
@@ -1751,6 +1760,9 @@ func _update_view(delta: float) -> void:
 			if not _figures[i].visible:
 				continue
 			if foe.fighter.hp == 0:
+				if foe.fled:
+					_figures[i].hide()
+					continue
 				if _figures[i].anatomy:
 					_shatter(_figures[i])
 					continue

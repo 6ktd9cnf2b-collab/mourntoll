@@ -355,3 +355,8 @@ mit ausgezahltem Fund ist ungültig. Ausstehende Wellen werden verworfen.
 Ab Bit 14 von `reach.cleared` folgen die Eliteposten. Nur bereits
 besiegte Posten dürfen das entsprechende Bit in `reach.prizes`
 für den ausgegebenen Fund tragen.
+
+Die Einträge in `reach.events` markieren unbesuchte (0), verlassene (1)
+und gewonnene Invasionen mit ausstehendem (2) oder ausgegebenem Fund (3).
+Die Anzahl ergibt sich aus dem Plan. Ein laufender Angriff hat keinen
+eigenen Speicherpunkt.

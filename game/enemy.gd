@@ -92,6 +92,7 @@ signal ground_breaks(attacker)
 var chase_time := 0.0
 var chief: Chief
 var revived := false
+var fled := false
 var serial := -1
 var pack := -1
 var kind: String

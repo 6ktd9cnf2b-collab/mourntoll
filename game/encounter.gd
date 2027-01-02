@@ -250,6 +250,10 @@ func _enemy_defeated(slot: int) -> void:
 		ambushed = enemies.any(func(foe: Enemy): return foe.from_corner and foe.fighter.hp > 0)
 	if warden.hp > 0:
 		return
+	retarget()
+
+
+func retarget() -> void:
 	hero.cancel_attack()
 	guarding = false
 	attacking = false

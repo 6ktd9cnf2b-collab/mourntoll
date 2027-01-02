@@ -672,7 +672,50 @@ func _arrival_marks(points: Array[Vector2], progress: float) -> void:
 		_text(center + Vector2.DOWN * 6, "!", 18, PAPER)
 
 
+func _invasion(raid: Descent.Raid) -> void:
+	var p := Vector2(size.x * 0.5, 108)
+	var progress := 1.0 - raid.warning / raid.WARNING
+	var title: String = raid.NAMES[raid.kind]
+	var note: String = raid.OBJECTIVES[raid.kind]
+	if raid.warning > 0:
+		note = "Ankunft in %.1f s" % raid.warning
+	var plate := Rect2(p - Vector2(158, 22), Vector2(316, 52))
+	Tracery.bevel(self, plate, 8, INK, Dialog.BASE, Dialog.EDGE)
+	_text(p, title, 19, GOLD)
+	_text(p + Vector2.DOWN * 20, note, 16, PAPER)
+	var badge := p + Vector2(-133, 4)
+	draw_arc(badge, 15, -PI / 2, TAU * progress - PI / 2, 32, GOLD, 2, true)
+	match raid.kind:
+		0:
+			for i in 3:
+				draw_rect(Rect2(badge + Vector2(-8, -8 + 6 * i), Vector2(16, 3)), PAPER)
+		1:
+			draw_circle(badge, 10, PAPER)
+			draw_circle(badge + Vector2(5,-3), 9, Dialog.BASE)
+		2:
+			draw_circle(badge + Vector2.DOWN * 4, 6, PAPER)
+			for i in 3:
+				draw_circle(badge + Vector2(-7 + 7 * i, -4 - 3 * (i % 2)), 2.5, PAPER)
+		3:
+			draw_polyline(PackedVector2Array([badge + Vector2(-9, 6), badge + Vector2(0, -9),
+				badge + Vector2(9, 6)]), PAPER, 3)
+	if raid.warning <= 0:
+		return
+	_arrival_marks(raid.entry, progress)
+	for point in raid.entry:
+		var ray := _screen(point) - _screen(_game.hero_pos)
+		var tip := _screen(_game.hero_pos) + ray.limit_length(120)
+		var step := ray.normalized() * 12
+		draw_polyline(PackedVector2Array([tip - step.orthogonal(), tip - step, tip + step.orthogonal()]), PAPER, 3)
+	if raid.kind == 3:
+		for i in range(-9, 10):
+			var at := raid.start + Vector2.RIGHT * i
+			draw_line(_screen(at - Vector2(0.35, 1.3)), _screen(at + Vector2(0.35, 1.3)), PAPER, 2)
+
+
 func _road_warnings() -> void:
+	if _run.raid.slot >= 0:
+		_invasion(_run.raid)
 	var road := _game.room.reach
 	for foe in _game.enemies:
 		if foe.chief and foe.fighter.hp:
@@ -742,6 +785,13 @@ func _road_map() -> void:
 		shape.append(p + Vector2(-6, 4))
 		shape.append(shape[0])
 		draw_polyline(shape, PAPER, 1.7, true)
+	for i in road.events.size():
+		if road.events[i] > 0:
+			var spot := _road_point(center, _run.raid.sites[i].at)
+			if road.events[i] >= 2:
+				_diamond(spot, 5, MINT)
+			else:
+				draw_line(spot - Vector2.ONE * 4, spot + Vector2.ONE * 4, PAPER, 2)
 	var here := _road_point(center, _game.hero_pos)
 	draw_circle(here, 6, INK)
 	draw_arc(here, 6, 0, TAU, 20, PAPER, 2)
@@ -756,7 +806,11 @@ func _road_map() -> void:
 				draw_arc(mark, 3, 0, TAU, 8, PAPER, 1)
 	var status := "Querweg offen" if road.opened else "3 Bezirke öffnen den Querweg"
 	if _run.hunt and _run.guarded():
-		status = "%d aktiv · %d rücken nach" % [_game.living(), _run.hunt.reserves()]
+		var reserve := _run.hunt.reserves()
+		var raid := _run.raid
+		if raid.slot >= 0:
+			reserve += raid.sites[raid.slot].total - raid.sent
+		status = "%d aktiv · %d rücken nach" % [_game.living(), reserve]
 	_text(center + Vector2.DOWN * 68, status, 15, PAPER)
 
 

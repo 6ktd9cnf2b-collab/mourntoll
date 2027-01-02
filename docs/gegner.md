@@ -542,3 +542,29 @@ Im Spieltest mit Klassenwaffe, gehaltener Maustaste, Startfähigkeit,
 Parade und Glockenzorn überstanden Pilger, Eisenwacht und Dornläufer
 das erste Eliterudel in der Vorkrypta und auf 06 und 40. Die neun
 Kämpfe dauerten bei 1873 rund 3,4 bis 6,7 Sekunden.
+
+## Invasionen
+
+In jeder Wegscheide liegen ein bis drei Auslöser. Zum Ausprobieren
+in der Vorkrypta von der Mitte aus durch den westlichen Bogen und
+dann nach Norden gehen. Der erste Auslöser liegt bei (−56, −11).
+Ein Glockenschlag und ein Zeichen mit Countdown geben dir mindestens
+drei Sekunden Vorlauf. Die Pfeile zeigen die anlaufenden Flanken.
+
+| Seed | Ereignis | Ziel |
+| --- | --- | --- |
+| 1873 | Knochenflut | Alle Reihen einschließlich des Hauptmanns bezwingen. Je nach Tiefe bis zu 200 Skelette. |
+| 1874 | Blutmond | Beide Blutgrafen zwischen den Fledermäusen ausschalten. |
+| 1875 | Wilde Jagd | Das Leittier der Zange besiegen. Der Rest flieht. |
+| 1876 | Erwachen der Tiefe | Aus dem schraffierten Streifen treten und den Riesen des Gebiets töten. |
+
+Bei mehr als 34 Metern Abstand, beim Blutmond 62 Metern, oder beim
+Wechsel durch ein äußeres Tor endet die Jagd ohne Prämie. Eine Raute
+auf der Karte kennzeichnet den Sieg, ein Strich den Rückzug. Beim Sieg
+liegt einmalig eine geschärfte Waffe am Ausgangspunkt. Ist der Boden
+voll, bleibt der Anspruch erhalten. Die Dorfgeschichte bleibt unberührt.
+
+Die [Invasionsprobe](../tests/test_raids.gd) prüft alle vier Varianten,
+die Meldung vor dem Angriff, Rückzug, Speichern, volle Besetzung und
+die letzte Reihe der großen Flut. Beim ersten Anlauf verhinderte ein
+Rundungsrest die Ankunft am Ende der Vorwarnung.

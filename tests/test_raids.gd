@@ -4,6 +4,22 @@ const D = preload("res://game/descent.gd")
 
 
 func run(check: Callable) -> void:
+	var run := D.new(1873)
+	run.restore(1, [0], false, 100)
+	var raid := run.raid
+	raid.sites[0].total = 200
+	run.game.hero_pos = raid.sites[0].at
+	run.game.hero.health_floor = 1
+	run.advance(0.1)
+	run.advance(3.3)
+	for step in 90:
+		for foe in run.game.enemies:
+			if foe.fighter.hp:
+				foe.fighter.take_damage(999)
+		run.advance(0.55)
+		if raid.slot < 0:
+			break
+	check.call(raid.sent == 200 and raid.slot < 0, "Knochenflut mit 200 Skeletten und Hauptmann")
 	for kind in 4:
 		for flee in [true, false]:
 			_trial(kind, flee, check)

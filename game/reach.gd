@@ -13,6 +13,7 @@ var nest: Brood
 var land: Land
 var centers: Array[Vector2] = []
 var walls: Array[Rect2] = []
+var events: Array[int] = []
 var prizes := 0
 var cleared := 0
 var seen := 0
@@ -49,6 +50,8 @@ func _init(value: int, floor_no: int, biome: String, layer: int, fallback: bool)
 	for x in [-68, -43, 29, 53]:
 		walls.append(Rect2(x, -1, 14, 2))
 	land = Land.new(self)
+	events.resize(event_count())
+	events.fill(0)
 	var kind := Brood.type_for(self)
 	if kind >= 0:
 		nest = Brood.new(self, kind)
@@ -73,12 +76,16 @@ func obstacles() -> Array[Rect2]:
 	return result
 
 
+func event_count() -> int:
+	return 1 + posmod(seed_value + number, 3)
+
+
 func elites() -> int:
 	return 5 if number or depth == 2 or not region.is_empty() else 1 + depth * 2
 
 
 func save() -> Dictionary:
-	var result := {"seen": seen, "cleared": cleared, "prizes": prizes}
+	var result := {"seen": seen, "cleared": cleared, "prizes": prizes, "events": events.duplicate()}
 	if nest:
 		result.nest = [nest.hp, nest.paid]
 	return result
@@ -93,6 +100,13 @@ func restore(data: Variant) -> bool:
 	prizes = int(data.get("prizes", 0))
 	if prizes & 16383 or (prizes & int(data.get("cleared", 0))) != prizes:
 		return false
+	if data.has("events"):
+		if not data.events is Array or data.events.size() != event_count():
+			return false
+		for i in event_count():
+			if not integer(data.events[i], 3):
+				return false
+			events[i] = int(data.events[i])
 	if data.has("nest"):
 		var state: Variant = data.nest
 		if not nest or not state is Array or state.size() != 2 or not integer(state[0], Brood.HEALTH):

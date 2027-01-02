@@ -27,9 +27,11 @@ setzt mit den Pfoten nach. Du kannst währenddessen weiterlaufen,
 parieren und zum nächsten Schlag ansetzen. Das Wanken verändert weder
 die Reichweite noch das Zeitfenster für den Konter.
 
-Blut zieht kurze Fäden, löst sich in Tropfen auf und hinterlässt kurz
-feuchte Spuren am Boden. Bei Skeletten springen Knochensplitter ab,
-beim Glockengolem Metallstücke und beim Wurzelgreis Holzsplitter.
+Blut zieht kurze Fäden und spritzt in Tropfen auf den Boden. Dort verliert
+es nach und nach seinen Glanz und trocknet rotbraun ein. Kleine Spritzer
+trocknen schneller als große Lachen. In der Pause steht die Trocknung still.
+Bei Skeletten springen Knochensplitter ab, beim Glockengolem Metallstücke
+und beim Wurzelgreis Holzsplitter.
 
 Am Eingang zum **Salzstollen** stehen Ascheschütze und Gratspieß in den
 großen Hallen gemeinsam Wache. **Wartet** und **Alarm** zeigen dir über
@@ -249,7 +251,8 @@ in Bewegung. Du kannst weiterhin zwischen den Gegnern hindurchlaufen.
 
 Bei einem Treffer fliegen Splitter in Schlagrichtung. Vampire lösen sich
 in Blutnebel und Fledermäuse auf, Steintrolle in Felsstücke. Gnome
-verlieren ihre Klinge. Die Spuren bleiben bis zum Raumwechsel am Boden.
+verlieren ihre Klinge. Bis zum Raumwechsel bleiben die Blutspuren der
+letzten 128 blutenden Treffer am Boden.
 
 ## Lockgeläut
 

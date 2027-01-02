@@ -4,35 +4,58 @@ extends MultiMeshInstance3D
 # Zerreißen der Fäden und Bodenkontakt, auch bei vielen gleichzeitigen Treffern.
 enum Medium { BLOOD, BONE, METAL, WOOD }
 const LIMIT := 64
+const STAIN_LIMIT := 128
+const BLOOD_FLIGHT := 1.7
+const DRY_SECONDS := 30.0
 const SIDES := 5
 const SPRAY = preload("res://art/hit_particles.gdshader")
+const BLOOD_STAINS = preload("res://art/blood_stains.gdshader")
 static var _mesh: ArrayMesh
+static var _spots: ArrayMesh
 var _clock := 0.0
 var _until := PackedFloat64Array()
 var _cursor := 0
 var _hero_slot := -1
+var _stains := MultiMeshInstance3D.new()
+var _next_stain := 0
+var _dry_at := 0.0
+var _bright := true
 
 
 func _init() -> void:
 	name = "Impacts"
-	cast_shadow = SHADOW_CASTING_SETTING_OFF
-	physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_OFF
 	if not _mesh:
 		_mesh = _fan()
-	multimesh = MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.use_custom_data = true
-	multimesh.mesh = _mesh
-	multimesh.instance_count = LIMIT
-	material_override = ShaderMaterial.new()
-	material_override.shader = SPRAY
+	_setup(self, _mesh, SPRAY, LIMIT)
+	_stains.name = "Stains"
+	_setup(_stains, _spots, BLOOD_STAINS, STAIN_LIMIT)
+	_stains.material_override.set_shader_parameter("grain", preload("res://art/ashlar.gd").grain())
+	_stains.material_override.set_shader_parameter("dry_seconds", DRY_SECONDS)
+	add_child(_stains)
 	_until.resize(LIMIT)
 	reset()
+
+
+static func _setup(group: MultiMeshInstance3D, model: Mesh, shader: Shader, limit: int) -> void:
+	group.cast_shadow = SHADOW_CASTING_SETTING_OFF
+	group.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_OFF
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.use_custom_data = true
+	batch.mesh = model
+	batch.instance_count = limit
+	group.multimesh = batch
+	group.material_override = ShaderMaterial.new()
+	group.material_override.shader = shader
 
 
 func reset() -> void:
 	_clock = 0.0
 	material_override.set_shader_parameter("elapsed", 0.0)
+	_stains.material_override.set_shader_parameter("elapsed", 0.0)
+	_stains.multimesh.visible_instance_count = 0
+	_next_stain = 0
+	_dry_at = 0.0
 	_cursor = 0
 	_hero_slot = -1
 	multimesh.visible_instance_count = 0
@@ -49,7 +72,8 @@ static func medium(kind: String) -> Medium:
 	return Medium.BLOOD
 
 
-func emit_hit(kind: String, origin: Vector3, direction: Vector3, height: float, power: float) -> void:
+func emit_hit(kind: String, origin: Vector3, direction: Vector3, height: float, power: float,
+		pool := false) -> void:
 	var count := multimesh.visible_instance_count
 	var index := count
 	if count == LIMIT or (_cursor < count and _until[_cursor] <= _clock):
@@ -60,33 +84,55 @@ func emit_hit(kind: String, origin: Vector3, direction: Vector3, height: float, 
 		_cursor = (_cursor + 1) % LIMIT
 	if kind == "hero":
 		_hero_slot = index
-	var frame := Basis(Vector3.UP, atan2(direction.x, direction.z))
+	var frame := Transform3D(Basis(Vector3.UP, atan2(direction.x, direction.z)), origin)
 	var substance := medium(kind)
-	multimesh.set_instance_transform(index, Transform3D(frame, origin))
+	multimesh.set_instance_transform(index, frame)
 	multimesh.set_instance_custom_data(index, Color(_clock, height, power, substance))
-	_until[index] = _clock + (1.7 if substance == Medium.BLOOD else 1.1)
+	_until[index] = _clock + (BLOOD_FLIGHT if substance == Medium.BLOOD else 1.1)
+	if substance == Medium.BLOOD:
+		_stain(frame, height, power, pool)
 	if index == count:
 		multimesh.visible_instance_count = count + 1
 	if count == 0:
 		show()
 
 
+func _stain(frame: Transform3D, height: float, power: float, pool: bool) -> void:
+	var batch := _stains.multimesh
+	batch.set_instance_transform(_next_stain, frame)
+	batch.set_instance_custom_data(_next_stain, Color(_clock, height, power, float(pool)))
+	if batch.visible_instance_count < STAIN_LIMIT:
+		batch.visible_instance_count += 1
+	_next_stain = (_next_stain + 1) % STAIN_LIMIT
+	_dry_at = _clock + BLOOD_FLIGHT + DRY_SECONDS
+
+
 func advance(delta: float, bright: bool) -> void:
 	if not visible:
 		return
-	_clock += delta
+	if bright != _bright:
+		_bright = bright
+		var gain := 1.0 if bright else 0.58
+		material_override.set_shader_parameter("light_gain", gain)
+		_stains.material_override.set_shader_parameter("light_gain", gain)
 	var count := multimesh.visible_instance_count
+	var drying := _clock < _dry_at
+	if count == 0 and not drying:
+		return
+	_clock += delta
 	while count > 0 and _until[count - 1] <= _clock:
 		count -= 1
-	if count == 0:
+	if count == 0 and _stains.multimesh.visible_instance_count == 0:
 		reset()
 		return
 	if _hero_slot >= 0 and _until[_hero_slot] <= _clock:
 		_hero_slot = -1
 	if count < multimesh.visible_instance_count:
 		multimesh.visible_instance_count = count
-	material_override.set_shader_parameter("elapsed", _clock)
-	material_override.set_shader_parameter("light_gain", 1.0 if bright else 0.58)
+	if count > 0:
+		material_override.set_shader_parameter("elapsed", _clock)
+	if drying:
+		_stains.material_override.set_shader_parameter("elapsed", _clock)
 
 
 static func _fan() -> ArrayMesh:
@@ -94,9 +140,11 @@ static func _fan() -> ArrayMesh:
 	rng.seed = 1873
 	var mesh_data := SurfaceTool.new()
 	mesh_data.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var spots := SurfaceTool.new()
+	spots.begin(Mesh.PRIMITIVE_TRIANGLES)
 	# Die Nachbarn eines Fadens trennen sich erst im Flug. Kleine
 	# Begleittropfen verlassen den Strahl früher und in größerem Winkel.
-	var first := 0
+	var droplets := 0
 	for i in 7:
 		var ray := Vector3(rng.randf_range(-0.94, 0.94), rng.randf_range(-0.36, 0.96),
 			-0.58 if i % 4 == 0 else 1.0) * rng.randf_range(2.6, 4.7)
@@ -107,14 +155,32 @@ static func _fan() -> ArrayMesh:
 			var noise := Vector3(rng.randfn(), rng.randfn(), rng.randfn())
 			var flow := ray * (0.25 + 0.75 * speed) + noise * (0.72 if fine else 0.056)
 			var width := radius * rng.randf_range(0.48, 1.12) * (0.43 if fine else 1.0)
-			mesh_data.set_uv(Vector2(flow.x, flow.z))
-			mesh_data.set_uv2(Vector2(flow.y, width))
-			mesh_data.set_color(Color(rng.randf(), rng.randf(), float(fine)))
-			_bead(mesh_data, first)
-			first += SIDES * 2 + 2
+			var shade := Color(rng.randf(), rng.randf(), float(fine))
+			for data: SurfaceTool in [mesh_data, spots]:
+				data.set_uv(Vector2(flow.x, flow.z))
+				data.set_uv2(Vector2(flow.y, width))
+				data.set_color(shade)
+			_spot(spots, droplets * 4)
+			_bead(mesh_data, droplets * (SIDES * 2 + 2))
+			droplets += 1
+	# Breite null kennzeichnet die größere Lache unter einem gefallenen Gegner.
+	spots.set_uv2(Vector2.ZERO)
+	_spot(spots, droplets * 4)
 	var result := mesh_data.commit()
 	result.custom_aabb = AABB(Vector3(-7, -1, -7), Vector3(14, 8, 14))
+	_spots = spots.commit()
+	_spots.custom_aabb = AABB(Vector3(-7, 0, -7), Vector3(14, 0.1, 14))
 	return result
+
+
+static func _spot(data: SurfaceTool, first: int) -> void:
+	data.set_normal(Vector3.UP)
+	data.add_vertex(Vector3(-1, 0, -1))
+	data.add_vertex(Vector3(1, 0, -1))
+	data.add_vertex(Vector3(1, 0, 1))
+	data.add_vertex(Vector3(-1, 0, 1))
+	for i in [0, 1, 2, 0, 2, 3]:
+		data.add_index(first + i)
 
 
 static func _bead(data: SurfaceTool, first: int) -> void:

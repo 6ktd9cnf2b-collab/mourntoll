@@ -113,7 +113,8 @@ func cast(id: String, origin: Vector3, target: Vector3, points: Array[Vector3], 
 
 func impact(kind: String, origin: Vector3, direction: Vector3, killed: bool,
 		height := 1.1, power := 1.0) -> void:
-	_impacts.emit_hit(kind, origin, direction, height, power)
+	var pool := killed and kind in ["vampire", "gnome", "hound"]
+	_impacts.emit_hit(kind, origin, direction, height, power, pool)
 	if not killed:
 		return
 	if kind in ["stag", "owl", "moth"]:
@@ -122,9 +123,8 @@ func impact(kind: String, origin: Vector3, direction: Vector3, killed: bool,
 		add("soul", origin, Vector3.ZERO, 1.87)
 	if kind in ["vampire", "troll", "gnome"]:
 		add(kind, origin, direction, 1.15)
-		mark(origin, Color("51473c") if kind == "troll" else Color("590e19"))
-	elif kind == "hound":
-		mark(origin, Color("590e19"))
+	if kind == "troll":
+		mark(origin, Color("51473c"))
 
 
 func mark(origin: Vector3, color: Color) -> void:

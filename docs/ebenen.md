@@ -473,6 +473,13 @@ für höchstens 64 Einschläge. Bei Überlauf bleibt der jüngste Treffer
 des Pilgers sichtbar. Die Körperbewegung jeder Figur läuft unabhängig
 von diesem Limit weiter.
 
+Für Blutspuren gibt es einen zweiten Zeichenaufruf. Bis zu 128 Treffer
+teilen sich einen festen Puffer. Danach ersetzt jeder blutende Treffer
+die älteste Spur. Splitter belegen darin keinen Platz. Der Shader berechnet
+den Auftreffort aus derselben Flugbahn und lässt die Tropfen je nach Größe
+in bis zu 30 Sekunden Spielzeit eintrocknen. Der Test erzeugt dafür zehn
+Salven mit je 60 Treffern auf Hetzer und prüft auch den Raumwechsel.
+
 ### Wie schnell beginnt der nächste Kampf?
 
 In der Vorkrypta bewachen vier Fünfertrupps die Zugänge. Beim Ankommen

@@ -1,0 +1,81 @@
+extends RefCounted
+
+const Descent = preload("res://game/descent.gd")
+const Dungeon = Descent.Dungeon
+
+
+func run(check: Callable) -> void:
+	var run := Descent.new(1873)
+	run.restore(Dungeon.HUB, [0], false, 70)
+	var hunt = run.get("hunt")
+	check.call(hunt != null, "Reviere haben eine eigene Besetzung")
+	if not hunt:
+		return
+	for n in range(1, 41):
+		var spot := Dungeon.new(1873, 0, Dungeon.VERSION, "", n)
+		var hall := spot.room(spot.reach_index())
+		var a = hunt.get_script().new(hall)
+		var b = hunt.get_script().new(hall)
+		check.call(a.packs == b.packs, "Gleiche Ausgangspositionen und Arten %d" % n)
+		var total := 45 + n * 3
+		for pack in a.packs:
+			total += pack.kinds.size()
+			check.call(hall.walkable(pack.at), "Erreichbarer Posten %d" % n)
+		if n in [1, 20, 40]:
+			print("Ebene ", n, " · ", total, " feste Wachen und Rudel")
+		check.call(total <= 600 and (n < 20 or total >= 200), "Besetzung der Ebene %d" % n)
+	var game := run.game
+	game.hero_pos = hunt.packs[0].at
+	run.advance(0.1)
+	check.call(run.fighting() and hunt.active.size() == 1, "Ein einzelnes Revier wacht auf")
+	var first := game.enemies[0]
+	first.fighter.take_damage(3)
+	var hp := first.fighter.hp
+	game.hero_pos = hunt.packs[1].at
+	run.advance(0.5)
+	check.call(first in game.enemies and first.fighter.hp == hp and hunt.active.size() >= 2,
+		"Zwei Reviere ohne Zielverlust oder Heilung")
+	var ids := {}
+	for step in 90:
+		for foe in game.enemies:
+			if foe.fighter.hp:
+				check.call(not ids.has(foe.get("serial")), "Eine Ankunft je Kennung")
+				ids[foe.get("serial")] = true
+				foe.fighter.take_damage(999)
+		run.advance(0.5)
+		if not run.guarded():
+			break
+	check.call(not run.fighting() and game.room.reach.get("cleared") & 3 == 3,
+		"Auch nach einem Flächentreffer rücken alle nach")
+	var hp_after := game.hero.hp
+	game.hero_pos = hunt.packs[0].at
+	run.advance(0.1)
+	check.call(not run.guarded() and hp_after == game.hero.hp, "Rückkehr zahlt nicht noch einmal")
+	_load_test(run, check)
+
+
+func _load_test(run: Descent, check: Callable) -> void:
+	var hunt = run.get("hunt")
+	var game := run.game
+	hunt.packs.clear()
+	game.room.reach.set("cleared", 0)
+	var kinds := []
+	kinds.resize(100)
+	kinds.fill("skeleton_sword")
+	for i in 6:
+		hunt.call("add", game.hero_pos, kinds, "line")
+		hunt.call("wake", i)
+	var ids := {}
+	for step in 500:
+		run.advance(0.5)
+		var alive := 0
+		for foe in game.enemies:
+			if not foe.fighter.hp:
+				continue
+			alive += 1
+			ids[foe.get("serial")] = true
+			foe.fighter.take_damage(999)
+		check.call(alive <= 18, "Gemeinsame Grenze")
+		if ids.size() == 600:
+			break
+	check.call(ids.size() == 600, "600 verschiedene besiegbare Gegner")

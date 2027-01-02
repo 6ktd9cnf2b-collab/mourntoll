@@ -687,7 +687,12 @@ func _road_map() -> void:
 		draw_line(_road_point(center, Vector2(-40, 0)), _road_point(center, Vector2(40, 0)), MINT, 2)
 	for dest in _run.connections():
 		var p := _road_point(center, _run.threshold(dest))
-		_text(p + Vector2.DOWN * 5, "▲" if dest >= Descent.HOME else "◇", 15, PAPER)
+		var shape := PackedVector2Array([p + Vector2.UP * 6, p + Vector2(6, 4)])
+		if dest < Descent.HOME:
+			shape.append(p + Vector2.DOWN * 8)
+		shape.append(p + Vector2(-6, 4))
+		shape.append(shape[0])
+		draw_polyline(shape, PAPER, 1.7, true)
 	var here := _road_point(center, _game.hero_pos)
 	draw_circle(here, 6, INK)
 	draw_arc(here, 6, 0, TAU, 20, PAPER, 2)

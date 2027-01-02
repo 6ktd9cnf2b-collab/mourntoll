@@ -460,3 +460,20 @@ folgende Werte. Die letzte Spalte umfasst die gesamte viersekündige Probe.
 Im Spiel bleiben 18 gleichzeitig aktiv. Diese Stufe lässt für weitere
 Effekte den meisten Spielraum und hält die Angriffszeichen übersichtlich.
 Die Messung betrifft die laufende Verfolgung, ohne den Aufbau der Szene.
+
+## Die Wege lesen
+
+| Gebiet | Deckung und Angriff |
+| --- | --- |
+| Vorkrypta | Zwischen Säulen schießen, hinter Grabreihen in die Flanke fallen. |
+| Salzstollen | Ein Gleis hält die Verfolger zusammen. Das zweite führt um die Felsen herum. |
+| Glutgießerei | Am Gussrost bündeln, hinter den Tiegeln ausweichen. |
+| Erlenbruch | Auf den Bohlen zwischen den Wasserarmen in die nächste Gruppe laufen. |
+| Frostchor | Hinter dem Eis hervorbrechen und die offene Fläche für den Rundschlag nutzen. |
+| Nachtwald | Zwischen Stämmen die Sicht unterbrechen und zum Lager abbiegen. |
+| Schöpfwerk | Am Kanal entlang zum Wehr, von dort je nach trockenem Ufer zum Rad und zurück. |
+
+Die [40 Schachtplätze](zweiter-schacht.md#kampfplätze-an-der-wegscheide)
+wechseln innerhalb jeder Schicht. Bei Seed 1873 verbleiben nach dem
+Einbau der Deckung 14.020 m² in der Vorkrypta und 14.008 m² in den
+Mäusegängen auf dem Vergleichsraster.

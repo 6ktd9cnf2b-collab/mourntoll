@@ -860,7 +860,8 @@ func _add_figures() -> void:
 		figure.set_rest_slot(_figures.size())
 		figure.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_ON
 		if foe.emergence > 0.0:
-			bursts.breach(_world(foe.pos), descent.depth)
+			var material := VaultLight.material_depth(descent.shaft_floor()) if descent.shaft_story else descent.depth
+			bursts.breach(_world(foe.pos), material)
 		figure.name = "Warden" if _figures.is_empty() else "Companion"
 		_figures.append(figure)
 		_falls.append(0.0)

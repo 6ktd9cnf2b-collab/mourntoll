@@ -1,12 +1,14 @@
 extends RefCounted
 
 # Sechs fest adressierbare Bezirke im selben Koordinatensystem.
+const Land = preload("res://game/road_land.gd")
 const AREA := Rect2(-72, -54, 144, 108)
 const CENTERS := [Vector2(-48, -27), Vector2(0, -27), Vector2(48, -27),
 	Vector2(-48, 27), Vector2(0, 27), Vector2(48, 27)]
 const BOLT := Rect2(23, -4, 2, 8)
 const ALL := 63
 
+var land: Land
 var centers: Array[Vector2] = []
 var walls: Array[Rect2] = []
 var cleared := 0
@@ -43,6 +45,7 @@ func _init(value: int, floor_no: int, biome: String, layer: int, fallback: bool)
 				walls.append(Rect2(x - 1, z, 2, span.y - span.x))
 	for x in [-68, -43, 29, 53]:
 		walls.append(Rect2(x, -1, 14, 2))
+	land = Land.new(self)
 
 
 func zone(at: Vector2) -> int:
@@ -58,7 +61,7 @@ func discover(point: Vector2) -> bool:
 
 
 func obstacles() -> Array[Rect2]:
-	var result := walls.duplicate()
+	var result := walls + land.blocks
 	if not opened:
 		result.append(BOLT)
 	return result

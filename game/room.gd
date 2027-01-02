@@ -40,6 +40,10 @@ var _blocks: Array[AABB] = []
 var _walking_blocks: Array[AABB] = []
 var _graph := AStar2D.new()
 var _grid: AStarGrid2D
+# Kurze Nahkampf- und Bewegungstests berühren meist nur einen Sektor.
+const SECTOR := 12.0
+var _sight: Dictionary = {}
+var _feet: Dictionary = {}
 
 
 func _init(layout := 0, passages: Array[Vector2i] = [], depth := 0, extension: Hall = null, open_center := false) -> void:
@@ -63,6 +67,8 @@ func rebuild() -> void:
 	_graph.clear()
 	_blocks.clear()
 	_walking_blocks.clear()
+	_sight.clear()
+	_feet.clear()
 	# AABB unterstützt Streckenschnitte. Alle Wege liegen in der Ebene y = 0.
 	if hall:
 		bounds = hall.bounds
@@ -71,6 +77,21 @@ func rebuild() -> void:
 		var block := AABB(origin, Vector3(rect.size.x, 2, rect.size.y))
 		_blocks.append(block)
 		_walking_blocks.append(block.grow(RADIUS))
+		if reach:
+			var first := _sector(rect.position - Vector2.ONE)
+			var last := _sector(rect.end + Vector2.ONE)
+			for x in range(first.x, last.x + 1):
+				for y in range(first.y, last.y + 1):
+					var cell := Vector2i(x, y)
+					if not _sight.has(cell):
+						_sight[cell] = []
+						_feet[cell] = []
+					_sight[cell].append(block)
+					_feet[cell].append(block.grow(RADIUS))
+
+
+func _sector(p: Vector2) -> Vector2i:
+	return Vector2i((p / SECTOR).floor())
 
 
 func obstacles() -> Array[Rect2]:
@@ -211,6 +232,12 @@ func _unblocked(from: Vector2, to: Vector2, floor_area: Rect2, blocks: Array[AAB
 		return false
 	var a := Vector3(from.x, 0, from.y)
 	var b := Vector3(to.x, 0, to.y)
+	if reach and _sector(from) == _sector(to):
+		var lookup := _sight if is_same(blocks, _blocks) else _feet
+		for candidate: AABB in lookup.get(_sector(from), []):
+			if candidate.intersects_segment(a, b) != null:
+				return false
+		return true
 	for block in blocks:
 		if block.intersects_segment(a, b) != null:
 			return false

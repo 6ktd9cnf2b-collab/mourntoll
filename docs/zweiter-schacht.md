@@ -219,3 +219,60 @@ und Übersicht.
   zählt einmal. Bei 960 × 540 und 1280 × 800 liefen je 900 Prüfungen
   der Zielpunkte der Endkämpfe und 986 der Wachen in beiden Zoomstufen.
   Die vollständigen Durchläufe waren skriptgesteuert.
+
+## Kampfplätze an der Wegscheide
+
+Die Tabelle beschreibt den nordwestlichen Kampfplatz jeder Ebene.
+Auf dem Rundweg wechselt die Anordnung der Deckung von Bezirk zu Bezirk.
+Feuerschalen, Siebe und hölzerne Aufbauten markieren die Flanken.
+Die Werkstücke der Geschichte bleiben an ihren bisherigen Orten.
+
+| Ebene | Wahrzeichen | Wege | Taktik |
+| --- | --- | --- | --- |
+| 01 · Kellerstiege | Waschkeller · Pfahlbauten | Geteilte Mauer | Fernkämpfer durch die Lücke überraschen |
+| 02 · Die schiefe Gasse | Querbalken · Pfahlbauten | Säulenfeld | Schützen von Säule zu Säule angehen |
+| 03 · Häuser ohne Boden | Bettstatt · Pfahlbauten | Querbahnen | Nachrücker an den Enden abfangen |
+| 04 · Die Tür ohne Schlüssel | Hakenboden · Pfahlbauten | Gabelung | Gefolge am langen Arm abtrennen |
+| 05 · Die Garbenrinne | Dreschplatz · Kornspeicher | Doppeldamm | Durch die Mitte brechen oder außen umgehen |
+| 06 · Mäusegänge | Siebhaus · Kornspeicher | Dreieck | Zum Scheitel locken und seitlich ausbrechen |
+| 07 · Der blinde Aufzug | Kettenrad · Kornspeicher | Offener Hof | Den Rücken an der Stirnseite decken |
+| 08 · Die letzte Metze | Abgabenbank · Kornspeicher | Geteilte Mauer | Fernkämpfer durch die Lücke überraschen |
+| 09 · Der zerlegte Stall | Zapfenlager · Formerei | Querbahnen | Nachrücker an den Enden abfangen |
+| 10 · Die Vogelprobe | Messbank · Formerei | Gabelung | Gefolge am langen Arm abtrennen |
+| 11 · Verlorene Form | Darrkammer · Formerei | Schikane | Eine Reihe im Knick aufstauen |
+| 12 · Der leere Antrieb | Gussbett · Formerei | Doppeldamm | Durch die Mitte brechen oder außen umgehen |
+| 13 · Das Bärensiegel | Knöchelsteg · Hammerwerk | Offener Hof | Den Rücken an der Stirnseite decken |
+| 14 · Die stehenden Hämmer | Oberhammer · Hammerwerk | Geteilte Mauer | Fernkämpfer durch die Lücke überraschen |
+| 15 · Die Hörwand | Tropfbank · Hammerwerk | Säulenfeld | Schützen von Säule zu Säule angehen |
+| 16 · Die Messe unter Tage | Jochstube · Hammerwerk | Querbahnen | Nachrücker an den Enden abfangen |
+| 17 · Die kurzen Stufen | Fersenstiege · Wehrbögen | Schikane | Eine Reihe im Knick aufstauen |
+| 18 · Das umgestürzte Lager | Deckenstapel · Wehrbögen | Doppeldamm | Durch die Mitte brechen oder außen umgehen |
+| 19 · Die hohle Straße | Bruchbogen · Wehrbögen | Dreieck | Zum Scheitel locken und seitlich ausbrechen |
+| 20 · Die beiden Hände | Widerlager · Wehrbögen | Offener Hof | Den Rücken an der Stirnseite decken |
+| 21 · Der Kiel im Fels | Kielgang · Schiffsrumpf | Säulenfeld | Schützen von Säule zu Säule angehen |
+| 22 · Zwanzig an Backbord | Riemengasse · Schiffsrumpf | Querbahnen | Nachrücker an den Enden abfangen |
+| 23 · Zwanzig an Steuerbord | Löffelbord · Schiffsrumpf | Gabelung | Gefolge am langen Arm abtrennen |
+| 24 · Das Ruderhaus | Pinnenlager · Schiffsrumpf | Schikane | Eine Reihe im Knick aufstauen |
+| 25 · Die Lochmünze | Münztisch · Zollhaus | Dreieck | Zum Scheitel locken und seitlich ausbrechen |
+| 26 · Die Rückseite | Falzkammer · Zollhaus | Offener Hof | Den Rücken an der Stirnseite decken |
+| 27 · Der Preis einer Bank | Händlerloge · Zollhaus | Geteilte Mauer | Fernkämpfer durch die Lücke überraschen |
+| 28 · Der letzte Abdruck | Siegelpresse · Zollhaus | Säulenfeld | Schützen von Säule zu Säule angehen |
+| 29 · Die erste Bank | Leinentür · Gericht | Gabelung | Gefolge am langen Arm abtrennen |
+| 30 · Die Schuhe des Priesters | Korbsteg · Gericht | Schikane | Eine Reihe im Knick aufstauen |
+| 31 · Die geliehene Hand | Kerbholz · Gericht | Doppeldamm | Durch die Mitte brechen oder außen umgehen |
+| 32 · Die Tür zur See | Löschtrog · Gericht | Dreieck | Zum Scheitel locken und seitlich ausbrechen |
+| 33 · Die roten Bojen | Messschnur · Apfelbäume | Geteilte Mauer | Fernkämpfer durch die Lücke überraschen |
+| 34 · Maras Bierfleck | Messwand · Apfelbäume | Säulenfeld | Schützen von Säule zu Säule angehen |
+| 35 · Die einseitige Tür | Zapfensteg · Apfelbäume | Querbahnen | Nachrücker an den Enden abfangen |
+| 36 · Die zwei Ellen | Hochstein · Apfelbäume | Gabelung | Gefolge am langen Arm abtrennen |
+| 37 · Die abgezogene Welle | Kupplungssteg · Maschinenhalle | Doppeldamm | Durch die Mitte brechen oder außen umgehen |
+| 38 · Vier freie Plätze | Kellenmulde · Maschinenhalle | Dreieck | Zum Scheitel locken und seitlich ausbrechen |
+| 39 · Das Lager der alten See | Rücklauf · Maschinenhalle | Offener Hof | Den Rücken an der Stirnseite decken |
+| 40 · Die letzte Speiche | Schichtbank · Maschinenhalle | Geteilte Mauer | Fernkämpfer durch die Lücke überraschen |
+
+Die [Geländeprobe](../tests/test_road_land.gd) scheiterte zunächst am
+fehlenden Gelände. Sie prüft nun alle 47 Pläne bei drei Seeds und
+die vier verschiedenen Grundrisse je Schicht. Die Metal-Probe bei
+1280 × 800 umfasste beide Zoomstufen mit 1873 und 1874. Beim vierten
+Stock einer Schicht fehlte das passende Material für die Bodenklappe.
+Die Klappe nutzt jetzt wie die Halle das Material der Schicht.

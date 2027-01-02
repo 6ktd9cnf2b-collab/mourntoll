@@ -239,7 +239,10 @@ func build(room: Room, room_seed: int, stairs: Vector2, is_exit: bool, depth := 
 func _dividers(room: Room) -> void:
 	if not room.reach:
 		return
+	preload("res://art/road_land.gd").build(self, room.reach)
 	for wall in room.reach.obstacles():
+		if wall in room.reach.land.blocks:
+			continue
 		var length := maxi(int(wall.size.x), int(wall.size.y))
 		var axis := Vector3.RIGHT if wall.size.x > wall.size.y else Vector3.BACK
 		var crosspiece := Vector3.ONE - axis - Vector3.UP

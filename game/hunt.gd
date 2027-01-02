@@ -48,9 +48,14 @@ func _init(site: Room) -> void:
 		for j in total:
 			roster.append(kinds[rng.randi() % kinds.size()])
 		add(point, roster, "line")
-	for x in [-65, 65]:
-		for z in [-47, 47]:
-			add(Vector2(x, z), [kinds[0], kinds[1], kinds[0], kinds[1], kinds[0]], "line")
+	# In der Vorkrypta bewacht nur eine Elitegruppe die Flanke. Die vier
+	# kleinen Trupps stehen daher an den Zugängen, außerhalb des Weckradius.
+	# Später bleiben die Ecken besetzt, damit sich die Trupps am Tor nicht stauen.
+	var posts := [Vector2(-65, -47), Vector2(-65, 47), Vector2(65, -47), Vector2(65, 47)]
+	if road.elites() == 1:
+		posts = [Vector2(0, 39.5), Vector2(-49, -1.9), Vector2(0, -39.5), Vector2(48, 1.9)]
+	for point: Vector2 in posts:
+		add(point, [kinds[0], kinds[1], kinds[0], kinds[1], kinds[0]], "line")
 
 	_companies(kinds, rng)
 	add(Room.Bridge.DECK.get_center(), ["archer", "skeleton_axe", "archer"], "gallery")

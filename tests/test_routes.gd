@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Dungeon = preload("res://game/dungeon.gd")
+const Hunt = preload("res://game/hunt.gd")
 const Journey = preload("res://game/journey.gd")
 const Checkpoint = preload("res://game/checkpoint.gd")
 
@@ -16,7 +17,7 @@ func run(check: Callable) -> void:
 		return
 	for value in [1873, 1874, 2828]:
 		for number in range(1, 41):
-			_plan(Dungeon.new(value, 0, Dungeon.VERSION, "", number, value == 2828), check)
+			_plan(Dungeon.new(value, (number - 1) % 4, Dungeon.VERSION, "", number, value == 2828), check)
 		for depth in 3:
 			_plan(Dungeon.new(value, depth), check)
 		for region in ["fen", "frost", "grove", "mill"]:
@@ -51,6 +52,11 @@ func _plan(plan: Dungeon, check: Callable) -> void:
 	var room := plan.room(index)
 	var road := room.reach
 	var start: Vector2 = road.centers[0]
+	var hunt := Hunt.new(room)
+	for pack in hunt.packs:
+		check.call(room.walkable(pack.at), "Erreichbarer Posten bei %d / %d" % [plan.seed_value, road.number])
+	for door in room.doors:
+		check.call(hunt.spot(room.arrival(door), 12) < 0, "Sichere Ankunft vor dem ersten Trupp")
 	if plan.seed_value == 1873:
 		var old := Dungeon.new(1873, road.depth, 11, road.region, road.number).room(index)
 		var before := _surface(old)
@@ -68,8 +74,15 @@ func _plan(plan: Dungeon, check: Callable) -> void:
 
 func _surface(room: Dungeon.Room) -> int:
 	var total := 0
+	var origin := room.arrival(room.doors[0])
 	for x in range(-72, 72, 2):
+		# Zusammenhängende Rasterpunkte teilen sich den bereits geprüften Anlauf.
+		var last := origin
 		for z in range(-54, 54, 2):
-			if room.walkable(Vector2(x + 1, z + 1)):
+			var point := Vector2(x + 1, z + 1)
+			if not room.walkable(point):
+				continue
+			if room.can_step(last, point) or not room.path(origin, point).is_empty():
+				last = point
 				total += 4
 	return total

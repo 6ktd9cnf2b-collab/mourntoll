@@ -12,7 +12,7 @@ func run(check: Callable) -> void:
 	if not hunt:
 		return
 	for n in range(1, 41):
-		var spot := Dungeon.new(1873, 0, Dungeon.VERSION, "", n)
+		var spot := Dungeon.new(1873, (n - 1) % 4, Dungeon.VERSION, "", n)
 		var hall := spot.room(spot.reach_index())
 		var a = hunt.get_script().new(hall)
 		var b = hunt.get_script().new(hall)

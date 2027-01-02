@@ -423,13 +423,13 @@ Die Karte zeigt deinen Standring und aufgedeckte Verbindungen. Sobald
 du drei verschiedene Bezirke betreten hast, sinkt der bronzene Riegel
 im Osten in den Boden. Der Querweg bleibt beim nächsten Besuch offen.
 
-Die [Wegprobe](../tests/test_routes.gd) vergleicht ein Raster mit zwei
-Metern Abstand. Für Seed 1873 wuchs beim ersten Ausbau die begehbare
-Fläche der Wegscheide in der Vorkrypta von 1.800 auf rund 14.456 m²,
-in den Mäusegängen von 1.816 auf 14.488 m². Nach Einbau von Deckung,
-Fallen und Kammern bleiben 13.588 und 13.576 m² begehbar. Der erste Test scheiterte
-an der kleinen Halle. Mit Generator 12 bestehen auch die Wegproben
-für alle 40 Schachtebenen, drei Hauptgebiete und vier Ausflüge bei
+Die [Wegprobe](../tests/test_routes.gd) zählt im Zwei-Meter-Raster
+nur Punkte, die vom Eingang aus erreichbar sind. Bei Seed 1873 wächst
+die begehbare Fläche der Wegscheide in der Vorkrypta von 1.800 auf
+13.588 m², in den Mäusegängen von 1.816 auf 13.864 m². Deckung,
+Aufgänge und verschlossene Kammern sind berücksichtigt. Die Probe
+verwendet die tatsächliche Tiefe innerhalb der Schicht. Sie prüft
+alle 40 Schachtebenen, drei Hauptgebiete und vier Ausflüge bei
 1873, 1874 und 2828. Die älteren Pläne behalten ihre eigenen Tests.
 
 ## Rudel an der Wegscheide
@@ -443,9 +443,10 @@ gesamten Begegnung erhältst du einmal zwölf Leben und die übliche
 Manarückgabe. Festes Raumgold und Erfahrung bleiben an ihren Wachen.
 
 Bei Seed 1873 zählen die [Revierproben](../tests/test_hunt.gd) in den
-Schachtebenen 1, 20 und 40 insgesamt 325, 461 und 580 fest eingeplante
+Schachtebenen 1, 20 und 40 insgesamt 325, 458 und 580 fest eingeplante
 Gegner einschließlich Elitegruppen, Vorhof und Raumwachen. Invasionen,
-Geheimkammern und Brutstätten kommen je nach Spielweise hinzu. Die Belastungsprobe zählt 600 einzelne Ankünfte.
+Geheimkammern und Brutstätten kommen je nach Spielweise hinzu.
+Die Belastungsprobe zählt 600 einzelne Ankünfte.
 Der erste Test scheiterte am fehlenden Revier. Auch zwei verbundene
 Gruppen und erneutes Betreten sind jetzt abgedeckt.
 
@@ -463,6 +464,46 @@ Im Spiel bleiben 18 gleichzeitig aktiv. Diese Stufe lässt für weitere
 Effekte den meisten Spielraum und hält die Angriffszeichen übersichtlich.
 Die Messung betrifft die laufende Verfolgung, ohne den Aufbau der Szene.
 
+### Wie schnell beginnt der nächste Kampf?
+
+In der Vorkrypta bewachen vier Fünfertrupps die Zugänge. Beim Ankommen
+kannst du dich orientieren. Ein paar Schritte weiter kannst du angreifen
+oder sie zum nächsten Rudel ziehen. Bei Seed 1873 dauerte die längste
+Laufpause in der neuen Vorkrypta zuerst 13,73 s auf dem direkten Weg
+und 19,23 s auf dem Umweg. Seit dem Versetzen der vier Trupps aus den
+Ecken dauert sie auf beiden Wegen 5,97 s. Die Zahl der Wachen blieb gleich.
+Im Schacht bleiben diese Trupps an den Flanken. Bei der Probe auf Ebene 18
+hätten sie sonst den Seitenweg zusammen mit den Elitewachen überrannt.
+
+| Ebene und Weg | Karte | Kampfplätze | Feindkontakte | Längste Laufpause | Lauf und Kampf |
+| --- | --- | --- | --- | --- | --- |
+| Vorkrypta, direkt | 11 | 3 | 28 | 9,83 s | 55,70 s |
+| Vorkrypta, direkt | 12 | 5 | 62 | 5,97 s | 77,87 s |
+| Vorkrypta, Grabkammer | 11 | 3 | 30 | 9,83 s | 64,72 s |
+| Vorkrypta, Grabkammer | 12 | 8 | 80 | 5,97 s | 106,87 s |
+| Mäusegänge, direkt | 11 | 9 | 69 | 9,82 s | 107,57 s |
+| Mäusegänge, direkt | 12 | 11 | 167 | 10,02 s | 135,93 s |
+| Mäusegänge, Seitenkammern | 11 | 8 | 71 | 11,70 s | 121,18 s |
+| Mäusegänge, Seitenkammern | 12 | 12 | 194 | 10,98 s | 158,70 s |
+
+Der [Testpilger](../tests/pilgrim.gd) lief bei Seed 1873 mit Grundausrüstung
+bis zum Abstieg. Auf dem [Schachtweg](../tests/shaft_play.gd) erledigte
+er auch die nötigen Handgriffe. Die Probe erfasst bei 60 Schritten pro
+Sekunde jeden Raum, Bezirk oder Vorhof mit Feindkontakt einmal und
+jede dabei aktive Gegnerfigur einmal. Der Pilger läuft bei offenen
+Toren weiter. Die Spalte „Feindkontakte“ umfasst daher auch Verfolger,
+denen der Pilger entkommen ist.
+Als Laufpause zählen die Schritte ohne Kampf bis zur nächsten
+Alarmierung oder dem nächsten Angriff. Menüs und Stillstand zählen
+nicht zur Laufpause.
+
+Die längste Pause in den Mäusegängen liegt vor dem ersten Tor in A,
+auf dem Umweg vor der Abkürzung durch AK. Dort bleibt der alte Gang
+etwas über dem Ziel von zehn Sekunden. Die neue Wegscheide folgt erst
+in B. Die Probe lässt das freiwillige Ausräumen der Reviere und
+Schatzkammern aus. Das Ziel von 15 bis 25 Minuten für eine typische
+Runde mit Erkundung bleibt im Spieltest mit Menschen zu prüfen.
+
 ## Die Wege lesen
 
 | Gebiet | Deckung und Angriff |
@@ -476,10 +517,8 @@ Die Messung betrifft die laufende Verfolgung, ohne den Aufbau der Szene.
 | Schöpfwerk | Am Kanal entlang zum Wehr, von dort je nach trockenem Ufer zum Rad und zurück. |
 
 Die [40 Schachtplätze](zweiter-schacht.md#kampfplätze-an-der-wegscheide)
-wechseln innerhalb jeder Schicht. Bei Seed 1873 verbleiben nach dem
-Einbau von Deckung, Aufgängen und verschlossenen Kammern
-13.588 m² in der Vorkrypta und 13.576 m² in den
-Mäusegängen auf dem Vergleichsraster.
+wechseln innerhalb jeder Schicht. Die [Flächenprobe](#sechs-bezirke)
+vergleicht die begehbaren Wege vor und nach dem Ausbau.
 
 ### Empore, Laufsteg und Mauerkrone
 
@@ -585,7 +624,8 @@ Wache. Die [40 Schachtebenen](zweiter-schacht.md#kampfplätze-an-der-wegscheide)
 wechseln zwischen den drei Angriffen.
 
 Die erste [Spielprobe](../tests/test_road_finale.gd) scheiterte am
-fehlenden Ansturm vor dem Tor der Vorkrypta. In den Mäusegängen gewannen Pilger, Eisenwacht und Dornläufer
+fehlenden Ansturm vor dem Tor der Vorkrypta. In den Mäusegängen gewannen
+Pilger, Eisenwacht und Dornläufer
 mit Startausrüstung einmal mit 112 Siegen in Folge und einmal mit
 einer Laufpause von 4,5 Sekunden. Nur im ersten Fall ertönte der
 [große Glockenschlag](faehigkeiten.md#glockenzorn). In der Metal-Probe

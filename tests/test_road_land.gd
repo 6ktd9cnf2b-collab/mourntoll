@@ -7,7 +7,7 @@ func run(check: Callable) -> void:
 	for value in [1873, 1874, 2828]:
 		var shapes := {}
 		for n in range(1, 41):
-			var plan := Dungeon.new(value, 0, Dungeon.VERSION, "", n)
+			var plan := Dungeon.new(value, (n - 1) % 4, Dungeon.VERSION, "", n, value == 2828)
 			var hall := plan.room(plan.reach_index())
 			var district = hall.reach.get("land")
 			if not district:
